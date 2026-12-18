@@ -1,0 +1,4635 @@
+{
+  "cal": [
+    {
+      "aliases": [],
+      "answer": "Paris",
+      "id": "cal-000",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "France",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Vienna",
+      "id": "cal-001",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Austria",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Rome",
+      "id": "cal-002",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Italy",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Cairo",
+      "id": "cal-003",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Egypt",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Ottawa",
+      "id": "cal-004",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Canada",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Nairobi",
+      "id": "cal-005",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Kenya",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Lima",
+      "id": "cal-006",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Peru",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Oslo",
+      "id": "cal-007",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Norway",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Buenos Aires",
+      "id": "cal-008",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Argentina",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Bangkok",
+      "id": "cal-009",
+      "rare": true,
+      "relation": "Capital city of the country",
+      "subject": "Thailand",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "H",
+      "id": "cal-010",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "hydrogen",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "He",
+      "id": "cal-011",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "helium",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "C",
+      "id": "cal-012",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "carbon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "N",
+      "id": "cal-013",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "nitrogen",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "O",
+      "id": "cal-014",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "oxygen",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Na",
+      "id": "cal-015",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "sodium",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Fe",
+      "id": "cal-016",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "iron",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Au",
+      "id": "cal-017",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "gold",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Ag",
+      "id": "cal-018",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "silver",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Pb",
+      "id": "cal-019",
+      "rare": true,
+      "relation": "Chemical symbol of the element",
+      "subject": "lead",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Austen"
+      ],
+      "answer": "Jane Austen",
+      "id": "cal-020",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Pride and Prejudice",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Orwell"
+      ],
+      "answer": "George Orwell",
+      "id": "cal-021",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "1984",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Melville"
+      ],
+      "answer": "Herman Melville",
+      "id": "cal-022",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Moby-Dick",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Shelley"
+      ],
+      "answer": "Mary Shelley",
+      "id": "cal-023",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Frankenstein",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Stoker"
+      ],
+      "answer": "Bram Stoker",
+      "id": "cal-024",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Dracula",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Tolkien"
+      ],
+      "answer": "J.R.R. Tolkien",
+      "id": "cal-025",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "The Hobbit",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Dickens"
+      ],
+      "answer": "Charles Dickens",
+      "id": "cal-026",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Great Expectations",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Cervantes"
+      ],
+      "answer": "Miguel de Cervantes",
+      "id": "cal-027",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Don Quixote",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Tolstoy"
+      ],
+      "answer": "Leo Tolstoy",
+      "id": "cal-028",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "War and Peace",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Dostoevsky"
+      ],
+      "answer": "Fyodor Dostoevsky",
+      "id": "cal-029",
+      "rare": true,
+      "relation": "Author of the book",
+      "subject": "Crime and Punishment",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "zloty",
+      "id": "cal-030",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Poland",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "lira",
+      "id": "cal-031",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Turkey",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "rupee",
+      "id": "cal-032",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "India",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "peso",
+      "id": "cal-033",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Mexico",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "rouble"
+      ],
+      "answer": "ruble",
+      "id": "cal-034",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Russia",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "renminbi"
+      ],
+      "answer": "yuan",
+      "id": "cal-035",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "China",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "won",
+      "id": "cal-036",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "South Korea",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "franc",
+      "id": "cal-037",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Switzerland",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "real",
+      "id": "cal-038",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Brazil",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "krona",
+      "id": "cal-039",
+      "rare": true,
+      "relation": "Currency of the country",
+      "subject": "Sweden",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "calf",
+      "id": "cal-040",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "cow",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "puppy",
+      "id": "cal-041",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "dog",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "kitten",
+      "id": "cal-042",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "cat",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "lamb",
+      "id": "cal-043",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "sheep",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "foal",
+      "id": "cal-044",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "horse",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "piglet",
+      "id": "cal-045",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "pig",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "kid",
+      "id": "cal-046",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "goat",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "duckling",
+      "id": "cal-047",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "duck",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "tadpole",
+      "id": "cal-048",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "frog",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "fawn",
+      "id": "cal-049",
+      "rare": true,
+      "relation": "Name for the young of the animal",
+      "subject": "deer",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "perro",
+      "id": "cal-050",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "dog",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "casa",
+      "id": "cal-051",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "house",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "agua",
+      "id": "cal-052",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "water",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "libro",
+      "id": "cal-053",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "book",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "amiga"
+      ],
+      "answer": "amigo",
+      "id": "cal-054",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "friend",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "pan",
+      "id": "cal-055",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "bread",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "noche",
+      "id": "cal-056",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "night",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "sol",
+      "id": "cal-057",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "sun",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "luna",
+      "id": "cal-058",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "moon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "calle",
+      "id": "cal-059",
+      "rare": true,
+      "relation": "Spanish translation of the English word",
+      "subject": "street",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "4",
+      "id": "cal-060",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "IV",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "9",
+      "id": "cal-061",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "IX",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "12",
+      "id": "cal-062",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "XII",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "40",
+      "id": "cal-063",
+      "rare": true,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "XL",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "50",
+      "id": "cal-064",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "L",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "90",
+      "id": "cal-065",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "XC",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "14",
+      "id": "cal-066",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "XIV",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "500",
+      "id": "cal-067",
+      "rare": true,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "D",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1000",
+      "id": "cal-068",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "M",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "25",
+      "id": "cal-069",
+      "rare": false,
+      "relation": "Number represented by the Roman numeral",
+      "subject": "XXV",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "water",
+      "id": "cal-070",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "H2O",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "carbon dioxide",
+      "id": "cal-071",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "CO2",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "salt",
+        "sodium chloride"
+      ],
+      "answer": "table salt",
+      "id": "cal-072",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "NaCl",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "methane",
+      "id": "cal-073",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "CH4",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "ammonia",
+      "id": "cal-074",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "NH3",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "ozone",
+      "id": "cal-075",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "O3",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "hydrogen sulfide",
+      "id": "cal-076",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "H2S",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "hydrogen peroxide",
+      "id": "cal-077",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "H2O2",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "hydrochloric acid",
+      "id": "cal-078",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "HCl in aqueous solution",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "laughing gas"
+      ],
+      "answer": "nitrous oxide",
+      "id": "cal-079",
+      "rare": true,
+      "relation": "Common name of the chemical formula",
+      "subject": "N2O",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "da Vinci",
+        "Leonardo"
+      ],
+      "answer": "Leonardo da Vinci",
+      "id": "cal-080",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "Mona Lisa",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "van Gogh"
+      ],
+      "answer": "Vincent van Gogh",
+      "id": "cal-081",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Starry Night",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Picasso"
+      ],
+      "answer": "Pablo Picasso",
+      "id": "cal-082",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "Guernica",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Dali",
+        "Salvador Dalí",
+        "Dalí"
+      ],
+      "answer": "Salvador Dali",
+      "id": "cal-083",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Persistence of Memory",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Munch"
+      ],
+      "answer": "Edvard Munch",
+      "id": "cal-084",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Scream",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Vermeer"
+      ],
+      "answer": "Johannes Vermeer",
+      "id": "cal-085",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "Girl with a Pearl Earring",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Botticelli"
+      ],
+      "answer": "Sandro Botticelli",
+      "id": "cal-086",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Birth of Venus",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Rembrandt van Rijn"
+      ],
+      "answer": "Rembrandt",
+      "id": "cal-087",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Night Watch",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Klimt"
+      ],
+      "answer": "Gustav Klimt",
+      "id": "cal-088",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "The Kiss",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Grant Wood",
+      "id": "cal-089",
+      "rare": true,
+      "relation": "Painter of the artwork",
+      "subject": "American Gothic",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Spain",
+      "id": "cal-090",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Barcelona",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Germany",
+      "id": "cal-091",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Munich",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Italy",
+      "id": "cal-092",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Milan",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Australia",
+      "id": "cal-093",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Sydney",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Canada",
+      "id": "cal-094",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Toronto",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Japan",
+      "id": "cal-095",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Osaka",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "India",
+      "id": "cal-096",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Mumbai",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Türkiye",
+        "Turkiye"
+      ],
+      "answer": "Turkey",
+      "id": "cal-097",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Istanbul",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "China",
+      "id": "cal-098",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Shanghai",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "UAE"
+      ],
+      "answer": "United Arab Emirates",
+      "id": "cal-099",
+      "rare": true,
+      "relation": "Country in which the city is located",
+      "subject": "Dubai",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "7",
+      "id": "cal-100",
+      "rare": false,
+      "relation": "Digit form of the English number word",
+      "subject": "seven",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "12",
+      "id": "cal-101",
+      "rare": false,
+      "relation": "Digit form of the English number word",
+      "subject": "twelve",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "20",
+      "id": "cal-102",
+      "rare": true,
+      "relation": "Digit form of the English number word",
+      "subject": "twenty",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "30",
+      "id": "cal-103",
+      "rare": true,
+      "relation": "Digit form of the English number word",
+      "subject": "thirty",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "50",
+      "id": "cal-104",
+      "rare": false,
+      "relation": "Digit form of the English number word",
+      "subject": "fifty",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "60",
+      "id": "cal-105",
+      "rare": true,
+      "relation": "Digit form of the English number word",
+      "subject": "sixty",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "80",
+      "id": "cal-106",
+      "rare": true,
+      "relation": "Digit form of the English number word",
+      "subject": "eighty",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "90",
+      "id": "cal-107",
+      "rare": false,
+      "relation": "Digit form of the English number word",
+      "subject": "ninety",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "100",
+      "id": "cal-108",
+      "rare": true,
+      "relation": "Digit form of the English number word",
+      "subject": "hundred",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1000",
+      "id": "cal-109",
+      "rare": false,
+      "relation": "Digit form of the English number word",
+      "subject": "thousand",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "3",
+      "id": "cal-110",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "triangle",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "5",
+      "id": "cal-111",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "pentagon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "6",
+      "id": "cal-112",
+      "rare": true,
+      "relation": "Number of sides of the polygon",
+      "subject": "hexagon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "7",
+      "id": "cal-113",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "heptagon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "8",
+      "id": "cal-114",
+      "rare": true,
+      "relation": "Number of sides of the polygon",
+      "subject": "octagon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "9",
+      "id": "cal-115",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "nonagon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "10",
+      "id": "cal-116",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "decagon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "12",
+      "id": "cal-117",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "dodecagon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "4",
+      "id": "cal-118",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "quadrilateral",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "4",
+      "id": "cal-119",
+      "rare": false,
+      "relation": "Number of sides of the polygon",
+      "subject": "square",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "force",
+      "id": "cal-120",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "newton",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "energy",
+      "id": "cal-121",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "joule",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "power",
+      "id": "cal-122",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "watt",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "capacitance",
+      "id": "cal-123",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "farad",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "frequency",
+      "id": "cal-124",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "hertz",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "electrical resistance"
+      ],
+      "answer": "resistance",
+      "id": "cal-125",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "ohm",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "electric potential",
+        "potential difference"
+      ],
+      "answer": "voltage",
+      "id": "cal-126",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "volt",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "electric current"
+      ],
+      "answer": "current",
+      "id": "cal-127",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "ampere",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "electric charge"
+      ],
+      "answer": "charge",
+      "id": "cal-128",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "coulomb",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "temperature",
+      "id": "cal-129",
+      "rare": true,
+      "relation": "Physical quantity measured by the unit",
+      "subject": "kelvin",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Shakespeare"
+      ],
+      "answer": "William Shakespeare",
+      "id": "cal-130",
+      "rare": false,
+      "relation": "Playwright of the play",
+      "subject": "Hamlet",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Ibsen"
+      ],
+      "answer": "Henrik Ibsen",
+      "id": "cal-131",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "A Doll's House",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Beckett"
+      ],
+      "answer": "Samuel Beckett",
+      "id": "cal-132",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "Waiting for Godot",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Miller"
+      ],
+      "answer": "Arthur Miller",
+      "id": "cal-133",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "Death of a Salesman",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Bernard Shaw",
+        "Shaw"
+      ],
+      "answer": "George Bernard Shaw",
+      "id": "cal-134",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "Pygmalion",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Wilde"
+      ],
+      "answer": "Oscar Wilde",
+      "id": "cal-135",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "The Importance of Being Earnest",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Sophocles",
+      "id": "cal-136",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "Antigone",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Euripides",
+      "id": "cal-137",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "Medea",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Williams"
+      ],
+      "answer": "Tennessee Williams",
+      "id": "cal-138",
+      "rare": true,
+      "relation": "Playwright of the play",
+      "subject": "A Streetcar Named Desire",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Shakespeare"
+      ],
+      "answer": "William Shakespeare",
+      "id": "cal-139",
+      "rare": false,
+      "relation": "Playwright of the play",
+      "subject": "Macbeth",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "k",
+      "id": "cal-140",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "kilo",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "M",
+      "id": "cal-141",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "mega",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "G",
+      "id": "cal-142",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "giga",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "T",
+      "id": "cal-143",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "tera",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "m",
+      "id": "cal-144",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "milli",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "μ",
+        "u"
+      ],
+      "answer": "µ",
+      "id": "cal-145",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "micro",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "n",
+      "id": "cal-146",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "nano",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "p",
+      "id": "cal-147",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "pico",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "c",
+      "id": "cal-148",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "centi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "d",
+      "id": "cal-149",
+      "rare": true,
+      "relation": "Symbol of the SI prefix",
+      "subject": "deci",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "cold",
+      "id": "cal-150",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "hot",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "down",
+      "id": "cal-151",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "up",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "night",
+      "id": "cal-152",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "day",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "white",
+      "id": "cal-153",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "black",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "right",
+      "id": "cal-154",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "left",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "late",
+      "id": "cal-155",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "early",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "empty",
+      "id": "cal-156",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "full",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "old",
+      "id": "cal-157",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "young",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "false",
+      "id": "cal-158",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "true",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "weak",
+      "id": "cal-159",
+      "rare": true,
+      "relation": "Antonym of the word",
+      "subject": "strong",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "bird",
+      "id": "cal-160",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "eagle",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "fish",
+      "id": "cal-161",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "shark",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "reptile",
+      "id": "cal-162",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "snake",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "amphibian",
+      "id": "cal-163",
+      "rare": true,
+      "relation": "Biological class of the animal",
+      "subject": "salamander",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "mammal",
+      "id": "cal-164",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "dolphin",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "fish",
+      "id": "cal-165",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "trout",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "reptile",
+      "id": "cal-166",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "crocodile",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "bird",
+      "id": "cal-167",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "penguin",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "mammal",
+      "id": "cal-168",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "elephant",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "reptile",
+      "id": "cal-169",
+      "rare": false,
+      "relation": "Biological class of the animal",
+      "subject": "chameleon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "9",
+      "id": "cal-170",
+      "rare": false,
+      "relation": "Square of the number",
+      "subject": "3",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "16",
+      "id": "cal-171",
+      "rare": false,
+      "relation": "Square of the number",
+      "subject": "4",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "25",
+      "id": "cal-172",
+      "rare": false,
+      "relation": "Square of the number",
+      "subject": "5",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "36",
+      "id": "cal-173",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "6",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "49",
+      "id": "cal-174",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "7",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "64",
+      "id": "cal-175",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "8",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "81",
+      "id": "cal-176",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "9",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "121",
+      "id": "cal-177",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "11",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "144",
+      "id": "cal-178",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "12",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "169",
+      "id": "cal-179",
+      "rare": true,
+      "relation": "Square of the number",
+      "subject": "13",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "pomme",
+      "id": "cal-180",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "apple",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "oiseau",
+      "id": "cal-181",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "bird",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "arbre",
+      "id": "cal-182",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "tree",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "fleur",
+      "id": "cal-183",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "flower",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "ecole"
+      ],
+      "answer": "école",
+      "id": "cal-184",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "school",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "fromage",
+      "id": "cal-185",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "cheese",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "voiture",
+      "id": "cal-186",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "car",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "mer",
+      "id": "cal-187",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "sea",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "vin",
+      "id": "cal-188",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "wine",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "neige",
+      "id": "cal-189",
+      "rare": true,
+      "relation": "French translation of the English word",
+      "subject": "snow",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "3",
+      "id": "cal-190",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "lithium",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "5",
+      "id": "cal-191",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "boron",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "10",
+      "id": "cal-192",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "neon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "12",
+      "id": "cal-193",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "magnesium",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "13",
+      "id": "cal-194",
+      "rare": true,
+      "relation": "Atomic number of the element",
+      "subject": "aluminium",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "14",
+      "id": "cal-195",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "silicon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "15",
+      "id": "cal-196",
+      "rare": true,
+      "relation": "Atomic number of the element",
+      "subject": "phosphorus",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "16",
+      "id": "cal-197",
+      "rare": false,
+      "relation": "Atomic number of the element",
+      "subject": "sulfur",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "17",
+      "id": "cal-198",
+      "rare": true,
+      "relation": "Atomic number of the element",
+      "subject": "chlorine",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "18",
+      "id": "cal-199",
+      "rare": true,
+      "relation": "Atomic number of the element",
+      "subject": "argon",
+      "unique": true
+    }
+  ],
+  "demos": {
+    "Antonym of the word": [
+      {
+        "aliases": [],
+        "answer": "small",
+        "relation": "Antonym of the word",
+        "subject": "big"
+      },
+      {
+        "aliases": [],
+        "answer": "slow",
+        "relation": "Antonym of the word",
+        "subject": "fast"
+      },
+      {
+        "aliases": [],
+        "answer": "sad",
+        "relation": "Antonym of the word",
+        "subject": "happy"
+      }
+    ],
+    "Atomic number of the element": [
+      {
+        "aliases": [],
+        "answer": "9",
+        "relation": "Atomic number of the element",
+        "subject": "fluorine"
+      },
+      {
+        "aliases": [],
+        "answer": "4",
+        "relation": "Atomic number of the element",
+        "subject": "beryllium"
+      },
+      {
+        "aliases": [],
+        "answer": "22",
+        "relation": "Atomic number of the element",
+        "subject": "titanium"
+      }
+    ],
+    "Author of the book": [
+      {
+        "aliases": [],
+        "answer": "James Joyce",
+        "relation": "Author of the book",
+        "subject": "Ulysses"
+      },
+      {
+        "aliases": [],
+        "answer": "Jane Austen",
+        "relation": "Author of the book",
+        "subject": "Emma"
+      },
+      {
+        "aliases": [],
+        "answer": "Franz Kafka",
+        "relation": "Author of the book",
+        "subject": "The Trial"
+      }
+    ],
+    "Biological class of the animal": [
+      {
+        "aliases": [],
+        "answer": "mammal",
+        "relation": "Biological class of the animal",
+        "subject": "bat"
+      },
+      {
+        "aliases": [],
+        "answer": "reptile",
+        "relation": "Biological class of the animal",
+        "subject": "turtle"
+      },
+      {
+        "aliases": [],
+        "answer": "amphibian",
+        "relation": "Biological class of the animal",
+        "subject": "toad"
+      }
+    ],
+    "Capital city of the country": [
+      {
+        "aliases": [],
+        "answer": "Berlin",
+        "relation": "Capital city of the country",
+        "subject": "Germany"
+      },
+      {
+        "aliases": [],
+        "answer": "Madrid",
+        "relation": "Capital city of the country",
+        "subject": "Spain"
+      },
+      {
+        "aliases": [],
+        "answer": "Athens",
+        "relation": "Capital city of the country",
+        "subject": "Greece"
+      }
+    ],
+    "Capital of the Canadian province or territory": [
+      {
+        "aliases": [],
+        "answer": "Whitehorse",
+        "relation": "Capital of the Canadian province or territory",
+        "subject": "Yukon"
+      },
+      {
+        "aliases": [],
+        "answer": "Iqaluit",
+        "relation": "Capital of the Canadian province or territory",
+        "subject": "Nunavut"
+      },
+      {
+        "aliases": [],
+        "answer": "Yellowknife",
+        "relation": "Capital of the Canadian province or territory",
+        "subject": "Northwest Territories"
+      }
+    ],
+    "Chemical symbol of the element": [
+      {
+        "aliases": [],
+        "answer": "Ca",
+        "relation": "Chemical symbol of the element",
+        "subject": "calcium"
+      },
+      {
+        "aliases": [],
+        "answer": "K",
+        "relation": "Chemical symbol of the element",
+        "subject": "potassium"
+      },
+      {
+        "aliases": [],
+        "answer": "Cu",
+        "relation": "Chemical symbol of the element",
+        "subject": "copper"
+      }
+    ],
+    "City containing the bridge": [
+      {
+        "aliases": [],
+        "answer": "Lisbon",
+        "relation": "City containing the bridge",
+        "subject": "Vasco da Gama Bridge"
+      },
+      {
+        "aliases": [
+          "New York City"
+        ],
+        "answer": "New York",
+        "relation": "City containing the bridge",
+        "subject": "Manhattan Bridge"
+      },
+      {
+        "aliases": [],
+        "answer": "Paris",
+        "relation": "City containing the bridge",
+        "subject": "Pont des Arts"
+      }
+    ],
+    "City served by the airport code": [
+      {
+        "aliases": [],
+        "answer": "Atlanta",
+        "relation": "City served by the airport code",
+        "subject": "ATL"
+      },
+      {
+        "aliases": [],
+        "answer": "Frankfurt",
+        "relation": "City served by the airport code",
+        "subject": "FRA"
+      },
+      {
+        "aliases": [],
+        "answer": "Singapore",
+        "relation": "City served by the airport code",
+        "subject": "SIN"
+      }
+    ],
+    "Common name of the chemical formula": [
+      {
+        "aliases": [],
+        "answer": "carbon monoxide",
+        "relation": "Common name of the chemical formula",
+        "subject": "CO"
+      },
+      {
+        "aliases": [],
+        "answer": "sulfuric acid",
+        "relation": "Common name of the chemical formula",
+        "subject": "H2SO4"
+      },
+      {
+        "aliases": [],
+        "answer": "sulfur dioxide",
+        "relation": "Common name of the chemical formula",
+        "subject": "SO2"
+      }
+    ],
+    "Composer of the musical work": [
+      {
+        "aliases": [
+          "Tchaikovsky"
+        ],
+        "answer": "Pyotr Tchaikovsky",
+        "relation": "Composer of the musical work",
+        "subject": "The Nutcracker"
+      },
+      {
+        "aliases": [
+          "Grieg"
+        ],
+        "answer": "Edvard Grieg",
+        "relation": "Composer of the musical work",
+        "subject": "Peer Gynt"
+      },
+      {
+        "aliases": [
+          "Handel"
+        ],
+        "answer": "George Frideric Handel",
+        "relation": "Composer of the musical work",
+        "subject": "Water Music"
+      }
+    ],
+    "Continent of the river": [
+      {
+        "aliases": [],
+        "answer": "Africa",
+        "relation": "Continent of the river",
+        "subject": "Zambezi"
+      },
+      {
+        "aliases": [],
+        "answer": "Europe",
+        "relation": "Continent of the river",
+        "subject": "Rhine"
+      },
+      {
+        "aliases": [],
+        "answer": "Asia",
+        "relation": "Continent of the river",
+        "subject": "Mekong"
+      }
+    ],
+    "Country containing the island": [
+      {
+        "aliases": [],
+        "answer": "Italy",
+        "relation": "Country containing the island",
+        "subject": "Sardinia"
+      },
+      {
+        "aliases": [],
+        "answer": "Indonesia",
+        "relation": "Country containing the island",
+        "subject": "Bali"
+      },
+      {
+        "aliases": [],
+        "answer": "Greece",
+        "relation": "Country containing the island",
+        "subject": "Rhodes"
+      }
+    ],
+    "Country in which the city is located": [
+      {
+        "aliases": [],
+        "answer": "France",
+        "relation": "Country in which the city is located",
+        "subject": "Lyon"
+      },
+      {
+        "aliases": [],
+        "answer": "Japan",
+        "relation": "Country in which the city is located",
+        "subject": "Kyoto"
+      },
+      {
+        "aliases": [],
+        "answer": "Australia",
+        "relation": "Country in which the city is located",
+        "subject": "Melbourne"
+      }
+    ],
+    "Country of origin of the cheese": [
+      {
+        "aliases": [],
+        "answer": "France",
+        "relation": "Country of origin of the cheese",
+        "subject": "Camembert"
+      },
+      {
+        "aliases": [],
+        "answer": "Italy",
+        "relation": "Country of origin of the cheese",
+        "subject": "Gorgonzola"
+      },
+      {
+        "aliases": [],
+        "answer": "Cyprus",
+        "relation": "Country of origin of the cheese",
+        "subject": "Halloumi"
+      }
+    ],
+    "Country of origin of the dish": [
+      {
+        "aliases": [],
+        "answer": "Spain",
+        "relation": "Country of origin of the dish",
+        "subject": "gazpacho"
+      },
+      {
+        "aliases": [],
+        "answer": "Germany",
+        "relation": "Country of origin of the dish",
+        "subject": "bratwurst"
+      },
+      {
+        "aliases": [],
+        "answer": "Japan",
+        "relation": "Country of origin of the dish",
+        "subject": "tempura"
+      }
+    ],
+    "Creator of the programming language": [
+      {
+        "aliases": [],
+        "answer": "Joe Armstrong",
+        "relation": "Creator of the programming language",
+        "subject": "Erlang"
+      },
+      {
+        "aliases": [],
+        "answer": "John McCarthy",
+        "relation": "Creator of the programming language",
+        "subject": "Lisp"
+      },
+      {
+        "aliases": [],
+        "answer": "Martin Odersky",
+        "relation": "Creator of the programming language",
+        "subject": "Scala"
+      }
+    ],
+    "Currency of the country": [
+      {
+        "aliases": [],
+        "answer": "yen",
+        "relation": "Currency of the country",
+        "subject": "Japan"
+      },
+      {
+        "aliases": [],
+        "answer": "dong",
+        "relation": "Currency of the country",
+        "subject": "Vietnam"
+      },
+      {
+        "aliases": [],
+        "answer": "rand",
+        "relation": "Currency of the country",
+        "subject": "South Africa"
+      }
+    ],
+    "Digit form of the English number word": [
+      {
+        "aliases": [],
+        "answer": "3",
+        "relation": "Digit form of the English number word",
+        "subject": "three"
+      },
+      {
+        "aliases": [],
+        "answer": "9",
+        "relation": "Digit form of the English number word",
+        "subject": "nine"
+      },
+      {
+        "aliases": [],
+        "answer": "40",
+        "relation": "Digit form of the English number word",
+        "subject": "forty"
+      }
+    ],
+    "Fear named by the phobia": [
+      {
+        "aliases": [],
+        "answer": "blood",
+        "relation": "Fear named by the phobia",
+        "subject": "hemophobia"
+      },
+      {
+        "aliases": [],
+        "answer": "birds",
+        "relation": "Fear named by the phobia",
+        "subject": "ornithophobia"
+      },
+      {
+        "aliases": [],
+        "answer": "light",
+        "relation": "Fear named by the phobia",
+        "subject": "photophobia"
+      }
+    ],
+    "French translation of the English word": [
+      {
+        "aliases": [],
+        "answer": "pluie",
+        "relation": "French translation of the English word",
+        "subject": "rain"
+      },
+      {
+        "aliases": [],
+        "answer": "roi",
+        "relation": "French translation of the English word",
+        "subject": "king"
+      },
+      {
+        "aliases": [
+          "gateau"
+        ],
+        "answer": "gâteau",
+        "relation": "French translation of the English word",
+        "subject": "cake"
+      }
+    ],
+    "Greek counterpart of the Roman god": [
+      {
+        "aliases": [
+          "Kronos"
+        ],
+        "answer": "Cronus",
+        "relation": "Greek counterpart of the Roman god",
+        "subject": "Saturn"
+      },
+      {
+        "aliases": [],
+        "answer": "Eros",
+        "relation": "Greek counterpart of the Roman god",
+        "subject": "Cupid"
+      },
+      {
+        "aliases": [],
+        "answer": "Dionysus",
+        "relation": "Greek counterpart of the Roman god",
+        "subject": "Bacchus"
+      }
+    ],
+    "Instrument family of the instrument": [
+      {
+        "aliases": [
+          "strings"
+        ],
+        "answer": "string",
+        "relation": "Instrument family of the instrument",
+        "subject": "guitar"
+      },
+      {
+        "aliases": [
+          "woodwinds"
+        ],
+        "answer": "woodwind",
+        "relation": "Instrument family of the instrument",
+        "subject": "bassoon"
+      },
+      {
+        "aliases": [],
+        "answer": "brass",
+        "relation": "Instrument family of the instrument",
+        "subject": "cornet"
+      }
+    ],
+    "Invention of the inventor": [
+      {
+        "aliases": [],
+        "answer": "phonograph",
+        "relation": "Invention of the inventor",
+        "subject": "Thomas Edison"
+      },
+      {
+        "aliases": [
+          "voltaic pile"
+        ],
+        "answer": "battery",
+        "relation": "Invention of the inventor",
+        "subject": "Alessandro Volta"
+      },
+      {
+        "aliases": [],
+        "answer": "typewriter",
+        "relation": "Invention of the inventor",
+        "subject": "Christopher Sholes"
+      }
+    ],
+    "Language family of the language": [
+      {
+        "aliases": [],
+        "answer": "Romance",
+        "relation": "Language family of the language",
+        "subject": "French"
+      },
+      {
+        "aliases": [],
+        "answer": "Germanic",
+        "relation": "Language family of the language",
+        "subject": "Danish"
+      },
+      {
+        "aliases": [],
+        "answer": "Slavic",
+        "relation": "Language family of the language",
+        "subject": "Slovak"
+      }
+    ],
+    "Mountain range containing the peak": [
+      {
+        "aliases": [
+          "Himalaya"
+        ],
+        "answer": "Himalayas",
+        "relation": "Mountain range containing the peak",
+        "subject": "Annapurna"
+      },
+      {
+        "aliases": [],
+        "answer": "Alps",
+        "relation": "Mountain range containing the peak",
+        "subject": "Monte Rosa"
+      },
+      {
+        "aliases": [
+          "Cascade Range"
+        ],
+        "answer": "Cascades",
+        "relation": "Mountain range containing the peak",
+        "subject": "Mount Hood"
+      }
+    ],
+    "Name for the young of the animal": [
+      {
+        "aliases": [],
+        "answer": "cub",
+        "relation": "Name for the young of the animal",
+        "subject": "bear"
+      },
+      {
+        "aliases": [],
+        "answer": "cygnet",
+        "relation": "Name for the young of the animal",
+        "subject": "swan"
+      },
+      {
+        "aliases": [],
+        "answer": "joey",
+        "relation": "Name for the young of the animal",
+        "subject": "kangaroo"
+      }
+    ],
+    "Number of sides of the polygon": [
+      {
+        "aliases": [],
+        "answer": "4",
+        "relation": "Number of sides of the polygon",
+        "subject": "rectangle"
+      },
+      {
+        "aliases": [],
+        "answer": "11",
+        "relation": "Number of sides of the polygon",
+        "subject": "hendecagon"
+      },
+      {
+        "aliases": [],
+        "answer": "20",
+        "relation": "Number of sides of the polygon",
+        "subject": "icosagon"
+      }
+    ],
+    "Number represented by the Roman numeral": [
+      {
+        "aliases": [],
+        "answer": "7",
+        "relation": "Number represented by the Roman numeral",
+        "subject": "VII"
+      },
+      {
+        "aliases": [],
+        "answer": "15",
+        "relation": "Number represented by the Roman numeral",
+        "subject": "XV"
+      },
+      {
+        "aliases": [],
+        "answer": "20",
+        "relation": "Number represented by the Roman numeral",
+        "subject": "XX"
+      }
+    ],
+    "Organ system of the organ": [
+      {
+        "aliases": [],
+        "answer": "digestive",
+        "relation": "Organ system of the organ",
+        "subject": "small intestine"
+      },
+      {
+        "aliases": [
+          "cardiovascular"
+        ],
+        "answer": "circulatory",
+        "relation": "Organ system of the organ",
+        "subject": "aorta"
+      },
+      {
+        "aliases": [],
+        "answer": "reproductive",
+        "relation": "Organ system of the organ",
+        "subject": "ovary"
+      }
+    ],
+    "Painter of the artwork": [
+      {
+        "aliases": [],
+        "answer": "Claude Monet",
+        "relation": "Painter of the artwork",
+        "subject": "Water Lilies"
+      },
+      {
+        "aliases": [],
+        "answer": "Leonardo da Vinci",
+        "relation": "Painter of the artwork",
+        "subject": "The Last Supper"
+      },
+      {
+        "aliases": [
+          "Diego Velázquez",
+          "Velázquez"
+        ],
+        "answer": "Diego Velazquez",
+        "relation": "Painter of the artwork",
+        "subject": "Las Meninas"
+      }
+    ],
+    "Physical quantity measured by the unit": [
+      {
+        "aliases": [],
+        "answer": "length",
+        "relation": "Physical quantity measured by the unit",
+        "subject": "meter"
+      },
+      {
+        "aliases": [],
+        "answer": "mass",
+        "relation": "Physical quantity measured by the unit",
+        "subject": "kilogram"
+      },
+      {
+        "aliases": [],
+        "answer": "time",
+        "relation": "Physical quantity measured by the unit",
+        "subject": "second"
+      }
+    ],
+    "Playwright of the play": [
+      {
+        "aliases": [],
+        "answer": "Sophocles",
+        "relation": "Playwright of the play",
+        "subject": "Oedipus Rex"
+      },
+      {
+        "aliases": [
+          "Chekhov"
+        ],
+        "answer": "Anton Chekhov",
+        "relation": "Playwright of the play",
+        "subject": "The Seagull"
+      },
+      {
+        "aliases": [
+          "Molière"
+        ],
+        "answer": "Moliere",
+        "relation": "Playwright of the play",
+        "subject": "Tartuffe"
+      }
+    ],
+    "Postal abbreviation of the US state": [
+      {
+        "aliases": [],
+        "answer": "KS",
+        "relation": "Postal abbreviation of the US state",
+        "subject": "Kansas"
+      },
+      {
+        "aliases": [],
+        "answer": "FL",
+        "relation": "Postal abbreviation of the US state",
+        "subject": "Florida"
+      },
+      {
+        "aliases": [],
+        "answer": "MT",
+        "relation": "Postal abbreviation of the US state",
+        "subject": "Montana"
+      }
+    ],
+    "Shakespeare play featuring the character": [
+      {
+        "aliases": [],
+        "answer": "Othello",
+        "relation": "Shakespeare play featuring the character",
+        "subject": "Desdemona"
+      },
+      {
+        "aliases": [],
+        "answer": "Romeo and Juliet",
+        "relation": "Shakespeare play featuring the character",
+        "subject": "Mercutio"
+      },
+      {
+        "aliases": [
+          "Midsummer Night's Dream"
+        ],
+        "answer": "A Midsummer Night's Dream",
+        "relation": "Shakespeare play featuring the character",
+        "subject": "Oberon"
+      }
+    ],
+    "Spanish translation of the English word": [
+      {
+        "aliases": [],
+        "answer": "silla",
+        "relation": "Spanish translation of the English word",
+        "subject": "chair"
+      },
+      {
+        "aliases": [],
+        "answer": "leche",
+        "relation": "Spanish translation of the English word",
+        "subject": "milk"
+      },
+      {
+        "aliases": [],
+        "answer": "pez",
+        "relation": "Spanish translation of the English word",
+        "subject": "fish"
+      }
+    ],
+    "Square of the number": [
+      {
+        "aliases": [],
+        "answer": "100",
+        "relation": "Square of the number",
+        "subject": "10"
+      },
+      {
+        "aliases": [],
+        "answer": "196",
+        "relation": "Square of the number",
+        "subject": "14"
+      },
+      {
+        "aliases": [],
+        "answer": "225",
+        "relation": "Square of the number",
+        "subject": "15"
+      }
+    ],
+    "Symbol of the SI prefix": [
+      {
+        "aliases": [],
+        "answer": "h",
+        "relation": "Symbol of the SI prefix",
+        "subject": "hecto"
+      },
+      {
+        "aliases": [],
+        "answer": "da",
+        "relation": "Symbol of the SI prefix",
+        "subject": "deca"
+      },
+      {
+        "aliases": [],
+        "answer": "f",
+        "relation": "Symbol of the SI prefix",
+        "subject": "femto"
+      }
+    ],
+    "Writing system of the language": [
+      {
+        "aliases": [],
+        "answer": "Cyrillic",
+        "relation": "Writing system of the language",
+        "subject": "Bulgarian"
+      },
+      {
+        "aliases": [],
+        "answer": "Devanagari",
+        "relation": "Writing system of the language",
+        "subject": "Nepali"
+      },
+      {
+        "aliases": [],
+        "answer": "Khmer",
+        "relation": "Writing system of the language",
+        "subject": "Khmer"
+      }
+    ],
+    "Year of the battle": [
+      {
+        "aliases": [],
+        "answer": "1805",
+        "relation": "Year of the battle",
+        "subject": "Austerlitz"
+      },
+      {
+        "aliases": [],
+        "answer": "1777",
+        "relation": "Year of the battle",
+        "subject": "Saratoga"
+      },
+      {
+        "aliases": [],
+        "answer": "1346",
+        "relation": "Year of the battle",
+        "subject": "Crecy"
+      }
+    ]
+  },
+  "eval": [
+    {
+      "aliases": [],
+      "answer": "Africa",
+      "id": "eval-000",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Nile",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "South America",
+      "id": "eval-001",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Amazon",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Asia",
+      "id": "eval-002",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Yangtze",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "North America",
+      "id": "eval-003",
+      "rare": true,
+      "relation": "Continent of the river",
+      "subject": "Mississippi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Europe",
+      "id": "eval-004",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Danube",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Africa",
+      "id": "eval-005",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Congo",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Asia",
+      "id": "eval-006",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Ganges",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Europe",
+      "id": "eval-007",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Volga",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Oceania"
+      ],
+      "answer": "Australia",
+      "id": "eval-008",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Murray",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "South America",
+      "id": "eval-009",
+      "rare": false,
+      "relation": "Continent of the river",
+      "subject": "Orinoco",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "movable type"
+      ],
+      "answer": "printing press",
+      "id": "eval-010",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Johannes Gutenberg",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "telephone",
+      "id": "eval-011",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Alexander Graham Bell",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "the web",
+        "web"
+      ],
+      "answer": "World Wide Web",
+      "id": "eval-012",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Tim Berners-Lee",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "car"
+      ],
+      "answer": "automobile",
+      "id": "eval-013",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Karl Benz",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "diesel engine",
+      "id": "eval-014",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Rudolf Diesel",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "wireless telegraph"
+      ],
+      "answer": "radio",
+      "id": "eval-015",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Guglielmo Marconi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "telegraph",
+      "id": "eval-016",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Samuel Morse",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "daguerreotype",
+      "id": "eval-017",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Louis Daguerre",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "television",
+      "id": "eval-018",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "John Logie Baird",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "aeroplane"
+      ],
+      "answer": "airplane",
+      "id": "eval-019",
+      "rare": true,
+      "relation": "Invention of the inventor",
+      "subject": "Wright brothers",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Cyrillic",
+      "id": "eval-020",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Russian",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Devanagari",
+      "id": "eval-021",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Hindi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hangul",
+      "id": "eval-022",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Korean",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hebrew",
+      "id": "eval-023",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Hebrew",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Thai",
+      "id": "eval-024",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Thai",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Greek",
+      "id": "eval-025",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Greek",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Tamil",
+      "id": "eval-026",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Tamil",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Georgian",
+      "id": "eval-027",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Georgian",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Armenian",
+      "id": "eval-028",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Armenian",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Bangla"
+      ],
+      "answer": "Bengali",
+      "id": "eval-029",
+      "rare": true,
+      "relation": "Writing system of the language",
+      "subject": "Bengali",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Romance",
+      "id": "eval-030",
+      "rare": false,
+      "relation": "Language family of the language",
+      "subject": "Italian",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Germanic",
+      "id": "eval-031",
+      "rare": false,
+      "relation": "Language family of the language",
+      "subject": "Dutch",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Slavic",
+      "id": "eval-032",
+      "rare": true,
+      "relation": "Language family of the language",
+      "subject": "Czech",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Finnic"
+      ],
+      "answer": "Uralic",
+      "id": "eval-033",
+      "rare": true,
+      "relation": "Language family of the language",
+      "subject": "Estonian",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Turkic",
+      "id": "eval-034",
+      "rare": true,
+      "relation": "Language family of the language",
+      "subject": "Kazakh",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Celtic",
+      "id": "eval-035",
+      "rare": true,
+      "relation": "Language family of the language",
+      "subject": "Welsh",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Romance",
+      "id": "eval-036",
+      "rare": false,
+      "relation": "Language family of the language",
+      "subject": "Portuguese",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Germanic",
+      "id": "eval-037",
+      "rare": false,
+      "relation": "Language family of the language",
+      "subject": "Swedish",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Niger-Congo"
+      ],
+      "answer": "Bantu",
+      "id": "eval-038",
+      "rare": true,
+      "relation": "Language family of the language",
+      "subject": "Zulu",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Romance",
+      "id": "eval-039",
+      "rare": false,
+      "relation": "Language family of the language",
+      "subject": "Romanian",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Himalaya"
+      ],
+      "answer": "Himalayas",
+      "id": "eval-040",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mount Everest",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Alps",
+      "id": "eval-041",
+      "rare": false,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mont Blanc",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Andes",
+      "id": "eval-042",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Aconcagua",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Karakoram",
+      "id": "eval-043",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "K2",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Caucasus",
+      "id": "eval-044",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mount Elbrus",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Sierra Nevada",
+      "id": "eval-045",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mount Whitney",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Cascade Range"
+      ],
+      "answer": "Cascades",
+      "id": "eval-046",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mount Rainier",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Rockies"
+      ],
+      "answer": "Rocky Mountains",
+      "id": "eval-047",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Mount Elbert",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Alaska Range",
+      "id": "eval-048",
+      "rare": true,
+      "relation": "Mountain range containing the peak",
+      "subject": "Denali",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Alps",
+      "id": "eval-049",
+      "rare": false,
+      "relation": "Mountain range containing the peak",
+      "subject": "Matterhorn",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Vivaldi"
+      ],
+      "answer": "Antonio Vivaldi",
+      "id": "eval-050",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "The Four Seasons",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Tchaikovsky"
+      ],
+      "answer": "Pyotr Tchaikovsky",
+      "id": "eval-051",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Swan Lake",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Ravel"
+      ],
+      "answer": "Maurice Ravel",
+      "id": "eval-052",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Bolero",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Holst"
+      ],
+      "answer": "Gustav Holst",
+      "id": "eval-053",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "The Planets",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Handel"
+      ],
+      "answer": "George Frideric Handel",
+      "id": "eval-054",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Messiah",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Bizet"
+      ],
+      "answer": "Georges Bizet",
+      "id": "eval-055",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Carmen",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Stravinsky"
+      ],
+      "answer": "Igor Stravinsky",
+      "id": "eval-056",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "The Rite of Spring",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Bach"
+      ],
+      "answer": "Johann Sebastian Bach",
+      "id": "eval-057",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Brandenburg Concertos",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Mussorgsky"
+      ],
+      "answer": "Modest Mussorgsky",
+      "id": "eval-058",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Pictures at an Exhibition",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Gershwin"
+      ],
+      "answer": "George Gershwin",
+      "id": "eval-059",
+      "rare": true,
+      "relation": "Composer of the musical work",
+      "subject": "Rhapsody in Blue",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "cardiovascular"
+      ],
+      "answer": "circulatory",
+      "id": "eval-060",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "heart",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "respiratory",
+      "id": "eval-061",
+      "rare": false,
+      "relation": "Organ system of the organ",
+      "subject": "lungs",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "digestive",
+      "id": "eval-062",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "stomach",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "nervous",
+      "id": "eval-063",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "brain",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "renal",
+        "excretory"
+      ],
+      "answer": "urinary",
+      "id": "eval-064",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "kidney",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "endocrine",
+      "id": "eval-065",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "thyroid",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "integumentary",
+      "id": "eval-066",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "skin",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "skeletal",
+      "id": "eval-067",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "femur",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "muscular",
+      "id": "eval-068",
+      "rare": true,
+      "relation": "Organ system of the organ",
+      "subject": "biceps",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "respiratory",
+      "id": "eval-069",
+      "rare": false,
+      "relation": "Organ system of the organ",
+      "subject": "trachea",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "OH",
+      "id": "eval-070",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Ohio",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "TX",
+      "id": "eval-071",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Texas",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "NV",
+      "id": "eval-072",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Nevada",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "OR",
+      "id": "eval-073",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Oregon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "ME",
+      "id": "eval-074",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Maine",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "ID",
+      "id": "eval-075",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Idaho",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "UT",
+      "id": "eval-076",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Utah",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "IA",
+      "id": "eval-077",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Iowa",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "AK",
+      "id": "eval-078",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Alaska",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "VT",
+      "id": "eval-079",
+      "rare": true,
+      "relation": "Postal abbreviation of the US state",
+      "subject": "Vermont",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Guido van Rossum",
+      "id": "eval-080",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Python",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Dennis Ritchie",
+      "id": "eval-081",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "C",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "James Gosling",
+      "id": "eval-082",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Java",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Bjarne Stroustrup",
+      "id": "eval-083",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "C++",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Larry Wall",
+      "id": "eval-084",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Perl",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Matz"
+      ],
+      "answer": "Yukihiro Matsumoto",
+      "id": "eval-085",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Ruby",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Niklaus Wirth",
+      "id": "eval-086",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Pascal",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Rasmus Lerdorf",
+      "id": "eval-087",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "PHP",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Brendan Eich",
+      "id": "eval-088",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "JavaScript",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Graydon Hoare",
+      "id": "eval-089",
+      "rare": true,
+      "relation": "Creator of the programming language",
+      "subject": "Rust",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "New York",
+      "id": "eval-090",
+      "rare": false,
+      "relation": "City served by the airport code",
+      "subject": "JFK",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Los Angeles",
+      "id": "eval-091",
+      "rare": true,
+      "relation": "City served by the airport code",
+      "subject": "LAX",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "London",
+      "id": "eval-092",
+      "rare": false,
+      "relation": "City served by the airport code",
+      "subject": "LHR",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Paris",
+      "id": "eval-093",
+      "rare": false,
+      "relation": "City served by the airport code",
+      "subject": "CDG",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "San Francisco",
+      "id": "eval-094",
+      "rare": false,
+      "relation": "City served by the airport code",
+      "subject": "SFO",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Chicago",
+      "id": "eval-095",
+      "rare": true,
+      "relation": "City served by the airport code",
+      "subject": "ORD",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Dubai",
+      "id": "eval-096",
+      "rare": true,
+      "relation": "City served by the airport code",
+      "subject": "DXB",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Sydney",
+      "id": "eval-097",
+      "rare": false,
+      "relation": "City served by the airport code",
+      "subject": "SYD",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Amsterdam",
+      "id": "eval-098",
+      "rare": true,
+      "relation": "City served by the airport code",
+      "subject": "AMS",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Rome",
+      "id": "eval-099",
+      "rare": true,
+      "relation": "City served by the airport code",
+      "subject": "FCO",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "San Francisco",
+      "id": "eval-100",
+      "rare": false,
+      "relation": "City containing the bridge",
+      "subject": "Golden Gate Bridge",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "New York City"
+      ],
+      "answer": "New York",
+      "id": "eval-101",
+      "rare": false,
+      "relation": "City containing the bridge",
+      "subject": "Brooklyn Bridge",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "London",
+      "id": "eval-102",
+      "rare": false,
+      "relation": "City containing the bridge",
+      "subject": "Tower Bridge",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Venice",
+      "id": "eval-103",
+      "rare": true,
+      "relation": "City containing the bridge",
+      "subject": "Rialto Bridge",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Prague",
+      "id": "eval-104",
+      "rare": true,
+      "relation": "City containing the bridge",
+      "subject": "Charles Bridge",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Sydney",
+      "id": "eval-105",
+      "rare": false,
+      "relation": "City containing the bridge",
+      "subject": "Sydney Harbour Bridge",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Florence",
+      "id": "eval-106",
+      "rare": true,
+      "relation": "City containing the bridge",
+      "subject": "Ponte Vecchio",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Paris",
+      "id": "eval-107",
+      "rare": false,
+      "relation": "City containing the bridge",
+      "subject": "Pont Neuf",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Budapest",
+      "id": "eval-108",
+      "rare": true,
+      "relation": "City containing the bridge",
+      "subject": "Chain Bridge",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Gateshead"
+      ],
+      "answer": "Newcastle",
+      "id": "eval-109",
+      "rare": true,
+      "relation": "City containing the bridge",
+      "subject": "Tyne Bridge",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Zeus",
+      "id": "eval-110",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Jupiter",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Ares",
+      "id": "eval-111",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Mars",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Poseidon",
+      "id": "eval-112",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Neptune",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Athena",
+      "id": "eval-113",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Minerva",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hera",
+      "id": "eval-114",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Juno",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hephaestus",
+      "id": "eval-115",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Vulcan",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Artemis",
+      "id": "eval-116",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Diana",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Demeter",
+      "id": "eval-117",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Ceres",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Aphrodite",
+      "id": "eval-118",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Venus",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hermes",
+      "id": "eval-119",
+      "rare": true,
+      "relation": "Greek counterpart of the Roman god",
+      "subject": "Mercury",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Holland"
+      ],
+      "answer": "Netherlands",
+      "id": "eval-120",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Gouda",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "France",
+      "id": "eval-121",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Brie",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "United Kingdom",
+        "UK"
+      ],
+      "answer": "England",
+      "id": "eval-122",
+      "rare": true,
+      "relation": "Country of origin of the cheese",
+      "subject": "Cheddar",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Greece",
+      "id": "eval-123",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Feta",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Italy",
+      "id": "eval-124",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Parmesan",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Switzerland",
+      "id": "eval-125",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Emmental",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Holland"
+      ],
+      "answer": "Netherlands",
+      "id": "eval-126",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Edam",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "France",
+      "id": "eval-127",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Roquefort",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Spain",
+      "id": "eval-128",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Manchego",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Switzerland",
+      "id": "eval-129",
+      "rare": false,
+      "relation": "Country of origin of the cheese",
+      "subject": "Gruyere",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Japan",
+      "id": "eval-130",
+      "rare": false,
+      "relation": "Country of origin of the dish",
+      "subject": "sushi",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Spain",
+      "id": "eval-131",
+      "rare": false,
+      "relation": "Country of origin of the dish",
+      "subject": "paella",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Hungary",
+      "id": "eval-132",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "goulash",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "South Korea"
+      ],
+      "answer": "Korea",
+      "id": "eval-133",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "kimchi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Thailand",
+      "id": "eval-134",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "pad thai",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Scotland",
+      "id": "eval-135",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "haggis",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Greece",
+      "id": "eval-136",
+      "rare": false,
+      "relation": "Country of origin of the dish",
+      "subject": "souvlaki",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Poland",
+      "id": "eval-137",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "pierogi",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Vietnam",
+      "id": "eval-138",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "pho",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Canada",
+      "id": "eval-139",
+      "rare": true,
+      "relation": "Country of origin of the dish",
+      "subject": "poutine",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Italy",
+      "id": "eval-140",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Sicily",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Greece",
+      "id": "eval-141",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Crete",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Spain",
+      "id": "eval-142",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Majorca",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "France",
+      "id": "eval-143",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Corsica",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Japan",
+      "id": "eval-144",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Honshu",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Philippines",
+      "id": "eval-145",
+      "rare": true,
+      "relation": "Country containing the island",
+      "subject": "Luzon",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Australia",
+      "id": "eval-146",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Tasmania",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Indonesia",
+      "id": "eval-147",
+      "rare": true,
+      "relation": "Country containing the island",
+      "subject": "Sumatra",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Japan",
+      "id": "eval-148",
+      "rare": false,
+      "relation": "Country containing the island",
+      "subject": "Hokkaido",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Denmark",
+      "id": "eval-149",
+      "rare": true,
+      "relation": "Country containing the island",
+      "subject": "Zealand",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Toronto",
+      "id": "eval-150",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Ontario",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Quebec City",
+      "id": "eval-151",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Quebec",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Edmonton",
+      "id": "eval-152",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Alberta",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Winnipeg",
+      "id": "eval-153",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Manitoba",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Victoria",
+      "id": "eval-154",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "British Columbia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Halifax",
+      "id": "eval-155",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Nova Scotia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Regina",
+      "id": "eval-156",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Saskatchewan",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "St. John's",
+      "id": "eval-157",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Newfoundland and Labrador",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Fredericton",
+      "id": "eval-158",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "New Brunswick",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Charlottetown",
+      "id": "eval-159",
+      "rare": true,
+      "relation": "Capital of the Canadian province or territory",
+      "subject": "Prince Edward Island",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Othello",
+      "id": "eval-160",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Iago",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Merchant of Venice",
+        "Julius Caesar"
+      ],
+      "answer": "The Merchant of Venice",
+      "id": "eval-161",
+      "rare": false,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Portia",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "Midsummer Night's Dream"
+      ],
+      "answer": "A Midsummer Night's Dream",
+      "id": "eval-162",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Puck",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Tempest"
+      ],
+      "answer": "The Tempest",
+      "id": "eval-163",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Prospero",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Macbeth",
+      "id": "eval-164",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Lady Macbeth",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "Hamlet",
+      "id": "eval-165",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Ophelia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "King Lear",
+      "id": "eval-166",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Cordelia",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Merchant of Venice"
+      ],
+      "answer": "The Merchant of Venice",
+      "id": "eval-167",
+      "rare": false,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Shylock",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "Romeo and Juliet",
+      "id": "eval-168",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Juliet",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "Coriolanus"
+      ],
+      "answer": "Julius Caesar",
+      "id": "eval-169",
+      "rare": true,
+      "relation": "Shakespeare play featuring the character",
+      "subject": "Brutus",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "strings"
+      ],
+      "answer": "string",
+      "id": "eval-170",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "violin",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "strings"
+      ],
+      "answer": "string",
+      "id": "eval-171",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "harp",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "woodwinds"
+      ],
+      "answer": "woodwind",
+      "id": "eval-172",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "flute",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "woodwinds"
+      ],
+      "answer": "woodwind",
+      "id": "eval-173",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "clarinet",
+      "unique": false
+    },
+    {
+      "aliases": [
+        "woodwinds"
+      ],
+      "answer": "woodwind",
+      "id": "eval-174",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "oboe",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "brass",
+      "id": "eval-175",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "trumpet",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "brass",
+      "id": "eval-176",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "trombone",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "brass",
+      "id": "eval-177",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "tuba",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "percussion",
+      "id": "eval-178",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "xylophone",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "percussion",
+      "id": "eval-179",
+      "rare": false,
+      "relation": "Instrument family of the instrument",
+      "subject": "timpani",
+      "unique": false
+    },
+    {
+      "aliases": [],
+      "answer": "snakes",
+      "id": "eval-180",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "ophidiophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "dogs",
+      "id": "eval-181",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "cynophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "cats",
+      "id": "eval-182",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "ailurophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "fire",
+      "id": "eval-183",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "pyrophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "spiders",
+      "id": "eval-184",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "arachnophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "heights",
+      "id": "eval-185",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "acrophobia",
+      "unique": true
+    },
+    {
+      "aliases": [
+        "confined spaces",
+        "closed spaces",
+        "small spaces"
+      ],
+      "answer": "enclosed spaces",
+      "id": "eval-186",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "claustrophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "water",
+      "id": "eval-187",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "hydrophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "needles",
+      "id": "eval-188",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "trypanophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "insects",
+      "id": "eval-189",
+      "rare": true,
+      "relation": "Fear named by the phobia",
+      "subject": "entomophobia",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1066",
+      "id": "eval-190",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Hastings",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1815",
+      "id": "eval-191",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Waterloo",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1805",
+      "id": "eval-192",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Trafalgar",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1863",
+      "id": "eval-193",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Gettysburg",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1415",
+      "id": "eval-194",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Agincourt",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1746",
+      "id": "eval-195",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Culloden",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1485",
+      "id": "eval-196",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Bosworth Field",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1942",
+      "id": "eval-197",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Midway",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1571",
+      "id": "eval-198",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Lepanto",
+      "unique": true
+    },
+    {
+      "aliases": [],
+      "answer": "1781",
+      "id": "eval-199",
+      "rare": true,
+      "relation": "Year of the battle",
+      "subject": "Yorktown",
+      "unique": true
+    }
+  ],
+  "metadata": {
+    "assertions": {
+      "demo_per_relation": 3,
+      "demo_subject_overlap": 0,
+      "relation_overlap": 0,
+      "subject_overlap": 0
+    },
+    "items_sha256": "61efc0ca61b69e584140fd41c24afff438ecdd098ec57d62178cd1076dd20115",
+    "kind": "real_factual_recall",
+    "n_cal": 200,
+    "n_eval": 200,
+    "n_relations_per_split": 20,
+    "rare_definition": "rare == unique (answer string occurs once within its split)",
+    "scoring": "first line, case-insens (case-sens if answer<=2 chars), exact or word-boundary prefix match of answer/aliases"
+  },
+  "sha256": "61efc0ca61b69e584140fd41c24afff438ecdd098ec57d62178cd1076dd20115"
+}

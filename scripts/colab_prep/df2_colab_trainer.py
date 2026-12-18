@@ -119,9 +119,11 @@ def _is_spec(spec) -> bool:
 # %% ------------------------------------------------------------------------------------------ warm start / frozen
 def _rewrite_block_size(src: Path, out_dir: Path, block_size: int) -> Path:
     cfg = json.loads((src / "config.json").read_text())
-    if int(cfg.get("dflash_config", {}).get("block_size", -1)) == block_size:
+    if (int(cfg.get("dflash_config", {}).get("block_size", -1)) == block_size
+            and int(cfg.get("block_size", -1)) == block_size):
         return src
     out_dir.mkdir(parents=True, exist_ok=True)
+    cfg["block_size"] = block_size
     cfg.setdefault("dflash_config", {})["block_size"] = block_size
     cc.write_atomic(out_dir / "config.json", json.dumps(cfg, indent=1).encode())
     for f in src.iterdir():
@@ -752,6 +754,12 @@ class DF2ColabTrainer:
                               str(hf_dir))
         finally:
             self.model.config.block_size = old
+        hf_cfg = hf_dir / "config.json"
+        if hf_cfg.exists():
+            cfg_obj = json.loads(hf_cfg.read_text())
+            cfg_obj["block_size"] = bs
+            cfg_obj.setdefault("dflash_config", {})["block_size"] = bs
+            cc.write_atomic(hf_cfg, json.dumps(cfg_obj, indent=1).encode())
         quant = (quant or self.manifest.get("export", {}).get("quant") or "BF16").upper()
         if converter:
             subprocess.run([sys.executable, converter, str(hf_dir), "--outfile", str(path),
