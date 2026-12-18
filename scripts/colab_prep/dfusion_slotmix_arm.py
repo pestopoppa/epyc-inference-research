@@ -158,7 +158,7 @@ def make_dfusion_slotmix_trainer(manifest: dict, phase: int = 1, *, budget_g4h: 
                 raise cc.GateError(f"DF2Drafter has no model.{hook_module} module to hook SlotMix on")
             tgt.register_forward_hook(lambda _m, _i, out: self.slotmix(out))
             self.params = list(self.params) + list(self.slotmix.parameters())
-            self.opt.add_param_group({"params": list(self.slotmix.parameters())})
+            self.opt.param_groups[0]["params"].extend(list(self.slotmix.parameters()))
             self.telemetry = getattr(self, "telemetry", None) or {
                 "accepted_tokens": 0, "verify_rounds": 0, "drafter_version": "df2-b16-slotmix-v0",
                 "per_slot_acceptance": [0] * BLOCK_SIZE, "speco_prefetch": dict(b16.SPECO_PREFETCH)}

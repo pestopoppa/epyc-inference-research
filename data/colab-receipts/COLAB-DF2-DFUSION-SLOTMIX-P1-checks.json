@@ -1,0 +1,7 @@
+{
+ "export_ok": true,
+ "load_ok": true,
+ "identity_parity_ok": true,
+ "identity_max_abs_diff": 0.0,
+ "task": "COLAB-DF2-DFUSION-AND-SPECO-HYGIENE-1"
+}
