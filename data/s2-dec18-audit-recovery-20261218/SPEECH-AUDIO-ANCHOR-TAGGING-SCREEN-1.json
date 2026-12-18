@@ -1,0 +1,438 @@
+{
+  "colab_g4h_spent": 0.0,
+  "disk_readiness": {
+    "environmental_anchor_candidates": [],
+    "environmental_corpus_candidates": [],
+    "note": "Speech-only assets (Whisper/Silero VAD/FLEURS) are NOT an environmental anchor or corpus and are not substituted.",
+    "read_only": true,
+    "roots_scanned": [
+      "/mnt/raid0/llm/models/",
+      "/mnt/raid0/llm/data/"
+    ],
+    "speech_only_assets_present": [
+      "/mnt/raid0/llm/data/speech-testsets-20261020/fleurs",
+      "/mnt/raid0/llm/data/stt-cs8-public-20261030/fleurs-validation-pcm",
+      "/mnt/raid0/llm/models/silero-vad-cs22-v0-20261029",
+      "/mnt/raid0/llm/models/silero-vad-v6.2.3-official-wheel-20261031",
+      "/mnt/raid0/llm/models/whisper-ggml"
+    ],
+    "status": "BLOCKED_MISSING_M18_CORPUS_AND_AUDIO_ANCHOR"
+  },
+  "does_not_replace_whisper_or_tts": true,
+  "item": "J4",
+  "m18_state": "monitor",
+  "protocol": {
+    "arms": [
+      "generic_text",
+      "platonic_map",
+      "linear_probe",
+      "prototype",
+      "vad_baseline"
+    ],
+    "best_baseline": "max macro_f1 over linear_probe, prototype, generic_text, vad_baseline",
+    "calibration_clips": 300,
+    "decision": "fail-closed GO/DROP; wide CI => INCONCLUSIVE (real run only)",
+    "denominators": "invalid/abstain retained in macro-F1 denominator",
+    "fit_cap": "<=1 CPU-hour; GPU eval <=30 min; 0 Colab G4-h",
+    "gates": {
+      "cpu_cores": 4,
+      "cpu_s_per_clip": 1.0,
+      "gpu_ms_per_clip": 100.0,
+      "gpu_vram_gb": 2.0,
+      "max_rare_recall_loss": 0.05,
+      "max_unknown_fp_rate": 0.05,
+      "min_paired_lb_macro_f1_delta": 0.02,
+      "n_half": 500
+    },
+    "ladder_pairs": [
+      10,
+      30,
+      100,
+      300
+    ],
+    "required_strata": [
+      "speech",
+      "music",
+      "unknown_noise",
+      "rare_classes"
+    ],
+    "test_clips": 1000
+  },
+  "real_audio_scores": null,
+  "real_screen_executed": false,
+  "status": "BLOCKED_MISSING_M18_CORPUS_AND_AUDIO_ANCHOR",
+  "synthetic_harness_validation": {
+    "all_paths_ok": true,
+    "is_real_audio": false,
+    "label": "synthetic_harness_validation",
+    "ladder": {
+      "10": {
+        "arms": {
+          "generic_text": {
+            "macro_f1": 0.163484,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "linear_probe": {
+            "macro_f1": 0.687041,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "platonic_map": {
+            "macro_f1": 0.779048,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "prototype": {
+            "macro_f1": 0.70592,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "vad_baseline": {
+            "macro_f1": 0.142108,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          }
+        },
+        "platonic_rank": 9,
+        "rank_bound": 9
+      },
+      "100": {
+        "arms": {
+          "generic_text": {
+            "macro_f1": 0.163484,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "linear_probe": {
+            "macro_f1": 0.954366,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "platonic_map": {
+            "macro_f1": 0.996136,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "prototype": {
+            "macro_f1": 1.0,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "vad_baseline": {
+            "macro_f1": 0.157545,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          }
+        },
+        "platonic_rank": 16,
+        "rank_bound": 16
+      },
+      "30": {
+        "arms": {
+          "generic_text": {
+            "macro_f1": 0.163484,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "linear_probe": {
+            "macro_f1": 0.737543,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "platonic_map": {
+            "macro_f1": 0.747743,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "prototype": {
+            "macro_f1": 0.851676,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "vad_baseline": {
+            "macro_f1": 0.142108,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          }
+        },
+        "platonic_rank": 16,
+        "rank_bound": 16
+      },
+      "300": {
+        "arms": {
+          "generic_text": {
+            "macro_f1": 0.163484,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "linear_probe": {
+            "macro_f1": 0.996636,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "platonic_map": {
+            "macro_f1": 1.0,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "prototype": {
+            "macro_f1": 1.0,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          },
+          "vad_baseline": {
+            "macro_f1": 0.158021,
+            "n_invalid_or_abstain": 0,
+            "n_total": 1000,
+            "n_valid": 1000
+          }
+        },
+        "platonic_rank": 16,
+        "rank_bound": 16
+      }
+    },
+    "manifest_validation": {
+      "errors": [],
+      "n_cal": 300,
+      "n_test": 1000,
+      "sources_disjoint": true,
+      "valid": true
+    },
+    "paths": {
+      "DROP_latency": {
+        "best_baseline": "generic_text",
+        "decision": "DROP",
+        "early_stop_triggered": false,
+        "paired_lb95": 0.332751,
+        "reasons": [
+          "latency_budget_fail"
+        ]
+      },
+      "DROP_n_half_early_stop": {
+        "best_baseline": "generic_text",
+        "decision": "DROP",
+        "early_stop_triggered": true,
+        "paired_lb95": null,
+        "reasons": [
+          "early_stop_n_half",
+          "n_half_gain_upper_ci_le_0"
+        ]
+      },
+      "DROP_n_half_rare_coverage": {
+        "best_baseline": "generic_text",
+        "decision": "DROP",
+        "early_stop_triggered": true,
+        "paired_lb95": null,
+        "reasons": [
+          "early_stop_n_half",
+          "n_half_rare_class_coverage_invalid"
+        ]
+      },
+      "DROP_no_gain": {
+        "best_baseline": "generic_text",
+        "decision": "DROP",
+        "early_stop_triggered": true,
+        "paired_lb95": null,
+        "reasons": [
+          "early_stop_n_half",
+          "n_half_gain_upper_ci_le_0"
+        ]
+      },
+      "GO": {
+        "best_baseline": "generic_text",
+        "decision": "GO",
+        "early_stop_triggered": false,
+        "paired_lb95": 0.332751,
+        "reasons": []
+      }
+    },
+    "raw_item_sample_n300": {
+      "generic_text": [
+        {
+          "i": 0,
+          "pred": "rare_b",
+          "score": 0.257092,
+          "true": "speech"
+        },
+        {
+          "i": 1,
+          "pred": "rare_b",
+          "score": 0.328401,
+          "true": "music"
+        },
+        {
+          "i": 2,
+          "pred": "rain",
+          "score": 0.425261,
+          "true": "unknown_noise"
+        },
+        {
+          "i": 3,
+          "pred": "siren",
+          "score": 0.15487,
+          "true": "rare_a"
+        },
+        {
+          "i": 4,
+          "pred": "music",
+          "score": 0.17005,
+          "true": "rare_b"
+        }
+      ],
+      "linear_probe": [
+        {
+          "i": 0,
+          "pred": "speech",
+          "score": 0.989299,
+          "true": "speech"
+        },
+        {
+          "i": 1,
+          "pred": "music",
+          "score": 0.848223,
+          "true": "music"
+        },
+        {
+          "i": 2,
+          "pred": "unknown_noise",
+          "score": 0.872705,
+          "true": "unknown_noise"
+        },
+        {
+          "i": 3,
+          "pred": "rare_a",
+          "score": 0.43954,
+          "true": "rare_a"
+        },
+        {
+          "i": 4,
+          "pred": "rare_b",
+          "score": 0.861713,
+          "true": "rare_b"
+        }
+      ],
+      "platonic_map": [
+        {
+          "i": 0,
+          "pred": "speech",
+          "score": 0.990267,
+          "true": "speech"
+        },
+        {
+          "i": 1,
+          "pred": "music",
+          "score": 0.952583,
+          "true": "music"
+        },
+        {
+          "i": 2,
+          "pred": "unknown_noise",
+          "score": 0.975017,
+          "true": "unknown_noise"
+        },
+        {
+          "i": 3,
+          "pred": "rare_a",
+          "score": 0.776296,
+          "true": "rare_a"
+        },
+        {
+          "i": 4,
+          "pred": "rare_b",
+          "score": 0.975121,
+          "true": "rare_b"
+        }
+      ],
+      "prototype": [
+        {
+          "i": 0,
+          "pred": "speech",
+          "score": 0.886556,
+          "true": "speech"
+        },
+        {
+          "i": 1,
+          "pred": "music",
+          "score": 0.748479,
+          "true": "music"
+        },
+        {
+          "i": 2,
+          "pred": "unknown_noise",
+          "score": 0.928147,
+          "true": "unknown_noise"
+        },
+        {
+          "i": 3,
+          "pred": "rare_a",
+          "score": 0.798664,
+          "true": "rare_a"
+        },
+        {
+          "i": 4,
+          "pred": "rare_b",
+          "score": 0.936856,
+          "true": "rare_b"
+        }
+      ],
+      "vad_baseline": [
+        {
+          "i": 0,
+          "pred": "speech",
+          "score": 0.934172,
+          "true": "speech"
+        },
+        {
+          "i": 1,
+          "pred": "unknown_noise",
+          "score": 0.314927,
+          "true": "music"
+        },
+        {
+          "i": 2,
+          "pred": "unknown_noise",
+          "score": 0.234505,
+          "true": "unknown_noise"
+        },
+        {
+          "i": 3,
+          "pred": "unknown_noise",
+          "score": 0.243595,
+          "true": "rare_a"
+        },
+        {
+          "i": 4,
+          "pred": "unknown_noise",
+          "score": 0.164347,
+          "true": "rare_b"
+        }
+      ]
+    }
+  },
+  "task_id": "SPEECH-AUDIO-ANCHOR-TAGGING-SCREEN-1",
+  "unblock_requires": [
+    "frozen environmental audio anchor (EAT/CLAP/BEATs/AST) on disk",
+    "environmental corpus with 300 cal + 1000 source-disjoint test clips",
+    "M18 consumer scheduled"
+  ]
+}

@@ -1,0 +1,290 @@
+{
+  "task_id": "UNIPREFILL-QSA-INDEXER-RETENTION-SCREEN-1",
+  "colab_g4h_spent": 0.0,
+  "real_disk_audit": {
+    "status": "BLOCKED_MISSING_QSA_GVR_TOPK_SCORE_DUMPS",
+    "candidate_directories": [
+      "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212"
+    ],
+    "ids_only_files": [
+      "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d131072_n64_topk.bin",
+      "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d32768_n64_topk.bin"
+    ],
+    "score_dump_manifest": [],
+    "unverified_files": [],
+    "binary_schema_status": "UNSPECIFIED_IN_SUPPLIED_INPUTS"
+  },
+  "real_model_screen": {
+    "status": "BLOCKED_MISSING_QSA_GVR_TOPK_SCORE_DUMPS"
+  },
+  "synthetic_harness_validation": {
+    "sparse_concentrated": {
+      "n_requests_total": 1,
+      "n_requests_valid": 1,
+      "n_requests_invalid_or_missing": 0,
+      "layer_results": [
+        {
+          "request_id": "sparse_concentrated",
+          "layer_idx": 3,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 1024,
+              "block_mass": [
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "retained_blocks": [
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "retained_token_fraction": 0.1875
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 1024,
+              "block_mass": [
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "retained_blocks": [
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "retained_token_fraction": 0.1875
+            }
+          },
+          "status": "VALID"
+        }
+      ],
+      "summaries": {
+        "0.98": {
+          "median": 0.1875,
+          "mean": 0.1875,
+          "p90": 0.1875,
+          "n_valid_layer_requests": 1,
+          "n_total_layer_requests": 1
+        },
+        "0.99": {
+          "median": 0.1875,
+          "mean": 0.1875,
+          "p90": 0.1875,
+          "n_valid_layer_requests": 1,
+          "n_total_layer_requests": 1
+        }
+      },
+      "gate": {
+        "verdict": "BOUND_REPORTED_FOR_GATED_IMPL",
+        "reason": "MEDIAN_RETENTION_LT_70_PCT"
+      },
+      "bounds": [
+        {
+          "request_id": "sparse_concentrated",
+          "layer_idx": 3,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.548438,
+          "idealized_ttft_speedup_upper_bound": 2.214533,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "sparse_concentrated",
+          "layer_idx": 3,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.548438,
+          "idealized_ttft_speedup_upper_bound": 2.214533,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        }
+      ]
+    },
+    "diffuse_high_retention": {
+      "n_requests_total": 1,
+      "n_requests_valid": 1,
+      "n_requests_invalid_or_missing": 0,
+      "layer_results": [
+        {
+          "request_id": "diffuse_high_retention",
+          "layer_idx": 3,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 1024,
+              "block_mass": [
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625
+              ],
+              "retained_blocks": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "retained_token_fraction": 1.0
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 1024,
+              "block_mass": [
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625,
+                0.0625
+              ],
+              "retained_blocks": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "retained_token_fraction": 1.0
+            }
+          },
+          "status": "VALID"
+        }
+      ],
+      "summaries": {
+        "0.98": {
+          "median": 1.0,
+          "mean": 1.0,
+          "p90": 1.0,
+          "n_valid_layer_requests": 1,
+          "n_total_layer_requests": 1
+        },
+        "0.99": {
+          "median": 1.0,
+          "mean": 1.0,
+          "p90": 1.0,
+          "n_valid_layer_requests": 1,
+          "n_total_layer_requests": 1
+        }
+      },
+      "gate": {
+        "verdict": "DROP",
+        "reason": "MEDIAN_RETENTION_GE_70_PCT"
+      },
+      "bounds": []
+    }
+  },
+  "hybrid_reference_ttft_128k_speedup": 1.68,
+  "hybrid_reference_throughput_gain_pct": 68,
+  "dense_llama_claim_rejected": 2.1
+}
