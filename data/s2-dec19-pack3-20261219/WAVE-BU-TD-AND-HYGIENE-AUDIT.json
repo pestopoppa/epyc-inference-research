@@ -1,0 +1,1422 @@
+{
+  "decision_gates": [
+    {
+      "call_site": "decision chain via hooks dict: h.get('_should_escalate', _should_escalate)",
+      "conditions": [
+        "if _regeneration_cap_reached(ctx):",
+        "if _get_features().harness_failure_ratio_guard and _harness_failure_ratio_tripped(state):",
+        "if error_category in cfg.no_escalate_categories:",
+        "if error_category == ErrorCategory.SCHEMA:",
+        "if next_tier is None:",
+        "if state.escalation_count >= cfg.max_escalations:",
+        "if state.consecutive_failures < cfg.max_retries:",
+        "if any(p in lower for p in parser_patterns):",
+        "if not any(p in lower for p in capability_patterns):",
+        "return _check_ev_depth_escalation_gate(ctx, next_tier)",
+        "if next_tier is None:",
+        "if state.escalation_count >= cfg.max_escalations:",
+        "if _detect_role_cycle_impl(state.role_history):",
+        "if state.consecutive_failures < cfg.max_retries:",
+        "return _check_ev_depth_escalation_gate(ctx, next_tier)"
+      ],
+      "end_line": 207,
+      "failure_modes": [
+        "SCHEMA branch relies on substring match of last_error ('enum' matches unrelated text; parser vs capability split is lexical).",
+        "Escalation purely count-based (consecutive_failures >= max_retries) ignores answer quality/progress.",
+        "Mutates state.artifacts['harness_suspect'] inside a predicate (side effect).",
+        "Cycle detection only over role_history[-6:] pattern."
+      ],
+      "function": "_should_escalate",
+      "inputs_at_call_time": [
+        "error_category",
+        "next_tier",
+        "state.total_repl_failures (regen cap)",
+        "state.harness_repl_failures",
+        "state.harness_tool_failures",
+        "state.turns",
+        "state.escalation_count",
+        "state.consecutive_failures",
+        "state.last_error",
+        "state.role_history",
+        "cfg.max_retries",
+        "cfg.max_escalations",
+        "cfg.no_escalate_categories",
+        "features().harness_failure_ratio_guard"
+      ],
+      "line": 118,
+      "path": "src/graph/decision_gates.py",
+      "shadow_knowline": {
+        "endpoint": "KnowLine :8198",
+        "feasible": true,
+        "guardrails": [
+          "features().knowline_shadow_gates (default OFF) + env kill-switch",
+          "bounded queue (drop-on-full, counter), per-call timeout <= 2s, circuit breaker on :8198 errors",
+          "pure predicate preserved: shadow call built from a frozen state snapshot, no state mutation",
+          "log agreement record {heuristic, knowline, confidence} to parse_events-style JSONL",
+          "promotion gate: >= 500 shadow pairs and disagreement audit before any authoritative use"
+        ],
+        "question_schema": {
+          "name": "should_escalate_v1",
+          "properties": {
+            "confidence": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "decision": {
+              "enum": [
+                "ESCALATE",
+                "RETRY_SAME",
+                "FAIL"
+              ]
+            }
+          },
+          "required": [
+            "decision",
+            "confidence"
+          ],
+          "type": "object"
+        },
+        "state_dict": [
+          "error_category",
+          "next_tier",
+          "turns",
+          "consecutive_failures",
+          "escalation_count",
+          "total_repl_failures",
+          "harness_failure_ratio",
+          "last_error[:512] (scrubbed)",
+          "role_history[-6:]",
+          "current_role",
+          "heuristic_decision"
+        ],
+        "zero_hot_path_latency": "Yes if fire-and-forget: submit to a bounded background executor after the heuristic returns; heuristic result is always authoritative; never await."
+      }
+    },
+    {
+      "call_site": "decision chain via hooks dict: h.get('_should_retry', _should_retry)",
+      "conditions": [
+        "if error_category == ErrorCategory.TIMEOUT:",
+        "if _regeneration_cap_reached(ctx):",
+        "return ctx.state.consecutive_failures < cfg.max_retries"
+      ],
+      "end_line": 220,
+      "failure_modes": [
+        "TIMEOUT never retried even when transient (hard-coded fail-fast).",
+        "Pure counter; no signal on whether the next attempt differs from the last."
+      ],
+      "function": "_should_retry",
+      "inputs_at_call_time": [
+        "error_category",
+        "state.consecutive_failures",
+        "state.total_repl_failures (regen cap)",
+        "cfg.max_retries"
+      ],
+      "line": 208,
+      "path": "src/graph/decision_gates.py",
+      "shadow_knowline": {
+        "endpoint": "KnowLine :8198",
+        "feasible": true,
+        "guardrails": [
+          "features().knowline_shadow_gates (default OFF) + env kill-switch",
+          "bounded queue (drop-on-full, counter), per-call timeout <= 2s, circuit breaker on :8198 errors",
+          "pure predicate preserved: shadow call built from a frozen state snapshot, no state mutation",
+          "log agreement record {heuristic, knowline, confidence} to parse_events-style JSONL",
+          "promotion gate: >= 500 shadow pairs and disagreement audit before any authoritative use"
+        ],
+        "question_schema": {
+          "name": "should_retry_v1",
+          "properties": {
+            "confidence": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "decision": {
+              "enum": [
+                "RETRY",
+                "NO_RETRY"
+              ]
+            }
+          },
+          "required": [
+            "decision",
+            "confidence"
+          ],
+          "type": "object"
+        },
+        "state_dict": [
+          "error_category",
+          "next_tier",
+          "turns",
+          "consecutive_failures",
+          "escalation_count",
+          "total_repl_failures",
+          "harness_failure_ratio",
+          "last_error[:512] (scrubbed)",
+          "role_history[-6:]",
+          "current_role",
+          "heuristic_decision"
+        ],
+        "zero_hot_path_latency": "Yes if fire-and-forget: submit to a bounded background executor after the heuristic returns; heuristic result is always authoritative; never await."
+      }
+    }
+  ],
+  "git_rev": "471e56df",
+  "hygiene_scan": {
+    "by_classification": {
+      "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL": 67,
+      "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU": 10
+    },
+    "explicit_checks": {
+      "tier_specs.py": [
+        {
+          "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+          "file": "src/autopilot_core/tier_specs.py",
+          "line": 4,
+          "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+          "snippet": "in difficulty (T0 ~10 easy q saturates ~2.4; T1 ~50 mixed ~1.6-1.9; T2 ~480 incl. GPQA/olympiad",
+          "terms": [
+            "gpqa"
+          ]
+        }
+      ],
+      "xmas_routing.py:54": [
+        {
+          "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+          "file": "src/classifiers/xmas_routing.py",
+          "line": 52,
+          "reason": "benchmark name in production routing/heuristic literal",
+          "snippet": "\"aime\",",
+          "terms": [
+            "aime"
+          ],
+          "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+        },
+        {
+          "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+          "file": "src/classifiers/xmas_routing.py",
+          "line": 53,
+          "reason": "benchmark name in production routing/heuristic literal",
+          "snippet": "\"gsm8k\",",
+          "terms": [
+            "gsm8k"
+          ],
+          "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+        },
+        {
+          "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+          "file": "src/classifiers/xmas_routing.py",
+          "line": 138,
+          "reason": "benchmark name in production routing/heuristic literal",
+          "snippet": "\"gpqa\",",
+          "terms": [
+            "gpqa"
+          ],
+          "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+        }
+      ]
+    },
+    "files_scanned": 869,
+    "leak_files": [
+      "orchestration/prompts/planning_agent.md",
+      "src/api/routes/chat_delegation.py",
+      "src/api/routes/chat_delegation_config.py",
+      "src/api/routes/chat_delegation_decision.py",
+      "src/classifiers/xmas_routing.py",
+      "src/prompt_builders/constants.py"
+    ],
+    "match_count": 77,
+    "matches": [
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "orchestration/prompts/planning_agent.md",
+        "line": 21,
+        "reason": "benchmark name inside a production prompt template",
+        "snippet": "1. [BENCHMARK] What are the published quality metrics (MMLU, GSM8K, MATH, HumanEval) for each of the leading transformer models at the 7B / 30B / 70B / 300B+ parameter tiers as of ",
+        "terms": [
+          "gsm8k",
+          "humaneval",
+          "mmlu"
+        ],
+        "wave_bu_patch": "Replace '(MMLU, GSM8K, MATH, HumanEval)' with 'standard published quality metrics'."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/api/routes/chat_delegation.py",
+        "line": 1096,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"usaco\",",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Remove 'usaco' from _is_coding_task / _delegation_compute_task signals; rely on generic 'sample input'/'input format'/'stdin' cues."
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/api/routes/chat_delegation.py",
+        "line": 1186,
+        "reason": "comment/docstring (non-executable)",
+        "snippet": "# Coding tasks (USACO, competitive programming) need more specialist time",
+        "terms": [
+          "usaco"
+        ]
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/api/routes/chat_delegation.py",
+        "line": 1695,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "r\"\\b(?:code|coding|python|program|function|implement|algorithm|math|calculate|compute|solve|equation|probability|usaco|codeforces|leetcode|stdin|sample input|input format|output fo",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Remove 'usaco' from _is_coding_task / _delegation_compute_task signals; rely on generic 'sample input'/'input format'/'stdin' cues."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/api/routes/chat_delegation_config.py",
+        "line": 293,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"usaco\",",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Remove 'usaco' from coding-signal tuple."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/api/routes/chat_delegation_decision.py",
+        "line": 1344,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"USACO\",",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Remove 'USACO' from _code_signals_in_q tuples; keep INPUT/OUTPUT FORMAT cues."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/api/routes/chat_delegation_decision.py",
+        "line": 1392,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"USACO\",",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Remove 'USACO' from _code_signals_in_q tuples; keep INPUT/OUTPUT FORMAT cues."
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/known_null_corpus.py",
+        "line": 59,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"simpleqa\",",
+        "terms": [
+          "simpleqa"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/known_null_corpus.py",
+        "line": 61,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"gpqa\",",
+        "terms": [
+          "gpqa"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/known_null_corpus.py",
+        "line": 62,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"mmlu_pro\",",
+        "terms": [
+          "mmlu"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/known_null_corpus.py",
+        "line": 65,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"livecodebench\",",
+        "terms": [
+          "livecodebench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/known_null_corpus.py",
+        "line": 69,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"usaco\",",
+        "terms": [
+          "usaco"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/multitier_decision.py",
+        "line": 299,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "reason = f\"T{tier} non-inferiority passed: LCB {lower:+.4f} >= margin {-margin:+.4f}\"",
+        "terms": [
+          "lcb"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1024,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"aime\": (\"aime\",),",
+        "terms": [
+          "aime"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1025,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"coder\": (\"coder\", \"humaneval\", \"mbpp\"),",
+        "terms": [
+          "humaneval",
+          "mbpp"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1028,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"gpqa\": (\"gpqa\",),",
+        "terms": [
+          "gpqa"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1029,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"gsm8k\": (\"gsm8k\",),",
+        "terms": [
+          "gsm8k"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1031,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"livecodebench\": (\"livecodebench\", \"live code bench\", \"lcb\"),",
+        "terms": [
+          "lcb",
+          "livecodebench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 1035,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"usaco\": (\"usaco\",),",
+        "terms": [
+          "usaco"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/mutation_guards.py",
+        "line": 2414,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "Forms: KEYED (\"gpqa suite\", ``suite == \"math\"``), PHRASE (\"USACO problems\"),",
+        "terms": [
+          "gpqa",
+          "usaco"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/question_identity.py",
+        "line": 22,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "2. **Source/positional dataset id** (e.g. ``gsm8k_00042``):",
+        "terms": [
+          "gsm8k"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/autopilot_core/tier_specs.py",
+        "line": 4,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "in difficulty (T0 ~10 easy q saturates ~2.4; T1 ~50 mixed ~1.6-1.9; T2 ~480 incl. GPQA/olympiad",
+        "terms": [
+          "gpqa"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/classifiers/factual_risk.py",
+        "line": 322,
+        "reason": "comment/docstring (non-executable)",
+        "snippet": "# AA-Omniscience calibration accepted deterministic 4-class scoring for this",
+        "terms": [
+          "omniscience"
+        ]
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/classifiers/xmas_routing.py",
+        "line": 52,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"aime\",",
+        "terms": [
+          "aime"
+        ],
+        "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/classifiers/xmas_routing.py",
+        "line": 53,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"gsm8k\",",
+        "terms": [
+          "gsm8k"
+        ],
+        "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/classifiers/xmas_routing.py",
+        "line": 138,
+        "reason": "benchmark name in production routing/heuristic literal",
+        "snippet": "\"gpqa\",",
+        "terms": [
+          "gpqa"
+        ],
+        "wave_bu_patch": "Delete suite tokens from _DOMAIN_KEYWORDS (keep generic 'olympiad', 'multiple choice', 'mcq'); re-run xmas routing parity tests."
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/harness_loop/pilots/first_feature.py",
+        "line": 97,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "STRATA = (\"mmlu_pro\", \"simpleqa\", \"math\", \"cruxeval\", \"livecodebench\")",
+        "terms": [
+          "livecodebench",
+          "mmlu",
+          "simpleqa"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/harness_loop/pilots/first_feature.py",
+        "line": 247,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"within 60 days (P-QUAL-PROMO); livecodebench dropped as a whole stratum before freeze if \"",
+        "terms": [
+          "livecodebench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/prompt_builders/code_utils.py",
+        "line": 404,
+        "reason": "comment/docstring (non-executable)",
+        "snippet": "(e.g., USACO solutions wrapped in solution = \\\"\\\"\\\"import sys...\\\"\\\"\\\" ).",
+        "terms": [
+          "usaco"
+        ]
+      },
+      {
+        "classification": "REAL_BENCHMARK_LEAK_REMOVE_IN_WAVE_BU",
+        "file": "src/prompt_builders/constants.py",
+        "line": 263,
+        "reason": "benchmark name inside a prompt-builder string constant",
+        "snippet": "## EXAMPLES: Competitive Programming (stdin/stdout: USACO, Codeforces, etc.)",
+        "terms": [
+          "usaco"
+        ],
+        "wave_bu_patch": "Rename example header to 'Competitive Programming (stdin/stdout)'; drop suite name."
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/registry/model_descriptors.py",
+        "line": 376,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "is what lets a reader see that `mmlu_pro` is a vendor claim while",
+        "terms": [
+          "mmlu"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/registry/model_descriptors.py",
+        "line": 578,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "# suites (e.g. mmlu_pro, gpqa) recorded deliberately OUTSIDE quality_score, whose",
+        "terms": [
+          "gpqa",
+          "mmlu"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/routing/lrc1_routing_policy.py",
+        "line": 135,
+        "reason": "suite-alias normalization table entry",
+        "snippet": "\"humaneval\": \"code\",",
+        "terms": [
+          "humaneval"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/routing/lrc1_routing_policy.py",
+        "line": 136,
+        "reason": "suite-alias normalization table entry",
+        "snippet": "\"mbpp\": \"code\",",
+        "terms": [
+          "mbpp"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/routing/lrc1_routing_policy.py",
+        "line": 137,
+        "reason": "suite-alias normalization table entry",
+        "snippet": "\"livecodebench\": \"code\",",
+        "terms": [
+          "livecodebench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 1,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"EV-24: Fail-closed GAIA web-egress contamination guard.",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 3,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "GAIA validation consists of 165 verbatim public questions whose answers and",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 4,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "walkthroughs exist on the open web. Running GAIA with web-search/fetch tools",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 5,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "enabled contaminates evaluation validity, so GAIA is only safe on the",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 11,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "``gaia*`` + non-direct mode (e.g. ``repl`` / ``delegated`` / ``auto``) +",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 32,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "_GAIA_SUITE_PATTERN: re.Pattern[str] = re.compile(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 33,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "r\"(?:^|[^a-z0-9])gaia(?:$|[^a-z0-9]|\\d)\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 49,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Input contract for the EV-24 GAIA web-egress contamination guard.\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 61,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Structured decision emitted by the EV-24 GAIA web-egress guard.\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 64,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia: bool",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 74,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Raised fail-closed when a GAIA run attempts an unsafe web-egress setup.\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 86,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "def is_gaia_suite(suite_name: str | None) -> bool:",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 87,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Return True if ``suite_name`` identifies a GAIA suite (case-insensitive).\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 93,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "return bool(_GAIA_SUITE_PATTERN.search(normalized))",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 235,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "def evaluate_gaia_egress(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 241,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Evaluate whether a GAIA (or non-GAIA) execution config is web-egress safe.\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 246,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia = is_gaia_suite(suite_name)",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 255,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "if not suite_is_gaia:",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 258,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=False,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 260,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "reason=f\"non-GAIA suite {suite_name!r} is outside GAIA web-egress guard scope\",",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 270,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=True,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 273,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "f\"GAIA direct-completion path ({mode_norm}) invokes no web tools \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 285,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=True,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 288,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "f\"GAIA non-direct run permitted for non-web role {role_norm!r} \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 301,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=True,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 304,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "f\"GAIA {mode_label} run for role={role_norm!r} permitted under \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 317,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=True,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 320,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "f\"GAIA {mode_label} run for web-capable role={role_norm!r} \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 332,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "suite_is_gaia=True,",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 335,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "f\"GAIA web-egress contamination blocked fail-closed: \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 347,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "def assert_gaia_web_egress_safe(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 361,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "def assert_gaia_web_egress_safe(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 374,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "def assert_gaia_web_egress_safe(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 385,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"\"\"Enforce the EV-24 GAIA web-egress guard, raising ``GaiaWebEgressError`` if blocked.\"\"\"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 391,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"assert_gaia_web_egress_safe requires (suite_name, execution_mode, role_name) \"",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 403,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "result = evaluate_gaia_egress(",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 422,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"assert_gaia_web_egress_safe\",",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 424,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"evaluate_gaia_egress\",",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/security/gaia_egress_guard.py",
+        "line": 426,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "\"is_gaia_suite\",",
+        "terms": [
+          "gaia"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/trace/l2/calibrate.py",
+        "line": 230,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "tdir = {\"gaia\": \"GAIA\", \"swe_bench\": \"SWE Bench\"}[split]",
+        "terms": [
+          "gaia",
+          "swe_bench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/trace/l2/calibrate.py",
+        "line": 248,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "ann_dirs = {s: trail_dir / f\"processed_annotations_{s}\" for s in (\"gaia\", \"swe_bench\")",
+        "terms": [
+          "gaia",
+          "swe_bench"
+        ]
+      },
+      {
+        "classification": "LEGITIMATE_GUARD_OR_ALIAS_OR_EVAL",
+        "file": "src/trace/l2/loaders.py",
+        "line": 290,
+        "reason": "eval/guard/suite-bookkeeping module (off request hot path)",
+        "snippet": "Format (verified against the real GAIA and SWE Bench files): ``{\"trace_id\", \"spans\": [root]}``",
+        "terms": [
+          "gaia"
+        ]
+      }
+    ],
+    "terms": [
+      "gpqa",
+      "aime",
+      "humaneval",
+      "mbpp",
+      "livecodebench",
+      "lcb",
+      "mmlu",
+      "gsm8k",
+      "math500",
+      "phybench",
+      "simpleqa",
+      "omniscience",
+      "usaco",
+      "ifeval",
+      "arc_challenge",
+      "hellaswag",
+      "boolq",
+      "bigbench",
+      "bbh",
+      "swe_bench",
+      "swebench",
+      "bfcl",
+      "tau_bench",
+      "gaia"
+    ]
+  },
+  "llm_call_sites": [
+    {
+      "auto_classifier": {
+        "disposition": "CONVERT_JSON_SCHEMA",
+        "output_cardinality": "structured-JSON"
+      },
+      "disposition": "CONVERT_JSON_SCHEMA",
+      "enclosing": {
+        "end_line": 195,
+        "function": "distill",
+        "start_line": 169
+      },
+      "fallback": "None at site: raise_for_status() propagates HTTP errors; malformed JSON surfaces in caller.",
+      "id": "teachers_distill",
+      "latency_token_budget": "max_tokens=4096 default; offline distillation batch (not request hot path).",
+      "output_cardinality": "structured-JSON (fence-stripped string)",
+      "parse_mechanics": "Strips <think> blocks and a ```json fence via regex, returns str; callers json.loads it.",
+      "path": "orchestration/repl_memory/distillation/teachers.py",
+      "prompt_mechanics": "Caller-built single user message posted raw to /v1/chat/completions (temperature=0.3, enable_thinking=False).",
+      "recipe": [
+        "Add `schema: dict | None = None` param to distill(); when set, send `response_format={'type':'json_schema','json_schema':{'name':'distill','schema':schema,'strict':True}}`.",
+        "Keep regex fence-strip only as legacy path when schema is None; drop it once callers pass schemas.",
+        "Validate with jsonschema in-site and emit a parse_event (site='distillation.teacher', status parsed/failed).",
+        "Test: fake httpx transport asserting response_format present + invalid JSON -> status=failed event."
+      ],
+      "requested_line": 179,
+      "snippet": [
+        "175:             ) from e",
+        "176: ",
+        "177:         client = await self._get_client()",
+        "178:         response = await client.post(",
+        "179:             f\"{self._base_url}/v1/chat/completions\",",
+        "180:             json={",
+        "181:                 \"model\": self._model_id,",
+        "182:                 \"messages\": [{\"role\": \"user\", \"content\": prompt}],",
+        "183:                 \"max_tokens\": max_tokens,",
+        "184:                 \"temperature\": 0.3,",
+        "185:                 \"chat_template_kwargs\": {\"enable_thinking\": False},",
+        "186:             },"
+      ],
+      "verified_line": 178
+    },
+    {
+      "auto_classifier": {
+        "disposition": "KEEP_FREEFORM_WITH_REASON",
+        "output_cardinality": "free-text"
+      },
+      "disposition": "KEEP_FREEFORM_WITH_REASON",
+      "enclosing": {
+        "end_line": 2706,
+        "function": "_direct_stream_call",
+        "start_line": 2694
+      },
+      "fallback": "Exceptions from stream_call re-raised; client sees SSE error frame.",
+      "id": "openai_compat_direct_stream",
+      "keep_reason": "User-facing OpenAI-compat passthrough: output contract is the client's free text. Typing only applies when the client sends response_format/json_schema, which must be forwarded verbatim.",
+      "latency_token_budget": "n_tokens=request.max_tokens (client-controlled); TTFT-critical streaming hot path.",
+      "output_cardinality": "free-text",
+      "parse_mechanics": "None: streamed text passthrough to the OpenAI-compatible client (reasoning split via _last_call_reasoning).",
+      "path": "src/api/routes/openai_compat.py",
+      "prompt_mechanics": "_direct_call_prompt(combined_context, role, registry) -> chat-templated user turn; disable_repl streaming branch.",
+      "recipe": [
+        "No conversion. Wave BU action: forward request.response_format -> llm_call(json_schema=...) when present (pass-through, no orchestrator-invented schema).",
+        "Add `# TD-EXEMPT: openai-compat freeform passthrough` marker so the TD lint stops flagging the site."
+      ],
+      "requested_line": 2696,
+      "snippet": [
+        "2693:                     if can_stream_model_text:",
+        "2694:                         def _direct_stream_call(sink):",
+        "2695:                             nonlocal call_reasoning",
+        "2696:                             text = primitives.llm_call(",
+        "2697:                                 direct_prompt,",
+        "2698:                                 role=role,",
+        "2699:                                 n_tokens=request.max_tokens,",
+        "2700:                                 skip_suffix=True,",
+        "2701:                                 on_chunk=sink,",
+        "2702:                                 **sampling_kwargs,",
+        "2703:                             )",
+        "2704:                             call_reasoning = _last_call_reasoning(primitives)"
+      ],
+      "verified_line": 2696
+    },
+    {
+      "auto_classifier": {
+        "disposition": "KEEP_FREEFORM_WITH_REASON",
+        "output_cardinality": "free-text"
+      },
+      "disposition": "KEEP_FREEFORM_WITH_REASON",
+      "enclosing": {
+        "end_line": 3284,
+        "function": "_run_v1_non_streaming",
+        "start_line": 3011
+      },
+      "fallback": "In-band backend errors raised as _V1InbandBackendError; reasoning falls back to last-call reasoning.",
+      "id": "openai_compat_direct_nonstream",
+      "keep_reason": "Same passthrough contract as the streaming twin; free-text is the API product.",
+      "latency_token_budget": "n_tokens=request.max_tokens; single blocking call on request path.",
+      "output_cardinality": "free-text",
+      "parse_mechanics": "_raise_admission_denied_text, inband_error_text -> _V1InbandBackendError, _split_leading_reasoning; text otherwise passthrough.",
+      "path": "src/api/routes/openai_compat.py",
+      "prompt_mechanics": "Same _direct_call_prompt; non-streaming disable_repl branch via asyncio.to_thread.",
+      "recipe": [
+        "No conversion. Mirror the response_format forward from the streaming branch (one shared helper).",
+        "Add the same TD-EXEMPT marker; test both branches forward json_schema identically."
+      ],
+      "requested_line": 3089,
+      "snippet": [
+        "3086:                     )",
+        "3087:                 elif disable_repl:",
+        "3088:                     response_text, call_reasoning = await asyncio.to_thread(",
+        "3089:                         _llm_call_with_reasoning,",
+        "3090:                         primitives,",
+        "3091:                         _direct_call_prompt(",
+        "3092:                             combined_context, role, getattr(state, \"registry\", None)",
+        "3093:                         ),",
+        "3094:                         role=role,",
+        "3095:                         n_tokens=request.max_tokens,",
+        "3096:                         skip_suffix=True,",
+        "3097:                         **sampling_kwargs,"
+      ],
+      "verified_line": 3089
+    },
+    {
+      "auto_classifier": {
+        "disposition": "CONVERT_NATIVE_GBNF",
+        "output_cardinality": "structured-protocol (marker lines)"
+      },
+      "disposition": "CONVERT_NATIVE_GBNF",
+      "enclosing": {
+        "end_line": 763,
+        "function": "run_scout",
+        "start_line": 678
+      },
+      "fallback": "Final turn without SUMMARY keeps stripped free text and sets error='final reply had no SUMMARY marker'; no-command turns get a nudge.",
+      "id": "scout_stage_turn",
+      "latency_token_budget": "max_tokens=summary_tokens+256 per turn; max_turns=8; PER_CALL_TIMEOUT_S=180 capped by overall deadline.",
+      "output_cardinality": "structured-protocol (marker lines) / free-text summary",
+      "parse_mechanics": "parse_reply(reply.text) -> (summary | None, commands) from marker lines (SUMMARY / commands).",
+      "path": "src/api/routes/chat_pipeline/scout_stage.py",
+      "prompt_mechanics": "_SYSTEM prompt (root, ncmd, nread, ngrep, turns, words) + neutralised seed evidence; multi-turn command loop.",
+      "recipe": [
+        "Define GBNF: reply := (cmd-line){0,COMMANDS_PER_REPLY} | 'SUMMARY:' free-text; cmd-line := ('read'|'grep'|'ls') ' ' arg '\\n'.",
+        "Pass grammar via transport.complete(..., grammar=SCOUT_GBNF) behind features().scout_gbnf (default off).",
+        "Keep parse_reply unchanged (grammar guarantees it parses); keep final-turn free-text fallback for grammar-less backends.",
+        "Test: fake transport emitting grammar-valid replies; assert no 'no SUMMARY marker' errors."
+      ],
+      "requested_line": 709,
+      "snippet": [
+        "706:             remaining = deadline - clock()",
+        "707:             if remaining <= 0:",
+        "708:                 raise ScoutCancelled()",
+        "709:             reply = transport.complete(messages, max_tokens=max_tokens, should_stop=should_stop,",
+        "710:                                        timeout_s=min(PER_CALL_TIMEOUT_S, remaining))",
+        "711:             result.turns = turn",
+        "712:             if reply.prompt_tokens is None or reply.completion_tokens is None:",
+        "713:                 result.tokens_exact = False",
+        "714:             result.prompt_tokens += int(reply.prompt_tokens or 0)",
+        "715:             result.completion_tokens += int(reply.completion_tokens or 0)",
+        "716:             if reply.cancelled:",
+        "717:                 raise ScoutCancelled()"
+      ],
+      "verified_line": 709
+    },
+    {
+      "auto_classifier": {
+        "disposition": "KEEP_FREEFORM_WITH_REASON",
+        "output_cardinality": "free-text"
+      },
+      "disposition": "CONVERT_JSON_SCHEMA",
+      "enclosing": {
+        "end_line": 194,
+        "function": "_execute_edit",
+        "start_line": 21
+      },
+      "fallback": "Empty string on missing answer; downstream transaction rejects unparsable edits (412 pre-gates upstream).",
+      "id": "edit_stage_llm_call",
+      "latency_token_budget": "Inherits request max_tokens via request.model_copy; one direct call per edit attempt.",
+      "output_cardinality": "structured edit ops (currently free-text diff)",
+      "parse_mechanics": "Returns resp.answer; the edit transaction parses unified diff / edit blocks downstream.",
+      "path": "src/api/routes/chat_pipeline/edit_stage.py",
+      "prompt_mechanics": "edit_prompt from the edit-transaction engine; chat-templated orchestrator-side unless role is a /v1/chat/completions role; routed through execute_direct_fn.",
+      "recipe": [
+        "Introduce EDIT_OPS_SCHEMA {edits:[{path,old,new}], rationale} and set request json_schema via model_copy(update={'json_schema': EDIT_OPS_SCHEMA}) behind features().edit_stage_json_schema.",
+        "Map schema output -> existing edit-transaction ops; keep diff-text parser as fallback when flag off.",
+        "Test: schema-valid fake answer applies; invalid answer -> transaction rejects with typed reason."
+      ],
+      "requested_line": 63,
+      "snippet": [
+        "60:     _et_cc_roles = chat_completions_roles()",
+        "61:     _captured: dict[str, Any] = {}",
+        "62: ",
+        "63:     def _edit_llm_call(edit_prompt: str) -> str:",
+        "64:         # Same contract as the direct branch: template orchestrator-side unless the role",
+        "65:         # routes through /v1/chat/completions (then llama-server --jinja applies it).",
+        "66:         p = edit_prompt",
+        "67:         if str(initial_role) not in _et_cc_roles:",
+        "68:             from src.api.routes.chat_utils import apply_chat_template_for_role",
+        "69: ",
+        "70:             p = apply_chat_template_for_role(",
+        "71:                 str(initial_role), p, registry=getattr(state, \"registry\", None)"
+      ],
+      "verified_line": 63
+    }
+  ],
+  "parse_events": {
+    "available": true,
+    "events": 2416,
+    "kinds": {
+      "review_decision": 272,
+      "structured_output": 2144
+    },
+    "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/parse_events/parse_events.jsonl",
+    "sites": {
+      "autopilot.controller_io.extract_action": {
+        "failed_rate": 0.155251,
+        "repaired_rate": 0.844749,
+        "status_counts": {
+          "failed": 34,
+          "repaired": 185
+        },
+        "total": 219
+      },
+      "chat_delegation.architect_decision": {
+        "failed_rate": 0.553719,
+        "repaired_rate": 0.446281,
+        "status_counts": {
+          "failed": 268,
+          "repaired": 216
+        },
+        "total": 484
+      },
+      "chat_pipeline.proactive_stage.plan_steps": {
+        "failed_rate": 0.102564,
+        "repaired_rate": 0.897436,
+        "status_counts": {
+          "failed": 12,
+          "repaired": 105
+        },
+        "total": 117
+      },
+      "review_grammar": {
+        "failed_rate": 0.5,
+        "repaired_rate": 0.0,
+        "status_counts": {
+          "failed": 136,
+          "parsed": 136
+        },
+        "total": 272
+      },
+      "review_service.review": {
+        "failed_rate": 0.003021,
+        "repaired_rate": 0.000755,
+        "status_counts": {
+          "failed": 4,
+          "parsed": 1319,
+          "repaired": 1
+        },
+        "total": 1324
+      }
+    }
+  },
+  "read_only": true,
+  "schema": "wave-bu-td-hygiene-audit/v1",
+  "schema_retry_sites": [
+    {
+      "empirical": {
+        "note": "no parse_events rows for this site in the e23 runtime log; loop emits only delegation_record/_exploration_log counters, not parse_events",
+        "total": 0
+      },
+      "enclosing": {
+        "end_line": 920,
+        "function": "_delegate_single",
+        "start_line": 687
+      },
+      "fallback": "Loop exits with ok=False; raw result returned; delegation_record schema_valid=False, schema_attempts, schema_retry_count recorded.",
+      "id": "routing_repl_delegate",
+      "loop_line": 779,
+      "mechanics": {
+        "effective_default_budget": 1,
+        "max_retries_param_defaults": [
+          1
+        ],
+        "max_schema_retries_const": 2,
+        "max_total_llm_calls_default": 2,
+        "pre_retry_repair": true,
+        "retry_budget_expr": "max(0, min(max_retries, _MAX_SCHEMA_RETRIES))",
+        "retry_call_kinds": [
+          "llm_call"
+        ],
+        "retry_loop_lines": [
+          779
+        ],
+        "retry_passes_json_schema": true,
+        "validator": "_validate_final_answer"
+      },
+      "path": "src/repl_environment/routing.py",
+      "snippet": [
+        "779:                 while not ok and attempts <= retry_budget:",
+        "780:                     retry_count += 1",
+        "781:                     attempts += 1",
+        "782:                     retry_prompt = _render_delegate_schema_retry_prompt(",
+        "783:                         delegate_prompt,",
+        "784:                         schema,",
+        "785:                         err or \"unknown validation error\",",
+        "786:                         result,",
+        "787:                     )",
+        "788:                     result = self.llm_primitives.llm_call(",
+        "789:                         neutralise_control_tokens(retry_prompt),  # CT-12.3c",
+        "790:                         role=target_role,",
+        "791:                         persona=persona or None,",
+        "792:                         json_schema=schema,",
+        "793:                     )",
+        "794:                     ok, err, parsed = _validate_final_answer(result, schema)"
+      ],
+      "telemetry_site": "repl_delegate",
+      "trigger": "schema is not None and _validate_final_answer(result, schema) fails after optional parse-repair (require_evidence=True).",
+      "wave_bu_action": "Emit parse_event(site='repl_delegate', status, repair_calls, retry_count) on loop exit so schema-retry rates become observable; keep budget=min(max_retries,2)."
+    },
+    {
+      "empirical": {
+        "note": "no parse_events rows for this site in the e23 runtime log; loop emits only delegation_record/_exploration_log counters, not parse_events",
+        "total": 0
+      },
+      "enclosing": {
+        "end_line": 507,
+        "function": "_batch_llm_query",
+        "start_line": 342
+      },
+      "fallback": "Entry recorded with valid=False, response=raw, error=err; validation_failures += 1.",
+      "id": "combined_ops_batch",
+      "loop_line": 436,
+      "mechanics": {
+        "effective_default_budget": 1,
+        "max_retries_param_defaults": [
+          1
+        ],
+        "max_schema_retries_const": 2,
+        "max_total_llm_calls_default": 2,
+        "pre_retry_repair": true,
+        "retry_budget_expr": "max(0, min(max_retries, _MAX_SCHEMA_RETRIES))",
+        "retry_call_kinds": [
+          "llm_batch"
+        ],
+        "retry_loop_lines": [
+          436
+        ],
+        "retry_passes_json_schema": true,
+        "validator": "_validate_final_answer"
+      },
+      "path": "src/repl_environment/combined_ops.py",
+      "snippet": [
+        "436:             while not ok and attempts <= retry_budget:",
+        "437:                 retry_count += 1",
+        "438:                 attempts += 1",
+        "439:                 retry_prompt = _render_child_schema_retry_prompt(",
+        "440:                     prompt,",
+        "441:                     schema,",
+        "442:                     err or \"unknown validation error\",",
+        "443:                     current_raw,",
+        "444:                 )",
+        "445:                 retry_result = self.llm_primitives.llm_batch(",
+        "446:                     [neutralise_control_tokens(retry_prompt)], role=role, persona=persona, json_schema=schema,",
+        "447:                 )",
+        "448:                 current_raw = retry_result[0] if retry_result else \"\"",
+        "449:                 ok, err, parsed = _validate_final_answer(current_raw, schema)",
+        "450: ",
+        "451:             if not ok:"
+      ],
+      "telemetry_site": "batch_llm_query",
+      "trigger": "Per-prompt schema validation failure in batched llm_query after parse-repair.",
+      "wave_bu_action": "Emit parse_event(site='batch_llm_query', status, repair_calls, retry_count) on loop exit so schema-retry rates become observable; keep budget=min(max_retries,2)."
+    }
+  ]
+}
