@@ -1,0 +1,133 @@
+{
+  "violations": [],
+  "total_cache_ram_mib": 98304,
+  "verdict": "PASS",
+  "servers": [
+    {
+      "name": "frontdoor",
+      "port": 8070,
+      "is_alias": false,
+      "alias_of": null,
+      "model_role": "qwen4_35b_a3b_q4km_local",
+      "arch": "hybrid_recurrent_or_swa",
+      "policy": {
+        "cache_ram": 32768,
+        "ctx_checkpoints": 32,
+        "cache_prompt": null
+      },
+      "slots": 4,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "coder_escalation",
+      "port": 8083,
+      "is_alias": true,
+      "alias_of": "architect_critic",
+      "model_role": "qwen38_flash_next_exl3_305bpw_local",
+      "arch": "hybrid_recurrent_or_swa",
+      "policy": {
+        "cache_ram": null,
+        "ctx_checkpoints": null,
+        "cache_prompt": null
+      },
+      "slots": 4,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "worker",
+      "port": 8070,
+      "is_alias": true,
+      "alias_of": "frontdoor",
+      "model_role": "qwen4_35b_a3b_q4km_local",
+      "arch": "hybrid_recurrent_or_swa",
+      "policy": {
+        "cache_ram": null,
+        "ctx_checkpoints": null,
+        "cache_prompt": null
+      },
+      "slots": 4,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "worker_vision",
+      "port": 8086,
+      "is_alias": false,
+      "alias_of": null,
+      "model_role": null,
+      "arch": "dense_or_decision",
+      "policy": {
+        "cache_ram": 0,
+        "ctx_checkpoints": null,
+        "cache_prompt": null
+      },
+      "slots": 1,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "architect_critic",
+      "port": 8083,
+      "is_alias": false,
+      "alias_of": null,
+      "model_role": "qwen38_flash_next_exl3_305bpw_local",
+      "arch": "hybrid_recurrent_or_swa",
+      "policy": {
+        "cache_ram": 65536,
+        "ctx_checkpoints": 32,
+        "cache_prompt": null
+      },
+      "slots": 4,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "architect_general",
+      "port": 8074,
+      "is_alias": false,
+      "alias_of": null,
+      "model_role": "deepseek_v41_flash_mxfp4_cpu_local",
+      "arch": "dsv4_compressed",
+      "policy": {
+        "cache_ram": 0,
+        "ctx_checkpoints": 0,
+        "cache_prompt": false
+      },
+      "slots": 1,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    },
+    {
+      "name": "ingest_long_context",
+      "port": 8070,
+      "is_alias": true,
+      "alias_of": "frontdoor",
+      "model_role": "qwen4_35b_a3b_q4km_local",
+      "arch": "hybrid_recurrent_or_swa",
+      "policy": {
+        "cache_ram": null,
+        "ctx_checkpoints": null,
+        "cache_prompt": null
+      },
+      "slots": 4,
+      "patched": false,
+      "pin_slots": null,
+      "slot_fork": null
+    }
+  ],
+  "watch_ports_not_in_server_mode": [
+    8090,
+    8197,
+    8198
+  ],
+  "source": "epyc-orchestrator@154d9d6a",
+  "date": "2026-12-19"
+}

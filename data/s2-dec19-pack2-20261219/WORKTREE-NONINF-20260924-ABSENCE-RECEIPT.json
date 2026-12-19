@@ -1,0 +1,43 @@
+{
+  "id": "WORKTREE-NONINF-20260924-ABSENCE-AUDIT",
+  "box": "1 half-cleaned worktree dir remains (handoffs/active/churn-pipeline.md:52)",
+  "audited_utc": "2026-12-19T10:09:32Z",
+  "target_path": "/mnt/raid0/llm/worktrees/noninf-20260924",
+  "exists_on_disk": false,
+  "mains_20260924_matches": [],
+  "parent_dir": "/mnt/raid0/llm/worktrees",
+  "parent_entries": [
+    "mains"
+  ],
+  "git_worktree_registrations": {
+    "epyc-root": {
+      "noninf_20260924_registrations": [],
+      "count": 0
+    },
+    "epyc-inference-research": {
+      "noninf_20260924_registrations": [],
+      "count": 0
+    },
+    "epyc-orchestrator": {
+      "noninf_20260924_registrations": [],
+      "count": 0
+    },
+    "llama.cpp": {
+      "noninf_20260924_registrations": [],
+      "count": 0
+    }
+  },
+  "total_noninf_20260924_git_registrations": 0,
+  "unrelated_other_noninf_worktrees_untouched": [
+    {
+      "repo": "epyc-root",
+      "entries": [
+        "worktree /mnt/raid0/llm/worktrees/mains/noninf-20260823",
+        "branch refs/heads/lane/noninf-20260823"
+      ]
+    }
+  ],
+  "deletions_performed": 0,
+  "status": "ALREADY_ABSENT_VERIFIED",
+  "disposition": "CLOSE_BOX_ALREADY_REMOVED"
+}
