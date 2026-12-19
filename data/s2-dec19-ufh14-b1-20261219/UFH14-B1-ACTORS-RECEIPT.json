@@ -1,0 +1,19 @@
+{
+  "task": "UFH14-B1 actors.py / actor_serving.py half (client fixes D1-D5)",
+  "date": "2026-12-19",
+  "n": 5,
+  "n_note": "D1-D5 ported; 5 new unit tests",
+  "shape": "opencode + codex backends; seat/argv/compaction/stagger surfaces",
+  "tests": {"passed": 223, "new_passed": 5, "skipped": 2, "failed": 1,
+            "failed_test": "test_actors.py::Backends::test_bounded_seat_writes_a_per_run_config_outside_the_worktree (MCP --root command; not touched by this change; baseline comparison not completed)"},
+  "ruff": "pass",
+  "coverage": {
+    "D1": ["actors.py:216", "actors.py:232", "actors.py:672", "actor_serving.py:422"],
+    "D2": ["actor_serving.py:410", "actor_serving.py:422"],
+    "D3": ["actor_serving.py:436", "actor_serving.py:447", "actors.py:418", "actors.py:692"],
+    "D4": ["actor_serving.py:459", "actors.py:685"],
+    "D5": ["actor_serving.py:469", "actors.py:420", "actors.py:701"]
+  },
+  "defaults": "all knobs off by default; codex argv byte-identical without codex_extra",
+  "open": "UFH14-B1 stays [ ] OPEN: orchestrator agent-loop (HS-4) and external provider-config halves are outside epyc-inference-research. Helpers are not yet auto-called from AgentPlanner/_seated (opt-in call sites)."
+}

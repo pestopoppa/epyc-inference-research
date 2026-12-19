@@ -212,6 +212,8 @@ class Backend:
     effort: str
     binary: str
     agent: str = ""  # opencode only: `--agent <name>` from the per-run actor config
+    #: UFH14-B1 D1/D2: extra codex `-c` overrides (`actor_serving.codex_serving_args`).
+    codex_extra: tuple[str, ...] = ()
 
     def _prompt_on_stdin(self, prompt: str) -> bool:
         """codex/claude take the prompt in argv unless it would breach the kernel's
@@ -227,6 +229,7 @@ class Backend:
             return [self.binary, "exec", "--skip-git-repo-check",
                     *(["-s", "read-only"] if read_only else []),
                     "-m", self.model, "-c", f'model_reasoning_effort="{self.effort}"',
+                    *self.codex_extra,
                     "-C", str(workspace), "-" if on_stdin else prompt]
         if self.kind == "claude":
             permissions = (["--permission-mode", "plan"] if read_only
@@ -411,6 +414,10 @@ class ActorSeat:
     #: UFH14-B1 F2: per-turn thinking cap (`thinking_budget_tokens`) on every request of
     #: a PLANNER call whose provider is a local llama-server; 0 = off (byte-identical).
     planner_think_budget: int = 0
+    #: UFH14-B1 D3: pin the task prompt and re-send it on compaction/resume turns.
+    pin_task_prompt: bool = False
+    #: UFH14-B1 D5: seconds between sibling launches sharing a prefix (0 = all at once).
+    prefix_warm_stagger_s: float = 0.0
 
     def serving_label(self, role: str) -> str:
         """`f1` / `f2` / `f1f2` for one call of `role` (the arm suffix), else ''."""
@@ -660,6 +667,65 @@ _ANSWER_PHASE_SOURCES = {"main": REPORT_SOURCE_PROVISIONAL, "forced": REPORT_SOU
                          "refine": REPORT_SOURCE_REFINE_TURN}
 #: Per-call config file suffix of a turn that must not compact on resume (F12 NO_COMPACT).
 NO_COMPACTION_SUFFIX = ".nocompact.json"
+
+
+def codex_backend_with_serving(seat: "ActorSeat | None", backend: Backend,
+                               provider_id: str, base_url: str | None) -> Backend:
+    """D1/D2: a codex Backend carrying the derived stream-idle/compaction overrides when
+    `seat.serving_f1` and `base_url` is a local server; otherwise `backend` unchanged."""
+    if seat is None or not seat.serving_f1 or backend.kind != "codex":
+        return backend
+    from . import actor_serving
+    if not actor_serving.is_local(base_url):
+        return backend
+    extra = actor_serving.codex_serving_args(actor_serving.resolve(base_url), provider_id)
+    return dataclasses.replace(backend, codex_extra=extra) if extra else backend
+
+
+def seat_answer_prompt(seat: "ActorSeat | None", prompt: str) -> str:
+    """D4: JSON-first rule for ANY backend when the seat asks for protocol f2."""
+    from . import actor_serving
+    return actor_serving.apply_answer_protocol_prompt(
+        prompt, seat.answer_protocol if seat is not None else "off", ANSWER_JSON_FIRST_RULE)
+
+
+def resume_with_pinned_prompt(seat: "ActorSeat | None", message: str,
+                              pin_path: Any) -> str:
+    """D3: re-attach the pinned task prompt on a compaction/resume turn."""
+    from . import actor_serving
+    if seat is None or not (seat.pin_task_prompt or seat.serving_f1):
+        return message
+    return actor_serving.reinject_pinned_task_prompt(message, pin_path)
+
+
+def launch_staggered(seat_indices: Sequence[int], launch: Callable[[int], Any], *,
+                     stagger_s: float = 0.0,
+                     shared_prefix_groups: Sequence[Sequence[int]] | None = None,
+                     sleep_fn: Callable[[float], None] = time.sleep) -> dict[int, Any]:
+    """D5: start `launch(i)` for each seat in threads, leader first, siblings delayed by
+    `rank * stagger_s`. Returns {index: result}; first exception is re-raised after join."""
+    import threading
+    from . import actor_serving
+    delays = actor_serving.compute_stagger_delays(seat_indices, stagger_s, shared_prefix_groups)
+    results: dict[int, Any] = {}
+    errors: list[BaseException] = []
+
+    def run(i: int) -> None:
+        try:
+            if delays[i] > 0:
+                sleep_fn(delays[i])
+            results[i] = launch(i)
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in seat_indices]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if errors:
+        raise errors[0]
+    return results
 
 
 def _no_compaction_env(env: Mapping[str, str] | None) -> dict[str, str] | None:

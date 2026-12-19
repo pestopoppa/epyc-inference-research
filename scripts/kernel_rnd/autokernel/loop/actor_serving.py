@@ -407,6 +407,80 @@ def codex_config_overrides(params: ServingParams | None, provider_id: str) -> li
     return out
 
 
+def codex_compaction_overrides(params: ServingParams | None) -> list[str]:
+    """D2: codex `-c` overrides that clamp the window and fire auto-compaction at
+    `COMPACT_FRACTION * window` (same point `opencode_limits` uses). The tools schema
+    and system prefix are not touched, so the compaction prefix stays cache-stable."""
+    if params is None or not params.context_window:
+        return []
+    window = int(params.context_window)
+    at = int(params.compact_at or int(window * COMPACT_FRACTION))
+    return ["-c", f"model_context_window={window}",
+            "-c", f"model_auto_compact_token_limit={min(at, window)}"]
+
+
+def codex_serving_args(params: ServingParams | None, provider_id: str) -> tuple[str, ...]:
+    """D1+D2 combined, de-duplicated by key (later D2 entries win); () when unknown."""
+    merged: dict[str, str] = {}
+    for chunk in (codex_config_overrides(params, provider_id), codex_compaction_overrides(params)):
+        for i in range(0, len(chunk), 2):
+            merged[chunk[i + 1].split("=", 1)[0]] = chunk[i + 1]
+    return tuple(a for v in merged.values() for a in ("-c", v))
+
+
+# D3: task-prompt pinning across compaction
+PIN_HEADER = "## Task (pinned: re-sent after context compaction)"
+PIN_MAX_CHARS = 8000
+
+
+def pin_task_prompt_for_compaction(prompt: str, pin_dir: str | Path, seat_key: str,
+                                   *, max_chars: int = PIN_MAX_CHARS) -> Path:
+    """Persist a bounded, deterministic task-prompt envelope for one seat."""
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in seat_key) or "seat"
+    path = Path(pin_dir) / f"{safe}.pinned_task.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = prompt if len(prompt) <= max_chars else prompt[:max_chars] + "\n[...truncated]"
+    path.write_text(f"{PIN_HEADER}\n{body}\n", encoding="utf-8")
+    return path
+
+
+def reinject_pinned_task_prompt(resume_message: str, pin_path: str | Path | None) -> str:
+    """Prefix a compaction/resume turn with the pinned task prompt (idempotent)."""
+    if not pin_path or PIN_HEADER in resume_message:
+        return resume_message
+    try:
+        pinned = Path(pin_path).read_text(encoding="utf-8")
+    except OSError:
+        return resume_message
+    return f"{pinned}\n{resume_message}"
+
+
+# D4: backend-agnostic answer protocol
+def apply_answer_protocol_prompt(prompt: str, protocol: str, rule: str) -> str:
+    """Append the JSON-first `rule` when `protocol == "f2"`; identical for every backend."""
+    return f"{prompt}\n\n{rule}" if protocol == "f2" else prompt
+
+
+def codex_answer_protocol_suffix(protocol: str, rule: str) -> str:
+    return apply_answer_protocol_prompt("", protocol, rule)
+
+
+# D5: prefix-warming stagger
+def compute_stagger_delays(seat_indices: Sequence[int], stagger_s: float,
+                           shared_prefix_groups: Sequence[Sequence[int]] | None = None
+                           ) -> dict[int, float]:
+    """Leader of each shared-prefix group launches at 0.0, sibling rank r at r*stagger_s.
+    Seats outside any group (or stagger_s <= 0) get 0.0."""
+    delays = {i: 0.0 for i in seat_indices}
+    if stagger_s <= 0:
+        return delays
+    groups = shared_prefix_groups if shared_prefix_groups is not None else [list(seat_indices)]
+    for group in groups:
+        for rank, i in enumerate(i for i in group if i in delays):
+            delays[i] = rank * float(stagger_s)
+    return delays
+
+
 # ------------------------------------------------------------------------------------
 # F2 per-turn thinking budget (llama-server request fields)
 # ------------------------------------------------------------------------------------
