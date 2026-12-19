@@ -1,0 +1,127 @@
+{
+  "schema": "gguf_remote_header_probe.v1",
+  "results": [
+    {
+      "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf",
+      "architecture": "lfm3",
+      "general_name": "LFM3 1.7B",
+      "gguf_version": 3,
+      "file_total_mb": 1048.686798,
+      "file_total_gb": 1.024108,
+      "header_bytes_fetched": 8388608,
+      "n_tensors": 287,
+      "quant_mix": {
+        "F32": {
+          "tensor_count": 133,
+          "element_count": 387904,
+          "byte_share": 0.001422
+        },
+        "Q6_K": {
+          "tensor_count": 18,
+          "element_count": 456130560,
+          "byte_share": 0.342841
+        },
+        "Q4_K": {
+          "tensor_count": 136,
+          "element_count": 1272283136,
+          "byte_share": 0.655738
+        }
+      },
+      "critical_tensors": {
+        "output.weight": null,
+        "token_embd.weight": "Q6_K",
+        "output_norm.weight": "F32"
+      },
+      "mtp_info": {
+        "has_mtp": false,
+        "n_layer_nextn": {},
+        "tensor_count": 0,
+        "tensors": []
+      },
+      "file_total_bytes": 1099627808
+    },
+    {
+      "url": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-AD-Q4_K_M-v2.gguf",
+      "architecture": "qwen4exp",
+      "general_name": "Qwen4-35B-A3B",
+      "gguf_version": 3,
+      "file_total_mb": 36137.879181,
+      "file_total_gb": 35.290898,
+      "header_bytes_fetched": 11010048,
+      "n_tensors": 912,
+      "quant_mix": {
+        "Q4_K": {
+          "tensor_count": 31,
+          "element_count": 4854972416,
+          "byte_share": 0.07209
+        },
+        "Q8_0": {
+          "tensor_count": 413,
+          "element_count": 2259943424,
+          "byte_share": 0.063386
+        },
+        "F32": {
+          "tensor_count": 335,
+          "element_count": 23299968,
+          "byte_share": 0.00246
+        },
+        "IQ4_NL": {
+          "tensor_count": 1,
+          "element_count": 20480458752,
+          "byte_share": 0.304107
+        },
+        "Q5_K": {
+          "tensor_count": 70,
+          "element_count": 18790481920,
+          "byte_share": 0.341016
+        },
+        "BF16": {
+          "tensor_count": 25,
+          "element_count": 35422208,
+          "byte_share": 0.00187
+        },
+        "Q6_K": {
+          "tensor_count": 37,
+          "element_count": 9932111872,
+          "byte_share": 0.215072
+        }
+      },
+      "critical_tensors": {
+        "output.weight": "Q4_K",
+        "token_embd.weight": "Q8_0",
+        "output_norm.weight": null
+      },
+      "mtp_info": {
+        "has_mtp": true,
+        "n_layer_nextn": {},
+        "tensor_count": 6,
+        "tensors": [
+          {
+            "name": "blk.40.nextn.eh_proj.weight",
+            "quant_type": "Q4_K"
+          },
+          {
+            "name": "blk.40.nextn.enorm.weight",
+            "quant_type": "F32"
+          },
+          {
+            "name": "blk.40.nextn.hc_head_down.weight",
+            "quant_type": "Q4_K"
+          },
+          {
+            "name": "blk.40.nextn.hc_head_norm.weight",
+            "quant_type": "F32"
+          },
+          {
+            "name": "blk.40.nextn.hc_head_up.weight",
+            "quant_type": "Q4_K"
+          },
+          {
+            "name": "blk.40.nextn.hnorm.weight",
+            "quant_type": "F32"
+          }
+        ]
+      }
+    }
+  ]
+}

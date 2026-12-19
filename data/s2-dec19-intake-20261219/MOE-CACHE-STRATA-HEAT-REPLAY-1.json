@@ -1,0 +1,1552 @@
+{
+ "task": "MOE-CACHE-STRATA-HEAT-REPLAY-1",
+ "status": "PARTIAL_DS41F_COMPLETE_Q38FN_SHARDS_ABSENT",
+ "ds41f_verdict": "STOP_DS41F",
+ "q38fn_raw_traces_present": false,
+ "provenance": {
+  "ds41f_shape": [
+   1088,
+   40,
+   6
+  ],
+  "n_experts": 384,
+  "expert_bytes_mb": 3.1875,
+  "expert_size_note": "3.1875 MiB MXFP4 expert payload (Strata e26 figure, assumed for DS41F)",
+  "q38fn_missing_path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results",
+  "warm_start": "cross-domain calibration (other domain's full-trace counts); same for both policies",
+  "budget_semantics": "B = per-layer slots; strata_equal_total uses B-1 active + 1 spare; classlru uses B active",
+  "miss_rate_scope": "decode rows only; gate transfer bytes = decode-phase miss reads + published async swaps (prefill swaps/uploads reported separately in total transfer_mb; ClassLRU prefill uploads are not a like-for-like staged-slab cost)",
+  "gate_rule": ">= 5.0% miss-rate OR transfer reduction vs ClassLRU at equal total HBM, all 3 splits x 2 domains at B=39"
+ },
+ "mi210_followon_guard": {
+  "kld_nats_max": 0.008,
+  "base_equals_mtp_parity_required": true,
+  "nc_unit_test_has_kld_gate": false,
+  "nc_unit_test_has_base_mtp_parity_gate": false,
+  "note": "Replay only; MI210 KLD and Base==MTP parity remain mandatory follow-on gates."
+ },
+ "gate_rows_b39": [
+  {
+   "domain": "code",
+   "prefill": 0,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -25.0846,
+   "equal_total_hbm_slots_transfer_reduction_pct": -30.7691,
+   "equal_total_hbm_slots_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "prefill": 256,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -20.6484,
+   "equal_total_hbm_slots_transfer_reduction_pct": -26.3681,
+   "equal_total_hbm_slots_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "prefill": 512,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -20.8235,
+   "equal_total_hbm_slots_transfer_reduction_pct": -26.4849,
+   "equal_total_hbm_slots_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "prefill": 0,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.5966,
+   "equal_total_hbm_slots_transfer_reduction_pct": -43.4221,
+   "equal_total_hbm_slots_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "prefill": 256,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.2857,
+   "equal_total_hbm_slots_transfer_reduction_pct": -43.2675,
+   "equal_total_hbm_slots_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "prefill": 512,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -35.8234,
+   "equal_total_hbm_slots_transfer_reduction_pct": -41.0348,
+   "equal_total_hbm_slots_passes_gate": false
+  }
+ ],
+ "n_configs_pass_equal_total": 0,
+ "n_configs": 36,
+ "rows": [
+  {
+   "domain": "code",
+   "budget": 32,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 78597,
+    "miss_rate": 0.301,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 250527.938,
+    "decode_transfer_mb": 250527.938
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 96082,
+    "miss_rate": 0.367961,
+    "admitted_swaps": 3734,
+    "prefill_swaps": 0,
+    "transfer_mb": 318163.5,
+    "decode_transfer_mb": 318163.5
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 94215,
+    "miss_rate": 0.360811,
+    "admitted_swaps": 3739,
+    "prefill_swaps": 0,
+    "transfer_mb": 312228.375,
+    "decode_transfer_mb": 312228.375
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -26.9972,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -22.2464,
+   "equal_total_hbm_slots_transfer_reduction_pct": -26.9972,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -24.6282,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -19.871,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -24.6282,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 32,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 60765,
+    "miss_rate": 0.304312,
+    "admitted_swaps": 0,
+    "prefill_swaps": 17832,
+    "transfer_mb": 250527.938,
+    "decode_transfer_mb": 193688.438
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 71338,
+    "miss_rate": 0.357262,
+    "admitted_swaps": 2875,
+    "prefill_swaps": 873,
+    "transfer_mb": 239336.625,
+    "decode_transfer_mb": 236553.938
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 70087,
+    "miss_rate": 0.350997,
+    "admitted_swaps": 2912,
+    "prefill_swaps": 895,
+    "transfer_mb": 235537.125,
+    "decode_transfer_mb": 232684.312
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 4.4671,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -17.3998,
+   "equal_total_hbm_slots_transfer_reduction_pct": -22.1312,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 5.9837,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -15.3411,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -20.1333,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 32,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 43258,
+    "miss_rate": 0.31292,
+    "admitted_swaps": 0,
+    "prefill_swaps": 35339,
+    "transfer_mb": 250527.938,
+    "decode_transfer_mb": 137884.875
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 50868,
+    "miss_rate": 0.367969,
+    "admitted_swaps": 2050,
+    "prefill_swaps": 1184,
+    "transfer_mb": 172450.125,
+    "decode_transfer_mb": 168676.125
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 50088,
+    "miss_rate": 0.362326,
+    "admitted_swaps": 2070,
+    "prefill_swaps": 1216,
+    "transfer_mb": 170129.625,
+    "decode_transfer_mb": 166253.625
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 31.1653,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -17.5921,
+   "equal_total_hbm_slots_transfer_reduction_pct": -22.3311,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 32.0916,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -15.789,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -20.5742,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 39,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 68520,
+    "miss_rate": 0.262408,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 218407.5,
+    "decode_transfer_mb": 218407.5
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 85708,
+    "miss_rate": 0.328232,
+    "admitted_swaps": 3895,
+    "prefill_swaps": 0,
+    "transfer_mb": 285609.562,
+    "decode_transfer_mb": 285609.562
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 84505,
+    "miss_rate": 0.323625,
+    "admitted_swaps": 3922,
+    "prefill_swaps": 0,
+    "transfer_mb": 281861.062,
+    "decode_transfer_mb": 281861.062
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -30.7691,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -25.0846,
+   "equal_total_hbm_slots_transfer_reduction_pct": -30.7691,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -29.0528,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -23.329,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -29.0528,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 39,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 52590,
+    "miss_rate": 0.263371,
+    "admitted_swaps": 0,
+    "prefill_swaps": 15930,
+    "transfer_mb": 218407.5,
+    "decode_transfer_mb": 167630.625
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 63449,
+    "miss_rate": 0.317753,
+    "admitted_swaps": 3008,
+    "prefill_swaps": 1029,
+    "transfer_mb": 215111.625,
+    "decode_transfer_mb": 211831.688
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 62242,
+    "miss_rate": 0.311709,
+    "admitted_swaps": 3005,
+    "prefill_swaps": 1055,
+    "transfer_mb": 211337.625,
+    "decode_transfer_mb": 207974.812
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 1.509,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -20.6484,
+   "equal_total_hbm_slots_transfer_reduction_pct": -26.3681,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 3.237,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -18.3533,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -24.0673,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 39,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 37376,
+    "miss_rate": 0.27037,
+    "admitted_swaps": 0,
+    "prefill_swaps": 31144,
+    "transfer_mb": 218407.5,
+    "decode_transfer_mb": 119136.0
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 45159,
+    "miss_rate": 0.326671,
+    "admitted_swaps": 2116,
+    "prefill_swaps": 1411,
+    "transfer_mb": 155186.625,
+    "decode_transfer_mb": 150689.062
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 44464,
+    "miss_rate": 0.321644,
+    "admitted_swaps": 2121,
+    "prefill_swaps": 1437,
+    "transfer_mb": 153070.125,
+    "decode_transfer_mb": 148489.688
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 28.9463,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -20.8235,
+   "equal_total_hbm_slots_transfer_reduction_pct": -26.4849,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 29.9154,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -18.964,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -24.6388,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 48,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 58130,
+    "miss_rate": 0.222618,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 185289.375,
+    "decode_transfer_mb": 185289.375
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 75219,
+    "miss_rate": 0.288063,
+    "admitted_swaps": 4002,
+    "prefill_swaps": 0,
+    "transfer_mb": 252516.938,
+    "decode_transfer_mb": 252516.938
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 74363,
+    "miss_rate": 0.284785,
+    "admitted_swaps": 4020,
+    "prefill_swaps": 0,
+    "transfer_mb": 249845.812,
+    "decode_transfer_mb": 249845.812
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -36.2825,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -29.3979,
+   "equal_total_hbm_slots_transfer_reduction_pct": -36.2825,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -34.8409,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -27.9253,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -34.8409,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 48,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 44166,
+    "miss_rate": 0.221184,
+    "admitted_swaps": 0,
+    "prefill_swaps": 13964,
+    "transfer_mb": 185289.375,
+    "decode_transfer_mb": 140779.125
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 54997,
+    "miss_rate": 0.275426,
+    "admitted_swaps": 3076,
+    "prefill_swaps": 1266,
+    "transfer_mb": 189143.062,
+    "decode_transfer_mb": 185107.688
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 54141,
+    "miss_rate": 0.271139,
+    "admitted_swaps": 3075,
+    "prefill_swaps": 1287,
+    "transfer_mb": 186478.312,
+    "decode_transfer_mb": 182376.0
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -2.0798,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -24.5234,
+   "equal_total_hbm_slots_transfer_reduction_pct": -31.488,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -0.6417,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -22.5852,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -29.5476,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 48,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 31386,
+    "miss_rate": 0.22704,
+    "admitted_swaps": 0,
+    "prefill_swaps": 26744,
+    "transfer_mb": 185289.375,
+    "decode_transfer_mb": 100042.875
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 38835,
+    "miss_rate": 0.280924,
+    "admitted_swaps": 2128,
+    "prefill_swaps": 1704,
+    "transfer_mb": 136001.062,
+    "decode_transfer_mb": 130569.562
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 38295,
+    "miss_rate": 0.277018,
+    "admitted_swaps": 2128,
+    "prefill_swaps": 1733,
+    "transfer_mb": 134372.25,
+    "decode_transfer_mb": 128848.312
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 26.6007,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -23.7335,
+   "equal_total_hbm_slots_transfer_reduction_pct": -30.5136,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 27.4798,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -22.013,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -28.7931,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 64,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 44756,
+    "miss_rate": 0.1714,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 142659.75,
+    "decode_transfer_mb": 142659.75
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 60525,
+    "miss_rate": 0.23179,
+    "admitted_swaps": 4066,
+    "prefill_swaps": 0,
+    "transfer_mb": 205883.812,
+    "decode_transfer_mb": 205883.812
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 59798,
+    "miss_rate": 0.229006,
+    "admitted_swaps": 4072,
+    "prefill_swaps": 0,
+    "transfer_mb": 203585.625,
+    "decode_transfer_mb": 203585.625
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -44.3181,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -35.2333,
+   "equal_total_hbm_slots_transfer_reduction_pct": -44.3181,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -42.7071,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -33.6089,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -42.7071,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 64,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 33313,
+    "miss_rate": 0.166832,
+    "admitted_swaps": 0,
+    "prefill_swaps": 11443,
+    "transfer_mb": 142659.75,
+    "decode_transfer_mb": 106185.188
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 43408,
+    "miss_rate": 0.217388,
+    "admitted_swaps": 3084,
+    "prefill_swaps": 1533,
+    "transfer_mb": 153079.688,
+    "decode_transfer_mb": 148193.25
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 42768,
+    "miss_rate": 0.214183,
+    "admitted_swaps": 3076,
+    "prefill_swaps": 1545,
+    "transfer_mb": 151052.438,
+    "decode_transfer_mb": 146127.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -7.304,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -30.3035,
+   "equal_total_hbm_slots_transfer_reduction_pct": -39.5611,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -5.883,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -28.3823,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -37.6159,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 64,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 23511,
+    "miss_rate": 0.170074,
+    "admitted_swaps": 0,
+    "prefill_swaps": 21245,
+    "transfer_mb": 142659.75,
+    "decode_transfer_mb": 74941.312
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 30427,
+    "miss_rate": 0.220103,
+    "admitted_swaps": 2123,
+    "prefill_swaps": 2068,
+    "transfer_mb": 110344.875,
+    "decode_transfer_mb": 103753.125
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 29974,
+    "miss_rate": 0.216826,
+    "admitted_swaps": 2127,
+    "prefill_swaps": 2090,
+    "transfer_mb": 108983.812,
+    "decode_transfer_mb": 102321.938
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 22.6517,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -29.416,
+   "equal_total_hbm_slots_transfer_reduction_pct": -38.4458,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 23.6058,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -27.4893,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -36.5361,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 96,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 28572,
+    "miss_rate": 0.109421,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 91073.25,
+    "decode_transfer_mb": 91073.25
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 41408,
+    "miss_rate": 0.158578,
+    "admitted_swaps": 3926,
+    "prefill_swaps": 0,
+    "transfer_mb": 144502.125,
+    "decode_transfer_mb": 144502.125
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 40876,
+    "miss_rate": 0.156541,
+    "admitted_swaps": 3914,
+    "prefill_swaps": 0,
+    "transfer_mb": 142768.125,
+    "decode_transfer_mb": 142768.125
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -58.6658,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -44.9251,
+   "equal_total_hbm_slots_transfer_reduction_pct": -58.6658,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -56.7619,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -43.0631,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -56.7619,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 96,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 20320,
+    "miss_rate": 0.101763,
+    "admitted_swaps": 0,
+    "prefill_swaps": 8252,
+    "transfer_mb": 91073.25,
+    "decode_transfer_mb": 64770.0
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 28588,
+    "miss_rate": 0.143169,
+    "admitted_swaps": 2899,
+    "prefill_swaps": 1831,
+    "transfer_mb": 106201.125,
+    "decode_transfer_mb": 100364.812
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 28196,
+    "miss_rate": 0.141206,
+    "admitted_swaps": 2896,
+    "prefill_swaps": 1829,
+    "transfer_mb": 104935.688,
+    "decode_transfer_mb": 99105.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -16.6107,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -40.689,
+   "equal_total_hbm_slots_transfer_reduction_pct": -54.9557,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -15.2212,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -38.7598,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -53.0118,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 96,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 14187,
+    "miss_rate": 0.102626,
+    "admitted_swaps": 0,
+    "prefill_swaps": 14385,
+    "transfer_mb": 91073.25,
+    "decode_transfer_mb": 45221.062
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 19703,
+    "miss_rate": 0.142527,
+    "admitted_swaps": 1958,
+    "prefill_swaps": 2468,
+    "transfer_mb": 76911.188,
+    "decode_transfer_mb": 69044.438
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 19462,
+    "miss_rate": 0.140784,
+    "admitted_swaps": 1954,
+    "prefill_swaps": 2466,
+    "transfer_mb": 76123.875,
+    "decode_transfer_mb": 68263.5
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 15.5502,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.8807,
+   "equal_total_hbm_slots_transfer_reduction_pct": -52.682,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 16.4147,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -37.1819,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -50.9551,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 128,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 19505,
+    "miss_rate": 0.074697,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 62172.188,
+    "decode_transfer_mb": 62172.188
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 27984,
+    "miss_rate": 0.107169,
+    "admitted_swaps": 3422,
+    "prefill_swaps": 0,
+    "transfer_mb": 100106.625,
+    "decode_transfer_mb": 100106.625
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 27691,
+    "miss_rate": 0.106047,
+    "admitted_swaps": 3401,
+    "prefill_swaps": 0,
+    "transfer_mb": 99105.75,
+    "decode_transfer_mb": 99105.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -61.0151,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -43.4709,
+   "equal_total_hbm_slots_transfer_reduction_pct": -61.0151,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -59.4053,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -41.9687,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -59.4053,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 128,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 13163,
+    "miss_rate": 0.06592,
+    "admitted_swaps": 0,
+    "prefill_swaps": 6342,
+    "transfer_mb": 62172.188,
+    "decode_transfer_mb": 41957.062
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 18820,
+    "miss_rate": 0.094251,
+    "admitted_swaps": 2447,
+    "prefill_swaps": 1863,
+    "transfer_mb": 73726.875,
+    "decode_transfer_mb": 67788.562
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 18516,
+    "miss_rate": 0.092728,
+    "admitted_swaps": 2432,
+    "prefill_swaps": 1863,
+    "transfer_mb": 72710.062,
+    "decode_transfer_mb": 66771.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -18.585,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -42.9765,
+   "equal_total_hbm_slots_transfer_reduction_pct": -61.5665,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -16.9495,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -40.667,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -59.1431,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "code",
+   "budget": 128,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 9115,
+    "miss_rate": 0.065936,
+    "admitted_swaps": 0,
+    "prefill_swaps": 10390,
+    "transfer_mb": 62172.188,
+    "decode_transfer_mb": 29054.062
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 12678,
+    "miss_rate": 0.09171,
+    "admitted_swaps": 1650,
+    "prefill_swaps": 2534,
+    "transfer_mb": 53747.625,
+    "decode_transfer_mb": 45670.5
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 12542,
+    "miss_rate": 0.090726,
+    "admitted_swaps": 1638,
+    "prefill_swaps": 2531,
+    "transfer_mb": 53266.312,
+    "decode_transfer_mb": 45198.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 13.5504,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -39.0894,
+   "equal_total_hbm_slots_transfer_reduction_pct": -57.1914,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 14.3245,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -37.5974,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -55.5677,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 32,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 95836,
+    "miss_rate": 0.367019,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 305477.25,
+    "decode_transfer_mb": 305477.25
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 129233,
+    "miss_rate": 0.494918,
+    "admitted_swaps": 4080,
+    "prefill_swaps": 0,
+    "transfer_mb": 424935.188,
+    "decode_transfer_mb": 424935.188
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 127813,
+    "miss_rate": 0.48948,
+    "admitted_swaps": 4106,
+    "prefill_swaps": 0,
+    "transfer_mb": 420491.812,
+    "decode_transfer_mb": 420491.812
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -39.1053,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -34.8481,
+   "equal_total_hbm_slots_transfer_reduction_pct": -39.1053,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -37.6508,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -33.3664,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -37.6508,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 32,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 71303,
+    "miss_rate": 0.357086,
+    "admitted_swaps": 0,
+    "prefill_swaps": 24533,
+    "transfer_mb": 305477.25,
+    "decode_transfer_mb": 227278.312
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 96108,
+    "miss_rate": 0.48131,
+    "admitted_swaps": 3132,
+    "prefill_swaps": 1068,
+    "transfer_mb": 319731.75,
+    "decode_transfer_mb": 316327.5
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 95143,
+    "miss_rate": 0.476477,
+    "admitted_swaps": 3143,
+    "prefill_swaps": 1097,
+    "transfer_mb": 316783.312,
+    "decode_transfer_mb": 313286.625
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -4.6663,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -34.7882,
+   "equal_total_hbm_slots_transfer_reduction_pct": -39.1807,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -3.7011,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -33.4348,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -37.8427,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 32,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 47384,
+    "miss_rate": 0.342766,
+    "admitted_swaps": 0,
+    "prefill_swaps": 48452,
+    "transfer_mb": 305477.25,
+    "decode_transfer_mb": 151036.5
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 62903,
+    "miss_rate": 0.455027,
+    "admitted_swaps": 2201,
+    "prefill_swaps": 1404,
+    "transfer_mb": 211994.25,
+    "decode_transfer_mb": 207519.0
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 62247,
+    "miss_rate": 0.450282,
+    "admitted_swaps": 2217,
+    "prefill_swaps": 1443,
+    "transfer_mb": 210078.562,
+    "decode_transfer_mb": 205479.0
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 30.6023,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -32.7516,
+   "equal_total_hbm_slots_transfer_reduction_pct": -37.3966,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 31.2294,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -31.3671,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -36.0459,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 39,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 86790,
+    "miss_rate": 0.332376,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 276643.125,
+    "decode_transfer_mb": 276643.125
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 120288,
+    "miss_rate": 0.460662,
+    "admitted_swaps": 4188,
+    "prefill_swaps": 0,
+    "transfer_mb": 396767.25,
+    "decode_transfer_mb": 396767.25
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 118953,
+    "miss_rate": 0.455549,
+    "admitted_swaps": 4194,
+    "prefill_swaps": 0,
+    "transfer_mb": 392531.062,
+    "decode_transfer_mb": 392531.062
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -43.4221,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.5966,
+   "equal_total_hbm_slots_transfer_reduction_pct": -43.4221,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -41.8908,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -37.0584,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -41.8908,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 39,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 64434,
+    "miss_rate": 0.322686,
+    "admitted_swaps": 0,
+    "prefill_swaps": 22356,
+    "transfer_mb": 276643.125,
+    "decode_transfer_mb": 205383.375
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 89103,
+    "miss_rate": 0.446229,
+    "admitted_swaps": 3210,
+    "prefill_swaps": 1287,
+    "transfer_mb": 298350.0,
+    "decode_transfer_mb": 294247.688
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 88078,
+    "miss_rate": 0.441096,
+    "admitted_swaps": 3216,
+    "prefill_swaps": 1316,
+    "transfer_mb": 295194.375,
+    "decode_transfer_mb": 290999.625
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -7.8465,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.2857,
+   "equal_total_hbm_slots_transfer_reduction_pct": -43.2675,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -6.7058,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -36.6949,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -41.6861,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 39,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 42944,
+    "miss_rate": 0.310648,
+    "admitted_swaps": 0,
+    "prefill_swaps": 43846,
+    "transfer_mb": 276643.125,
+    "decode_transfer_mb": 136884.0
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 58328,
+    "miss_rate": 0.421933,
+    "admitted_swaps": 2238,
+    "prefill_swaps": 1703,
+    "transfer_mb": 198482.438,
+    "decode_transfer_mb": 193054.125
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 57709,
+    "miss_rate": 0.417455,
+    "admitted_swaps": 2242,
+    "prefill_swaps": 1739,
+    "transfer_mb": 196636.875,
+    "decode_transfer_mb": 191093.812
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 28.2533,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -35.8234,
+   "equal_total_hbm_slots_transfer_reduction_pct": -41.0348,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 28.9204,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -34.382,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -39.6027,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 48,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 77216,
+    "miss_rate": 0.295711,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 246126.0,
+    "decode_transfer_mb": 246126.0
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 109750,
+    "miss_rate": 0.420305,
+    "admitted_swaps": 4239,
+    "prefill_swaps": 0,
+    "transfer_mb": 363339.938,
+    "decode_transfer_mb": 363339.938
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 108491,
+    "miss_rate": 0.415483,
+    "admitted_swaps": 4245,
+    "prefill_swaps": 0,
+    "transfer_mb": 359346.0,
+    "decode_transfer_mb": 359346.0
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -47.6235,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -42.1338,
+   "equal_total_hbm_slots_transfer_reduction_pct": -47.6235,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -46.0008,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -40.5033,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -46.0008,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 48,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 57148,
+    "miss_rate": 0.286198,
+    "admitted_swaps": 0,
+    "prefill_swaps": 20068,
+    "transfer_mb": 246126.0,
+    "decode_transfer_mb": 182159.25
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 80727,
+    "miss_rate": 0.404282,
+    "admitted_swaps": 3242,
+    "prefill_swaps": 1508,
+    "transfer_mb": 272457.938,
+    "decode_transfer_mb": 267651.188
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 79829,
+    "miss_rate": 0.399785,
+    "admitted_swaps": 3243,
+    "prefill_swaps": 1530,
+    "transfer_mb": 269668.875,
+    "decode_transfer_mb": 264792.0
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -10.6986,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -41.2595,
+   "equal_total_hbm_slots_transfer_reduction_pct": -46.9325,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -9.5654,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -39.6882,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -45.3629,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 48,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 38135,
+    "miss_rate": 0.275861,
+    "admitted_swaps": 0,
+    "prefill_swaps": 39081,
+    "transfer_mb": 246126.0,
+    "decode_transfer_mb": 121555.312
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 53137,
+    "miss_rate": 0.384382,
+    "admitted_swaps": 2256,
+    "prefill_swaps": 2008,
+    "transfer_mb": 182965.688,
+    "decode_transfer_mb": 176565.188
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 52512,
+    "miss_rate": 0.379861,
+    "admitted_swaps": 2251,
+    "prefill_swaps": 2028,
+    "transfer_mb": 181021.312,
+    "decode_transfer_mb": 174557.062
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 25.6618,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -39.3392,
+   "equal_total_hbm_slots_transfer_reduction_pct": -45.255,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 26.4518,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -37.7003,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -43.603,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 64,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 63841,
+    "miss_rate": 0.244489,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 203493.188,
+    "decode_transfer_mb": 203493.188
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 94283,
+    "miss_rate": 0.361072,
+    "admitted_swaps": 4263,
+    "prefill_swaps": 0,
+    "transfer_mb": 314115.375,
+    "decode_transfer_mb": 314115.375
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 93278,
+    "miss_rate": 0.357223,
+    "admitted_swaps": 4267,
+    "prefill_swaps": 0,
+    "transfer_mb": 310924.688,
+    "decode_transfer_mb": 310924.688
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -54.3616,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -47.6841,
+   "equal_total_hbm_slots_transfer_reduction_pct": -54.3616,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -52.7937,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -46.1099,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -52.7937,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 64,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 47078,
+    "miss_rate": 0.235767,
+    "admitted_swaps": 0,
+    "prefill_swaps": 16763,
+    "transfer_mb": 203493.188,
+    "decode_transfer_mb": 150061.125
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 68783,
+    "miss_rate": 0.344466,
+    "admitted_swaps": 3242,
+    "prefill_swaps": 1840,
+    "transfer_mb": 235444.688,
+    "decode_transfer_mb": 229579.688
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 67928,
+    "miss_rate": 0.340184,
+    "admitted_swaps": 3243,
+    "prefill_swaps": 1861,
+    "transfer_mb": 232789.5,
+    "decode_transfer_mb": 226857.562
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -15.7015,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -46.1043,
+   "equal_total_hbm_slots_transfer_reduction_pct": -52.9908,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -14.3967,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -44.2882,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -51.1768,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 64,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 31479,
+    "miss_rate": 0.227713,
+    "admitted_swaps": 0,
+    "prefill_swaps": 32362,
+    "transfer_mb": 203493.188,
+    "decode_transfer_mb": 100339.312
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 44929,
+    "miss_rate": 0.325007,
+    "admitted_swaps": 2252,
+    "prefill_swaps": 2428,
+    "transfer_mb": 158128.688,
+    "decode_transfer_mb": 150389.438
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 44567,
+    "miss_rate": 0.322389,
+    "admitted_swaps": 2254,
+    "prefill_swaps": 2463,
+    "transfer_mb": 157092.75,
+    "decode_transfer_mb": 149241.938
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 22.2929,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -42.7269,
+   "equal_total_hbm_slots_transfer_reduction_pct": -49.8809,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 22.802,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -41.5769,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -48.7373,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 96,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 45389,
+    "miss_rate": 0.173824,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 144677.438,
+    "decode_transfer_mb": 144677.438
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 69022,
+    "miss_rate": 0.264331,
+    "admitted_swaps": 4237,
+    "prefill_swaps": 0,
+    "transfer_mb": 233513.062,
+    "decode_transfer_mb": 233513.062
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 68360,
+    "miss_rate": 0.261795,
+    "admitted_swaps": 4236,
+    "prefill_swaps": 0,
+    "transfer_mb": 231399.75,
+    "decode_transfer_mb": 231399.75
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -61.4025,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -52.0677,
+   "equal_total_hbm_slots_transfer_reduction_pct": -61.4025,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -59.9418,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -50.6092,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -59.9418,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 96,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 33226,
+    "miss_rate": 0.166396,
+    "admitted_swaps": 0,
+    "prefill_swaps": 12163,
+    "transfer_mb": 144677.438,
+    "decode_transfer_mb": 105907.875
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 49031,
+    "miss_rate": 0.245548,
+    "admitted_swaps": 3226,
+    "prefill_swaps": 2268,
+    "transfer_mb": 173798.438,
+    "decode_transfer_mb": 166569.188
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 48461,
+    "miss_rate": 0.242693,
+    "admitted_swaps": 3224,
+    "prefill_swaps": 2284,
+    "transfer_mb": 172026.188,
+    "decode_transfer_mb": 164745.938
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -20.1282,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -47.5682,
+   "equal_total_hbm_slots_transfer_reduction_pct": -57.2774,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -18.9033,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -45.8526,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -55.5559,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 96,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 22324,
+    "miss_rate": 0.161487,
+    "admitted_swaps": 0,
+    "prefill_swaps": 23065,
+    "transfer_mb": 144677.438,
+    "decode_transfer_mb": 71157.75
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 31752,
+    "miss_rate": 0.229687,
+    "admitted_swaps": 2224,
+    "prefill_swaps": 2981,
+    "transfer_mb": 117800.438,
+    "decode_transfer_mb": 108298.5
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 31369,
+    "miss_rate": 0.226917,
+    "admitted_swaps": 2224,
+    "prefill_swaps": 3005,
+    "transfer_mb": 116656.125,
+    "decode_transfer_mb": 107077.688
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 18.5772,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -42.2326,
+   "equal_total_hbm_slots_transfer_reduction_pct": -52.1949,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 19.3681,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -40.5169,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -50.4793,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 128,
+   "prefill": 0,
+   "decode": 1088,
+   "classlru": {
+    "invocations": 261120,
+    "misses": 32663,
+    "miss_rate": 0.125088,
+    "admitted_swaps": 0,
+    "prefill_swaps": 0,
+    "transfer_mb": 104113.312,
+    "decode_transfer_mb": 104113.312
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 261120,
+    "misses": 49979,
+    "miss_rate": 0.191402,
+    "admitted_swaps": 4104,
+    "prefill_swaps": 0,
+    "transfer_mb": 172389.562,
+    "decode_transfer_mb": 172389.562
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 261120,
+    "misses": 49408,
+    "miss_rate": 0.189216,
+    "admitted_swaps": 4095,
+    "prefill_swaps": 0,
+    "transfer_mb": 170540.812,
+    "decode_transfer_mb": 170540.812
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -65.5788,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -53.0141,
+   "equal_total_hbm_slots_transfer_reduction_pct": -65.5788,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -63.8031,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -51.266,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -63.8031,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 128,
+   "prefill": 256,
+   "decode": 832,
+   "classlru": {
+    "invocations": 199680,
+    "misses": 23567,
+    "miss_rate": 0.118024,
+    "admitted_swaps": 0,
+    "prefill_swaps": 9096,
+    "transfer_mb": 104113.312,
+    "decode_transfer_mb": 75119.812
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 199680,
+    "misses": 33848,
+    "miss_rate": 0.169511,
+    "admitted_swaps": 3107,
+    "prefill_swaps": 2384,
+    "transfer_mb": 125393.062,
+    "decode_transfer_mb": 117794.062
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 199680,
+    "misses": 33305,
+    "miss_rate": 0.166792,
+    "admitted_swaps": 3101,
+    "prefill_swaps": 2391,
+    "transfer_mb": 123665.438,
+    "decode_transfer_mb": 116044.125
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": -20.439,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -43.6246,
+   "equal_total_hbm_slots_transfer_reduction_pct": -56.8082,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": -18.7797,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -41.3205,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -54.4787,
+   "equal_active_slots_diagnostic_passes_gate": false
+  },
+  {
+   "domain": "prose",
+   "budget": 128,
+   "prefill": 512,
+   "decode": 576,
+   "classlru": {
+    "invocations": 138240,
+    "misses": 15808,
+    "miss_rate": 0.114352,
+    "admitted_swaps": 0,
+    "prefill_swaps": 16855,
+    "transfer_mb": 104113.312,
+    "decode_transfer_mb": 50388.0
+   },
+   "strata_equal_total_hbm_slots": {
+    "invocations": 138240,
+    "misses": 21838,
+    "miss_rate": 0.157972,
+    "admitted_swaps": 2115,
+    "prefill_swaps": 3163,
+    "transfer_mb": 86432.25,
+    "decode_transfer_mb": 76350.188
+   },
+   "strata_equal_active_slots_diagnostic": {
+    "invocations": 138240,
+    "misses": 21503,
+    "miss_rate": 0.155548,
+    "admitted_swaps": 2111,
+    "prefill_swaps": 3167,
+    "transfer_mb": 85364.438,
+    "decode_transfer_mb": 75269.625
+   },
+   "equal_total_hbm_slots_total_transfer_reduction_pct_info": 16.9825,
+   "equal_total_hbm_slots_miss_rate_reduction_pct": -38.1452,
+   "equal_total_hbm_slots_transfer_reduction_pct": -51.5245,
+   "equal_total_hbm_slots_passes_gate": false,
+   "equal_active_slots_diagnostic_total_transfer_reduction_pct_info": 18.0081,
+   "equal_active_slots_diagnostic_miss_rate_reduction_pct": -36.0261,
+   "equal_active_slots_diagnostic_transfer_reduction_pct": -49.3801,
+   "equal_active_slots_diagnostic_passes_gate": false
+  }
+ ]
+}

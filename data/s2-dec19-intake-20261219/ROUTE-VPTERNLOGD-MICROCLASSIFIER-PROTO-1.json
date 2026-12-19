@@ -1,0 +1,210 @@
+{
+  "binary": {
+    "gcc_flags": [
+      "-O3",
+      "-march=znver5",
+      "-mavx512f",
+      "-mavx512vl",
+      "-mavx512bw",
+      "-mavx512dq",
+      "-shared",
+      "-fPIC"
+    ],
+    "l1i_budget_bytes": 32768,
+    "so_bytes": 32336,
+    "so_not_committed": true,
+    "source": "/mnt/raid0/llm/tmp/s2-dec19-vpternlogd/route_microclassifier.c",
+    "text_bytes": 16327,
+    "text_within_l1i_budget": true,
+    "vpternlogd_insn_count": 708
+  },
+  "dataset": {
+    "calibration_rows": 2142,
+    "classes": [
+      "frontdoor",
+      "none",
+      "coder_escalation",
+      "other"
+    ],
+    "dataset_alternative_rejected": "tests/fixtures/typed_decisions/jev_ood_calibration/val.jsonl (900 text rows, no numeric routing features)",
+    "features": [
+      "decision_source_idx",
+      "n_alternatives",
+      "q_robust_confidence",
+      "uncertainty_score",
+      "flat_q",
+      "q_top2_margin",
+      "low_q_confidence",
+      "selection_margin",
+      "source_prior",
+      "q_top1",
+      "q_gap12",
+      "sel_top1",
+      "has_q"
+    ],
+    "heldout_bit_vectors_also_in_train": 450,
+    "heldout_class_counts": [
+      3665,
+      20,
+      287,
+      311
+    ],
+    "heldout_rows": 4283,
+    "input_bits": 85,
+    "label_note": "chosen_action: frontdoor*, None(no model action), coder_escalation, other; decision_source is a shared feature, so many rows are rule-determined.",
+    "path": "/mnt/raid0/llm/views/epyc-orchestrator-main/data/trace/uncertainty_shadow.jsonl",
+    "rows": 21414,
+    "sha256": "9a2c4c421f8e643183faaad3fa6cdbecf83124c465a94056bc7e5286cab81019",
+    "split": "deterministic temporal 70/10/20 (file order); zero index overlap",
+    "train_rows": 14989,
+    "unique_heldout_bit_vectors": 751
+  },
+  "exhaustive_parity": {
+    "distinct_imm8_covered_over_all_nets": 256,
+    "exhaustive_parity_pct": 100.0,
+    "k": 12,
+    "per_network": {
+      "depth1_direct_width_mismatch": {
+        "distinct_imm8_used": 256,
+        "inputs": 4096,
+        "mismatched_output_bits": 0,
+        "mismatched_samples": 0,
+        "output_bits_compared": 1048576,
+        "parity_pct": 100.0,
+        "text_bytes": 10913,
+        "vpternlogd_insn_count": 238
+      },
+      "indirect_clipped": {
+        "distinct_imm8_used": 256,
+        "inputs": 4096,
+        "mismatched_output_bits": 0,
+        "mismatched_samples": 0,
+        "output_bits_compared": 65536,
+        "parity_pct": 100.0,
+        "text_bytes": 1217,
+        "vpternlogd_insn_count": 57
+      },
+      "multilayer_direct": {
+        "distinct_imm8_used": 256,
+        "inputs": 4096,
+        "mismatched_output_bits": 0,
+        "mismatched_samples": 0,
+        "output_bits_compared": 65536,
+        "parity_pct": 100.0,
+        "text_bytes": 3249,
+        "vpternlogd_insn_count": 157
+      }
+    }
+  },
+  "gate_checks": {
+    "exhaustive_parity_pct_eq_100": true,
+    "heldout_accuracy_ge_incumbent": true,
+    "p95_us_with_packing_lt_5": true,
+    "text_le_32KiB_and_vpternlogd_present": true
+  },
+  "heldout_parity": {
+    "batch_path_mismatches": 0,
+    "parity_pct": 100.0,
+    "samples": 4283,
+    "single_path_mismatches": 0
+  },
+  "incumbents": {
+    "accuracies": {
+      "logistic_l2": {
+        "calibration": 0.854342,
+        "heldout": 0.860378
+      },
+      "rule_decision_source_majority": {
+        "calibration": 0.854342,
+        "heldout": 0.860378
+      }
+    },
+    "heldout_accuracy": 0.860378,
+    "selected_by_calibration": "logistic_l2"
+  },
+  "latency": {
+    "batch_1024": {
+      "batch": 1024,
+      "n": 10000,
+      "p50_us": 9.36,
+      "p95_us": 9.6,
+      "p99_us": 9.93011,
+      "per_sample_p50_us": 0.009141,
+      "per_sample_p95_us": 0.009375
+    },
+    "batch_512": {
+      "batch": 512,
+      "n": 10000,
+      "p50_us": 4.97,
+      "p95_us": 5.08,
+      "p99_us": 5.16,
+      "per_sample_p50_us": 0.009707,
+      "per_sample_p95_us": 0.009922
+    },
+    "iters": 20000,
+    "p95_definition": "ctypes call, raw float32 feature vector -> in-kernel bit packing -> vpternlogd net -> votes/argmax/margin (excludes Python dict parsing, reported separately)",
+    "p95_us_with_packing": 0.58,
+    "pinned_cpus": [
+      26
+    ],
+    "single_sample": {
+      "incumbent_logistic_numpy_single": {
+        "n": 20000,
+        "p50_us": 7.04,
+        "p95_us": 7.14,
+        "p99_us": 7.22
+      },
+      "kernel_c_side_clock": {
+        "n": 20000,
+        "p50_us": 0.25,
+        "p95_us": 0.29,
+        "p99_us": 0.29
+      },
+      "kernel_ctypes_incl_bit_packing": {
+        "n": 20000,
+        "p50_us": 0.51,
+        "p95_us": 0.58,
+        "p99_us": 0.59
+      },
+      "python_dict_extraction_only": {
+        "n": 20000,
+        "p50_us": 0.64,
+        "p95_us": 0.71,
+        "p99_us": 0.75
+      },
+      "python_dict_extraction_plus_kernel": {
+        "n": 20000,
+        "p50_us": 1.31,
+        "p95_us": 1.79,
+        "p99_us": 2.08
+      }
+    }
+  },
+  "layers_py_defects": {
+    "defect1_direct_depth1_output_count": "fixed",
+    "defect2_indirect_clipped_k_in_stride": "fixed"
+  },
+  "microclassifier": {
+    "accuracy_delta_vs_incumbent_pp": 4.436143,
+    "branches": 12,
+    "calibration_hybrid_accuracy": 0.908964,
+    "fallback_rate_heldout": 0.0,
+    "gates": 1056,
+    "heldout_accuracy_raw": 0.90474,
+    "heldout_accuracy_with_fallback": 0.90474,
+    "margin_threshold": 0,
+    "net_coverage_heldout": 1.0,
+    "raw_accuracy_delta_vs_incumbent_pp": 4.436143,
+    "train_seconds": 9.385,
+    "votes_per_class": 4,
+    "widths": [
+      48,
+      24,
+      16
+    ]
+  },
+  "note_speech_gate": "SPEECH-MACOS-SCREEN-SIDECAR-GATE-1 has no real Mac dataset on disk; this prototype was screened on real frozen orchestrator uncertainty_shadow telemetry.",
+  "task_id": "ROUTE-VPTERNLOGD-MICROCLASSIFIER-PROTO-1",
+  "verdict": "GO_SHADOW",
+  "wall_seconds": 11.454
+}
