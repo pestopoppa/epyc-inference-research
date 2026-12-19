@@ -87,3 +87,41 @@ def test_cap_enforced(tmp_path):
     r = cap.run(args)
     assert r["status"] == "ABORTED_WALLCLOCK_GUARD" and not r["passed"]
     assert r["g4_hours_spent"] <= 0.5 + 10 / 3600
+
+
+class _Tok:
+    def __init__(self, chat_template=None, vocab=None, nl=(198,)):
+        self.chat_template, self.unk_token_id = chat_template, 0
+        self.vocab, self.nl = vocab if vocab is not None else {"<|im_start|>": 5, "<|im_end|>": 6}, list(nl)
+
+    def convert_tokens_to_ids(self, t):
+        return self.vocab.get(t, 0)
+
+    def encode(self, text, add_special_tokens=False):
+        return self.nl
+
+
+def test_qwen4_chatml_nonthinking():
+    msgs = [{"role": "user", "content": "Q?"}, {"role": "assistant", "content": "A"}, {"role": "user", "content": "Q2?"}]
+    tok = _Tok()
+    assert cap.template_kind(tok) == "qwen4_chatml_nonthinking"
+    assert cap.render_prompt(msgs, tok) == (
+        "<|im_start|>user\nQ?<|im_end|>\n<|im_start|>assistant\nA<|im_end|>\n<|im_start|>user\nQ2?<|im_end|>\n"
+        "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    assert cap.template_kind(_Tok(vocab={})) == "plain"
+    assert cap.render_prompt(msgs, _Tok(vocab={})) == cap.plain_template(msgs)
+
+
+def test_newline_stop_resolution():
+    assert cap.resolve_stop_ids(_Tok()) == [*cap.EOS_IDS, 198]
+    assert cap.resolve_stop_ids(_Tok(nl=(1, 2))) == cap.EOS_IDS
+
+
+def test_partial_activations_on_guard(tmp_path):
+    import numpy as np
+    args = cap.parse_args(["--dry-run-synthetic", "--synthetic-cost-seconds", "10", "--out-dir", str(tmp_path)])
+    r = cap.run(args)
+    assert r["status"] == "ABORTED_WALLCLOCK_GUARD" and r["partial_activations"] == "activations_partial.npz"
+    z = np.load(tmp_path / "activations_partial.npz")
+    assert any(k.startswith("cal_0shot_L") for k in z.files) and z["cal_0shot_correct"].shape[0] > 0
+    assert "activations_partial.npz" in (tmp_path / "SHA256SUMS").read_text()

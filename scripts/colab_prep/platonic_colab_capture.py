@@ -84,14 +84,51 @@ def plain_template(messages):
     return "".join(out) + "Assistant:"
 
 
+def _has_chatml(tokenizer):
+    try:
+        ids = [tokenizer.convert_tokens_to_ids(t) for t in ("<|im_start|>", "<|im_end|>")]
+    except Exception:
+        return False
+    unk = getattr(tokenizer, "unk_token_id", None)
+    return all(i is not None and i != unk for i in ids)
+
+
+def template_kind(tokenizer=None):
+    if tokenizer is None:
+        return "plain"
+    if getattr(tokenizer, "chat_template", None):
+        return "tokenizer_chat_template"
+    return "qwen4_chatml_nonthinking" if _has_chatml(tokenizer) else "plain"
+
+
+def qwen4_chatml_nonthinking(messages):
+    out = "".join(f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>\n" for m in messages)
+    return out + "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+
+
 def render_prompt(messages, tokenizer=None):
-    if tokenizer is not None and getattr(tokenizer, "chat_template", None):
+    kind = template_kind(tokenizer)
+    if kind == "tokenizer_chat_template":
         try:
             return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
                                                  enable_thinking=False)
         except TypeError:
             return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    if kind == "qwen4_chatml_nonthinking":
+        return qwen4_chatml_nonthinking(messages)
     return plain_template(messages)
+
+
+def resolve_stop_ids(tokenizer):
+    """EOS ids plus the single-token '\\n' id (score_answer only reads line 0)."""
+    ids = list(EOS_IDS)
+    try:
+        nl = tokenizer.encode("\n", add_special_tokens=False)
+    except Exception:
+        return ids
+    if len(nl) == 1 and nl[0] not in ids:
+        ids.append(int(nl[0]))
+    return ids
 
 
 def build_prompts(ds, tokenizer=None):
@@ -188,6 +225,7 @@ class LiveBackend:
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         self.model, self.tok = df2.load_target_model(model_spec, "cuda" if self.device != "cpu" else "cpu")
         self.model.eval()
+        self.stop_ids = resolve_stop_ids(self.tok)
         try:
             self.blocks = df2.find_layers(self.model)   # LAYER_PATHS: model.layers / model.language_model.layers / ...
         except Exception:
@@ -233,7 +271,7 @@ class LiveBackend:
             ids = self.tok(text, return_tensors="pt", add_special_tokens=False).input_ids.to(self.device)
             with torch.no_grad():
                 out = self.model.generate(ids, attention_mask=torch.ones_like(ids), max_new_tokens=self.max_new,
-                                          do_sample=False, eos_token_id=EOS_IDS, pad_token_id=EOS_IDS[1])
+                                          do_sample=False, eos_token_id=self.stop_ids, pad_token_id=EOS_IDS[1])
             return self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True), store
         finally:
             for h in handles:
@@ -253,12 +291,14 @@ def _gen(backend, ds_item, prompt, key, shots, patch=None, patch_layer=None):
     return score_answer(text, ds_item), hid
 
 
-def run_screen(backend, ds, prompts, layers, *, intervene_layers=None, guard, seed=42, progress_every=25):
+def run_screen(backend, ds, prompts, layers, *, intervene_layers=None, guard, seed=42, progress_every=25, partial=None):
     import numpy as np
     screen = _screen()
     cal, ev = ds["cal"], ds["eval"]
     acts = {s: {k: {L: [] for L in layers} for k in ("0", "3")} for s in ("cal", "eval")}
     ok = {s: {k: [] for k in ("0", "3")} for s in ("cal", "eval")}
+    if partial is not None:
+        partial["acts"], partial["ok"] = acts, ok
     for split, facts in (("cal", cal), ("eval", ev)):
         for i, fact in enumerate(facts):
             guard.check(f"capture {split}-{i}")
@@ -327,6 +367,30 @@ def write_outputs(out_dir, result, receipt, layers, save_dtype):
     return out
 
 
+def write_partial(out_dir, partial, layers, save_dtype):
+    """Save whatever was captured before a guard abort. Returns file name or None."""
+    import numpy as np
+    acts = partial.get("acts")
+    if not acts:
+        return None
+    dt = np.float16 if save_dtype == "float16" else np.float32
+    arrays = {}
+    for split in ("cal", "eval"):
+        for k in ("0", "3"):
+            for L in layers:
+                rows = acts[split][k][L]
+                if rows:
+                    arrays[f"{split}_{k}shot_L{L}"] = np.asarray(rows, np.float32).astype(dt)
+            if acts[split][k][layers[0]]:
+                arrays[f"{split}_{k}shot_correct"] = np.asarray(partial["ok"][split][k], bool)
+    if not arrays:
+        return None
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out / "activations_partial.npz", **arrays)
+    return "activations_partial.npz"
+
+
 def write_receipt(out_dir, receipt, files=("activations.npz", "metadata.json")):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -350,14 +414,15 @@ def run(args, backend=None):
     prompts, tmpl_sha = build_prompts(ds, tok)
     receipt = {"schema": SCHEMA, "mode": "synthetic" if synth else "live", "synthetic_fixture": synth,
                "real_model_activations": not synth, "model": None if synth else args.model, "layers": layers,
-               "eos_token_ids": EOS_IDS, "max_new_tokens": args.max_new_tokens, "g4_hours_cap": G4H_CAP,
+               "eos_token_ids": EOS_IDS, "stop_token_ids": getattr(backend, "stop_ids", EOS_IDS), "max_new_tokens": args.max_new_tokens, "g4_hours_cap": G4H_CAP,
                "dataset_sha256": ds["sha256"], "prompt_template_sha256": tmpl_sha,
-               "template_kind": "plain" if tok is None or not getattr(tok, "chat_template", None) else "tokenizer_chat_template",
+               "template_kind": template_kind(tok),
                "live_status": _screen().LIVE_STATUS if synth else "LIVE_CAPTURE_COMPLETE"}
     result = None
+    partial = {}
     try:
         result = run_screen(backend, ds, prompts, layers, intervene_layers=args.intervene_layers,
-                            guard=guard, seed=args.seed)
+                            guard=guard, seed=args.seed, partial=partial)
         screens = {str(L): v for L, v in result["per_layer"].items()}
         primary = result["intervene_layers"][0]
         receipt.update(status="COMPLETE", intervene_layers=result["intervene_layers"], primary_layer=primary,
@@ -368,13 +433,16 @@ def run(args, backend=None):
                        screen_gate_passed=bool(screens[str(primary)]["screen"]["passed"]))
     except BudgetExceeded as exc:
         receipt.update(status="ABORTED_WALLCLOCK_GUARD", error=str(exc), passed=False, screen_gate_passed=False)
+        pf = write_partial(args.out_dir, partial, layers, args.save_dtype)
+        if pf:
+            receipt["partial_activations"] = pf
     except RuntimeError as exc:
         receipt.update(status="FAILED", error=str(exc), passed=False, screen_gate_passed=False)
     receipt["g4_hours_spent"] = guard.elapsed() / 3600.0
     receipt["g4_hours_cap_respected"] = receipt["g4_hours_spent"] <= G4H_CAP + 1e-9
     if result is not None:
         write_outputs(args.out_dir, result, receipt, layers, args.save_dtype)
-    write_receipt(args.out_dir, receipt)
+    write_receipt(args.out_dir, receipt, files=("activations.npz", "activations_partial.npz", "metadata.json"))
     _log(f"status={receipt['status']} g4h={receipt['g4_hours_spent']:.4f} passed={receipt['passed']}")
     return receipt
 

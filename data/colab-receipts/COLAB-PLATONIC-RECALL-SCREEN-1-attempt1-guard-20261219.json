@@ -1,0 +1,32 @@
+{
+ "dataset_sha256": "61efc0ca61b69e584140fd41c24afff438ecdd098ec57d62178cd1076dd20115",
+ "eos_token_ids": [
+  248046,
+  248044
+ ],
+ "error": "0.5 G4-h wall-clock guard hit at capture eval-77",
+ "g4_hours_cap": 0.5,
+ "g4_hours_cap_respected": false,
+ "g4_hours_spent": 0.5003841609036115,
+ "layers": [
+  20,
+  24,
+  28,
+  32,
+  36
+ ],
+ "live_status": "LIVE_CAPTURE_COMPLETE",
+ "max_new_tokens": 16,
+ "mode": "live",
+ "model": "Qwen/Qwen4-35B-A3B",
+ "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+ "passed": false,
+ "prompt_template_sha256": "6babbd9dac71a930cedce9dc84482f511b8026cc158fd64e0b9a20b6e5d82082",
+ "real_model_activations": true,
+ "schema": "platonic_colab_capture_receipt_v1",
+ "screen_gate_passed": false,
+ "status": "ABORTED_WALLCLOCK_GUARD",
+ "synthetic_fixture": false,
+ "template_kind": "plain",
+ "total_wall_clock_s": 2168.2
+}
