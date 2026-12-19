@@ -1,0 +1,156 @@
+{
+  "schema": "epyc.s1.dec19_receipt.v1",
+  "date": "2026-12-19",
+  "session": "S1-GPU-Lead",
+  "intake_source": "epyc-root@0b08963db (intake-20261219-dec19)",
+  "silicon_posture": "STRICT_ZERO_GPU (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 16-19 ONLY, max -j 2; Wave 39/BR live on :8070/:8083/:8197/:8198 & :8074 untouched; zero production llama.cpp edits)",
+  "base_llama_cpp_commit": "b50185a54",
+  "totals": {
+    "pytest_passed": 60,
+    "pytest_failed": 0,
+    "ruff": "0_errors_all_3",
+    "boxes_staged_open": 2,
+    "folds_audited": 1
+  },
+  "items": {
+    "HIP-E4M3FN-AND-GDP-SKINNY-PROBE-1": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "PART1_COMPLETE_PART2_STAGED_OPEN_FOR_MI210",
+      "tests": {
+        "pytest": "9/9 PASS",
+        "cpp17_exhaustive": "PASS: all 2^32 float32 patterns + all 256 bytes + 254 finite round-trips (0 mismatches, fn_vs_fnuz=0x3f)",
+        "hipcc_gfx90a_compile_only": "PASS: decode 7 VGPR/12 SGPR, encode 7 VGPR/18 SGPR, BF16 dot 13 VGPR/20 SGPR, FP32 dot 13 VGPR/20 SGPR; 0 AGPR, 0 LDS, 0 scratch, 0 spills, occupancy 8, 0 fp8/bf8/FNUZ insts",
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "inf_saturation_fixed": "+Inf -> 0x7E (+448.0), -Inf -> 0xFE (-448.0) [missing case in NemoChonk PR #16]; NaN preserves sign (0x7F/0xFF)",
+        "fn_vs_fnuz": "0x80 decodes strictly to -0.0f (NOT gfx942 FNUZ NaN); bias 7 (NOT 8); max 448.0 (NOT 240.0)",
+        "part2_gate": "gdp_skinny_microbench_gate.py freezes 5 placeholder GEMM shapes x N in {1,2,3,4,6,8} (confirm against pinned model config before MI210 run); requires >=3% geomean speedup above A/A floor + zero per-shape regression"
+      },
+      "artifacts": {
+        "codec_cuh": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/e4m3fn_bitwise_gfx90a.cuh",
+          "bytes": 6163,
+          "sha256": "cff9253ca02a1c7e749ce5a8e2cbe9580c8ad621236a5eba8ded5a035b6491fc"
+        },
+        "ref_cpp": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/test_e4m3fn_bitwise_ref.cpp",
+          "bytes": 6778,
+          "sha256": "ed923f4ce65b2ab6009428347c57a35b6c126aec1654dac87fb587f540461e72"
+        },
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/e4m3fn_gdp_skinny_audit.md",
+          "bytes": 1423,
+          "sha256": "cba4a087556debb49af41dc8170216ca6f8c76a27db9d1ed86506e310f7af258"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/e4m3fn_gdp_skinny_audit.json",
+          "bytes": 1894,
+          "sha256": "4fced485fa42c47de14d6221abcbb9db9c483bc8a7af0ba23fdfeacf5b1cbe0d"
+        },
+        "gate_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/gdp_skinny_microbench_gate.py",
+          "bytes": 4605,
+          "sha256": "c2612356aa45ca50a47b4e29e614c7fd756e1dab8c498dc82d5744f79e4ce024"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_e4m3fn_gdp_skinny/tests/test_e4m3fn_bitwise_ref.py",
+          "bytes": 3747,
+          "sha256": "ca21a0881d2bf302f64baecf332e062de07889dc405a74cf9e86e546ff4f8f3a"
+        }
+      }
+    },
+    "LLAMA-PRETOKENIZER-REGEX-UPLIFT-1": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "EXPERIMENTAL_V14_WORKTREE_VERIFIED_OPEN_FOR_V14_REBASE_FOLD",
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-pretokenizer-regex-20261219",
+      "worktree_status": [
+        "M docs/development/HOWTO-add-model.md",
+        " M scripts/gen-unicode-data.py",
+        " M src/CMakeLists.txt",
+        " M src/llama-vocab.cpp",
+        " M src/llama-vocab.h",
+        " M src/unicode-data.cpp",
+        " M src/unicode.cpp",
+        " M src/unicode.h",
+        " M tests/.gitignore",
+        " M tests/CMakeLists.txt",
+        "?? src/llama-vocab-regex.cpp",
+        "?? src/llama-vocab-regex.h",
+        "?? tests/pre-tokenizer/",
+        "?? tests/test-unicode.cpp"
+      ],
+      "upstream_bundle": [
+        "#35021 (af0cdb0a1)",
+        "#35193 (76559a2ae)",
+        "#35163 (open PR diff)"
+      ],
+      "tests": {
+        "gcc15_2_werror": "PASS (0 warnings across all 4 touched TUs: llama-vocab-regex.cpp, llama-vocab.cpp, unicode.cpp, test-unicode.cpp)",
+        "test_unicode": "202792 checks PASS, 0 failures",
+        "stack_1mb_ulimit_s_1024": "ALL PASS (0 stack overflows)",
+        "token_id_parity": "Qwen4/Q38FN/DS41F 100% parity across 9 corpora each (27/27); TEKKEN/GPT4O intentional #35163 Unicode case-split fix 10/10 vs independent regex ref (no local TEKKEN full GGUF)",
+        "cpu_256k_throughput_delta": {
+          "qwen4_pct": 4.74,
+          "q38fn_pct": 14.11,
+          "ds41f_pct": 7.48
+        },
+        "pytest": "18/18 PASS",
+        "gpu_libs_in_ldd": false,
+        "ruff": "clean"
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/llama_pretokenizer_regex_uplift/pretokenizer_regex_audit.md",
+          "bytes": 13531,
+          "sha256": "28dc3eb5dbdd98f9adc0afd5866fedd1d535778dc1885dee6edcb97503caa99b"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/llama_pretokenizer_regex_uplift/pretokenizer_regex_audit.json",
+          "bytes": 53202,
+          "sha256": "ca38976526bd78c0aa745745e9addc3cf5a72ed4cdd7e48c5b7de7eec8b9cada"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/llama_pretokenizer_regex_uplift/tests/test_pretokenizer_regex_parity.py",
+          "bytes": 5555,
+          "sha256": "e4fdb3d568875878ecc10853f4d1e33301bd11706c61e049ab8cc18a46e5d33c"
+        }
+      }
+    },
+    "HIP-GATED-RMSNORM-SIGMOID-VIEW-1_PR35118_FOLD": {
+      "handoff": "handoffs/active/autokernel-loop.md",
+      "status": "CRITICAL_FUSION_DISPLACEMENT_CAUGHT_DO_NOT_TAKE_AS_IS",
+      "upstream_commit": "79513e8fb (b13499 / PR #35118)",
+      "tests": {
+        "pytest": "33/33 PASS",
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "displaced_local_mi210_fusions": [
+          "WAVE 18B-FA (ggml-cuda.cu:6348/6356, body :6377-6420) requires FA->RESHAPE->[VIEW]->CONT->UNARY->MUL -> GOES DEAD",
+          "24B-2 CONT+SIGMOID+MUL (ggml-cuda.cu:6424/6430/6442, unary.cu:778) starts at CONT -> GOES DEAD",
+          "7C-R3 Q8_1 prequantization (unary.cu:821 + emit_q8_1 ggml-cuda.cu:7181) blocked by both 24B-2 loss and #35118 trailing reshape_2d before MUL_MAT -> GOES DEAD"
+        ],
+        "net_effect_on_mi210": "Zero copy-removal gain (existing local fusions already elide CONT) + silent loss of FA+sigmoid fusion and Q8_1 prequant -> likely MI210 regression",
+        "recommendation": "Do NOT take #35118 model hunks on HIP as-is; keep CONT or update Wave 18B-FA / 24B-2 / 7C-R3 emit_q8_1 matchers for the new reshape_2d graph shape and ABBA gate first"
+      },
+      "artifacts": {
+        "blueprint_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_gated_rmsnorm_sigmoid_view/audit_and_blueprint.md",
+          "bytes": 9801,
+          "sha256": "3341d6dc03e66e04a463338bfe893856ebc4d2c62f9dacd82938509e8cac78ce"
+        },
+        "blueprint_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_gated_rmsnorm_sigmoid_view/audit_and_blueprint.json",
+          "bytes": 1488,
+          "sha256": "030419a991eacb89eebe79f2d31b67ee17c7f481a7d8a311666408a66ac8b6ee"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_gated_rmsnorm_sigmoid_view/tests/test_pr35118_cont_fusion_check.py",
+          "bytes": 4833,
+          "sha256": "c2e4762c17e3e299918afb0e75bb87d41a23a6d483754c80364324828a1618fb"
+        }
+      }
+    }
+  }
+}
