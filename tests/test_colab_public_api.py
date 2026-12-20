@@ -62,6 +62,9 @@ def test_parse_bad():
 
 def test_endpoint_extraction():
     assert m.endpoint_from_url(URL) == "gpu-g4-s-abc123"
+    assert m.endpoint_from_url(
+        "https://8080-gpu-l4-s-ass1b0-3v7jagxle2zo6-b.asia-southeast1.prod.r.colab.dev"
+    ) == "gpu-l4-s-ass1b0-3v7jagxle2zo6"
 
 
 def test_create_multi_poll():

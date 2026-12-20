@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -55,9 +56,7 @@ def endpoint_from_url(url: str) -> str:
     label = host.split(".")[0]
     if label[:1].isdigit() and "-" in label:
         label = label.split("-", 1)[1]
-    if label.endswith("-c"):
-        label = label[:-2]
-    return label
+    return re.sub(r"-[a-z]$", "", label)
 
 
 def _extract(op_response: dict, quota_project: str, spec: str) -> dict:

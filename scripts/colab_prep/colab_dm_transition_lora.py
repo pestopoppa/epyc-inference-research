@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import gc
+import inspect
 import json
 import re
 import subprocess
@@ -355,20 +357,62 @@ def train(args, data, plan):
         edges = EDGES if name == "multitask" else (name,)
         rows = [row for edge in edges for row in data[edge]["train"]]
         val = [row for edge in edges for row in data[edge]["val"]]
+        root = args.drive_ckpt_dir / name
+        binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
+                              "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
+                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format}, sort_keys=True)
+        binding_path = root / "binding.json"
+        if (Path(spec["adapter_dir"]) / "adapter_model.safetensors").is_file() and binding_path.exists() and binding_path.read_text() == binding:
+            print(f"\n=== [DM-LORA] SKIP ALREADY-TRAINED ADAPTER={name} ({spec['adapter_dir']}) ===", flush=True)
+            continue
+        print(f"\n=== [DM-LORA] START ADAPTER={name} r={spec['config']['r']} train={len(rows)} val={len(val)} ===", flush=True)
         def encode(items):
             return Dataset.from_list([encode_row(row) for row in items])
         train_data, val_data = encode(rows), encode(val)
-        model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16,
-                                                     device_map="auto")
+        gc.collect()
+        torch.cuda.empty_cache()
+        model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16,
+                                                     device_map={"": 0})
+        model.config.use_cache = False
         model = get_peft_model(model, LoraConfig(**spec["config"]))
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
+
+        warmup_kw = ({"warmup_ratio": 0.05}
+                     if "warmup_ratio" in inspect.signature(TrainingArguments.__init__).parameters
+                     else {"warmup_steps": 0.05})
+
+        class MaskedLMTrainer(Trainer):
+            def compute_loss(self, mdl, inputs, return_outputs=False, num_items_in_batch=None):
+                labels = inputs.get("labels")
+                if labels is None or not args.mask_loss_assistant_only:
+                    return super().compute_loss(mdl, inputs, return_outputs=return_outputs,
+                                                num_items_in_batch=num_items_in_batch)
+                base_inputs = {k: v for k, v in inputs.items() if k != "labels"}
+                base = mdl.get_base_model() if hasattr(mdl, "get_base_model") else mdl
+                hidden = base.model(**base_inputs, use_cache=False).last_hidden_state
+                shift_hidden = hidden[:, :-1, :]
+                shift_labels = labels[:, 1:]
+                active = shift_labels != -100
+                active_logits = base.lm_head(shift_hidden[active]).float()
+                active_targets = shift_labels[active]
+                loss = torch.nn.functional.cross_entropy(active_logits, active_targets, reduction="sum")
+                if num_items_in_batch is not None:
+                    denom = num_items_in_batch.to(loss.device) if torch.is_tensor(num_items_in_batch) else num_items_in_batch
+                else:
+                    denom = max(1, int(active_targets.numel()))
+                loss = loss / denom
+                return (loss, None) if return_outputs else loss
+
         def make_trainer(root, max_steps=-1, stop_at=None, batch_size=4, grad_accum=2):
             settings = TrainingArguments(output_dir=str(root), num_train_epochs=args.epochs,
                 learning_rate=args.lr, per_device_train_batch_size=batch_size,
-                gradient_accumulation_steps=grad_accum, warmup_ratio=0.05,
+                gradient_accumulation_steps=grad_accum, **warmup_kw,
                 lr_scheduler_type="cosine", seed=args.seed,
                 data_seed=args.seed, save_strategy="no", save_total_limit=cc.KEEP_GENERATIONS,
+                logging_steps=50,
                 report_to="none", max_steps=max_steps, bf16=True)
-            return Trainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
+            return MaskedLMTrainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
                            data_collator=collator, callbacks=[TimedCheckpoint(stop_at)])
         if args.smoke_resume:
             # Trainer persists optimizer, scheduler, sampler progress and RNG with each checkpoint.
@@ -394,16 +438,17 @@ def train(args, data, plan):
                 raise RuntimeError("resume smoke marker missing")
             if "first" in locals():
                 del first, second
+            del model
             model = None
+            gc.collect()
             torch.cuda.empty_cache()
             set_seed(args.seed)
-            model = get_peft_model(AutoModelForCausalLM.from_pretrained(
-                MODEL, torch_dtype=torch.bfloat16, device_map="auto"), LoraConfig(**spec["config"]))
-        root = args.drive_ckpt_dir / name
-        binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
-                              "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
-                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format}, sort_keys=True)
-        binding_path = root / "binding.json"
+            base_fresh = AutoModelForCausalLM.from_pretrained(
+                MODEL, dtype=torch.bfloat16, device_map={"": 0})
+            base_fresh.config.use_cache = False
+            model = get_peft_model(base_fresh, LoraConfig(**spec["config"]))
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            model.enable_input_require_grads()
         if binding_path.exists() and binding_path.read_text() != binding:
             raise ValueError(f"checkpoint binding mismatch: {root}")
         cc.write_atomic(binding_path, binding.encode())
@@ -425,7 +470,9 @@ def train(args, data, plan):
                 except (OSError, subprocess.CalledProcessError) as exc:
                     warnings.warn(f"GGUF export failed; adapter retained: {exc}")
         del trainer
+        del model
         model = None
+        gc.collect()
         torch.cuda.empty_cache()
     evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM)
     cc.write_atomic(args.out_dir / "dm_lora_manifest.json", json.dumps(
@@ -453,7 +500,7 @@ def evaluate_models(args, data, plan, tokenizer, torch, model_class):
                 raise ValueError(f"candidate key is not a single token: {edge}/{qid}")
             inputs = torch.tensor([ids[-2048:]], device=model.device)
             with torch.inference_mode():
-                logits = model(input_ids=inputs).logits[0, -1, [candidate[0] for candidate in candidates]].float()
+                logits = model(input_ids=inputs, logits_to_keep=1, use_cache=False).logits[0, -1, [candidate[0] for candidate in candidates]].float()
                 probs = torch.softmax(logits, dim=-1).tolist()
             best_i = max(range(len(options)), key=lambda i: probs[i])
             predicted[qid] = options[best_i]
@@ -476,9 +523,12 @@ def evaluate_models(args, data, plan, tokenizer, torch, model_class):
         modes.append("per_transition")
     receipt = {"prompt_format": args.prompt_format, "evaluation": {}}
     for mode in modes:
+        print(f"\n=== [DM-LORA] EVALUATING MODE={mode} ===", flush=True)
         results = []
         if mode in ("base", "multitask"):
-            model = model_class.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map="auto")
+            gc.collect()
+            torch.cuda.empty_cache()
+            model = model_class.from_pretrained(MODEL, dtype=torch.bfloat16, device_map={"": 0})
             if mode == "multitask":
                 model = PeftModel.from_pretrained(model, plan["adapters"]["multitask"]["adapter_dir"])
             model.eval()
@@ -486,15 +536,19 @@ def evaluate_models(args, data, plan, tokenizer, torch, model_class):
                 for split in ("val", "test"):
                     results.extend(predict(model, row, split) for row in data[edge][split])
             del model
+            gc.collect()
             torch.cuda.empty_cache()
         else:
             for edge in EDGES:
-                model = model_class.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map="auto")
+                gc.collect()
+                torch.cuda.empty_cache()
+                model = model_class.from_pretrained(MODEL, dtype=torch.bfloat16, device_map={"": 0})
                 model = PeftModel.from_pretrained(model, plan["adapters"][edge]["adapter_dir"])
                 model.eval()
                 for split in ("val", "test"):
                     results.extend(predict(model, row, split) for row in data[edge][split])
                 del model
+                gc.collect()
                 torch.cuda.empty_cache()
         cc.write_atomic(args.out_dir / f"eval_predictions_{mode}.jsonl",
                         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in results).encode())
