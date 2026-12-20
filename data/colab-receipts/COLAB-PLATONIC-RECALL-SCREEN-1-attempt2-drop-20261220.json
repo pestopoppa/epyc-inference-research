@@ -1,0 +1,341 @@
+{
+ "baseline_accuracy": {
+  "cal_0shot": 0.035,
+  "cal_3shot": 0.95,
+  "eval_0shot": 0.01,
+  "eval_3shot": 0.86
+ },
+ "calibration_relative_residual": {
+  "20": 0.45038652420043945,
+  "24": 0.5321269631385803,
+  "28": 0.4723067581653595,
+  "32": 0.4231078028678894,
+  "36": 0.32038360834121704
+ },
+ "capture_max_new_tokens": 16,
+ "dataset_sha256": "61efc0ca61b69e584140fd41c24afff438ecdd098ec57d62178cd1076dd20115",
+ "diagnostic_substr_and_samples": {
+  "full_rotation": {
+   "samples": [
+    {
+     "ans": "Africa",
+     "gen": "The Nile River flows through northeastern **Africa**. It runs from",
+     "id": "eval-000",
+     "ok": false
+    },
+    {
+     "ans": "South America",
+     "gen": "The Amazon River is located in **South America**.\n\nIt",
+     "id": "eval-001",
+     "ok": false
+    },
+    {
+     "ans": "Asia",
+     "gen": "The Yangtze River, also known as the Chang Jiang",
+     "id": "eval-002",
+     "ok": false
+    },
+    {
+     "ans": "North America",
+     "gen": "The Mississippi River is a major river system located in North America",
+     "id": "eval-003",
+     "ok": false
+    },
+    {
+     "ans": "Europe",
+     "gen": "The Danube flows through or borders **10 countries**,",
+     "id": "eval-004",
+     "ok": false
+    }
+   ],
+   "strict_acc": 0.03,
+   "substr_acc": 0.44
+  },
+  "identity": {
+   "samples": [
+    {
+     "ans": "Africa",
+     "gen": "The Nile River flows northward through eleven countries in northeastern Africa",
+     "id": "eval-000",
+     "ok": false
+    },
+    {
+     "ans": "South America",
+     "gen": "The Amazon River is located in **South America**.\n\nIt",
+     "id": "eval-001",
+     "ok": false
+    },
+    {
+     "ans": "Asia",
+     "gen": "The Yangtze River, also known as the Chang Jiang",
+     "id": "eval-002",
+     "ok": false
+    },
+    {
+     "ans": "North America",
+     "gen": "The Mississippi River is a major river system located in North America",
+     "id": "eval-003",
+     "ok": false
+    },
+    {
+     "ans": "Europe",
+     "gen": "The Danube flows through or borders **10 countries**,",
+     "id": "eval-004",
+     "ok": false
+    }
+   ],
+   "strict_acc": 0.01,
+   "substr_acc": 0.42
+  },
+  "mean_shift": {
+   "samples": [
+    {
+     "ans": "Africa",
+     "gen": "The Nile River flows through northeastern **Africa**. It runs from",
+     "id": "eval-000",
+     "ok": false
+    },
+    {
+     "ans": "South America",
+     "gen": "The Amazon River is located in **South America**.\n\nIt",
+     "id": "eval-001",
+     "ok": false
+    },
+    {
+     "ans": "Asia",
+     "gen": "The Yangtze River, also known as the Chang Jiang",
+     "id": "eval-002",
+     "ok": false
+    },
+    {
+     "ans": "North America",
+     "gen": "The Mississippi River is a major river system located in North America",
+     "id": "eval-003",
+     "ok": false
+    },
+    {
+     "ans": "Europe",
+     "gen": "The Danube flows through or borders **10 countries**,",
+     "id": "eval-004",
+     "ok": false
+    }
+   ],
+   "strict_acc": 0.1,
+   "substr_acc": 0.46
+  },
+  "rank_64": {
+   "samples": [
+    {
+     "ans": "Africa",
+     "gen": "The Nile River flows through northeastern **Africa**.\n\nIt runs",
+     "id": "eval-000",
+     "ok": false
+    },
+    {
+     "ans": "South America",
+     "gen": "The Amazon River is located in **South America**.\n\nIt",
+     "id": "eval-001",
+     "ok": false
+    },
+    {
+     "ans": "Asia",
+     "gen": "The Yangtze River, also known as the Chang Jiang",
+     "id": "eval-002",
+     "ok": false
+    },
+    {
+     "ans": "North America",
+     "gen": "The Mississippi River is a major river system located in North America",
+     "id": "eval-003",
+     "ok": false
+    },
+    {
+     "ans": "Europe",
+     "gen": "The Danube flows through or borders **10 countries**,",
+     "id": "eval-004",
+     "ok": false
+    }
+   ],
+   "strict_acc": 0.08,
+   "substr_acc": 0.505
+  },
+  "shuffled_pairs": {
+   "samples": [
+    {
+     "ans": "Africa",
+     "gen": "The Nile River flows through northeastern **Africa**. It runs from",
+     "id": "eval-000",
+     "ok": false
+    },
+    {
+     "ans": "South America",
+     "gen": "The Amazon River is located in **South America**.\n\nIt",
+     "id": "eval-001",
+     "ok": false
+    },
+    {
+     "ans": "Asia",
+     "gen": "The Yangtze River, also known as the Chang Jiang",
+     "id": "eval-002",
+     "ok": false
+    },
+    {
+     "ans": "North America",
+     "gen": "The Mississippi River is a major river system located in North America",
+     "id": "eval-003",
+     "ok": false
+    },
+    {
+     "ans": "Europe",
+     "gen": "The Danube flows through or borders **10 countries**,",
+     "id": "eval-004",
+     "ok": false
+    }
+   ],
+   "strict_acc": 0.065,
+   "substr_acc": 0.48
+  }
+ },
+ "eos_token_ids": [
+  248046,
+  248044
+ ],
+ "g4_hours_cap": 0.5,
+ "g4_hours_spent_capture_phase": 0.4012975129683333,
+ "g4_hours_spent_intervene_phase": 0.37,
+ "intervene_layers": [
+  36
+ ],
+ "layers": [
+  20,
+  24,
+  28,
+  32,
+  36
+ ],
+ "live_status": "LIVE_CAPTURE_COMPLETE",
+ "max_new_tokens": 12,
+ "mode": "live",
+ "model": "Qwen/Qwen4-35B-A3B",
+ "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+ "n_icl_correct_cal": 190,
+ "passed": false,
+ "per_layer": {
+  "36": {
+   "identity_max_abs_diff": 0.0,
+   "screen": {
+    "controls": {
+     "chat_0shot": {
+      "accuracy": 0.01,
+      "corruptions": 0,
+      "delta": 0.0,
+      "p_value": 1.0,
+      "paired_ci": [
+       0.0,
+       0.0
+      ],
+      "rare_accuracy": 0.014184397163120567,
+      "rescues": 0,
+      "unique_accuracy": 0.014184397163120567
+     },
+     "chat_3shot": {
+      "accuracy": 0.86,
+      "corruptions": 0,
+      "delta": 0.85,
+      "p_value": 1.3363823550460978e-51,
+      "paired_ci": [
+       0.8,
+       0.9
+      ],
+      "rare_accuracy": 0.8865248226950354,
+      "rescues": 170,
+      "unique_accuracy": 0.8865248226950354
+     },
+     "full_rotation": {
+      "accuracy": 0.03,
+      "corruptions": 2,
+      "delta": 0.02,
+      "p_value": 0.2890625,
+      "paired_ci": [
+       -0.005,
+       0.05
+      ],
+      "rare_accuracy": 0.03546099290780142,
+      "rescues": 6,
+      "unique_accuracy": 0.03546099290780142
+     },
+     "identity": {
+      "accuracy": 0.01,
+      "corruptions": 0,
+      "delta": 0.0,
+      "p_value": 1.0,
+      "paired_ci": [
+       0.0,
+       0.0
+      ],
+      "rare_accuracy": 0.014184397163120567,
+      "rescues": 0,
+      "unique_accuracy": 0.014184397163120567
+     },
+     "mean_shift": {
+      "accuracy": 0.1,
+      "corruptions": 0,
+      "delta": 0.09,
+      "p_value": 7.62939453125e-06,
+      "paired_ci": [
+       0.05,
+       0.135
+      ],
+      "rare_accuracy": 0.1276595744680851,
+      "rescues": 18,
+      "unique_accuracy": 0.1276595744680851
+     },
+     "rank_64": {
+      "accuracy": 0.08,
+      "corruptions": 1,
+      "delta": 0.07,
+      "p_value": 0.000518798828125,
+      "paired_ci": [
+       0.035,
+       0.11
+      ],
+      "rare_accuracy": 0.0851063829787234,
+      "rescues": 15,
+      "unique_accuracy": 0.0851063829787234
+     },
+     "shuffled_pairs": {
+      "accuracy": 0.065,
+      "corruptions": 2,
+      "delta": 0.055,
+      "p_value": 0.00738525390625,
+      "paired_ci": [
+       0.02,
+       0.095
+      ],
+      "rare_accuracy": 0.04964539007092199,
+      "rescues": 13,
+      "unique_accuracy": 0.04964539007092199
+     }
+    },
+    "passed": false,
+    "stop_reasons": [
+     "held_out_non_improvement"
+    ]
+   }
+  }
+ },
+ "primary_layer": 36,
+ "prompt_template_sha256": "55d117e388ce73f63d466e6375201d4a80d507095b8382424e2920f65707e149",
+ "real_model_activations": true,
+ "schema": "platonic_colab_capture_receipt_v1",
+ "screen_gate_passed": false,
+ "status": "COMPLETE",
+ "stop_token_ids": [
+  248046,
+  248044,
+  198
+ ],
+ "synthetic_fixture": false,
+ "template_kind": "qwen4_chatml_nonthinking",
+ "total_wall_clock_s": 3467.7
+}

@@ -1,0 +1,20 @@
+{
+ "dataset_sha256": "61efc0ca61b69e584140fd41c24afff438ecdd098ec57d62178cd1076dd20115",
+ "eos_token_ids": [
+  248046,
+  248044
+ ],
+ "layers": [
+  20,
+  24,
+  28,
+  32,
+  36
+ ],
+ "max_new_tokens": 12,
+ "mode": "live",
+ "model": "Qwen/Qwen4-35B-A3B",
+ "prompt_template_sha256": "55d117e388ce73f63d466e6375201d4a80d507095b8382424e2920f65707e149",
+ "save_dtype": "float16",
+ "synthetic_fixture": false
+}
