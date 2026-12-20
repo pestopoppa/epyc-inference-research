@@ -79,3 +79,21 @@ def test_no_label_leakage_and_min_timestamp(tmp_path):
     log.write_text("\n".join(json.dumps(e) for e in evs))
     kept = {e["task_id"] for e in m.read_events([log], "2026-06-01T00:00:00Z")}
     assert "t0" not in kept and "t1" in kept
+
+
+def test_best_of_n_and_frozen_outputs():
+    frozen = {"b": [2, 1], "a": "snapshot"}
+    events = []
+    for tid, cost, success in [("a", 100, True), ("b", 20, True), ("c", 1, False)]:
+        events.extend([_ev("routing_decision", tid, question_id="q", frozen_tool_outputs=frozen),
+                       _ev("task_completed", tid, delegation_lineage=["frontdoor"],
+                           final_answer_role="frontdoor", tokens_generated=cost, success=success, reward=1)])
+    rows = m.records(m.build(events, 42), 42)
+    selected = m.select_best_of_n_teachers(rows)
+    assert selected and {r["task_id"] for r in selected} == {"b"}
+    canonical = json.dumps(frozen, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert all(r["metadata"]["frozen_tool_outputs_sha256"] == hashlib.sha256(canonical.encode()).hexdigest()
+               for r in selected)
+    forbidden = {"assigned_role", "decision_model_gate", "decision_source", "strategy", "escalated",
+                 "uncertainty_action", "lineage_len", "specialist_hops", "frozen_tool_outputs"}
+    assert all(not (forbidden & set(r["features"])) for r in selected)

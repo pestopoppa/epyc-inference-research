@@ -102,11 +102,20 @@ def records(tasks: dict[str, dict], seed: int) -> list[dict]:
 
     def add(edge, tid, feats, labels):
         rows.setdefault((edge, tid), {"edge": edge, "task_id": tid,
-                                      "split": split_for(tid, seed), "features": feats, "labels": labels})
+                                      "split": split_for(tid, seed), "features": feats, "labels": labels, "metadata": metadata})
 
     for tid, t in sorted(tasks.items()):
         done, route = t.get("done"), t.get("route")
         dd = (done or {}).get("data") or {}
+        rd = _rd(route)
+        group_key = rd.get("prompt_hash") or rd.get("question_id") or dd.get("prompt_hash") or dd.get("question_id") or tid
+        metadata = {"group_key": group_key, "passing": _succeeded(done, dd) if done else False,
+                    "reward": dd.get("reward", 0), "token_cost": dd.get("tokens_generated")}
+        frozen = rd.get("frozen_tool_outputs", dd.get("frozen_tool_outputs"))
+        if frozen is not None:
+            canonical = json.dumps(frozen, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            metadata["frozen_tool_outputs_sha256"] = hashlib.sha256(canonical.encode()).hexdigest()
+            metadata["frozen_tool_outputs_preview"] = canonical[:256]
         ok = _succeeded(done, dd) if done else True
         lineage = list(dd.get("delegation_lineage") or [])
         final = dd.get("final_answer_role")
@@ -154,6 +163,20 @@ def records(tasks: dict[str, dict], seed: int) -> list[dict]:
     return list(rows.values())
 
 
+def select_best_of_n_teachers(recs: list[dict]) -> list[dict]:
+    groups = {}
+    for row in recs:
+        meta = row.get("metadata", {})
+        if meta.get("passing", False):
+            groups.setdefault((row["edge"], meta.get("group_key", row["task_id"])), []).append(row)
+    def rank(row):
+        meta = row.get("metadata", {})
+        reward, cost = meta.get("reward"), meta.get("token_cost")
+        return (-(reward if isinstance(reward, (int, float)) else 0),
+                cost if isinstance(cost, (int, float)) else float("inf"), str(row["task_id"]))
+    return [min(group, key=rank) for _, group in sorted(groups.items())]
+
+
 def summarize(recs: list[dict], min_rows: int) -> dict:
     counts = {e: 0 for e in EDGES}
     labels: dict[str, Counter] = {e: Counter() for e in EDGES}
@@ -197,11 +220,16 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--min-timestamp", default=None)
     ap.add_argument("--audit-only", action="store_true")
+    ap.add_argument("--best-of-n", action="store_true")
     a = ap.parse_args(argv)
     if not a.audit_only and not a.out_dir:
         ap.error("--out-dir required unless --audit-only")
     files = expand(a.progress_jsonl)
     recs = records(build(read_events(files, a.min_timestamp), a.seed), a.seed)
+    if a.best_of_n:
+        recs = select_best_of_n_teachers(recs)
+        for rec in recs:
+            rec["split"] = split_for(str(rec["metadata"]["group_key"]), a.seed)
     summary = summarize(recs, a.min_rows_per_edge)
     summary["progress_files"] = [str(f) for f in files]
     if a.journal_jsonl and Path(a.journal_jsonl).is_file():

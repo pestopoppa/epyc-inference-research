@@ -32,6 +32,7 @@ def test_dry_run_and_local_guard(tmp_path):
     result = subprocess.run(args + ["--dry-run"], capture_output=True, text=True, env=env)
     assert result.returncode == 0, result.stderr
     plan = json.loads((out / "dm_lora_plan.json").read_text())
+    assert plan["mask_loss_assistant_only"] is True
     assert plan["adapters"]["multitask"]["config"]["r"] == 8
     assert all(plan["adapters"][edge]["config"]["r"] == 4 for edge in EDGES)
     assert len(plan["dataset_sha256"]) == 13
@@ -86,3 +87,25 @@ def test_alignment_and_cli(tmp_path):
                              str(paths[1]), "--bootstrap-samples", "5"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["verdict"] == "GO_PER_TRANSITION"
+
+
+def test_mask_and_self_agreement(tmp_path):
+    import numpy as np
+    sys.path.insert(0, str(TRAIN.parent))
+    import colab_dm_transition_lora as training
+    import gbdt_self_agreement_escalation as gbdt
+
+    assert training.mask_prompt_labels([1, 2, 3, 4], 2) == [-100, -100, 3, 4]
+    high = [{"answer": "same", "tokens": 10, "latency_ms": 4} for _ in range(4)]
+    low = [{"answer": str(i), "tokens": 10, "latency_ms": 4} for i in range(4)]
+    features = gbdt.extract_24_self_agreement_features(high)
+    assert len(features) == 24 and all(isinstance(v, float) and np.isfinite(v) for v in features.values())
+    x = [gbdt.extract_24_self_agreement_features(s) for s in [high, low] * 10]
+    y = [0, 1] * 10
+    model = gbdt.SelfAgreementGBDT().fit(x, y)
+    probabilities = model.predict_proba(x)[:, 1]
+    auc = np.mean([a > b for a in probabilities[1::2] for b in probabilities[::2]])
+    assert auc > .90
+    path = tmp_path / "model.json"
+    model.save(path)
+    assert np.allclose(model.predict_proba(x), gbdt.SelfAgreementGBDT.load(path).predict_proba(x))

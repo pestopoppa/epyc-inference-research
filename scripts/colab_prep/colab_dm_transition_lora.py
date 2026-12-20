@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colab_common as cc  # noqa: E402
@@ -16,6 +17,10 @@ MODEL = "PelaAI/KnowLine-4B-Gen5.5"
 EDGES = ("ingress", "post_frontdoor", "phase_a", "post_specialist")
 BASE_GGUF = Path("KnowLine-4B-Gen5.5.Q8_0.gguf")
 TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+
+def mask_prompt_labels(input_ids: Sequence[int], assistant_start_idx: int) -> list[int]:
+    return [-100 if i < assistant_start_idx else token for i, token in enumerate(input_ids)]
 
 
 def build_llama_server_lora_args(gguf_paths: dict[str, Path], base_gguf: Path,
@@ -66,6 +71,7 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--smoke-resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--mask-loss-assistant-only", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--base-gguf", type=Path, default=BASE_GGUF)
     p.add_argument("--convert-script", type=Path, default=Path("llama.cpp/convert_lora_to_gguf.py"))
     return p.parse_args(argv)
@@ -91,6 +97,7 @@ def make_plan(args, hashes):
     paths = {k: Path(v["gguf"]) for k, v in adapters.items()}
     return {"base_model": MODEL, "dataset_sha256": hashes, "seed": args.seed,
             "epochs": args.epochs, "learning_rate": args.lr, "adapters": adapters,
+            "mask_loss_assistant_only": args.mask_loss_assistant_only,
             "llama_server": {name: build_llama_server_lora_args(group, args.base_gguf)
                 for name, group in (("multitask", {k: v for k, v in paths.items() if k == "multitask"}),
                                     ("per_transition", {k: v for k, v in paths.items() if k != "multitask"}))
@@ -105,26 +112,64 @@ def train(args, data, plan):
     import torch
     from datasets import Dataset
     from peft import LoraConfig, get_peft_model
-    from transformers import (AutoModelForCausalLM, AutoTokenizer, DataCollatorForLanguageModeling,
+    from transformers import (AutoModelForCausalLM, AutoTokenizer,
                               Trainer, TrainerCallback, TrainingArguments, set_seed)
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    def text_for(row):
+    def encode_row(row):
         if isinstance(row.get("features"), dict) and isinstance(row.get("labels"), dict):
             messages = [{"role": "system", "content": "Choose the decision labels for the given transition. Return a JSON object."},
                         {"role": "user", "content": json.dumps({"edge": row["edge"], "features": row["features"]}, sort_keys=True)},
                         {"role": "assistant", "content": json.dumps(row["labels"], sort_keys=True)}]
-            return tokenizer.apply_chat_template(messages, tokenize=False)
-        if isinstance(row.get("messages"), list):
-            return tokenizer.apply_chat_template(row["messages"], tokenize=False)
-        if isinstance(row.get("text"), str):
-            return row["text"]
-        if isinstance(row.get("prompt"), str) and isinstance(row.get("completion"), str):
-            return row["prompt"] + row["completion"]
-        raise ValueError("training rows require features/labels, text, messages, or prompt/completion")
+        elif isinstance(row.get("messages"), list):
+            messages = row["messages"]
+        elif isinstance(row.get("prompt"), str) and isinstance(row.get("completion"), str):
+            prompt = tokenizer(row["prompt"], add_special_tokens=False)["input_ids"]
+            ids = tokenizer(row["prompt"] + row["completion"], add_special_tokens=False)["input_ids"]
+            if ids[:len(prompt)] != prompt:
+                raise ValueError("prompt tokenization is not a prefix of completion")
+            return finish_encoding(ids, mask_prompt_labels(ids, len(prompt)))
+        elif isinstance(row.get("text"), str) and not args.mask_loss_assistant_only:
+            ids = tokenizer(row["text"], add_special_tokens=False)["input_ids"]
+            return finish_encoding(ids, ids)
+        else:
+            raise ValueError("assistant-only training requires messages, features/labels, or prompt/completion")
+        ids, labels = [], []
+        for i, message in enumerate(messages):
+            prefix = tokenizer.apply_chat_template(messages[:i], tokenize=True) if i else []
+            through = tokenizer.apply_chat_template(messages[:i + 1], tokenize=True)
+            if through[:len(prefix)] != prefix or ids != prefix:
+                raise ValueError("chat template is not prefix-preserving")
+            segment = through[len(prefix):]
+            if message.get("role") == "assistant":
+                header = tokenizer.apply_chat_template(messages[:i], tokenize=True, add_generation_prompt=True)
+                if through[:len(header)] != header:
+                    raise ValueError("assistant generation prefix does not match chat template")
+                segment_labels = mask_prompt_labels(segment, len(header) - len(prefix))
+            else:
+                segment_labels = [-100] * len(segment)
+            ids, labels = through, labels + segment_labels
+        return finish_encoding(ids, labels)
+
+    def finish_encoding(ids, labels):
+        ids, labels = ids[:2048], labels[:2048]
+        if not args.mask_loss_assistant_only:
+            labels = list(ids)
+        if not any(label != -100 for label in labels):
+            raise ValueError("training row has no unmasked assistant tokens after truncation")
+        return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels}
+
+    def collator(features):
+        labels = [f.pop("labels") for f in features]
+        batch = tokenizer.pad(features, return_tensors="pt")
+        width = batch["input_ids"].shape[1]
+        batch["labels"] = torch.tensor([([-100] * (width - len(label)) + label
+            if tokenizer.padding_side == "left" else label + [-100] * (width - len(label)))
+            for label in labels], dtype=torch.long)
+        return batch
 
     class TimedCheckpoint(TrainerCallback):
         def __init__(self, stop_at=None):
@@ -147,14 +192,11 @@ def train(args, data, plan):
         rows = [row for edge in edges for row in data[edge]["train"]]
         val = [row for edge in edges for row in data[edge]["val"]]
         def encode(items):
-            return Dataset.from_dict({"text": [text_for(r) for r in items]}).map(
-                lambda batch: tokenizer(batch["text"], truncation=True, max_length=2048),
-                batched=True, remove_columns=["text"])
+            return Dataset.from_list([encode_row(row) for row in items])
         train_data, val_data = encode(rows), encode(val)
         model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16,
                                                      device_map="auto")
         model = get_peft_model(model, LoraConfig(**spec["config"]))
-        collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
         def make_trainer(root, max_steps=-1, stop_at=None):
             settings = TrainingArguments(output_dir=str(root), num_train_epochs=args.epochs,
                 learning_rate=args.lr, per_device_train_batch_size=1, seed=args.seed,
@@ -167,7 +209,7 @@ def train(args, data, plan):
             smoke = args.drive_ckpt_dir / "smoke" / name
             marker = smoke / "passed.json"
             smoke_binding = json.dumps({"data": plan["dataset_sha256"], "spec": spec,
-                                        "seed": args.seed, "lr": args.lr}, sort_keys=True)
+                                        "seed": args.seed, "lr": args.lr, "mask": args.mask_loss_assistant_only}, sort_keys=True)
             if marker.exists() and marker.read_text() != smoke_binding:
                 raise ValueError(f"smoke binding mismatch: {smoke}")
             if not marker.exists():
@@ -192,7 +234,8 @@ def train(args, data, plan):
                 MODEL, torch_dtype=torch.bfloat16, device_map="auto"), LoraConfig(**spec["config"]))
         root = args.drive_ckpt_dir / name
         binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
-                              "seed": args.seed, "epochs": args.epochs, "lr": args.lr}, sort_keys=True)
+                              "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
+                              "mask": args.mask_loss_assistant_only}, sort_keys=True)
         binding_path = root / "binding.json"
         if binding_path.exists() and binding_path.read_text() != binding:
             raise ValueError(f"checkpoint binding mismatch: {root}")

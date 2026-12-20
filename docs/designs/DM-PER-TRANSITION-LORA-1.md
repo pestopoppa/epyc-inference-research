@@ -102,3 +102,14 @@ if the server confirms that behavior; otherwise route traffic to the existing
 baseline. Remove `--lora` flags and restart to unload adapters as the persistent
 rollback. Confirm baseline outputs and health after rollback; removing flags
 requires a restart and is not instantaneous.
+
+## Morphik 4B Recipe Fold (2026-12-20, intake-4350)
+
+- Optional `--best-of-n` selects passing teachers by reward, token cost, then task ID.
+- Frozen pre-decision tool outputs receive a canonical SHA-256 and bounded metadata preview;
+  decision features retain their existing leakage controls.
+- Assistant-only SFT loss masking is on by default and recorded in the training plan;
+  prompt, system, user, and tool-output tokens do not contribute to loss.
+- An optional 24-feature self-agreement GBDT estimates escalation probability from votes;
+  assess calibration on held-out data before operational use.
+- Additional Colab budget: **0.0 G4-h**.
