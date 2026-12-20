@@ -19,26 +19,39 @@ def load(path):
         if not line.strip():
             continue
         row = json.loads(line)
+        if isinstance(row, dict):
+            row = dict(row)
+            main = "route_tier" if row.get("edge") == "ingress" else "decision"
+            row.setdefault("y_true", row.get("gold", row.get(f"{main}_gold")))
+            row.setdefault("y_pred", row.get("pred", row.get(f"{main}_pred")))
+            row.setdefault("thinking_true", row.get("thinking_gold"))
+            row.setdefault("thinking_pred", None)
+            row.setdefault("thinking_probs", None)
         if not isinstance(row, dict) or any(k not in row for k in FIELDS):
             raise ValueError(f"{path}:{number}: missing prediction fields")
-        key = (row["edge"], row["task_id"])
+        key = (row["edge"], row["task_id"], row["split"]) if "split" in row else (row["edge"], row["task_id"])
         if row["edge"] not in EDGES or not isinstance(row["task_id"], str) or not row["task_id"]:
             raise ValueError(f"{path}:{number}: invalid edge or task_id")
         if key in rows:
             raise ValueError(f"{path}:{number}: duplicate edge/task_id")
         if any(not isinstance(row[k], str) or not row[k] for k in
-               ("y_true", "y_pred", "thinking_true", "thinking_pred")):
+               ("y_true", "y_pred")):
             raise ValueError(f"{path}:{number}: labels must be nonempty strings")
+        if any(value is not None and (not isinstance(value, str) or not value)
+               for value in (row["thinking_true"], row["thinking_pred"])):
+            raise ValueError(f"{path}:{number}: invalid thinking labels")
+        if (row["thinking_true"] is None) != (row["thinking_pred"] is None):
+            raise ValueError(f"{path}:{number}: incomplete thinking labels")
         latency = row["latency_ms"]
         if isinstance(latency, bool) or not isinstance(latency, (int, float)) or not math.isfinite(latency) or latency < 0:
             raise ValueError(f"{path}:{number}: invalid latency")
         probs = row["thinking_probs"]
-        if (not isinstance(probs, dict) or not probs or row["thinking_pred"] not in probs
+        if probs is not None and (not isinstance(probs, dict) or not probs or row["thinking_pred"] not in probs
                 or any(not isinstance(k, str) or isinstance(v, bool) or not isinstance(v, (int, float))
                        or not math.isfinite(v) or not 0 <= v <= 1 for k, v in probs.items())
                 or not math.isclose(sum(probs.values()), 1, abs_tol=1e-6)):
             raise ValueError(f"{path}:{number}: invalid thinking_probs")
-        if probs[row["thinking_pred"]] != max(probs.values()):
+        if probs is not None and probs[row["thinking_pred"]] != max(probs.values()):
             raise ValueError(f"{path}:{number}: thinking_pred must be a maximum-probability tier")
         rows[key] = row
     if not rows:
@@ -66,15 +79,16 @@ def percentile(values, q):
 
 
 def metrics(rows, labels):
-    n = len(rows)
-    correct = [r["thinking_true"] == r["thinking_pred"] for r in rows]
+    thinking = [r for r in rows if r["thinking_true"] is not None]
+    correct = [r["thinking_true"] == r["thinking_pred"] for r in thinking]
     bins = [[] for _ in range(10)]
-    for row, hit in zip(rows, correct):
+    calibrated = [(row, hit) for row, hit in zip(thinking, correct) if row["thinking_probs"] is not None]
+    for row, hit in calibrated:
         confidence = row["thinking_probs"][row["thinking_pred"]]
         bins[min(int(confidence * 10), 9)].append((confidence, hit))
     ece = sum(abs(sum(c for c, _ in b) / len(b) - sum(hit for _, hit in b) / len(b))
-              * len(b) / n for b in bins if b)
-    return {"macro_f1": macro_f1(rows, labels), "thinking_tier_accuracy": sum(correct) / n,
+              * len(b) / len(calibrated) for b in bins if b) if calibrated else None
+    return {"macro_f1": macro_f1(rows, labels), "thinking_tier_accuracy": sum(correct) / len(correct) if correct else None,
             "thinking_tier_ece": ece, "p95_latency_ms": percentile([r["latency_ms"] for r in rows], .95)}
 
 

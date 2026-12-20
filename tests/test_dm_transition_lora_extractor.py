@@ -97,3 +97,37 @@ def test_best_of_n_and_frozen_outputs():
     forbidden = {"assigned_role", "decision_model_gate", "decision_source", "strategy", "escalated",
                  "uncertainty_action", "lineage_len", "specialist_hops", "frozen_tool_outputs"}
     assert all(not (forbidden & set(r["features"])) for r in selected)
+
+
+def test_journal_join_holdout_pool_and_both_classes(tmp_path):
+    events, jr = [], []
+    for i in range(6):
+        tid, ans = f"r{i}", f"Answer  {i}"
+        q = f"q{i % 3}"
+        events.append(_ev("routing_decision", tid, question_id=q,
+                          decision_model_gate={"catalogues": [{"route_tier": "architect_consult"}]}))
+        events.append(_ev("task_completed", tid, delegation_lineage=["frontdoor"], final_answer_role="frontdoor",
+                          tokens_generated=10 + i, work={"answer": ans}, uncertainty_gate={"action": "accept"}))
+        jr.append({"question_id": q, "answer": f"answer {i}", "correct": i % 2 == 0, "route": "frontdoor",
+                   "tokens_generated": 10 + i, "tier": 3 if q == "q0" else 1})
+    log, jf, pf = tmp_path / "p.jsonl", tmp_path / "j.jsonl", tmp_path / "pool.jsonl"
+    log.write_text("\n".join(json.dumps(e) for e in events))
+    jf.write_text(json.dumps({"eval_details": {"question_results": jr}}) + "\n")
+    pf.write_text("\n".join(json.dumps({"question_id": q, "prompt": "p" * 2000, "context": "c" * 500,
+                                        "expected": "SECRET"}) for q in ("q0", "q1", "zz")))
+    out = tmp_path / "out"
+    assert m.main(["--progress-jsonl", str(log), "--journal-jsonl", str(jf), "--prompt-pool-jsonl", str(pf),
+                   "--holdout-tier", "3", "--out-dir", str(out), "--min-rows-per-edge", "1"]) == 0
+    s = json.loads((out / "readiness_summary.json").read_text())
+    assert s["journal_matched_rows"] == 6 and s["prompt_pool_matched_rows"] == 4 and s["holdout_tiers"] == [3]
+    rows = [json.loads(x) for sp in ("train", "val", "test") for x in (out / "multitask" / f"{sp}.jsonl").read_text().splitlines()]
+    assert all(r["split"] == "test" for r in rows if r["metadata"]["question_id"] == "q0")
+    assert all(r["split"] != "test" for r in rows if r["metadata"]["question_id"] != "q0")
+    assert "SECRET" not in json.dumps(rows)
+    pf_rows = [r for r in rows if r["edge"] == "post_frontdoor" and "request" in r["features"]]
+    assert all(len(r["features"]["request"]) <= 800 and len(r["features"]["context"]) <= 200 for r in pf_rows)
+    assert all(len(r["features"]["candidate_answer"]) <= 400 for r in pf_rows)
+    assert {r["labels"]["decision"] for r in rows if r["edge"] == "post_frontdoor"} == {"accept", "escalate"}
+    assert m.normalized_answer_hash("  A   b ") == m.normalized_answer_hash("a b") and m.normalized_answer_hash(" ") is None
+    assert m.main(["--progress-jsonl", str(log), "--journal-jsonl", str(jf), "--best-of-n", "--audit-only",
+                   "--min-rows-per-edge", "1"]) == 0

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
+import warnings
 from pathlib import Path
 from typing import Sequence
 
@@ -17,6 +19,145 @@ MODEL = "PelaAI/KnowLine-4B-Gen5.5"
 EDGES = ("ingress", "post_frontdoor", "phase_a", "post_specialist")
 BASE_GGUF = Path("KnowLine-4B-Gen5.5.Q8_0.gguf")
 TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+_NATIVE_INSTRUCTIONS = """\
+Answer the numbered questions below. Each block ends with its own
+"Answer (one of: ...):" cue. The decoder writes each question, in order, as
+"Q <id>: <question text>" followed by that cue, and allows EXACTLY ONE answer
+token at each cue; the token must be one of the block's declared candidates.
+Answer every question with one of its declared candidates, in question order.
+Emit nothing else: no separators, prose, punctuation or explanation."""
+QUESTIONS = {
+    "ingress": (
+        (
+            "route_tier",
+            "Which reasoning tier best fits the request's actual work? Use simple_worker "
+            "for routine tasks, hard_code_math for non-trivial coding/debugging, and "
+            "architect_consult for deep quantitative/scientific derivation or complex "
+            "architectural reasoning. Respect confident coder_escalation/architect_general "
+            "memrl_priors, but select hard_code_math or architect_consult whenever task "
+            "semantics clearly require them even if historical priors defaulted to "
+            "frontdoor. Q and similarity are not win probabilities. Use uncertain only "
+            "when genuinely ambiguous between tiers or insufficiently confident.",
+            ("simple_worker", "hard_code_math", "architect_consult", "uncertain"),
+            (
+                "Direct factual lookup, short QA, translation, summarization, formatting, "
+                "document extraction, or straightforward single-step tool/file operations "
+                "handled fast by frontdoor.",
+                "Writing, debugging, refactoring, tracing, or optimizing non-trivial code, "
+                "algorithmic programming, data structures, or software engineering tasks "
+                "suited for coder_escalation.",
+                "Deep multi-step mathematical derivations or proofs, competition-level math, "
+                "graduate-level physics/chemistry/biology/quantitative science, formal "
+                "logic/combinatorics, or complex multi-constraint architectural reasoning "
+                "suited for architect_general.",
+                "Genuinely ambiguous between tiers or insufficient confidence; escalate "
+                "for second opinion.",
+            ),
+        ),
+        (
+            "thinking_tier",
+            "What reasoning depth does the request need before emitting the final answer?",
+            ("none", "concise", "deep"),
+            (
+                "Direct lookup, formatting, or simple QA; no reasoning needed.",
+                "Moderate reasoning, multiple-choice analysis, or standard coding/debugging.",
+                "Hard multi-step mathematical/scientific derivation, proof, or complex "
+                "algorithmic design.",
+            ),
+        ),
+    ),
+    "post_frontdoor": (
+        (
+            "decision",
+            "Given the request, frontdoor candidate answer, and confidence signals, "
+            "should the answer be accepted or escalated to a stronger model?",
+            ("accept", "escalate"),
+            (
+                "Candidate answer is correct and complete; return it directly.",
+                "Candidate answer is likely wrong, incomplete, or uncertain; escalate.",
+            ),
+        ),
+    ),
+    "phase_a": (
+        (
+            "decision",
+            "Should the architect solve this request directly or delegate execution to a specialist?",
+            ("direct", "delegate"),
+            (
+                "Architect answers directly without specialist delegation.",
+                "Architect delegates bounded implementation or calculation to a specialist.",
+            ),
+        ),
+    ),
+    "post_specialist": (
+        (
+            "decision",
+            "Given the request and specialist candidate answer, should the answer be "
+            "finalized or sent back for reinvestigation?",
+            ("finalize", "reinvestigate"),
+            (
+                "Specialist answer is correct and ready to finalize.",
+                "Specialist answer has errors or gaps and should be reinvestigated.",
+            ),
+        ),
+    ),
+}
+_CONTROL_PATTERN = re.compile(
+    r'<(?=[|｜][\w:.\-/▁"]{1,64}[|｜]?>)|<(?=[\w\-]{1,32}[|｜]>)'
+    r'|<(?=/?s>)|<(?=(?:start|end)_of_turn>)|<(?=(?:bos|eos|pad|unk|mask)>)'
+    r'|<(?=[|｜]DSML[|｜])|<(?=/?dsml:)|<(?=SPECIAL_\d{1,5}>)|<(?=tts_[a-z_]{1,24}>)'
+    r'|\[(?=/?(?:CLS|SEP|MASK|PAD|UNK|INST|SYSTEM_PROMPT|AVAILABLE_TOOLS|TOOL_RESULTS|TOOL_CALLS|IMG|IMG_BREAK|IMG_END)\])',
+    re.ASCII,
+)
+
+
+def invert_key_to_label(edge, qid, key):
+    for item in QUESTIONS[edge]:
+        question_id, _, options = item[0], item[1], item[2]
+        if question_id == qid and len(key) == 1 and key in "ABCD" and ord(key) - 65 < len(options):
+            return options[ord(key) - 65]
+    raise ValueError(f"invalid question or key: {edge}/{qid}/{key}")
+
+
+def render_native_knowline_example(edge, features, labels, max_state_chars: int = 1800):
+    state = json.dumps({k: v for k, v in features.items() if v is not None}, sort_keys=True,
+                       ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if len(state) > max_state_chars:
+        half = max_state_chars // 2 - 8
+        state = state[:half] + " ... " + state[-half:]
+    state = _CONTROL_PATTERN.sub(lambda m: m.group(0) + "\u200b", state)
+    lines = [_NATIVE_INSTRUCTIONS, "", f"STATE:\n{state}", "", "QUESTION SEQUENCE:"]
+    pairs = []
+    for index, item in enumerate(QUESTIONS[edge], 1):
+        qid, question, options = item[0], item[1], item[2]
+        descriptions = item[3] if len(item) > 3 else ()
+        keys = "ABCD"[:len(options)]
+        lines.extend([f"{index}. id={qid} kind=choice", f"   question: {question}",
+                      "   candidates: " + " | ".join(f"{k} = {v}" for k, v in zip(keys, options))])
+        for label, desc in zip(options, descriptions):
+            if desc:
+                lines.append(f"   candidate description [{label}]: {desc}")
+        lines.append(f"   Answer with the key (one of: {', '.join(keys)}):")
+        try:
+            key = keys[options.index(labels[qid])]
+        except (KeyError, ValueError) as exc:
+            raise ValueError(f"invalid label for {edge}/{qid}") from exc
+        pairs.append((f"\n{qid}: ", key))
+    return "\n".join(lines) + "\n", pairs
+
+
+def encode_native_knowline_tokens(prefix_ids, cue_answer_pairs, mask_assistant_only=True):
+    ids = list(prefix_ids)
+    labels = [-100] * len(ids) if mask_assistant_only else list(ids)
+    for cue_ids, answer_ids in cue_answer_pairs:
+        if len(answer_ids) != 1:
+            raise ValueError("each answer key must be exactly one token")
+        ids.extend(cue_ids)
+        ids.extend(answer_ids)
+        labels.extend([-100] * len(cue_ids) if mask_assistant_only else cue_ids)
+        labels.extend(answer_ids)
+    return ids, labels
 
 
 def mask_prompt_labels(input_ids: Sequence[int], assistant_start_idx: int) -> list[int]:
@@ -72,6 +213,8 @@ def parse_args(argv=None):
     p.add_argument("--smoke-resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--mask-loss-assistant-only", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--prompt-format", choices=("native_knowline", "json_chat"), default="native_knowline")
+    p.add_argument("--skip-gguf-export", action="store_true")
     p.add_argument("--base-gguf", type=Path, default=BASE_GGUF)
     p.add_argument("--convert-script", type=Path, default=Path("llama.cpp/convert_lora_to_gguf.py"))
     return p.parse_args(argv)
@@ -98,6 +241,7 @@ def make_plan(args, hashes):
     return {"base_model": MODEL, "dataset_sha256": hashes, "seed": args.seed,
             "epochs": args.epochs, "learning_rate": args.lr, "adapters": adapters,
             "mask_loss_assistant_only": args.mask_loss_assistant_only,
+            "prompt_format": args.prompt_format, "skip_gguf_export": args.skip_gguf_export,
             "llama_server": {name: build_llama_server_lora_args(group, args.base_gguf)
                 for name, group in (("multitask", {k: v for k, v in paths.items() if k == "multitask"}),
                                     ("per_transition", {k: v for k, v in paths.items() if k != "multitask"}))
@@ -120,6 +264,25 @@ def train(args, data, plan):
         tokenizer.pad_token = tokenizer.eos_token
 
     def encode_row(row):
+        if args.prompt_format == "native_knowline":
+            def tokenize(text):
+                return tokenizer(text, add_special_tokens=False)["input_ids"]
+            max_state = 1800
+            ids = labels = None
+            while max_state >= 200:
+                prefix, pairs = render_native_knowline_example(
+                    row["edge"], row["features"], row["labels"], max_state_chars=max_state
+                )
+                ids, labels = encode_native_knowline_tokens(
+                    tokenize(prefix), [(tokenize(cue), tokenize(key)) for cue, key in pairs],
+                    args.mask_loss_assistant_only,
+                )
+                if len(ids) <= 2048:
+                    break
+                max_state //= 2
+            if ids is None or len(ids) > 2048:
+                raise ValueError("native example exceeds 2048 tokens even after state truncation")
+            return finish_encoding(ids, labels)
         if isinstance(row.get("features"), dict) and isinstance(row.get("labels"), dict):
             messages = [{"role": "system", "content": "Choose the decision labels for the given transition. Return a JSON object."},
                         {"role": "user", "content": json.dumps({"edge": row["edge"], "features": row["features"]}, sort_keys=True)},
@@ -186,6 +349,7 @@ def train(args, data, plan):
                 control.should_save = control.should_training_stop = True
             return control
 
+    exports = {}
     for name, spec in plan["adapters"].items():
         set_seed(args.seed)
         edges = EDGES if name == "multitask" else (name,)
@@ -197,9 +361,11 @@ def train(args, data, plan):
         model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16,
                                                      device_map="auto")
         model = get_peft_model(model, LoraConfig(**spec["config"]))
-        def make_trainer(root, max_steps=-1, stop_at=None):
+        def make_trainer(root, max_steps=-1, stop_at=None, batch_size=4, grad_accum=2):
             settings = TrainingArguments(output_dir=str(root), num_train_epochs=args.epochs,
-                learning_rate=args.lr, per_device_train_batch_size=1, seed=args.seed,
+                learning_rate=args.lr, per_device_train_batch_size=batch_size,
+                gradient_accumulation_steps=grad_accum, warmup_ratio=0.05,
+                lr_scheduler_type="cosine", seed=args.seed,
                 data_seed=args.seed, save_strategy="no", save_total_limit=cc.KEEP_GENERATIONS,
                 report_to="none", max_steps=max_steps, bf16=True)
             return Trainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
@@ -209,15 +375,16 @@ def train(args, data, plan):
             smoke = args.drive_ckpt_dir / "smoke" / name
             marker = smoke / "passed.json"
             smoke_binding = json.dumps({"data": plan["dataset_sha256"], "spec": spec,
-                                        "seed": args.seed, "lr": args.lr, "mask": args.mask_loss_assistant_only}, sort_keys=True)
+                                        "seed": args.seed, "lr": args.lr, "mask": args.mask_loss_assistant_only,
+                                        "format": args.prompt_format}, sort_keys=True)
             if marker.exists() and marker.read_text() != smoke_binding:
                 raise ValueError(f"smoke binding mismatch: {smoke}")
             if not marker.exists():
-                first = make_trainer(smoke, 20, stop_at=10)
+                first = make_trainer(smoke, 20, stop_at=10, batch_size=1, grad_accum=1)
                 first.train()
                 if first.state.global_step != 10:
                     raise RuntimeError("smoke did not interrupt at step 10")
-                second = make_trainer(smoke, 20)
+                second = make_trainer(smoke, 20, batch_size=1, grad_accum=1)
                 second.train(resume_from_checkpoint=str(smoke / "checkpoint-10"))
                 if second.state.global_step != 20:
                     raise RuntimeError("20-step resume smoke did not complete")
@@ -235,7 +402,7 @@ def train(args, data, plan):
         root = args.drive_ckpt_dir / name
         binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
                               "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
-                              "mask": args.mask_loss_assistant_only}, sort_keys=True)
+                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format}, sort_keys=True)
         binding_path = root / "binding.json"
         if binding_path.exists() and binding_path.read_text() != binding:
             raise ValueError(f"checkpoint binding mismatch: {root}")
@@ -248,14 +415,103 @@ def train(args, data, plan):
             raise RuntimeError("session stopped after checkpoint; resume to complete before export")
         trainer.save_model(spec["adapter_dir"])
         tokenizer.save_pretrained(spec["adapter_dir"])
-        subprocess.run(spec["export_command"], check=True)
+        if not args.skip_gguf_export:
+            if not args.convert_script.is_file():
+                warnings.warn(f"GGUF converter missing: {args.convert_script}; adapter retained")
+            else:
+                try:
+                    subprocess.run(spec["export_command"], check=True)
+                    exports[name] = {"path": spec["gguf"], "sha256": cc.sha256_file(Path(spec["gguf"]))}
+                except (OSError, subprocess.CalledProcessError) as exc:
+                    warnings.warn(f"GGUF export failed; adapter retained: {exc}")
         del trainer
         model = None
         torch.cuda.empty_cache()
-    exports = {name: {"path": spec["gguf"], "sha256": cc.sha256_file(Path(spec["gguf"]))}
-               for name, spec in plan["adapters"].items()}
+    evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM)
     cc.write_atomic(args.out_dir / "dm_lora_manifest.json", json.dumps(
         {"base_model": MODEL, "exports": exports, "llama_server": plan["llama_server"]}, indent=2).encode())
+
+
+def evaluate_models(args, data, plan, tokenizer, torch, model_class):
+    from peft import PeftModel
+
+    def token_ids(text):
+        return tokenizer(text, add_special_tokens=False)["input_ids"]
+
+    def predict(model, row, split):
+        start = time.perf_counter()
+        edge = row["edge"]
+        prefix, pairs = render_native_knowline_example(edge, row["features"], row["labels"])
+        ids = token_ids(prefix)
+        predicted, probabilities = {}, {}
+        for item, (cue, _gold_key) in zip(QUESTIONS[edge], pairs):
+            qid, _, options = item[0], item[1], item[2]
+            ids.extend(token_ids(cue))
+            keys = "ABCD"[:len(options)]
+            candidates = [token_ids(key) for key in keys]
+            if any(len(candidate) != 1 for candidate in candidates):
+                raise ValueError(f"candidate key is not a single token: {edge}/{qid}")
+            inputs = torch.tensor([ids[-2048:]], device=model.device)
+            with torch.inference_mode():
+                logits = model(input_ids=inputs).logits[0, -1, [candidate[0] for candidate in candidates]].float()
+                probs = torch.softmax(logits, dim=-1).tolist()
+            best_i = max(range(len(options)), key=lambda i: probs[i])
+            predicted[qid] = options[best_i]
+            probabilities[qid] = dict(zip(options, probs))
+            # Feed predicted key (matching live autoregressive 1-token replay, never leaking gold).
+            ids.extend(candidates[best_i])
+        main = "route_tier" if edge == "ingress" else "decision"
+        return {"edge": edge, "split": split, "task_id": row["task_id"],
+                "group_key": row.get("group_key", row.get("metadata", {}).get("group_key", row["task_id"])),
+                "gold": row["labels"][main], "pred": predicted[main],
+                "thinking_gold": row["labels"].get("thinking_tier"),
+                "thinking_pred": predicted.get("thinking_tier"),
+                "thinking_probs": probabilities.get("thinking_tier"),
+                "latency_ms": (time.perf_counter() - start) * 1000}
+
+    modes = ["base"]
+    if "multitask" in plan["adapters"]:
+        modes.append("multitask")
+    if all(edge in plan["adapters"] for edge in EDGES):
+        modes.append("per_transition")
+    receipt = {"prompt_format": args.prompt_format, "evaluation": {}}
+    for mode in modes:
+        results = []
+        if mode in ("base", "multitask"):
+            model = model_class.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map="auto")
+            if mode == "multitask":
+                model = PeftModel.from_pretrained(model, plan["adapters"]["multitask"]["adapter_dir"])
+            model.eval()
+            for edge in EDGES:
+                for split in ("val", "test"):
+                    results.extend(predict(model, row, split) for row in data[edge][split])
+            del model
+            torch.cuda.empty_cache()
+        else:
+            for edge in EDGES:
+                model = model_class.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map="auto")
+                model = PeftModel.from_pretrained(model, plan["adapters"][edge]["adapter_dir"])
+                model.eval()
+                for split in ("val", "test"):
+                    results.extend(predict(model, row, split) for row in data[edge][split])
+                del model
+                torch.cuda.empty_cache()
+        cc.write_atomic(args.out_dir / f"eval_predictions_{mode}.jsonl",
+                        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in results).encode())
+        receipt["evaluation"][mode] = {}
+        for split in ("val", "test"):
+            receipt["evaluation"][mode][split] = {}
+            for edge in EDGES:
+                rows = [r for r in results if r["edge"] == edge and r["split"] == split]
+                receipt["evaluation"][mode][split][edge] = {
+                    "n": len(rows),
+                    "accuracy": (sum(r["gold"] == r["pred"] for r in rows) / len(rows)) if rows else 0.0,
+                    "thinking_accuracy": (
+                        (sum(r["thinking_gold"] == r["thinking_pred"] for r in rows) / len(rows))
+                        if (edge == "ingress" and rows) else None
+                    ),
+                }
+    cc.write_atomic(args.out_dir / "training_receipt.json", json.dumps(receipt, indent=2).encode())
 
 
 def main(argv=None):

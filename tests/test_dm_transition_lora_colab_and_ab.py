@@ -33,12 +33,20 @@ def test_dry_run_and_local_guard(tmp_path):
     assert result.returncode == 0, result.stderr
     plan = json.loads((out / "dm_lora_plan.json").read_text())
     assert plan["mask_loss_assistant_only"] is True
+    assert plan["prompt_format"] == "native_knowline"
+    assert plan["skip_gguf_export"] is False
     assert plan["adapters"]["multitask"]["config"]["r"] == 8
     assert all(plan["adapters"][edge]["config"]["r"] == 4 for edge in EDGES)
     assert len(plan["dataset_sha256"]) == 13
     assert plan["llama_server"]["per_transition"].count("--lora") == 4
     assert plan["llama_server"]["multitask"].count("--lora") == 1
     assert "convert_lora_to_gguf.py" in plan["adapters"]["ingress"]["export_command"][1]
+    result = subprocess.run(args + ["--dry-run", "--skip-gguf-export", "--prompt-format", "json_chat"],
+                            capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stderr
+    updated = json.loads((out / "dm_lora_plan.json").read_text())
+    assert updated["skip_gguf_export"] is True
+    assert updated["prompt_format"] == "json_chat"
     result = subprocess.run(args + ["--smoke-resume"], capture_output=True, text=True, env=env)
     assert result.returncode != 0 and "not a Colab runtime" in result.stderr
 
@@ -109,3 +117,42 @@ def test_mask_and_self_agreement(tmp_path):
     path = tmp_path / "model.json"
     model.save(path)
     assert np.allclose(model.predict_proba(x), gbdt.SelfAgreementGBDT.load(path).predict_proba(x))
+
+
+@pytest.mark.parametrize("edge", EDGES)
+def test_native_render_and_mask(edge):
+    sys.path.insert(0, str(TRAIN.parent))
+    import colab_dm_transition_lora as training
+
+    questions = training.QUESTIONS[edge]
+    labels = {q[0]: q[2][-1] for q in questions}
+    prefix, pairs = training.render_native_knowline_example(edge, {"z": None, "a": 1}, labels)
+    assert "STATE:\n{\"a\":1}\n\nQUESTION SEQUENCE:\n" in prefix
+    for q, (cue, key) in zip(questions, pairs):
+        qid, _, options = q[0], q[1], q[2]
+        assert cue == f"\n{qid}: "
+        assert key == "ABCD"[len(options) - 1]
+        for i, option in enumerate(options):
+            assert f"{'ABCD'[i]} = {option}" in prefix
+            assert training.invert_key_to_label(edge, qid, "ABCD"[i]) == option
+    ids, masked = training.encode_native_knowline_tokens([1, 2], [([3, 4], [5]), ([6, 7], [8])])
+    assert ids == [1, 2, 3, 4, 5, 6, 7, 8]
+    assert masked == [-100, -100, -100, -100, 5, -100, -100, 8]
+    assert training.encode_native_knowline_tokens([1], [([2], [3])], False)[1] == [1, 2, 3]
+
+
+def test_unified_prediction_files(tmp_path):
+    a, b = predictions(14, 1.2)
+    loaded = []
+    for i, data in enumerate((a, b)):
+        path = tmp_path / f"{i}.jsonl"
+        rows = []
+        for row in data.values():
+            rows.append({"edge": row["edge"], "task_id": row["task_id"], "split": "test",
+                         "group_key": row["task_id"], "gold": row["y_true"], "pred": row["y_pred"],
+                         "thinking_gold": None, "thinking_pred": None, "latency_ms": row["latency_ms"]})
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        loaded.append(evaluation.load(path))
+    result = evaluation.compare(*loaded, bootstrap_samples=5)
+    assert result["verdict"] == "GO_PER_TRANSITION"
+    assert result["overall"]["baseline"]["thinking_tier_ece"] is None
