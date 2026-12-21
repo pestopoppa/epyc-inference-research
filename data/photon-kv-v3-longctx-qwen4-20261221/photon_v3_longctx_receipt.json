@@ -1,0 +1,194 @@
+{
+  "task_id": "COLAB-PHOTON-V3-LONGCTX-QWEN4-1",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "train_T_prefill": [
+    8192,
+    12288,
+    16384
+  ],
+  "heldout_T": [
+    16384,
+    32768
+  ],
+  "t_suffix": 64,
+  "sink": 64,
+  "local": 1024,
+  "kld_gate": 0.02,
+  "teacher": "dense uncompressed-KV suffix replay on chunked-prefill cache + frozen GDN state",
+  "identity_kld": {
+    "16k": 0.0,
+    "32k": 0.0
+  },
+  "native_qsa_vs_dense_drift": {
+    "16k": {
+      "native_qsa_vs_dense_kld_mean": 0.014237898751161993,
+      "native_qsa_vs_dense_top1": 0.9453125
+    },
+    "32k": {
+      "native_qsa_vs_dense_kld_mean": 0.02791076898574829,
+      "native_qsa_vs_dense_top1": 0.953125
+    }
+  },
+  "resume_smoke_20_10": {
+    "steps": "20/10",
+    "reload_weight_diff": 0.0,
+    "max_loss_diff": 0.0,
+    "max_weight_diff": 0.0,
+    "bit_exact": true
+  },
+  "arms": {
+    "c4_l25_kl": {
+      "chunk": 4,
+      "landmark_frac": 0.25,
+      "rank": 22,
+      "steps": 600,
+      "grad_accum": 2,
+      "eval": {
+        "16k": {
+          "C1_mean_pool": {
+            "n_docs": 4,
+            "n_tokens": 256,
+            "kld_mean": 0.025386538356542587,
+            "kld_median": 0.004578081425279379,
+            "kld_p95": 0.08855435252189636,
+            "kld_max": 1.6786853075027466,
+            "top1_agreement": 0.9453125,
+            "mean_m_compressed": 8675.15,
+            "T_prefill": 16384,
+            "compression_ratio": 1.889
+          },
+          "C3_learned": {
+            "n_docs": 4,
+            "n_tokens": 256,
+            "kld_mean": 0.02228086069226265,
+            "kld_median": 0.00438137911260128,
+            "kld_p95": 0.0798431858420372,
+            "kld_max": 1.181519627571106,
+            "top1_agreement": 0.95703125,
+            "mean_m_compressed": 8675.15,
+            "T_prefill": 16384,
+            "compression_ratio": 1.889
+          }
+        },
+        "32k": {
+          "C1_mean_pool": {
+            "n_docs": 2,
+            "n_tokens": 128,
+            "kld_mean": 0.07165871560573578,
+            "kld_median": 0.010811230167746544,
+            "kld_p95": 0.2824114263057709,
+            "kld_max": 2.654207944869995,
+            "top1_agreement": 0.9140625,
+            "mean_m_compressed": 16802.2,
+            "T_prefill": 32768,
+            "compression_ratio": 1.95
+          },
+          "C3_learned": {
+            "n_docs": 2,
+            "n_tokens": 128,
+            "kld_mean": 0.0781388208270073,
+            "kld_median": 0.01053953543305397,
+            "kld_p95": 0.19602492451667786,
+            "kld_max": 3.490773916244507,
+            "top1_agreement": 0.8984375,
+            "mean_m_compressed": 16802.2,
+            "T_prefill": 32768,
+            "compression_ratio": 1.95
+          }
+        }
+      },
+      "worst_heldout_kld_mean": 0.0781388208270073,
+      "gate_pass_16k": false,
+      "gate_pass_32k": false,
+      "elapsed_sec": 393.0
+    },
+    "c10_l12_kl": {
+      "chunk": 10,
+      "landmark_frac": 0.12,
+      "rank": 22,
+      "steps": 600,
+      "grad_accum": 2,
+      "eval": {
+        "16k": {
+          "C1_mean_pool": {
+            "n_docs": 4,
+            "n_tokens": 256,
+            "kld_mean": 0.0301101952791214,
+            "kld_median": 0.004654895048588514,
+            "kld_p95": 0.1112542375922203,
+            "kld_max": 1.6879549026489258,
+            "top1_agreement": 0.9609375,
+            "mean_m_compressed": 4454.0,
+            "T_prefill": 16384,
+            "compression_ratio": 3.678
+          },
+          "C3_learned": {
+            "n_docs": 4,
+            "n_tokens": 256,
+            "kld_mean": 0.031566619873046875,
+            "kld_median": 0.006693529896438122,
+            "kld_p95": 0.11933028697967529,
+            "kld_max": 1.484108567237854,
+            "top1_agreement": 0.953125,
+            "mean_m_compressed": 4454.0,
+            "T_prefill": 16384,
+            "compression_ratio": 3.678
+          }
+        },
+        "32k": {
+          "C1_mean_pool": {
+            "n_docs": 2,
+            "n_tokens": 128,
+            "kld_mean": 0.12561257183551788,
+            "kld_median": 0.018226677551865578,
+            "kld_p95": 0.6014231443405151,
+            "kld_max": 2.4722931385040283,
+            "top1_agreement": 0.890625,
+            "mean_m_compressed": 8057.0,
+            "T_prefill": 32768,
+            "compression_ratio": 4.067
+          },
+          "C3_learned": {
+            "n_docs": 2,
+            "n_tokens": 128,
+            "kld_mean": 0.12070490419864655,
+            "kld_median": 0.017488626763224602,
+            "kld_p95": 0.45461687445640564,
+            "kld_max": 3.460991144180298,
+            "top1_agreement": 0.84375,
+            "mean_m_compressed": 8057.0,
+            "T_prefill": 32768,
+            "compression_ratio": 4.067
+          }
+        }
+      },
+      "worst_heldout_kld_mean": 0.12070490419864655,
+      "gate_pass_16k": false,
+      "gate_pass_32k": false,
+      "elapsed_sec": 389.5
+    }
+  },
+  "best_arm": "c4_l25_kl",
+  "best_worst_kld_mean": 0.0781388208270073,
+  "overall_verdict": "DROP_KLD_GATE",
+  "export": {
+    "file": "qwen4-35b-a3b-kv-compressor-v3-longctx.safetensors",
+    "sha256": "85a63c33e9bc1d8cce5efa6bb5c90181b9d64da4f8cb94d47f62a7687818f7cd",
+    "bytes": 914120,
+    "tensors": 60,
+    "cpp_60_tensor_compatible": true
+  },
+  "elapsed_min": 19.99
+}

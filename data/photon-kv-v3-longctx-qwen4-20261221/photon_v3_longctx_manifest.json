@@ -1,0 +1,201 @@
+{
+  "counts": {
+    "train": 12,
+    "heldout16k": 4,
+    "heldout32k": 2
+  },
+  "tokenizer_for_sizing": "3.5 chars/token",
+  "zero_unit_overlap_train_vs_heldout": true,
+  "shingle512_hits_train_vs_heldout": 0,
+  "template_boilerplate_shingle128_hits_info_only": 47,
+  "shingle512_hits_heldout_vs_heldout": 0,
+  "docs": [
+    {
+      "doc_id": "train_00",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 59947,
+      "est_tokens": 17128,
+      "min_tokens": 17000,
+      "sha256": "cc29973063e6c1cd7a8fe40866cc2ab5ebf77e4c7351b0930405e5cdbe6f48c1",
+      "n_units": 38
+    },
+    {
+      "doc_id": "train_01",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 61472,
+      "est_tokens": 17564,
+      "min_tokens": 17000,
+      "sha256": "7bb3c176df465a5a97fd994e5e8addb587a60423d9212a5ee215c1ebc222c6dd",
+      "n_units": 36
+    },
+    {
+      "doc_id": "train_02",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 60842,
+      "est_tokens": 17384,
+      "min_tokens": 17000,
+      "sha256": "ba6e6f82b1f8232fe054184eb6593e6f834a24c31a2efcbb1786ed77a18a1053",
+      "n_units": 37
+    },
+    {
+      "doc_id": "train_03",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 59742,
+      "est_tokens": 17070,
+      "min_tokens": 17000,
+      "sha256": "b846d25339e8714426d9a0c611ed569e9e969e0da7d46ee425fb7ff97d27ce6a",
+      "n_units": 32
+    },
+    {
+      "doc_id": "train_04",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 60822,
+      "est_tokens": 17378,
+      "min_tokens": 17000,
+      "sha256": "fce443f8848dd73d0701f15c711e3e24d49f760ea905ed8ba1bf0b2110e0cf10",
+      "n_units": 42
+    },
+    {
+      "doc_id": "train_05",
+      "split": "train",
+      "source": "e23",
+      "n_chars": 59871,
+      "est_tokens": 17106,
+      "min_tokens": 17000,
+      "sha256": "1bf2f94ac9b0a27f34096a763eb433541b516da9f7f08f4df3feaec1bcbacd65",
+      "n_units": 36
+    },
+    {
+      "doc_id": "train_06",
+      "split": "train",
+      "source": "deep-dives",
+      "n_chars": 84238,
+      "est_tokens": 24068,
+      "min_tokens": 17000,
+      "sha256": "c8d6ff73c74ffa745eaaaf662c5cdfbfc8d2f8cc91fd065a511c2b01fe2b4e8f",
+      "n_units": 3
+    },
+    {
+      "doc_id": "train_07",
+      "split": "train",
+      "source": "deep-dives",
+      "n_chars": 121614,
+      "est_tokens": 34747,
+      "min_tokens": 17000,
+      "sha256": "29537fe01a421c6ee6b2901e3b98da76c1e41fbdc73d0ec4dc92040fc35021f9",
+      "n_units": 1
+    },
+    {
+      "doc_id": "train_08",
+      "split": "train",
+      "source": "deep-dives",
+      "n_chars": 60839,
+      "est_tokens": 17383,
+      "min_tokens": 17000,
+      "sha256": "61106eddcc7eb5dc76493492f805f0ca07ee002e4fb3584f10cde414021146a2",
+      "n_units": 5
+    },
+    {
+      "doc_id": "train_09",
+      "split": "train",
+      "source": "src",
+      "n_chars": 78468,
+      "est_tokens": 22420,
+      "min_tokens": 17000,
+      "sha256": "b36c330f5c60ef81b3a362a54a783b3c34ff3340a01fbaddf6a617279c7a2fad",
+      "n_units": 6
+    },
+    {
+      "doc_id": "train_10",
+      "split": "train",
+      "source": "src",
+      "n_chars": 66034,
+      "est_tokens": 18867,
+      "min_tokens": 17000,
+      "sha256": "67de2e5c095d77a258f04541aeade75c97b0d86b8c238d58041e1085d6e24b34",
+      "n_units": 6
+    },
+    {
+      "doc_id": "train_11",
+      "split": "train",
+      "source": "src",
+      "n_chars": 69872,
+      "est_tokens": 19964,
+      "min_tokens": 17000,
+      "sha256": "841863a0d6795613db21933b937b6cad17a0ea6aa1a5c6e157cf3d467bc91921",
+      "n_units": 5
+    },
+    {
+      "doc_id": "heldout16k_00",
+      "split": "heldout16k",
+      "source": "e23",
+      "n_chars": 65667,
+      "est_tokens": 18762,
+      "min_tokens": 18500,
+      "sha256": "4231579390a37953635f6c6fbc6b2353f08e7b8e4ef4de17c94955fd093edc89",
+      "n_units": 45
+    },
+    {
+      "doc_id": "heldout16k_01",
+      "split": "heldout16k",
+      "source": "e23",
+      "n_chars": 66941,
+      "est_tokens": 19126,
+      "min_tokens": 18500,
+      "sha256": "75876b074bc1c3fca8ff8c936a724590dde11a53c90a5b344fcfa015a4251d3b",
+      "n_units": 40
+    },
+    {
+      "doc_id": "heldout16k_02",
+      "split": "heldout16k",
+      "source": "deep-dives",
+      "n_chars": 84306,
+      "est_tokens": 24088,
+      "min_tokens": 18500,
+      "sha256": "f1efe92295616954d751b3fd724e6c950bdf2579256dcfca4f34b8432e668bb7",
+      "n_units": 3
+    },
+    {
+      "doc_id": "heldout16k_03",
+      "split": "heldout16k",
+      "source": "src",
+      "n_chars": 86181,
+      "est_tokens": 24624,
+      "min_tokens": 18500,
+      "sha256": "5205b70053d7b896f882f310de1a6bb9e0166fbdbbe91949759eadc0d78955c6",
+      "n_units": 6
+    },
+    {
+      "doc_id": "heldout32k_00",
+      "split": "heldout32k",
+      "source": "e23",
+      "n_chars": 121016,
+      "est_tokens": 34576,
+      "min_tokens": 34500,
+      "sha256": "f7c214a70785d39767afda2006b4eb34decc1e3bf993d21c7b5332124cd3edd2",
+      "n_units": 75
+    },
+    {
+      "doc_id": "heldout32k_01",
+      "split": "heldout32k",
+      "source": "src",
+      "n_chars": 125316,
+      "est_tokens": 35805,
+      "min_tokens": 34500,
+      "sha256": "2ca8f399b58151ae338a58935c244edd66e446b693c8aa68cdefc8f1d436fd31",
+      "n_units": 9
+    }
+  ],
+  "docs_file_sha256": "fed09fc2a9945d2f432afbd7608d79b04a60df6649926842b0c08eceb2d67b7a",
+  "docs_sha256": "3c0d69ab4f385f5a4df0cb1de2dc24aa6ca814a560eec504eae054343625e331",
+  "heldout32k_01_extended_chars": 37315,
+  "heldout32k_01_extra_sources": [
+    "/workspace/research/deep-dives/0xsero-reap-ecosystem-deep-dive.md",
+    "/workspace/research/deep-dives/2026-05-19-adaptive-thinking-specdec-cluster.md"
+  ]
+}
