@@ -1,0 +1,119 @@
+{
+  "task_id": "COLAB-QSA-SOFTMAX-POOL-INDEXER-1",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "pool_factor": 4,
+  "n_train_32k_docs": 10,
+  "total_steps": 3000,
+  "smoke_20_10_max_weight_diff": 0.0,
+  "metrics": {
+    "heldout": true,
+    "context_range": [
+      32768,
+      65536
+    ],
+    "n_heldout_docs": 6,
+    "n_32k_docs": 4,
+    "n_64k_docs": 2,
+    "topk_blocks": 512,
+    "topk_tokens_equiv": 2048,
+    "fp16": {
+      "recall_unpooled": 1.0,
+      "recall_pooled": 0.7045440395673116,
+      "mk_unpooled": 1.0,
+      "mk_pooled": 1.0,
+      "per_context": {
+        "32768": {
+          "recall_pooled": 0.7266453906893731,
+          "mk_unpooled": 1.0,
+          "mk_pooled": 1.0
+        },
+        "65536": {
+          "recall_pooled": 0.6603413373231888,
+          "mk_unpooled": 1.0,
+          "mk_pooled": 1.0
+        }
+      }
+    },
+    "q8_0": {
+      "recall_unpooled": 1.0,
+      "recall_pooled": 0.7044834782679875,
+      "mk_unpooled": 1.0,
+      "mk_pooled": 1.0,
+      "per_context": {
+        "32768": {
+          "recall_pooled": 0.7265704452991486,
+          "mk_unpooled": 1.0,
+          "mk_pooled": 1.0
+        },
+        "65536": {
+          "recall_pooled": 0.6603095442056656,
+          "mk_unpooled": 1.0,
+          "mk_pooled": 1.0
+        }
+      }
+    },
+    "mean_pool_baseline": {
+      "fp16": {
+        "recall_unpooled": 1.0,
+        "recall_pooled": 0.6952801326910655,
+        "mk_unpooled": 1.0,
+        "mk_pooled": 1.0,
+        "per_context": {
+          "32768": {
+            "recall_pooled": 0.7121042594313621,
+            "mk_unpooled": 1.0,
+            "mk_pooled": 1.0
+          },
+          "65536": {
+            "recall_pooled": 0.6616318792104721,
+            "mk_unpooled": 1.0,
+            "mk_pooled": 1.0
+          }
+        }
+      },
+      "q8_0": {
+        "recall_unpooled": 1.0,
+        "recall_pooled": 0.6952818363904953,
+        "mk_unpooled": 1.0,
+        "mk_pooled": 1.0,
+        "per_context": {
+          "32768": {
+            "recall_pooled": 0.7121093720197678,
+            "mk_unpooled": 1.0,
+            "mk_pooled": 1.0
+          },
+          "65536": {
+            "recall_pooled": 0.6616267651319504,
+            "mk_unpooled": 1.0,
+            "mk_pooled": 1.0
+          }
+        }
+      }
+    }
+  },
+  "gate_result": {
+    "decision": "DROP",
+    "failed": [
+      "fp16:recall_drop",
+      "q8_0:recall_drop"
+    ]
+  },
+  "export": {
+    "file": "qwen4-qsa-softmax-pool.safetensors",
+    "bytes": 662416,
+    "sha256": "fede92b170c5365f66365f630555e430b4390a4e45d5ef5da31fc231e7208efe"
+  },
+  "elapsed_min": 7.37
+}
