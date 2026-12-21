@@ -767,24 +767,42 @@ class DF2ColabTrainer:
             info = {"writer": "convert_hf_to_gguf.py"}
         else:
             info = write_drafter_gguf(self.model, path, profile=self.profile, block_size=bs, quant=quant,
-                                      tokenizer_from=tokenizer_from or self.tokenizer_from or self._tokenizer_src(),
+                                      tokenizer_from=tokenizer_from or self.tokenizer_from or self._tokenizer_src(reference),
                                       init_dir=self.init_dir)
         ref = reference or self.reference_gguf
         if ref is None and not self.synthetic:
-            r = self.profile.drafter.get("reference_gguf")
-            ref = r if r and Path(r).exists() else None
-        info |= verify_exported_gguf(path, bs, n_layers=self.config.num_hidden_layers, reference=ref)
+            ref = self._tokenizer_src(reference)
+        info |= verify_exported_gguf(path, bs, n_layers=self.config.num_hidden_layers, reference=ref,
+                                     require_tokenizer=ref is not None)
         info["hf_dir"] = str(hf_dir)
         cc.write_atomic(Path(f"{path}.export.json"), json.dumps(info, indent=1, default=str).encode())
         return str(path)
 
-    def _tokenizer_src(self):
-        for cand in (self.profile.drafter.get("reference_gguf"),):
-            if cand and Path(cand).exists():
-                return cand
-        if self.init_dir and (Path(self.init_dir) / "warm_start.json").exists():
-            src = json.loads((Path(self.init_dir) / "warm_start.json").read_text())["source"]
-            return src if Path(src).exists() else None
+    def _tokenizer_src(self, reference=None):
+        """First existing GGUF usable as tokenizer.* source: reference arg, reference_gguf, profile reference
+        (non-synthetic only), warm_start source, then any *.gguf in init_dir (or its parent when warm_start
+        points to a missing path)."""
+        cands = [reference, self.reference_gguf]
+        if not getattr(self, "synthetic", False):
+            cands.append(self.profile.drafter.get("reference_gguf"))
+        idir = Path(self.init_dir) if self.init_dir else None
+        dirs = []
+        if idir is not None:
+            ws = idir / "warm_start.json"
+            if ws.exists():
+                src = json.loads(ws.read_text()).get("source")
+                cands.append(src)
+                if not (src and Path(src).exists()):
+                    dirs.append(idir.parent)
+            dirs.insert(0, idir)
+        for c in cands:
+            if c and Path(c).is_file() and str(c).endswith(".gguf"):
+                return c
+        for d in dirs:
+            if d.is_dir():
+                g = sorted(d.glob("*.gguf"))
+                if g:
+                    return str(g[0])
         return None
 
 
@@ -914,7 +932,7 @@ def _write_gguf_fallback(path: Path, kvs: list[tuple], tensors: list[tuple]) -> 
 
 
 def write_drafter_gguf(model, path, *, profile=None, block_size: int = 16, quant: str = "BF16",
-                       tokenizer_from=None, init_dir=None) -> dict:
+                       tokenizer_from=None, init_dir=None, require_tokenizer: bool = False) -> dict:
     """Self-contained DFlash2 GGUF v3: dflash.* metadata (explicit block_size uint32), tokenizer (if a source GGUF
     is given), all 6 + 15 x n_layer drafter tensors. gguf.GGUFWriter when importable, else a stdlib fallback."""
     path = Path(path)
@@ -931,6 +949,10 @@ def write_drafter_gguf(model, path, *, profile=None, block_size: int = 16, quant
     tok = _tokenizer_kvs(tokenizer_from) if gguf is not None else []
     have = {k[0] for k in kvs}
     kvs += [k for k in tok if k[0] not in have]
+    has_tok_model = any(k[0] == "tokenizer.ggml.model" for k in kvs)
+    if require_tokenizer and not has_tok_model:
+        raise cc.GateError(f"{path}: no tokenizer.ggml.model embedded (tokenizer_from={tokenizer_from!r}); "
+                           "llama-server would fail with 'key not found: tokenizer.ggml.model'")
     tmp = path.with_name(path.name + ".tmp")
     if gguf is None:
         _write_gguf_fallback(tmp, kvs, tensors)
@@ -955,7 +977,9 @@ def write_drafter_gguf(model, path, *, profile=None, block_size: int = 16, quant
         writer_name = "gguf.GGUFWriter"
     os.replace(tmp, path)
     return {"writer": writer_name, "quant": quant, "n_tensors": len(tensors), "block_size": block_size,
-            "tokenizer_from": str(tokenizer_from) if tok else None, "tokenizer_embedded": bool(tok)}
+            "tokenizer_from": str(tokenizer_from) if tok else None, "tokenizer_embedded": bool(tok),
+            "tokenizer_kv_count": sum(k[0].startswith("tokenizer.") for k in kvs),
+            "has_tokenizer_model": has_tok_model}
 
 
 def _read_tensor_names(path) -> list[str]:
@@ -990,7 +1014,37 @@ def _read_tensor_names(path) -> list[str]:
         return names
 
 
-def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None) -> dict:
+def _read_kv_keys(path) -> set[str]:
+    """KV keys of a GGUF v2/v3 file via stdlib header scan."""
+    sizes = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+    keys = set()
+    with open(path, "rb") as f:
+        def num(c):
+            return struct.unpack("<" + c, f.read(struct.calcsize("<" + c)))[0]
+
+        def skip(t):
+            if t == STR:
+                f.seek(num("Q"), 1)
+            elif t == ARR:
+                sub, n = num("I"), num("Q")
+                for _ in range(n):
+                    skip(sub)
+            else:
+                f.seek(sizes[t], 1)
+
+        if f.read(4) != b"GGUF":
+            raise cc.GateError(f"not a GGUF: {path}")
+        num("I")
+        num("Q")
+        n_kv = num("Q")
+        for _ in range(n_kv):
+            keys.add(f.read(num("Q")).decode())
+            skip(num("I"))
+    return keys
+
+
+def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None,
+                         require_tokenizer: bool = False) -> dict:
     """cc.read_gguf_metadata + cc.require_block16 + verify_drafter_gguf.check + 6+15L tensor-set check."""
     meta = cc.read_gguf_metadata(path)
     if meta.get("general.architecture") != "dflash":
@@ -999,6 +1053,11 @@ def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None
         cc.require_block16(meta)
     elif meta.get("dflash.block_size") != block_size:
         raise cc.GateError(f"{path}: dflash.block_size {meta.get('dflash.block_size')} != {block_size}")
+    has_tok = "tokenizer.ggml.model" in _read_kv_keys(path)
+    ref_has_tok = bool(reference and Path(reference).exists() and "tokenizer.ggml.model" in _read_kv_keys(reference))
+    if (require_tokenizer or ref_has_tok) and not has_tok:
+        raise cc.GateError(f"{path}: missing tokenizer.ggml.model (require_tokenizer={require_tokenizer}, "
+                           f"reference_has_it={ref_has_tok})")
     df2_dir()
     import gguf_to_hf
     want = set(gguf_to_hf.GLOBAL) | {f"blk.{i}.{n}" for i in range(n_layers) for n in gguf_to_hf.PER_LAYER}
@@ -1014,7 +1073,7 @@ def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None
         pass
     if errs:
         raise cc.GateError(f"verify_drafter_gguf failed: {errs}")
-    return {"verified": True, "n_tensors": len(names), "verify_drafter_gguf": errs is not None,
+    return {"verified": True, "n_tensors": len(names), "verify_drafter_gguf": errs is not None, "has_tokenizer_model": has_tok,
             "reference": str(reference) if reference else None, "metadata_block_size": meta["dflash.block_size"]}
 
 
