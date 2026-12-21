@@ -2,8 +2,8 @@
 """Replay per-layer QSA page selections with a pinned-set CLOCK cache.
 
 Input JSON: {"steps": [{"layers": [[page_id, ...], ...]}, ...]}.
-Each layer has its own cache; page IDs are ordered as selected. A step protects
-all hits before admitting misses, as a streaming attention resolve must do.
+Layers execute sequentially, each protecting its selection during its access.
+The shared pool does not pin selections of other layers for the entire step.
 """
 import argparse
 import hashlib
@@ -139,18 +139,48 @@ def latency_ms(nbytes, gbps=24.0, transfers=1, floor_us=20):
     return nbytes / (gbps * 1_000_000) + transfers * floor_us / 1000 if nbytes else 0.0
 
 
-def replay(steps, capacity, policy="clock", item_bytes=PAGE_BYTES):
+def replay(steps, capacity, policy="clock", item_bytes=PAGE_BYTES,
+           pool_scope="per_layer", prefill_warmup_tail=0, prompt_len=None,
+           divisor=1, prefill_selections=None):
+    if pool_scope not in ("per_layer", "global_shared"):
+        raise ValueError("invalid pool scope")
+    if (not isinstance(prefill_warmup_tail, int) or prefill_warmup_tail < 0
+            or not isinstance(divisor, int) or divisor <= 0):
+        raise ValueError("invalid prefill tail or divisor")
+    if prefill_warmup_tail and (not isinstance(prompt_len, int)
+                                or prefill_warmup_tail > prompt_len):
+        raise ValueError("invalid prompt length or prefill tail")
+    if prefill_selections is not None and len(prefill_selections) != LAYERS:
+        raise ValueError("expected exactly 10 prefill layers")
     cache_type = {"clock": ClockCache, "lru": LRUCache}[policy]
-    caches = [cache_type(capacity) for _ in range(LAYERS)]
+    caches = ([cache_type(capacity) for _ in range(LAYERS)]
+              if pool_scope == "per_layer" else [cache_type(LAYERS * capacity)])
+
+    def access(layer, pages):
+        if pool_scope == "per_layer":
+            return caches[layer].access_step(pages)
+        return caches[0].access_step([(layer, page) for page in pages])
+
+    tail = (list(range((prompt_len - prefill_warmup_tail) // divisor,
+                       (prompt_len - 1) // divisor + 1))
+            if prefill_warmup_tail else [])
+    for layer in range(LAYERS):
+        pages = tail + (list(prefill_selections[layer])
+                        if prefill_selections is not None else [])
+        if pages:
+            access(layer, pages)
     out = []
     for step in steps:
         layers = step["layers"]
         if len(layers) != LAYERS:
             raise ValueError("expected exactly 10 layers")
         selected = sum(len(set(pages)) for pages in layers)
-        misses = sum(cache.access_step(pages) for cache, pages in zip(caches, layers))
+        layer_misses = [access(i, pages) for i, pages in enumerate(layers)]
+        misses = sum(layer_misses)
         size = misses * item_bytes
         out.append({"selected_pages": selected, "miss_pages": misses,
+                    "layer_misses": layer_misses,
+                    "layer_selected": [len(set(pages)) for pages in layers],
                     "miss_rate": misses / selected if selected else 0,
                     "h2d_bytes": size,
                     "latency_ms_24gbps_no_floor": latency_ms(size, 24, 0, 0),
@@ -164,10 +194,51 @@ def replay(steps, capacity, policy="clock", item_bytes=PAGE_BYTES):
     return out
 
 
+def summarize(rows):
+    """Report weighted miss rates and mean steady-state transfer estimates."""
+    steady = rows[1:]
+
+    def layer_totals(part):
+        return [sum(row["layer_misses"][i] for row in part) for i in range(LAYERS)]
+
+    def rate(part, layer=None):
+        selected = sum(row["selected_pages"] if layer is None else
+                       row["layer_selected"][layer] for row in part)
+        misses = sum(row["miss_pages"] if layer is None else
+                     row["layer_misses"][layer] for row in part)
+        return misses / selected if selected else 0.0
+
+    def mean(key):
+        return sum(row[key] for row in steady) / len(steady) if steady else 0.0
+
+    steady_layers, aggregate_layers = layer_totals(steady), layer_totals(rows)
+    result = {"cold_start_misses": rows[0]["miss_pages"] if rows else 0,
+              "steady_state_total_misses": sum(steady_layers),
+              "aggregate_total_misses": sum(aggregate_layers),
+              "steady_state_mean_miss_rate": rate(steady),
+              "aggregate_mean_miss_rate": rate(rows),
+              "per_layer_steady_misses": steady_layers,
+              "per_layer_aggregate_misses": aggregate_layers,
+              "per_layer_steady_miss_rates": [rate(steady, i) for i in range(LAYERS)],
+              "per_layer_aggregate_miss_rates": [rate(rows, i) for i in range(LAYERS)],
+              "worst_layer_steady_misses": max(steady_layers),
+              "worst_layer_aggregate_misses": max(aggregate_layers),
+              "steady_mean_h2d_bytes": mean("h2d_bytes")}
+    for suffix in ("no_floor", "ten_transfers_20us", "one_transfer_20us"):
+        key = "latency_ms_28_9gbps_" + suffix
+        result["steady_mean_" + key] = mean(key)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path)
+    parser.add_argument("--pool-scope", choices=("per_layer", "global_shared"), default="per_layer")
+    parser.add_argument("--prefill-warmup-tail", type=int, default=0)
+    parser.add_argument("--prompt-len", type=int, help="prompt tokens; overrides step-0 max index + 1")
     args = parser.parse_args()
+    if args.prefill_warmup_tail < 0:
+        parser.error("prefill warmup tail must be nonnegative")
     raw = args.trace.read_bytes()
     if args.trace.suffix == ".bin":
         steps, metadata = read_binary_trace(args.trace)
@@ -175,13 +246,18 @@ def main():
         for name, divisor, size in (("four_token_page", 4, PAGE_BYTES),
                                     ("one_token", 1, K_TOKEN + V_TOKEN)):
             converted = convert_steps(steps, divisor)
+            prompt_len = (args.prompt_len if args.prompt_len is not None else
+                          max(index for layer in steps[0]["layers"] for index in layer) + 1)
             results = {}
             for policy in ("clock", "lru"):
                 for capacity in (1024, 2048, 4096):
                     try:
-                        rows = replay(converted, capacity, policy, size)
+                        rows = replay(converted, capacity, policy, size, args.pool_scope,
+                                      args.prefill_warmup_tail, prompt_len, divisor)
                         results[f"{policy}_{capacity}"] = {
-                            "cold_start": rows[0], "steady_state": rows[1:]}
+                            "cold_start": rows[0], "steady_state": rows[1:],
+                            **({"summary": summarize(rows)} if args.pool_scope != "per_layer"
+                               or args.prefill_warmup_tail else {})}
                     except ValueError as exc:
                         results[f"{policy}_{capacity}"] = {"error": str(exc)}
             views[name] = results
@@ -191,7 +267,10 @@ def main():
         trace = json.loads(raw)
         print(json.dumps({"trace": str(args.trace), "sha256": hashlib.sha256(raw).hexdigest(),
                           "page_bytes": PAGE_BYTES,
-                          "capacities": {str(c): replay(trace["steps"], c)
+                          "capacities": {str(c): replay(trace["steps"], c,
+                                                        pool_scope=args.pool_scope,
+                                                        prefill_warmup_tail=args.prefill_warmup_tail,
+                                                        prompt_len=args.prompt_len)
                                          for c in (1024, 2048, 4096)}}, indent=2))
 
 

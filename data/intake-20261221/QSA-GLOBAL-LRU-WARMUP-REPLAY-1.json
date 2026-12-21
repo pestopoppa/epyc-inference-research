@@ -1,0 +1,3841 @@
+{
+  "method": {
+    "budget": "matched VRAM: global_shared capacity = 10 * per_layer capacity across 10 QSA layers",
+    "colab_g4h_used": 0.0,
+    "gpu_used": 0,
+    "policy": "exact LRU, sequential per-layer execution protecting active layer selection",
+    "stop_go_gate": "GO if aggregate misses drop >=15% OR worst-layer aggregate misses drop >=25% vs per_layer at matched VRAM budget",
+    "warmup": "last 512 prompt tokens [prompt_len-512, prompt_len) mapped by //divisor preloaded at t=0 (0 H2D charge); prompt_len = step0 max index + 1"
+  },
+  "overall": {
+    "feasible_matched_comparisons": 24,
+    "go_count": 0,
+    "max_aggregate_miss_reduction_fraction": 0.031043,
+    "max_worst_layer_miss_reduction_fraction": 0.15033,
+    "recommendation": "STOP (do not adopt shared cross-layer LRU pool or 512-token prefill warmup inside deferred QSA-HOTPOOL-OFFLOAD-DESIGN-1): Qwen4's 10 QSA layers exhibit a narrow ~1.38x inter-layer miss spread (no MFlashKV-style worst-layer valley), so global sharing hurts aggregate misses at tight C=1024 (-4.56% at 32K, -2.75% at 130K) and reaches at most +3.10% aggregate / +15.03% worst-layer reduction combined at C=2048 32K (<0.0016 ms/tok PCIe Gen4 delta), well below the >=15% aggregate / >=25% worst-layer gate.",
+    "verdict": "STOP"
+  },
+  "task_id": "QSA-GLOBAL-LRU-WARMUP-REPLAY-1",
+  "traces": {
+    "131072": {
+      "decode_steps": 63,
+      "layer_ids": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d131072_n64_topk.bin",
+      "prompt_len_inferred": 131059,
+      "sha256": "e553dbb667a790cf516403e70ca0d378e7b7776980f367ddf8fe5c668e1c8d8c",
+      "step0_index_range": [
+        0,
+        131058
+      ],
+      "step62_index_range": [
+        0,
+        131120
+      ],
+      "views": {
+        "four_token_page": {
+          "capacities": {
+            "1024": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.3042936630602782,
+                  "aggregate_total_misses": 98439,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.29165378670788256,
+                    0.2835857805255023,
+                    0.2630293663060278,
+                    0.2986707882534776,
+                    0.364080370942813,
+                    0.2826893353941267,
+                    0.29146831530139106,
+                    0.34905718701700156,
+                    0.32327666151468315,
+                    0.29542503863987635
+                  ],
+                  "per_layer_aggregate_misses": [
+                    9435,
+                    9174,
+                    8509,
+                    9662,
+                    11778,
+                    9145,
+                    9429,
+                    11292,
+                    10458,
+                    9557
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2802399723592047,
+                    0.27204196375286616,
+                    0.2511543173037661,
+                    0.287370041147093,
+                    0.3538335898482897,
+                    0.27113107390771746,
+                    0.2800515123912429,
+                    0.33856833244338347,
+                    0.31237239689669255,
+                    0.28407199170776143
+                  ],
+                  "per_layer_steady_misses": [
+                    8922,
+                    8661,
+                    7996,
+                    9149,
+                    11265,
+                    8632,
+                    8916,
+                    10779,
+                    9945,
+                    9044
+                  ],
+                  "steady_mean_h2d_bytes": 5008586.322580645,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.17330748521040296,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.19330748521040295,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3733074852104029,
+                  "steady_state_mean_miss_rate": 0.2930835191758017,
+                  "steady_state_total_misses": 93309,
+                  "worst_layer_aggregate_misses": 11778,
+                  "worst_layer_steady_misses": 11265
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.3025996908809892,
+                  "aggregate_total_misses": 97891,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2904791344667697,
+                    0.2825038639876352,
+                    0.26102009273570326,
+                    0.29706336939721795,
+                    0.36136012364760434,
+                    0.2814219474497682,
+                    0.28927357032457496,
+                    0.34683153013910356,
+                    0.32160741885625965,
+                    0.294435857805255
+                  ],
+                  "per_layer_aggregate_misses": [
+                    9397,
+                    9139,
+                    8444,
+                    9610,
+                    11690,
+                    9104,
+                    9358,
+                    11220,
+                    10404,
+                    9525
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2798944624179414,
+                    0.27175927380092346,
+                    0.25109149731444547,
+                    0.2872758111631121,
+                    0.3537707698589691,
+                    0.2710054339290762,
+                    0.2799258724126017,
+                    0.33856833244338347,
+                    0.3118070169928071,
+                    0.2838521217451393
+                  ],
+                  "per_layer_steady_misses": [
+                    8911,
+                    8652,
+                    7994,
+                    9146,
+                    11263,
+                    8628,
+                    8912,
+                    10779,
+                    9927,
+                    9037
+                  ],
+                  "steady_mean_h2d_bytes": 5005365.677419355,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.17319604420136175,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.19319604420136177,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3731960442013617,
+                  "steady_state_mean_miss_rate": 0.2928950592078399,
+                  "steady_state_total_misses": 93249,
+                  "worst_layer_aggregate_misses": 11690,
+                  "worst_layer_steady_misses": 11263
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.2961391035548686,
+                  "aggregate_total_misses": 95801,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2859659969088099,
+                    0.26330757341576505,
+                    0.24154559505409584,
+                    0.2887789799072643,
+                    0.3826275115919629,
+                    0.27088098918083464,
+                    0.2786707882534776,
+                    0.3501081916537867,
+                    0.31987635239567236,
+                    0.279629057187017
+                  ],
+                  "per_layer_aggregate_misses": [
+                    9251,
+                    8518,
+                    7814,
+                    9342,
+                    12378,
+                    8763,
+                    9015,
+                    11326,
+                    10348,
+                    9046
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.27446053334170933,
+                    0.2514370072557088,
+                    0.22932437101485692,
+                    0.2773188428557967,
+                    0.37267958664447026,
+                    0.25913245594748247,
+                    0.26704777460187834,
+                    0.33963627226183374,
+                    0.30891729748405944,
+                    0.26802148443634766
+                  ],
+                  "per_layer_steady_misses": [
+                    8738,
+                    8005,
+                    7301,
+                    8829,
+                    11865,
+                    8250,
+                    8502,
+                    10813,
+                    9835,
+                    8533
+                  ],
+                  "steady_mean_h2d_bytes": 4866985.29032258,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.16840779551289206,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.18840779551289205,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3684077955128921,
+                  "steady_state_mean_miss_rate": 0.28479756258441435,
+                  "steady_state_total_misses": 90671,
+                  "worst_layer_aggregate_misses": 12378,
+                  "worst_layer_steady_misses": 11865
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.29436166924265844,
+                  "aggregate_total_misses": 95226,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2846676970633694,
+                    0.26213292117465226,
+                    0.23953632148377124,
+                    0.2871715610510046,
+                    0.3794744976816074,
+                    0.2695517774343122,
+                    0.27653786707882533,
+                    0.34775888717156106,
+                    0.31820710973724886,
+                    0.2785780525502318
+                  ],
+                  "per_layer_aggregate_misses": [
+                    9209,
+                    8480,
+                    7749,
+                    9290,
+                    12276,
+                    8720,
+                    8946,
+                    11250,
+                    10294,
+                    9012
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.27398938342180484,
+                    0.25106008731978513,
+                    0.22926155102553633,
+                    0.2772246128718158,
+                    0.37217702672990544,
+                    0.25894399597952067,
+                    0.2669849546125577,
+                    0.3395106322831925,
+                    0.308351917580174,
+                    0.26773879448440496
+                  ],
+                  "per_layer_steady_misses": [
+                    8723,
+                    7993,
+                    7299,
+                    8826,
+                    11849,
+                    8244,
+                    8500,
+                    10809,
+                    9817,
+                    8524
+                  ],
+                  "steady_mean_h2d_bytes": 4862315.354838709,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.16824620604978235,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.18824620604978232,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.36824620604978237,
+                  "steady_state_mean_miss_rate": 0.28452429563086973,
+                  "steady_state_total_misses": 90584,
+                  "worst_layer_aggregate_misses": 12276,
+                  "worst_layer_steady_misses": 11849
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -548,
+                  "aggregate_miss_reduction_fraction": 0.005567,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000111,
+                    "one_transfer_20us": -0.000111,
+                    "ten_transfers_20us": -0.000111
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.007472
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 2638,
+                  "aggregate_miss_reduction_fraction": -0.027536,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0049,
+                    "one_transfer_20us": 0.0049,
+                    "ten_transfers_20us": 0.0049
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.048473
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 2665,
+                  "aggregate_miss_reduction_fraction": -0.027986,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.00495,
+                    "one_transfer_20us": 0.00495,
+                    "ten_transfers_20us": 0.00495
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.047735
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 2090,
+                  "aggregate_miss_reduction_fraction": -0.021816,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.004788,
+                    "one_transfer_20us": 0.004788,
+                    "ten_transfers_20us": 0.004788
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.055582
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -575,
+                  "aggregate_miss_reduction_fraction": 0.006002,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000162,
+                    "one_transfer_20us": -0.000162,
+                    "ten_transfers_20us": -0.000162
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.00824
+                }
+              }
+            },
+            "2048": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.17718083462132922,
+                  "aggregate_total_misses": 57318,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.1443276661514683,
+                    0.15761978361669243,
+                    0.15217928902627512,
+                    0.16701700154559507,
+                    0.218887171561051,
+                    0.16482225656877897,
+                    0.17527047913446678,
+                    0.21579598145285936,
+                    0.19672333848531684,
+                    0.17916537867078824
+                  ],
+                  "per_layer_aggregate_misses": [
+                    4669,
+                    5099,
+                    4923,
+                    5403,
+                    7081,
+                    5332,
+                    5670,
+                    6981,
+                    6364,
+                    5796
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.13053993780821058,
+                    0.14404623551213996,
+                    0.138518076451927,
+                    0.15359487388887144,
+                    0.20630084492885636,
+                    0.1513647642679901,
+                    0.16198134246317178,
+                    0.20315984546282628,
+                    0.1837798787574206,
+                    0.1659390017903697
+                  ],
+                  "per_layer_steady_misses": [
+                    4156,
+                    4586,
+                    4410,
+                    4890,
+                    6568,
+                    4819,
+                    5157,
+                    6468,
+                    5851,
+                    5283
+                  ],
+                  "steady_mean_h2d_bytes": 2801317.1612903224,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.09693138966402501,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.11693138966402501,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.296931389664025,
+                  "steady_state_mean_miss_rate": 0.16392248013317837,
+                  "steady_state_total_misses": 52188,
+                  "worst_layer_aggregate_misses": 7081,
+                  "worst_layer_steady_misses": 6568
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.17524574961360123,
+                  "aggregate_total_misses": 56692,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.14287480680061823,
+                    0.1562596599690881,
+                    0.1500772797527048,
+                    0.16528593508500772,
+                    0.2161051004636785,
+                    0.1628129829984544,
+                    0.17301391035548686,
+                    0.2134157650695518,
+                    0.19486862442040184,
+                    0.1777434312210201
+                  ],
+                  "per_layer_aggregate_misses": [
+                    4622,
+                    5055,
+                    4855,
+                    5347,
+                    6991,
+                    5267,
+                    5597,
+                    6904,
+                    6304,
+                    5750
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.12991173791500454,
+                    0.14348085560825455,
+                    0.1383610264786255,
+                    0.15337500392624934,
+                    0.20617520495021516,
+                    0.15048528441750164,
+                    0.16179288249520998,
+                    0.20300279548952477,
+                    0.1830260388855734,
+                    0.16527939190250338
+                  ],
+                  "per_layer_steady_misses": [
+                    4136,
+                    4568,
+                    4405,
+                    4883,
+                    6564,
+                    4791,
+                    5151,
+                    6463,
+                    5827,
+                    5262
+                  ],
+                  "steady_mean_h2d_bytes": 2793909.6774193547,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.09667507534323026,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.11667507534323027,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.2966750753432303,
+                  "steady_state_mean_miss_rate": 0.16348902220686623,
+                  "steady_state_total_misses": 52050,
+                  "worst_layer_aggregate_misses": 6991,
+                  "worst_layer_steady_misses": 6564
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.17719938176197836,
+                  "aggregate_total_misses": 57324,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.13814528593508502,
+                    0.15060278207109737,
+                    0.14061823802163834,
+                    0.160370942812983,
+                    0.242225656877898,
+                    0.1549304482225657,
+                    0.1749613601236476,
+                    0.23338485316846985,
+                    0.2048840803709428,
+                    0.17187017001545596
+                  ],
+                  "per_layer_aggregate_misses": [
+                    4469,
+                    4872,
+                    4549,
+                    5188,
+                    7836,
+                    5012,
+                    5660,
+                    7550,
+                    6628,
+                    5560
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.12425793887615039,
+                    0.13691616672425166,
+                    0.12677073844897446,
+                    0.14684172503690673,
+                    0.23001539089738354,
+                    0.14131356597669378,
+                    0.16166724251656878,
+                    0.22103213242453748,
+                    0.19207211734774005,
+                    0.15852624305053867
+                  ],
+                  "per_layer_steady_misses": [
+                    3956,
+                    4359,
+                    4036,
+                    4675,
+                    7323,
+                    4499,
+                    5147,
+                    7037,
+                    6115,
+                    5047
+                  ],
+                  "steady_mean_h2d_bytes": 2801639.2258064514,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.09694253376492912,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.11694253376492912,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.29694253376492913,
+                  "steady_state_mean_miss_rate": 0.16394132612997456,
+                  "steady_state_total_misses": 52194,
+                  "worst_layer_aggregate_misses": 7836,
+                  "worst_layer_steady_misses": 7323
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.1752272024729521,
+                  "aggregate_total_misses": 56686,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.13629057187017002,
+                    0.14924265842349305,
+                    0.1384853168469861,
+                    0.15863987635239568,
+                    0.2394435857805255,
+                    0.15301391035548687,
+                    0.17267387944358578,
+                    0.23100463678516228,
+                    0.20302936630602783,
+                    0.17044822256568778
+                  ],
+                  "per_layer_aggregate_misses": [
+                    4409,
+                    4828,
+                    4480,
+                    5132,
+                    7746,
+                    4950,
+                    5586,
+                    7473,
+                    6568,
+                    5514
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.12322140905236047,
+                    0.13635078682036625,
+                    0.12658227848101267,
+                    0.14662185507428463,
+                    0.22988975091874234,
+                    0.14052831611018626,
+                    0.16144737255394667,
+                    0.220875082451236,
+                    0.19131827747589283,
+                    0.15786663316267235
+                  ],
+                  "per_layer_steady_misses": [
+                    3923,
+                    4341,
+                    4030,
+                    4668,
+                    7319,
+                    4474,
+                    5140,
+                    7032,
+                    6091,
+                    5026
+                  ],
+                  "steady_mean_h2d_bytes": 2793587.6129032257,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.09666393124232615,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.11666393124232616,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.29666393124232615,
+                  "steady_state_mean_miss_rate": 0.16347017621007004,
+                  "steady_state_total_misses": 52044,
+                  "worst_layer_aggregate_misses": 7746,
+                  "worst_layer_steady_misses": 7319
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -626,
+                  "aggregate_miss_reduction_fraction": 0.010922,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000256,
+                    "one_transfer_20us": -0.000256,
+                    "ten_transfers_20us": -0.000256
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.01271
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -6,
+                  "aggregate_miss_reduction_fraction": 0.000105,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -1.1e-05,
+                    "one_transfer_20us": -1.1e-05,
+                    "ten_transfers_20us": -1.1e-05
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.09635
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 6,
+                  "aggregate_miss_reduction_fraction": -0.000106,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 1.1e-05,
+                    "one_transfer_20us": 1.1e-05,
+                    "ten_transfers_20us": 1.1e-05
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.09747
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -632,
+                  "aggregate_miss_reduction_fraction": 0.011025,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000267,
+                    "one_transfer_20us": -0.000267,
+                    "ten_transfers_20us": -0.000267
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.107836
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -638,
+                  "aggregate_miss_reduction_fraction": 0.01113,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000279,
+                    "one_transfer_20us": -0.000279,
+                    "ten_transfers_20us": -0.000279
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.011485
+                }
+              }
+            },
+            "4096": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.13452859350850077,
+                  "aggregate_total_misses": 43520,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.11548686244204019,
+                    0.12293663060278207,
+                    0.11854714064914992,
+                    0.1276970633693972,
+                    0.15656877897990726,
+                    0.12401854714064915,
+                    0.13264296754250388,
+                    0.16139103554868625,
+                    0.14686244204018548,
+                    0.13913446676970634
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3736,
+                    3977,
+                    3835,
+                    4131,
+                    5065,
+                    4012,
+                    4291,
+                    5221,
+                    4751,
+                    4501
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.10123441279014983,
+                    0.10880422150328234,
+                    0.10434400226151962,
+                    0.11364136068096868,
+                    0.14297829569368972,
+                    0.10990357131639288,
+                    0.11866695982661683,
+                    0.14787825486069667,
+                    0.13311555737035524,
+                    0.12526305870528
+                  ],
+                  "per_layer_steady_misses": [
+                    3223,
+                    3464,
+                    3322,
+                    3618,
+                    4552,
+                    3499,
+                    3778,
+                    4708,
+                    4238,
+                    3988
+                  ],
+                  "steady_mean_h2d_bytes": 2060676.1290322582,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.07130367228485321,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.09130367228485321,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.27130367228485325,
+                  "steady_state_mean_miss_rate": 0.12058296950089518,
+                  "steady_state_total_misses": 38390,
+                  "worst_layer_aggregate_misses": 5221,
+                  "worst_layer_steady_misses": 4708
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.13174961360123646,
+                  "aggregate_total_misses": 42621,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.11313755795981453,
+                    0.1209273570324575,
+                    0.1162596599690881,
+                    0.12479134466769706,
+                    0.1534157650695518,
+                    0.1209273570324575,
+                    0.1293663060278207,
+                    0.15811437403400308,
+                    0.14386398763523955,
+                    0.13669242658423494
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3660,
+                    3912,
+                    3761,
+                    4037,
+                    4963,
+                    3912,
+                    4185,
+                    5115,
+                    4654,
+                    4422
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.09969532305179508,
+                    0.10757923171153061,
+                    0.1039984923202563,
+                    0.11222791092125514,
+                    0.14247573577912492,
+                    0.10792474165279392,
+                    0.11744197003486509,
+                    0.14681031504224645,
+                    0.1311995476960769,
+                    0.12356691899362376
+                  ],
+                  "per_layer_steady_misses": [
+                    3174,
+                    3425,
+                    3311,
+                    3573,
+                    4536,
+                    3436,
+                    3739,
+                    4674,
+                    4177,
+                    3934
+                  ],
+                  "steady_mean_h2d_bytes": 2038614.7096774194,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.07054030137292108,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.09054030137292109,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.2705403013729211,
+                  "steady_state_mean_miss_rate": 0.11929201872035682,
+                  "steady_state_total_misses": 37979,
+                  "worst_layer_aggregate_misses": 5115,
+                  "worst_layer_steady_misses": 4674
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.135629057187017,
+                  "aggregate_total_misses": 43876,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.11511591962905719,
+                    0.12268933539412674,
+                    0.11839258114374034,
+                    0.12744976816074188,
+                    0.15947449768160743,
+                    0.12389489953632149,
+                    0.13261205564142195,
+                    0.16908809891808346,
+                    0.14831530139103555,
+                    0.13925811437403401
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3724,
+                    3969,
+                    3830,
+                    4123,
+                    5159,
+                    4008,
+                    4290,
+                    5470,
+                    4798,
+                    4505
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.10085749285422621,
+                    0.10855294154599994,
+                    0.10418695228821812,
+                    0.11339008072368628,
+                    0.145930835191758,
+                    0.10977793133775167,
+                    0.11863554983195652,
+                    0.1556993435311116,
+                    0.13459182711938938,
+                    0.12538869868392122
+                  ],
+                  "per_layer_steady_misses": [
+                    3211,
+                    3456,
+                    3317,
+                    3610,
+                    4646,
+                    3495,
+                    3777,
+                    4957,
+                    4285,
+                    3992
+                  ],
+                  "steady_mean_h2d_bytes": 2079785.2903225806,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.07196488893849759,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.0919648889384976,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.27196488893849763,
+                  "steady_state_mean_miss_rate": 0.1217011653108019,
+                  "steady_state_total_misses": 38746,
+                  "worst_layer_aggregate_misses": 5470,
+                  "worst_layer_steady_misses": 4957
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.13287171561051003,
+                  "aggregate_total_misses": 42984,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.11273570324574961,
+                    0.12064914992272024,
+                    0.11604327666151468,
+                    0.12454404945904173,
+                    0.15632148377125193,
+                    0.12080370942812983,
+                    0.1293353941267388,
+                    0.16587326120556414,
+                    0.14550231839258115,
+                    0.13690880989180834
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3647,
+                    3903,
+                    3754,
+                    4029,
+                    5057,
+                    3908,
+                    4184,
+                    5366,
+                    4707,
+                    4429
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.09928699312121117,
+                    0.1072965417595879,
+                    0.1037786223576342,
+                    0.11197663096397274,
+                    0.1454282752771932,
+                    0.10779910167415271,
+                    0.1174105600402048,
+                    0.15469422370198196,
+                    0.13286427741307283,
+                    0.12378678895624588
+                  ],
+                  "per_layer_steady_misses": [
+                    3161,
+                    3416,
+                    3304,
+                    3565,
+                    4630,
+                    3432,
+                    3738,
+                    4925,
+                    4230,
+                    3941
+                  ],
+                  "steady_mean_h2d_bytes": 2058099.6129032257,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.07121451947762027,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.09121451947762027,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.27121451947762026,
+                  "steady_state_mean_miss_rate": 0.12043220152652574,
+                  "steady_state_total_misses": 38342,
+                  "worst_layer_aggregate_misses": 5366,
+                  "worst_layer_steady_misses": 4925
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -899,
+                  "aggregate_miss_reduction_fraction": 0.020657,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000763,
+                    "one_transfer_20us": -0.000763,
+                    "ten_transfers_20us": -0.000763
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.020303
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -356,
+                  "aggregate_miss_reduction_fraction": 0.008114,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000661,
+                    "one_transfer_20us": -0.000661,
+                    "ten_transfers_20us": -0.000661
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.045521
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": -363,
+                  "aggregate_miss_reduction_fraction": 0.008445,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000674,
+                    "one_transfer_20us": -0.000674,
+                    "ten_transfers_20us": -0.000674
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.046776
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -1255,
+                  "aggregate_miss_reduction_fraction": 0.028603,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.001425,
+                    "one_transfer_20us": -0.001425,
+                    "ten_transfers_20us": -0.001425
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.064899
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -892,
+                  "aggregate_miss_reduction_fraction": 0.02033,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.00075,
+                    "one_transfer_20us": -0.00075,
+                    "ten_transfers_20us": -0.00075
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.019013
+                }
+              }
+            },
+            "512": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.48386707882534774,
+                  "aggregate_total_misses": 156531,
+                  "cold_start_misses": 5130,
+                  "per_layer_aggregate_miss_rates": [
+                    0.43579598145285936,
+                    0.431097372488408,
+                    0.43953632148377125,
+                    0.5069551777434312,
+                    0.5964451313755796,
+                    0.48927357032457497,
+                    0.4734157650695518,
+                    0.5335703245749613,
+                    0.5102936630602782,
+                    0.42228748068006183
+                  ],
+                  "per_layer_aggregate_misses": [
+                    14098,
+                    13946,
+                    14219,
+                    16400,
+                    19295,
+                    15828,
+                    15315,
+                    17261,
+                    16508,
+                    13661
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.4267047774601878,
+                    0.4219304582718221,
+                    0.43050538681408423,
+                    0.4990105851682005,
+                    0.5899425197097716,
+                    0.4810440682225084,
+                    0.46493074096177406,
+                    0.5260545905707196,
+                    0.5024028645915131,
+                    0.4129786097936363
+                  ],
+                  "per_layer_steady_misses": [
+                    13585,
+                    13433,
+                    13706,
+                    15887,
+                    18782,
+                    15315,
+                    14802,
+                    16748,
+                    15995,
+                    13148
+                  ],
+                  "steady_mean_h2d_bytes": 8126814.9677419355,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.28120467016408085,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.3012046701640808,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.4812046701640808,
+                  "steady_state_mean_miss_rate": 0.4755504601564218,
+                  "steady_state_total_misses": 151401,
+                  "worst_layer_aggregate_misses": 19295,
+                  "worst_layer_steady_misses": 18782
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.48234621329211746,
+                  "aggregate_total_misses": 156039,
+                  "cold_start_misses": 4642,
+                  "per_layer_aggregate_miss_rates": [
+                    0.4349304482225657,
+                    0.43007727975270477,
+                    0.4379598145285935,
+                    0.5053786707882535,
+                    0.5939412673879444,
+                    0.4878825347758887,
+                    0.47131375579598145,
+                    0.5312210200927358,
+                    0.5090880989180835,
+                    0.4216692426584235
+                  ],
+                  "per_layer_aggregate_misses": [
+                    14070,
+                    13913,
+                    14168,
+                    16349,
+                    19214,
+                    15783,
+                    15247,
+                    17185,
+                    16469,
+                    13641
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.42667336746552753,
+                    0.4217105883092,
+                    0.4308823067500078,
+                    0.4989477651788799,
+                    0.5900995696830732,
+                    0.480792788265226,
+                    0.4648993309671137,
+                    0.5259289505920784,
+                    0.5023086346075322,
+                    0.41313565976693783
+                  ],
+                  "per_layer_steady_misses": [
+                    13584,
+                    13426,
+                    13718,
+                    15885,
+                    18787,
+                    15307,
+                    14801,
+                    16744,
+                    15992,
+                    13153
+                  ],
+                  "steady_mean_h2d_bytes": 8126600.258064516,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.281197240763478,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.3011972407634781,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.4811972407634781,
+                  "steady_state_mean_miss_rate": 0.4755378961585576,
+                  "steady_state_total_misses": 151397,
+                  "worst_layer_aggregate_misses": 19214,
+                  "worst_layer_steady_misses": 18787
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -492,
+                  "aggregate_miss_reduction_fraction": 0.003143,
+                  "cold_start_miss_delta": -488,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -7e-06,
+                    "one_transfer_20us": -7e-06,
+                    "ten_transfers_20us": -7e-06
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.004198
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            }
+          },
+          "item_bytes": 3328
+        },
+        "one_token": {
+          "capacities": {
+            "1024": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 1.0,
+                  "aggregate_total_misses": 1292130,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.9994923111451635,
+                  "aggregate_total_misses": 1291474,
+                  "cold_start_misses": 19854,
+                  "per_layer_aggregate_miss_rates": [
+                    0.9991719099471416,
+                    0.9992028665846315,
+                    0.9980574709975003,
+                    0.9984908639223607,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129106,
+                    129110,
+                    128962,
+                    129018,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -656,
+                  "aggregate_miss_reduction_fraction": 0.000508,
+                  "cold_start_miss_delta": -656,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            },
+            "2048": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.47425878201109795,
+                  "aggregate_total_misses": 612804,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.4266134212501838,
+                    0.42000417914606114,
+                    0.4300109122147152,
+                    0.4971016848149954,
+                    0.5882225472669159,
+                    0.47942544480818494,
+                    0.4637613862382268,
+                    0.5244131782405795,
+                    0.5005223932576444,
+                    0.4125126728734725
+                  ],
+                  "per_layer_aggregate_misses": [
+                    55124,
+                    54270,
+                    55563,
+                    64232,
+                    76006,
+                    61948,
+                    59924,
+                    67761,
+                    64674,
+                    53302
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.41736525062518676,
+                    0.41064940784196535,
+                    0.4208175398310816,
+                    0.48899042166685014,
+                    0.5815809754486403,
+                    0.47102908101476854,
+                    0.4551123763388434,
+                    0.5167424230509114,
+                    0.49246630282631604,
+                    0.40303707082304463
+                  ],
+                  "per_layer_steady_misses": [
+                    53073,
+                    52219,
+                    53512,
+                    62181,
+                    73955,
+                    59897,
+                    57873,
+                    65710,
+                    62623,
+                    51251
+                  ],
+                  "steady_mean_h2d_bytes": 7948203.354838709,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.2750243375376716,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.29502433753767165,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.47502433753767165,
+                  "steady_state_mean_miss_rate": 0.46577908494676085,
+                  "steady_state_total_misses": 592294,
+                  "worst_layer_aggregate_misses": 76006,
+                  "worst_layer_steady_misses": 73955
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.4726745760875454,
+                  "aggregate_total_misses": 610757,
+                  "cold_start_misses": 18568,
+                  "per_layer_aggregate_miss_rates": [
+                    0.42606394093473565,
+                    0.4188665227183023,
+                    0.42792907834351035,
+                    0.49557707041861115,
+                    0.5854596673709301,
+                    0.478210396786701,
+                    0.46156346497643425,
+                    0.5223932576443546,
+                    0.4993228235549055,
+                    0.4113595381269686
+                  ],
+                  "per_layer_aggregate_misses": [
+                    55053,
+                    54123,
+                    55294,
+                    64035,
+                    75649,
+                    61791,
+                    59640,
+                    67500,
+                    64519,
+                    53153
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.4176483540680392,
+                    0.4103033925229235,
+                    0.4206759881096554,
+                    0.4889746936978028,
+                    0.5814708796653089,
+                    0.4709504411695318,
+                    0.45497868860194085,
+                    0.5169468866485271,
+                    0.4923719350120319,
+                    0.4026438715968607
+                  ],
+                  "per_layer_steady_misses": [
+                    53109,
+                    52175,
+                    53494,
+                    62179,
+                    73941,
+                    59887,
+                    57856,
+                    65736,
+                    62611,
+                    51201
+                  ],
+                  "steady_mean_h2d_bytes": 7946794.322580645,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.2749755820962161,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.2949755820962161,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.4749755820962161,
+                  "steady_state_mean_miss_rate": 0.4656965131092622,
+                  "steady_state_total_misses": 592189,
+                  "worst_layer_aggregate_misses": 75649,
+                  "worst_layer_steady_misses": 73941
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -2047,
+                  "aggregate_miss_reduction_fraction": 0.00334,
+                  "cold_start_miss_delta": -1942,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -4.9e-05,
+                    "one_transfer_20us": -4.9e-05,
+                    "ten_transfers_20us": -4.9e-05
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.004697
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            },
+            "4096": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.3041621199105353,
+                  "aggregate_total_misses": 393017,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.29176630834358774,
+                    0.2835163644524932,
+                    0.26319333194028466,
+                    0.2986541601851207,
+                    0.36408875267968394,
+                    0.28229357727163673,
+                    0.2914644811280599,
+                    0.34872652132525367,
+                    0.32280807658672117,
+                    0.2951096251925116
+                  ],
+                  "per_layer_aggregate_misses": [
+                    37700,
+                    36634,
+                    34008,
+                    38590,
+                    47045,
+                    36476,
+                    37661,
+                    45060,
+                    41711,
+                    38132
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2803431842846133,
+                    0.2719601767823721,
+                    0.25130935342319244,
+                    0.28734213051068713,
+                    0.3538321196583885,
+                    0.2707176672276309,
+                    0.2800364888881899,
+                    0.3382221103788868,
+                    0.3118856262090876,
+                    0.28374042559884244
+                  ],
+                  "per_layer_steady_misses": [
+                    35649,
+                    34583,
+                    31957,
+                    36539,
+                    44994,
+                    34425,
+                    35610,
+                    43009,
+                    39660,
+                    36081
+                  ],
+                  "steady_mean_h2d_bytes": 4998803.612903226,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.17296898314544035,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.19296898314544034,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.37296898314544036,
+                  "steady_state_mean_miss_rate": 0.2929389282961891,
+                  "steady_state_total_misses": 372507,
+                  "worst_layer_aggregate_misses": 47045,
+                  "worst_layer_steady_misses": 44994
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.30247653099920285,
+                  "aggregate_total_misses": 390839,
+                  "cold_start_misses": 18568,
+                  "per_layer_aggregate_miss_rates": [
+                    0.29059769527833884,
+                    0.2824406212997144,
+                    0.26118888966280485,
+                    0.29705215419501135,
+                    0.3613723077399333,
+                    0.2810320942939178,
+                    0.28927429902563984,
+                    0.3465053825853436,
+                    0.32117511395912174,
+                    0.29412675195220295
+                  ],
+                  "per_layer_aggregate_misses": [
+                    37549,
+                    36495,
+                    33749,
+                    38383,
+                    46694,
+                    36313,
+                    37378,
+                    44773,
+                    41500,
+                    38005
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2799971689655715,
+                    0.2716770733395197,
+                    0.25124644154700304,
+                    0.287247762696403,
+                    0.35376920778219906,
+                    0.27059184347525206,
+                    0.27991066513581103,
+                    0.3382221103788868,
+                    0.3113508752614775,
+                    0.2835202340321794
+                  ],
+                  "per_layer_steady_misses": [
+                    35605,
+                    34547,
+                    31949,
+                    36527,
+                    44986,
+                    34409,
+                    35594,
+                    43009,
+                    39592,
+                    36053
+                  ],
+                  "steady_mean_h2d_bytes": 4995636.645161291,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.17285939948654983,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.19285939948654984,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3728593994865499,
+                  "steady_state_mean_miss_rate": 0.2927533382614303,
+                  "steady_state_total_misses": 372271,
+                  "worst_layer_aggregate_misses": 46694,
+                  "worst_layer_steady_misses": 44986
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.2961691161106081,
+                  "aggregate_total_misses": 382689,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2860625478860486,
+                    0.26353385495267506,
+                    0.2415778598128671,
+                    0.28869386207270165,
+                    0.38275560508617557,
+                    0.2706848382128733,
+                    0.27874130311965517,
+                    0.3501737441279128,
+                    0.3198207610689327,
+                    0.27964678476623867
+                  ],
+                  "per_layer_aggregate_misses": [
+                    36963,
+                    34052,
+                    31215,
+                    37303,
+                    49457,
+                    34976,
+                    36017,
+                    45247,
+                    41325,
+                    36134
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2745474276906623,
+                    0.2516553687422343,
+                    0.22934524464855854,
+                    0.27722118242871296,
+                    0.372800050329501,
+                    0.2589216904421132,
+                    0.2671080983312625,
+                    0.33969267548481463,
+                    0.3088501281829477,
+                    0.26802818452053284
+                  ],
+                  "per_layer_steady_misses": [
+                    34912,
+                    32001,
+                    29164,
+                    35252,
+                    47406,
+                    32925,
+                    33966,
+                    43196,
+                    39274,
+                    34083
+                  ],
+                  "steady_mean_h2d_bytes": 4860208.516129033,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.1681733050563679,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.1881733050563679,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3681733050563679,
+                  "steady_state_mean_miss_rate": 0.284817005080134,
+                  "steady_state_total_misses": 362179,
+                  "worst_layer_aggregate_misses": 49457,
+                  "worst_layer_steady_misses": 47406
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.29439762253024077,
+                  "aggregate_total_misses": 380400,
+                  "cold_start_misses": 18568,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2848010649083297,
+                    0.2623652418874262,
+                    0.2395734175353873,
+                    0.2870918560825923,
+                    0.3795902889028194,
+                    0.2693614419601743,
+                    0.2766130342922152,
+                    0.3478287788380426,
+                    0.31814910264447077,
+                    0.27860199825095
+                  ],
+                  "per_layer_aggregate_misses": [
+                    36800,
+                    33901,
+                    30956,
+                    37096,
+                    49048,
+                    34805,
+                    35742,
+                    44944,
+                    41109,
+                    35999
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.2741070445573363,
+                    0.25127789748509777,
+                    0.2292823327723691,
+                    0.27712681461442884,
+                    0.37228102735093815,
+                    0.2587329548135449,
+                    0.2670451864550731,
+                    0.3395668517324358,
+                    0.30827605731271923,
+                    0.2677450810776804
+                  ],
+                  "per_layer_steady_misses": [
+                    34856,
+                    31953,
+                    29156,
+                    35240,
+                    47340,
+                    32901,
+                    33958,
+                    43180,
+                    39201,
+                    34047
+                  ],
+                  "steady_mean_h2d_bytes": 4855552.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.16801217993079584,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.18801217993079586,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3680121799307959,
+                  "steady_state_mean_miss_rate": 0.28454412481716235,
+                  "steady_state_total_misses": 361832,
+                  "worst_layer_aggregate_misses": 49048,
+                  "worst_layer_steady_misses": 47340
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -2178,
+                  "aggregate_miss_reduction_fraction": 0.005542,
+                  "cold_start_miss_delta": -1942,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.00011,
+                    "one_transfer_20us": -0.00011,
+                    "ten_transfers_20us": -0.00011
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.007461
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 10328,
+                  "aggregate_miss_reduction_fraction": -0.026988,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.004796,
+                    "one_transfer_20us": 0.004796,
+                    "ten_transfers_20us": 0.004796
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.04877
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 10439,
+                  "aggregate_miss_reduction_fraction": -0.027442,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.004847,
+                    "one_transfer_20us": 0.004847,
+                    "ten_transfers_20us": 0.004847
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.047994
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 8150,
+                  "aggregate_miss_reduction_fraction": -0.021297,
+                  "cold_start_miss_delta": -1942,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.004686,
+                    "one_transfer_20us": 0.004686,
+                    "ten_transfers_20us": 0.004686
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.055867
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -2289,
+                  "aggregate_miss_reduction_fraction": 0.005981,
+                  "cold_start_miss_delta": -1942,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000161,
+                    "one_transfer_20us": -0.000161,
+                    "ten_transfers_20us": -0.000161
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.00827
+                }
+              }
+            },
+            "512": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 1.0,
+                  "aggregate_total_misses": 1292130,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.9999171909947141,
+                  "aggregate_total_misses": 1292023,
+                  "cold_start_misses": 20403,
+                  "per_layer_aggregate_miss_rates": [
+                    0.9991719099471416,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129106,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -107,
+                  "aggregate_miss_reduction_fraction": 8.3e-05,
+                  "cold_start_miss_delta": -107,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            }
+          },
+          "item_bytes": 832
+        }
+      }
+    },
+    "32768": {
+      "decode_steps": 63,
+      "layer_ids": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d32768_n64_topk.bin",
+      "prompt_len_inferred": 32649,
+      "sha256": "c723c58329b6c5aef4a6956e4eefe70e8c356f2e43a2121f5129b296145a864c",
+      "step0_index_range": [
+        0,
+        32648
+      ],
+      "step62_index_range": [
+        0,
+        32710
+      ],
+      "views": {
+        "four_token_page": {
+          "capacities": {
+            "1024": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.21664863528175327,
+                  "aggregate_total_misses": 70088,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.15588389848845477,
+                    0.1912460202157584,
+                    0.21810763191246021,
+                    0.23155389323359402,
+                    0.2719235881425613,
+                    0.2113999567246762,
+                    0.22030230904763376,
+                    0.2402398689375908,
+                    0.22945194893511792,
+                    0.19637723717968533
+                  ],
+                  "per_layer_aggregate_misses": [
+                    5043,
+                    6187,
+                    7056,
+                    7491,
+                    8797,
+                    6839,
+                    7127,
+                    7772,
+                    7423,
+                    6353
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.14225586581650282,
+                    0.17818889970788704,
+                    0.20548418506768854,
+                    0.21914753274491944,
+                    0.2601689857712724,
+                    0.19866821622640324,
+                    0.2077142946885699,
+                    0.22797374124446398,
+                    0.21701165310801898,
+                    0.18340295882149701
+                  ],
+                  "per_layer_steady_misses": [
+                    4529,
+                    5673,
+                    6542,
+                    6977,
+                    8283,
+                    6325,
+                    6613,
+                    7258,
+                    6909,
+                    5839
+                  ],
+                  "steady_mean_h2d_bytes": 3486241.0322580645,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.12063117758678424,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.14063117758678423,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3206311775867843,
+                  "steady_state_mean_miss_rate": 0.20400163331972235,
+                  "steady_state_total_misses": 64948,
+                  "worst_layer_aggregate_misses": 8797,
+                  "worst_layer_steady_misses": 8283
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.21573985348211802,
+                  "aggregate_total_misses": 69794,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.15402924175450527,
+                    0.18994776050199375,
+                    0.21684028314426138,
+                    0.23084294148558004,
+                    0.2714290130135081,
+                    0.21084355970449137,
+                    0.21915860406169824,
+                    0.2395907390807085,
+                    0.22895737380606473,
+                    0.19575901826836883
+                  ],
+                  "per_layer_aggregate_misses": [
+                    4983,
+                    6145,
+                    7015,
+                    7468,
+                    8781,
+                    6821,
+                    7090,
+                    7751,
+                    7407,
+                    6333
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.14162766592329679,
+                    0.17762351980400162,
+                    0.2047617551905016,
+                    0.21886484279297672,
+                    0.2600747557872915,
+                    0.19847975625844144,
+                    0.20696045481672268,
+                    0.2278166912711625,
+                    0.21688601312937777,
+                    0.1832459088481955
+                  ],
+                  "per_layer_steady_misses": [
+                    4509,
+                    5655,
+                    6519,
+                    6968,
+                    8280,
+                    6319,
+                    6589,
+                    7253,
+                    6905,
+                    5834
+                  ],
+                  "steady_mean_h2d_bytes": 3479960.7741935486,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.12041386761915393,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.14041386761915392,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3204138676191539,
+                  "steady_state_mean_miss_rate": 0.20363413638219682,
+                  "steady_state_total_misses": 64831,
+                  "worst_layer_aggregate_misses": 8781,
+                  "worst_layer_steady_misses": 8280
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.20720843250595036,
+                  "aggregate_total_misses": 67034,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.10964112392198078,
+                    0.16843374238817965,
+                    0.2167475503075639,
+                    0.23520138481036135,
+                    0.3059256282649686,
+                    0.20098296806899324,
+                    0.21155451145250534,
+                    0.24181632716144788,
+                    0.22438255386232264,
+                    0.15739853482118019
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3547,
+                    5449,
+                    7012,
+                    7609,
+                    9897,
+                    6502,
+                    6844,
+                    7823,
+                    7259,
+                    5092
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.09526651380469266,
+                    0.15500832364858497,
+                    0.2041021453026353,
+                    0.22285391211483493,
+                    0.2947199798976034,
+                    0.18808304802588183,
+                    0.19882526619970475,
+                    0.22957565097213933,
+                    0.21186041398372962,
+                    0.14379495555485755
+                  ],
+                  "per_layer_steady_misses": [
+                    3033,
+                    4935,
+                    6498,
+                    7095,
+                    9383,
+                    5988,
+                    6330,
+                    7309,
+                    6745,
+                    4578
+                  ],
+                  "steady_mean_h2d_bytes": 3322310.193548387,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.11495883022658779,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.1349588302265878,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3149588302265878,
+                  "steady_state_mean_miss_rate": 0.19440902095046644,
+                  "steady_state_total_misses": 61894,
+                  "worst_layer_aggregate_misses": 9897,
+                  "worst_layer_steady_misses": 9383
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.2062131000587308,
+                  "aggregate_total_misses": 66712,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.1075700905690705,
+                    0.16704274983771752,
+                    0.21563475626719422,
+                    0.23442861117121572,
+                    0.30543105313591545,
+                    0.20042657104880837,
+                    0.21034898457543816,
+                    0.2408580878489073,
+                    0.223795245896572,
+                    0.15659485023646874
+                  ],
+                  "per_layer_aggregate_misses": [
+                    3480,
+                    5404,
+                    6976,
+                    7584,
+                    9881,
+                    6484,
+                    6805,
+                    7792,
+                    7240,
+                    5066
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.09441844394886453,
+                    0.15434871376071865,
+                    0.20353676539874987,
+                    0.22250840217357162,
+                    0.2946257499136225,
+                    0.18789458805792003,
+                    0.19800860633853692,
+                    0.22910450105223482,
+                    0.21164054402110752,
+                    0.14344944561359424
+                  ],
+                  "per_layer_steady_misses": [
+                    3006,
+                    4914,
+                    6480,
+                    7084,
+                    9380,
+                    5982,
+                    6304,
+                    7294,
+                    6738,
+                    4567
+                  ],
+                  "steady_mean_h2d_bytes": 3314526.9677419355,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.11468951445473825,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.13468951445473826,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.31468951445473825,
+                  "steady_state_mean_miss_rate": 0.19395357602789207,
+                  "steady_state_total_misses": 61749,
+                  "worst_layer_aggregate_misses": 9881,
+                  "worst_layer_steady_misses": 9380
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -294,
+                  "aggregate_miss_reduction_fraction": 0.004195,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000217,
+                    "one_transfer_20us": -0.000217,
+                    "ten_transfers_20us": -0.000217
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.001819
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 3054,
+                  "aggregate_miss_reduction_fraction": -0.045559,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.005672,
+                    "one_transfer_20us": 0.005672,
+                    "ten_transfers_20us": 0.005672
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.111145
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 3082,
+                  "aggregate_miss_reduction_fraction": -0.046199,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.005724,
+                    "one_transfer_20us": 0.005724,
+                    "ten_transfers_20us": 0.005724
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.111325
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 2760,
+                  "aggregate_miss_reduction_fraction": -0.041173,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.005455,
+                    "one_transfer_20us": 0.005455,
+                    "ten_transfers_20us": 0.005455
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.112761
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -322,
+                  "aggregate_miss_reduction_fraction": 0.004804,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000269,
+                    "one_transfer_20us": -0.000269,
+                    "ten_transfers_20us": -0.000269
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.001617
+                }
+              }
+            },
+            "2048": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.10392878118141634,
+                  "aggregate_total_misses": 33622,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.07468084448703285,
+                    0.09359834317331767,
+                    0.10608636518191092,
+                    0.10046057308893079,
+                    0.1201199344687954,
+                    0.10219158604061698,
+                    0.11523600506939508,
+                    0.1180179901703193,
+                    0.11069209607121881,
+                    0.09820407406262557
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2416,
+                    3028,
+                    3432,
+                    3250,
+                    3886,
+                    3306,
+                    3728,
+                    3818,
+                    3581,
+                    3177
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.059741809843892324,
+                    0.07896472657599649,
+                    0.09165436441875804,
+                    0.08593774539058328,
+                    0.10591450199453466,
+                    0.08769670509156013,
+                    0.10095172283820712,
+                    0.1037786223576342,
+                    0.09633445362314288,
+                    0.08364481578038131
+                  ],
+                  "per_layer_steady_misses": [
+                    1902,
+                    2514,
+                    2918,
+                    2736,
+                    3372,
+                    2792,
+                    3214,
+                    3304,
+                    3067,
+                    2663
+                  ],
+                  "steady_mean_h2d_bytes": 1528840.2580645161,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.052901046991851775,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.07290104699185176,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.2529010469918518,
+                  "steady_state_mean_miss_rate": 0.08946194679146904,
+                  "steady_state_total_misses": 28482,
+                  "worst_layer_aggregate_misses": 3886,
+                  "worst_layer_steady_misses": 3372
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.102754165249915,
+                  "aggregate_total_misses": 33242,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.072362523569596,
+                    0.09199097400389478,
+                    0.10463355074031715,
+                    0.09968779944978517,
+                    0.1195017155574789,
+                    0.10151154523816884,
+                    0.11399956724676208,
+                    0.11699792896664708,
+                    0.10970294581311242,
+                    0.09715310191338752
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2341,
+                    2976,
+                    3385,
+                    3225,
+                    3866,
+                    3284,
+                    3688,
+                    3785,
+                    3549,
+                    3143
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.058642460030781794,
+                    0.07808524672550805,
+                    0.09074347457360932,
+                    0.08559223544931997,
+                    0.10569463203191255,
+                    0.08738260514495713,
+                    0.100103652982379,
+                    0.10324465244840908,
+                    0.09570625372993687,
+                    0.0830480258818356
+                  ],
+                  "per_layer_steady_misses": [
+                    1867,
+                    2486,
+                    2889,
+                    2725,
+                    3365,
+                    2782,
+                    3187,
+                    3287,
+                    3047,
+                    2644
+                  ],
+                  "steady_mean_h2d_bytes": 1517943.7419354839,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.05252400491126242,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.07252400491126242,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.2525240049112624,
+                  "steady_state_mean_miss_rate": 0.08882432389986494,
+                  "steady_state_total_misses": 28279,
+                  "worst_layer_aggregate_misses": 3866,
+                  "worst_layer_steady_misses": 3365
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.10604618095267535,
+                  "aggregate_total_misses": 34307,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06896231955735525,
+                    0.09007449537881364,
+                    0.10750826867793886,
+                    0.10250069549627523,
+                    0.1406448023245031,
+                    0.10339711291768415,
+                    0.11851256529937251,
+                    0.12429291212018176,
+                    0.11229946524064172,
+                    0.0922691725139872
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2231,
+                    2914,
+                    3478,
+                    3316,
+                    4550,
+                    3345,
+                    3834,
+                    4021,
+                    3633,
+                    2985
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.05393096083173666,
+                    0.07538398718472218,
+                    0.09309922417313189,
+                    0.08801080503816314,
+                    0.12677073844897446,
+                    0.08892169488331186,
+                    0.10428118227219901,
+                    0.11015485127367529,
+                    0.09796777334547853,
+                    0.07761409680560355
+                  ],
+                  "per_layer_steady_misses": [
+                    1717,
+                    2400,
+                    2964,
+                    2802,
+                    4036,
+                    2831,
+                    3320,
+                    3507,
+                    3119,
+                    2471
+                  ],
+                  "steady_mean_h2d_bytes": 1565609.2903225806,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.05417333184507199,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.074173331845072,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.254173331845072,
+                  "steady_state_mean_miss_rate": 0.09161353142569965,
+                  "steady_state_total_misses": 29167,
+                  "worst_layer_aggregate_misses": 4550,
+                  "worst_layer_steady_misses": 4036
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.10485610954839109,
+                  "aggregate_total_misses": 33922,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06658217674878675,
+                    0.08846712620939075,
+                    0.10605545423634509,
+                    0.10160427807486631,
+                    0.1400265834131866,
+                    0.10262433927853853,
+                    0.11727612747673952,
+                    0.12330376186207537,
+                    0.11134122592810114,
+                    0.0912800222558808
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2154,
+                    2862,
+                    3431,
+                    3287,
+                    4530,
+                    3320,
+                    3794,
+                    3989,
+                    3602,
+                    2953
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.052768791029305526,
+                    0.07450450733423375,
+                    0.09218833432798317,
+                    0.08753965511825863,
+                    0.12655086848635236,
+                    0.08851336495272796,
+                    0.10343311241637089,
+                    0.10965229135911046,
+                    0.09737098344693282,
+                    0.07708012689637843
+                  ],
+                  "per_layer_steady_misses": [
+                    1680,
+                    2372,
+                    2935,
+                    2787,
+                    4029,
+                    2818,
+                    3293,
+                    3491,
+                    3100,
+                    2454
+                  ],
+                  "steady_mean_h2d_bytes": 1554444.3870967743,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.05378700301372921,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.0737870030137292,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.2537870030137292,
+                  "steady_state_mean_miss_rate": 0.0909602035367654,
+                  "steady_state_total_misses": 28959,
+                  "worst_layer_aggregate_misses": 4530,
+                  "worst_layer_steady_misses": 4029
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -380,
+                  "aggregate_miss_reduction_fraction": 0.011302,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000377,
+                    "one_transfer_20us": -0.000377,
+                    "ten_transfers_20us": -0.000377
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.005147
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -685,
+                  "aggregate_miss_reduction_fraction": 0.019967,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.001272,
+                    "one_transfer_20us": -0.001272,
+                    "ten_transfers_20us": -0.001272
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.145934
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": -680,
+                  "aggregate_miss_reduction_fraction": 0.020046,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.001263,
+                    "one_transfer_20us": -0.001263,
+                    "ten_transfers_20us": -0.001263
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.146578
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -1065,
+                  "aggregate_miss_reduction_fraction": 0.031043,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.001649,
+                    "one_transfer_20us": -0.001649,
+                    "ten_transfers_20us": -0.001649
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.15033
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -385,
+                  "aggregate_miss_reduction_fraction": 0.011222,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000386,
+                    "one_transfer_20us": -0.000386,
+                    "ten_transfers_20us": -0.000386
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.004396
+                }
+              }
+            },
+            "4096": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.09217643967728972,
+                  "aggregate_total_misses": 29820,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06880776482952614,
+                    0.08540694259837409,
+                    0.09381471979227844,
+                    0.09103273469135421,
+                    0.10552996816172606,
+                    0.08988902970541869,
+                    0.10098605916354982,
+                    0.10209885320391951,
+                    0.09585484219962288,
+                    0.08834348242712745
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2226,
+                    2763,
+                    3035,
+                    2945,
+                    3414,
+                    2908,
+                    3267,
+                    3303,
+                    3101,
+                    2858
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.05377391085843516,
+                    0.07064107799101674,
+                    0.07918459653861859,
+                    0.07635769701919151,
+                    0.09108898451487263,
+                    0.07519552721676037,
+                    0.0864717152998084,
+                    0.08760247510757924,
+                    0.08125765618619844,
+                    0.07362502748374533
+                  ],
+                  "per_layer_steady_misses": [
+                    1712,
+                    2249,
+                    2521,
+                    2431,
+                    2900,
+                    2394,
+                    2753,
+                    2789,
+                    2587,
+                    2344
+                  ],
+                  "steady_mean_h2d_bytes": 1324758.7096774194,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.045839401718941845,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.06583940171894184,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.24583940171894186,
+                  "steady_state_mean_miss_rate": 0.07751986682162264,
+                  "steady_state_total_misses": 24680,
+                  "worst_layer_aggregate_misses": 3414,
+                  "worst_layer_steady_misses": 2900
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.09063707458811165,
+                  "aggregate_total_misses": 29322,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06636580012982597,
+                    0.083304998299898,
+                    0.09214552873172391,
+                    0.09004358443324781,
+                    0.1042007975023956,
+                    0.08849803715495658,
+                    0.09937868999412693,
+                    0.10101697010911564,
+                    0.09477295910481902,
+                    0.08664338042100708
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2147,
+                    2695,
+                    2981,
+                    2913,
+                    3371,
+                    2863,
+                    3215,
+                    3268,
+                    3066,
+                    2803
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.05254892106668342,
+                    0.0692590382259635,
+                    0.07805383673084776,
+                    0.0757923171153061,
+                    0.09014668467506361,
+                    0.07415899739297044,
+                    0.08524672550805666,
+                    0.08700568520903351,
+                    0.08053522630901153,
+                    0.0723686276973333
+                  ],
+                  "per_layer_steady_misses": [
+                    1673,
+                    2205,
+                    2485,
+                    2413,
+                    2870,
+                    2361,
+                    2714,
+                    2770,
+                    2564,
+                    2304
+                  ],
+                  "steady_mean_h2d_bytes": 1307528.2580645161,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.04524319232057149,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.06524319232057149,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.24524319232057148,
+                  "steady_state_mean_miss_rate": 0.07651160599302698,
+                  "steady_state_total_misses": 24359,
+                  "worst_layer_aggregate_misses": 3371,
+                  "worst_layer_steady_misses": 2870
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.09217643967728972,
+                  "aggregate_total_misses": 29820,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06880776482952614,
+                    0.08540694259837409,
+                    0.09381471979227844,
+                    0.09103273469135421,
+                    0.10552996816172606,
+                    0.08988902970541869,
+                    0.10098605916354982,
+                    0.10209885320391951,
+                    0.09585484219962288,
+                    0.08834348242712745
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2226,
+                    2763,
+                    3035,
+                    2945,
+                    3414,
+                    2908,
+                    3267,
+                    3303,
+                    3101,
+                    2858
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.05377391085843516,
+                    0.07064107799101674,
+                    0.07918459653861859,
+                    0.07635769701919151,
+                    0.09108898451487263,
+                    0.07519552721676037,
+                    0.0864717152998084,
+                    0.08760247510757924,
+                    0.08125765618619844,
+                    0.07362502748374533
+                  ],
+                  "per_layer_steady_misses": [
+                    1712,
+                    2249,
+                    2521,
+                    2431,
+                    2900,
+                    2394,
+                    2753,
+                    2789,
+                    2587,
+                    2344
+                  ],
+                  "steady_mean_h2d_bytes": 1324758.7096774194,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.045839401718941845,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.06583940171894184,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.24583940171894186,
+                  "steady_state_mean_miss_rate": 0.07751986682162264,
+                  "steady_state_total_misses": 24680,
+                  "worst_layer_aggregate_misses": 3414,
+                  "worst_layer_steady_misses": 2900
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.09063707458811165,
+                  "aggregate_total_misses": 29322,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.06636580012982597,
+                    0.083304998299898,
+                    0.09214552873172391,
+                    0.09004358443324781,
+                    0.1042007975023956,
+                    0.08849803715495658,
+                    0.09937868999412693,
+                    0.10101697010911564,
+                    0.09477295910481902,
+                    0.08664338042100708
+                  ],
+                  "per_layer_aggregate_misses": [
+                    2147,
+                    2695,
+                    2981,
+                    2913,
+                    3371,
+                    2863,
+                    3215,
+                    3268,
+                    3066,
+                    2803
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.05254892106668342,
+                    0.0692590382259635,
+                    0.07805383673084776,
+                    0.0757923171153061,
+                    0.09014668467506361,
+                    0.07415899739297044,
+                    0.08524672550805666,
+                    0.08700568520903351,
+                    0.08053522630901153,
+                    0.0723686276973333
+                  ],
+                  "per_layer_steady_misses": [
+                    1673,
+                    2205,
+                    2485,
+                    2413,
+                    2870,
+                    2361,
+                    2714,
+                    2770,
+                    2564,
+                    2304
+                  ],
+                  "steady_mean_h2d_bytes": 1307528.2580645161,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.04524319232057149,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.06524319232057149,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.24524319232057148,
+                  "steady_state_mean_miss_rate": 0.07651160599302698,
+                  "steady_state_total_misses": 24359,
+                  "worst_layer_aggregate_misses": 3371,
+                  "worst_layer_steady_misses": 2870
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -498,
+                  "aggregate_miss_reduction_fraction": 0.0167,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000596,
+                    "one_transfer_20us": -0.000596,
+                    "ten_transfers_20us": -0.000596
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.012595
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 0,
+                  "aggregate_miss_reduction_fraction": 0.0,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 0,
+                  "aggregate_miss_reduction_fraction": 0.0,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": -498,
+                  "aggregate_miss_reduction_fraction": 0.0167,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000596,
+                    "one_transfer_20us": -0.000596,
+                    "ten_transfers_20us": -0.000596
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.012595
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -498,
+                  "aggregate_miss_reduction_fraction": 0.0167,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000596,
+                    "one_transfer_20us": -0.000596,
+                    "ten_transfers_20us": -0.000596
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.012595
+                }
+              }
+            },
+            "512": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.43170226577230997,
+                  "aggregate_total_misses": 139660,
+                  "cold_start_misses": 5140,
+                  "per_layer_aggregate_miss_rates": [
+                    0.3147352477512287,
+                    0.39488732960341255,
+                    0.4649624432011375,
+                    0.4740193502519242,
+                    0.5341411393774536,
+                    0.43738987975642174,
+                    0.43840994096009395,
+                    0.46796080492102254,
+                    0.447930512194368,
+                    0.3425860097060369
+                  ],
+                  "per_layer_aggregate_misses": [
+                    10182,
+                    12775,
+                    15042,
+                    15335,
+                    17280,
+                    14150,
+                    14183,
+                    15139,
+                    14491,
+                    11083
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.30367182837578915,
+                    0.3851179445299494,
+                    0.45632440242485156,
+                    0.4655275308603197,
+                    0.5266199704746051,
+                    0.4283066871878632,
+                    0.4293432170116531,
+                    0.4593711719069008,
+                    0.4390174953670258,
+                    0.3319722335647203
+                  ],
+                  "per_layer_steady_misses": [
+                    9668,
+                    12261,
+                    14528,
+                    14821,
+                    16766,
+                    13636,
+                    13669,
+                    14625,
+                    13977,
+                    10569
+                  ],
+                  "steady_mean_h2d_bytes": 7220686.451612903,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.24985074227034265,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.26985074227034267,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.44985074227034266,
+                  "steady_state_mean_miss_rate": 0.4225272481703678,
+                  "steady_state_total_misses": 134520,
+                  "worst_layer_aggregate_misses": 17280,
+                  "worst_layer_steady_misses": 16766
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.43122932830515287,
+                  "aggregate_total_misses": 139507,
+                  "cold_start_misses": 4963,
+                  "per_layer_aggregate_miss_rates": [
+                    0.31331334425520074,
+                    0.39414546690983276,
+                    0.4644369571265185,
+                    0.47377206268739763,
+                    0.5338938518129269,
+                    0.43723532502859264,
+                    0.43800809866773827,
+                    0.4675589626286668,
+                    0.44762140273870976,
+                    0.3423078111959445
+                  ],
+                  "per_layer_aggregate_misses": [
+                    10136,
+                    12751,
+                    15025,
+                    15327,
+                    17272,
+                    14145,
+                    14170,
+                    15126,
+                    14481,
+                    11074
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.30348336840782736,
+                    0.3851179445299494,
+                    0.4563558124195119,
+                    0.4657159908282816,
+                    0.5267770204479065,
+                    0.42852655715048527,
+                    0.4293432170116531,
+                    0.4594654018908817,
+                    0.4390803153563464,
+                    0.33216069353268207
+                  ],
+                  "per_layer_steady_misses": [
+                    9662,
+                    12261,
+                    14529,
+                    14827,
+                    16771,
+                    13643,
+                    13669,
+                    14628,
+                    13979,
+                    10575
+                  ],
+                  "steady_mean_h2d_bytes": 7221974.70967742,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.24989531867395914,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.2698953186739591,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.44989531867395915,
+                  "steady_state_mean_miss_rate": 0.42260263215755256,
+                  "steady_state_total_misses": 134544,
+                  "worst_layer_aggregate_misses": 17272,
+                  "worst_layer_steady_misses": 16771
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -153,
+                  "aggregate_miss_reduction_fraction": 0.001096,
+                  "cold_start_miss_delta": -177,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 4.5e-05,
+                    "one_transfer_20us": 4.5e-05,
+                    "ten_transfers_20us": 4.5e-05
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.000463
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            }
+          },
+          "item_bytes": 3328
+        },
+        "one_token": {
+          "capacities": {
+            "1024": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 1.0,
+                  "aggregate_total_misses": 1292130,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.9997151989350916,
+                  "aggregate_total_misses": 1291762,
+                  "cold_start_misses": 20142,
+                  "per_layer_aggregate_miss_rates": [
+                    0.9987926911378886,
+                    0.9992879973377292,
+                    0.9994814763220419,
+                    0.9995898245532571,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129057,
+                    129121,
+                    129146,
+                    129160,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -368,
+                  "aggregate_miss_reduction_fraction": 0.000285,
+                  "cold_start_miss_delta": -368,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            },
+            "2048": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.4190847670126071,
+                  "aggregate_total_misses": 541512,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.3012313002561662,
+                    0.38138577387724143,
+                    0.4528878673198517,
+                    0.4614396384264741,
+                    0.5238559587657589,
+                    0.4245315873789789,
+                    0.42522037256313217,
+                    0.4556662255345824,
+                    0.43497171337249346,
+                    0.3296572326313916
+                  ],
+                  "per_layer_aggregate_misses": [
+                    38923,
+                    49280,
+                    58519,
+                    59624,
+                    67689,
+                    54855,
+                    54944,
+                    58878,
+                    56204,
+                    42596
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.28996083735707207,
+                    0.3714081250688099,
+                    0.4440634780830751,
+                    0.45275318098173983,
+                    0.5161762161652066,
+                    0.4152498387883173,
+                    0.41594973341092467,
+                    0.4468866485270757,
+                    0.4258583539107595,
+                    0.31884525251254303
+                  ],
+                  "per_layer_steady_misses": [
+                    36872,
+                    47229,
+                    56468,
+                    57573,
+                    65638,
+                    52804,
+                    52893,
+                    56827,
+                    54153,
+                    40545
+                  ],
+                  "steady_mean_h2d_bytes": 6991510.70967742,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.2419207858019868,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.26192078580198686,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.44192078580198685,
+                  "steady_state_mean_miss_rate": 0.40971516648055234,
+                  "steady_state_total_misses": 521002,
+                  "worst_layer_aggregate_misses": 67689,
+                  "worst_layer_steady_misses": 65638
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.418572434662147,
+                  "aggregate_total_misses": 540850,
+                  "cold_start_misses": 19836,
+                  "per_layer_aggregate_miss_rates": [
+                    0.2999620781190747,
+                    0.38054994466501046,
+                    0.45227647372942353,
+                    0.4609985063422411,
+                    0.523569609868976,
+                    0.42440002166964624,
+                    0.4248256754351342,
+                    0.45514770185662434,
+                    0.4347163211132007,
+                    0.3292780138221386
+                  ],
+                  "per_layer_aggregate_misses": [
+                    38759,
+                    49172,
+                    58440,
+                    59567,
+                    67652,
+                    54838,
+                    54893,
+                    58811,
+                    56171,
+                    42547
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.28989792548088267,
+                    0.37128230131643103,
+                    0.443969110268791,
+                    0.4527217250436451,
+                    0.5162705839794908,
+                    0.41547003035498026,
+                    0.4159340054418773,
+                    0.4468394646199336,
+                    0.42595272172504367,
+                    0.3189081643887325
+                  ],
+                  "per_layer_steady_misses": [
+                    36864,
+                    47213,
+                    56456,
+                    57569,
+                    65650,
+                    52832,
+                    52891,
+                    56821,
+                    54165,
+                    40553
+                  ],
+                  "steady_mean_h2d_bytes": 6991671.741935484,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.24192635785243888,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.26192635785243884,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.44192635785243894,
+                  "steady_state_mean_miss_rate": 0.4097246032619808,
+                  "steady_state_total_misses": 521014,
+                  "worst_layer_aggregate_misses": 67652,
+                  "worst_layer_steady_misses": 65650
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -662,
+                  "aggregate_miss_reduction_fraction": 0.001223,
+                  "cold_start_miss_delta": -674,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 6e-06,
+                    "one_transfer_20us": 6e-06,
+                    "ten_transfers_20us": 6e-06
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.000547
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            },
+            "4096": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 0.216647705726204,
+                  "aggregate_total_misses": 279937,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.15599823547166305,
+                    0.1912810630509314,
+                    0.21812046775479246,
+                    0.2316175617004481,
+                    0.2719850169874548,
+                    0.21141835573819973,
+                    0.22032612817595754,
+                    0.24013063701020795,
+                    0.2292880747293229,
+                    0.19631151664306223
+                  ],
+                  "per_layer_aggregate_misses": [
+                    20157,
+                    24716,
+                    28184,
+                    29928,
+                    35144,
+                    27318,
+                    28469,
+                    31028,
+                    29627,
+                    25366
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.14238530378572214,
+                    0.17823720922917224,
+                    0.20550950755728914,
+                    0.21922429656658435,
+                    0.2602428398420912,
+                    0.19869929695978358,
+                    0.2077507431465375,
+                    0.22787467954263066,
+                    0.21685723722495714,
+                    0.18334879916956323
+                  ],
+                  "per_layer_steady_misses": [
+                    18106,
+                    22665,
+                    26133,
+                    27877,
+                    33093,
+                    25267,
+                    26418,
+                    28977,
+                    27576,
+                    23315
+                  ],
+                  "steady_mean_h2d_bytes": 3481342.9677419355,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.1204616943855341,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.1404616943855341,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3204616943855341,
+                  "steady_state_mean_miss_rate": 0.2040129913024331,
+                  "steady_state_total_misses": 259427,
+                  "worst_layer_aggregate_misses": 35144,
+                  "worst_layer_steady_misses": 33093
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.215753058902742,
+                  "aggregate_total_misses": 278781,
+                  "cold_start_misses": 19836,
+                  "per_layer_aggregate_miss_rates": [
+                    0.15417179385975097,
+                    0.19001184091383994,
+                    0.21687446309581854,
+                    0.2309287765162948,
+                    0.27151292826573176,
+                    0.2108843537414966,
+                    0.21920395006694374,
+                    0.23941089518856462,
+                    0.22881598600759986,
+                    0.19571560137137903
+                  ],
+                  "per_layer_aggregate_misses": [
+                    19921,
+                    24552,
+                    28023,
+                    29839,
+                    35083,
+                    27249,
+                    28324,
+                    30935,
+                    29566,
+                    25289
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.14175618502382786,
+                    0.1776710023434674,
+                    0.20477029301206334,
+                    0.21894119312373192,
+                    0.26014847202780705,
+                    0.1985105613312153,
+                    0.20699580063226436,
+                    0.22762303203787296,
+                    0.2167314134725783,
+                    0.18319151947908965
+                  ],
+                  "per_layer_steady_misses": [
+                    18026,
+                    22593,
+                    26039,
+                    27841,
+                    33081,
+                    25243,
+                    26322,
+                    28945,
+                    27560,
+                    23295
+                  ],
+                  "steady_mean_h2d_bytes": 3474874.8387096776,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.12023788369237638,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.14023788369237636,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3202378836923764,
+                  "steady_state_mean_miss_rate": 0.20363394724839182,
+                  "steady_state_total_misses": 258945,
+                  "worst_layer_aggregate_misses": 35083,
+                  "worst_layer_steady_misses": 33081
+                },
+                "per_layer_warmup0": {
+                  "aggregate_mean_miss_rate": 0.20710609613583772,
+                  "aggregate_total_misses": 267608,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    0.10956327923660932,
+                    0.16799393249905195,
+                    0.21680481066146595,
+                    0.23504600930246958,
+                    0.30587479587967153,
+                    0.20095501226656762,
+                    0.2113873991007097,
+                    0.24174038215968982,
+                    0.22431953441217214,
+                    0.15737580583996966
+                  ],
+                  "per_layer_aggregate_misses": [
+                    14157,
+                    21707,
+                    28014,
+                    30371,
+                    39523,
+                    25966,
+                    27314,
+                    31236,
+                    28985,
+                    20335
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.0952013966436514,
+                    0.15457447979742375,
+                    0.2041726301882638,
+                    0.2227080417105739,
+                    0.29467922807127916,
+                    0.1880671898837703,
+                    0.19866784102168886,
+                    0.22951038832355578,
+                    0.21180855916075558,
+                    0.14378509303093692
+                  ],
+                  "per_layer_steady_misses": [
+                    12106,
+                    19656,
+                    25963,
+                    28320,
+                    37472,
+                    23915,
+                    25263,
+                    29185,
+                    26934,
+                    18284
+                  ],
+                  "steady_mean_h2d_bytes": 3315895.7419354836,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.11473687688358075,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.13473687688358077,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.31473687688358076,
+                  "steady_state_mean_miss_rate": 0.19431748478318994,
+                  "steady_state_total_misses": 247098,
+                  "worst_layer_aggregate_misses": 39523,
+                  "worst_layer_steady_misses": 37472
+                },
+                "per_layer_warmup512": {
+                  "aggregate_mean_miss_rate": 0.20613637946646235,
+                  "aggregate_total_misses": 266355,
+                  "cold_start_misses": 19836,
+                  "per_layer_aggregate_miss_rates": [
+                    0.10754335864038449,
+                    0.16663184044949036,
+                    0.21571358918994218,
+                    0.23431852832145372,
+                    0.3054027071579485,
+                    0.20039779279174696,
+                    0.2102033077167158,
+                    0.24080394387561624,
+                    0.223754575777979,
+                    0.15659415074334626
+                  ],
+                  "per_layer_aggregate_misses": [
+                    13896,
+                    21531,
+                    27873,
+                    30277,
+                    39462,
+                    25894,
+                    27161,
+                    31115,
+                    28912,
+                    20234
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    0.09437567826866516,
+                    0.15391390509743477,
+                    0.2035906953335116,
+                    0.2223856183451031,
+                    0.29458486025699504,
+                    0.18785486230163098,
+                    0.1978499866312263,
+                    0.22903854925213507,
+                    0.21158836759409258,
+                    0.14343907771189507
+                  ],
+                  "per_layer_steady_misses": [
+                    12001,
+                    19572,
+                    25889,
+                    28279,
+                    37460,
+                    23888,
+                    25159,
+                    29125,
+                    26906,
+                    18240
+                  ],
+                  "steady_mean_h2d_bytes": 3308125.935483871,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.11446802544926889,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.1344680254492689,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.3144680254492689,
+                  "steady_state_mean_miss_rate": 0.19386216007926896,
+                  "steady_state_total_misses": 246519,
+                  "worst_layer_aggregate_misses": 39462,
+                  "worst_layer_steady_misses": 37460
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -1156,
+                  "aggregate_miss_reduction_fraction": 0.00413,
+                  "cold_start_miss_delta": -674,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000224,
+                    "one_transfer_20us": -0.000224,
+                    "ten_transfers_20us": -0.000224
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.001736
+                },
+                "global_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 12329,
+                  "aggregate_miss_reduction_fraction": -0.046071,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.005725,
+                    "one_transfer_20us": 0.005725,
+                    "ten_transfers_20us": 0.005725
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.110796
+                },
+                "global_vs_per_layer_warmup512": {
+                  "aggregate_miss_delta": 12426,
+                  "aggregate_miss_reduction_fraction": -0.046652,
+                  "cold_start_miss_delta": 0,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.00577,
+                    "one_transfer_20us": 0.00577,
+                    "ten_transfers_20us": 0.00577
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.110968
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "aggregate_miss_delta": 11173,
+                  "aggregate_miss_reduction_fraction": -0.041751,
+                  "cold_start_miss_delta": -674,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.005501,
+                    "one_transfer_20us": 0.005501,
+                    "ten_transfers_20us": 0.005501
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.11234
+                },
+                "per_layer_warmup512_vs_0": {
+                  "aggregate_miss_delta": -1253,
+                  "aggregate_miss_reduction_fraction": 0.004682,
+                  "cold_start_miss_delta": -674,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": -0.000269,
+                    "one_transfer_20us": -0.000269,
+                    "ten_transfers_20us": -0.000269
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.001543
+                }
+              }
+            },
+            "512": {
+              "arms": {
+                "global_shared_warmup0": {
+                  "aggregate_mean_miss_rate": 1.0,
+                  "aggregate_total_misses": 1292130,
+                  "cold_start_misses": 20510,
+                  "per_layer_aggregate_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "global_shared_warmup512": {
+                  "aggregate_mean_miss_rate": 0.9998792691137889,
+                  "aggregate_total_misses": 1291974,
+                  "cold_start_misses": 20354,
+                  "per_layer_aggregate_miss_rates": [
+                    0.9987926911378886,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_aggregate_misses": [
+                    129057,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213,
+                    129213
+                  ],
+                  "per_layer_steady_miss_rates": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "per_layer_steady_misses": [
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162,
+                    127162
+                  ],
+                  "steady_mean_h2d_bytes": 17064320.0,
+                  "steady_mean_latency_ms_28_9gbps_no_floor": 0.5904608996539792,
+                  "steady_mean_latency_ms_28_9gbps_one_transfer_20us": 0.6104608996539792,
+                  "steady_mean_latency_ms_28_9gbps_ten_transfers_20us": 0.7904608996539793,
+                  "steady_state_mean_miss_rate": 1.0,
+                  "steady_state_total_misses": 1271620,
+                  "worst_layer_aggregate_misses": 129213,
+                  "worst_layer_steady_misses": 127162
+                },
+                "per_layer_warmup0": {
+                  "error": "selection exceeds cache capacity"
+                },
+                "per_layer_warmup512": {
+                  "error": "selection exceeds cache capacity"
+                }
+              },
+              "comparisons": {
+                "global_shared_warmup512_vs_0": {
+                  "aggregate_miss_delta": -156,
+                  "aggregate_miss_reduction_fraction": 0.000121,
+                  "cold_start_miss_delta": -156,
+                  "steady_latency_delta_ms_28_9gbps": {
+                    "no_floor": 0.0,
+                    "one_transfer_20us": 0.0,
+                    "ten_transfers_20us": 0.0
+                  },
+                  "verdict": "STOP",
+                  "worst_layer_miss_reduction_fraction": 0.0
+                },
+                "global_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_vs_per_layer_warmup512": {
+                  "error": "one or both arms infeasible"
+                },
+                "global_warmup512_vs_per_layer_warmup0": {
+                  "error": "one or both arms infeasible"
+                },
+                "per_layer_warmup512_vs_0": {
+                  "error": "one or both arms infeasible"
+                }
+              }
+            }
+          },
+          "item_bytes": 832
+        }
+      }
+    }
+  }
+}

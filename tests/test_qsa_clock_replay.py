@@ -67,3 +67,52 @@ def test_binary_trace_and_cold_accounting(tmp_path):
     path.write_bytes(raw[:-1])
     with pytest.raises(ValueError, match="truncated"):
         mod.read_binary_trace(path, expected_steps=2)
+
+
+def test_shared_borrowing_and_conservation():
+    steps = [{"layers": [[i % 4, (i + 1) % 4]] + [[0]] * 9} for i in range(12)]
+    local = mod.replay(steps, 2, "lru")
+    shared = mod.replay(steps, 2, "lru", pool_scope="global_shared")
+    for row in local + shared:
+        assert sum(row["layer_misses"]) == row["miss_pages"]
+    a, b = mod.summarize(local), mod.summarize(shared)
+    assert b["aggregate_total_misses"] <= .85 * a["aggregate_total_misses"]
+    assert b["worst_layer_aggregate_misses"] <= .75 * a["worst_layer_aggregate_misses"]
+    assert shared == mod.replay(steps, 2, "lru", pool_scope="global_shared")
+
+
+def test_prefill_tail_and_validation():
+    steps = [{"layers": [[8, 9, 10]] * 10}]
+    for scope in ("per_layer", "global_shared"):
+        rows = mod.replay(steps, 4, "lru", pool_scope=scope,
+                          prefill_warmup_tail=8, prompt_len=40, divisor=4)
+        assert rows[0]["layer_misses"] == [1] * 10
+        rows = mod.replay(steps, 4, "lru", pool_scope=scope,
+                          prefill_selections=[[8, 9, 10]] * 10)
+        assert rows[0]["miss_pages"] == 0
+    for tail, length in [(-1, 40), (41, 40), (1, None)]:
+        with pytest.raises(ValueError):
+            mod.replay(steps, 4, prefill_warmup_tail=tail, prompt_len=length)
+
+
+def test_cli_global_warmup(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    path = tmp_path / "trace.json"
+    path.write_text(json.dumps({"steps": [{"layers": [[511]] * 10}]}))
+    command = [sys.executable, mod.__file__, str(path), "--pool-scope", "global_shared",
+               "--prefill-warmup-tail", "512", "--prompt-len", "512"]
+    result = json.loads(subprocess.check_output(command, text=True))
+    assert result["capacities"]["1024"][0]["miss_pages"] == 0
+
+
+def test_sequential_protection_can_differ_from_whole_step():
+    sequential = mod.LRUCache(2)
+    sequential.access_step([(1, 1), (0, 1)])
+    assert sequential.access_step([(0, 2)]) == 1
+    assert sequential.access_step([(1, 1)]) == 1
+    whole_step = mod.LRUCache(2)
+    whole_step.access_step([(1, 1), (0, 1)])
+    assert whole_step.access_step([(0, 2), (1, 1)]) == 1
