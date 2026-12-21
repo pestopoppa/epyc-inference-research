@@ -1,0 +1,11 @@
+{
+  "outfile": "/mnt/raid0/llm/tmp/colab_results/cdopd_qwen4_w5_pure_e23_r32/cdopd-qwen4-w5-pure-e23-r32-seed44-f16.gguf",
+  "bytes": 33446816,
+  "sha256": "871b10d5a11febcf402505b6528c8b9e4b3e9fef95d199f31b671b61296a420a",
+  "n_tensors": 320,
+  "arch": "qwen4exp",
+  "lora_r": 32,
+  "lora_alpha": 64.0,
+  "outtype": "f16",
+  "base_shapes_verified": false
+}
