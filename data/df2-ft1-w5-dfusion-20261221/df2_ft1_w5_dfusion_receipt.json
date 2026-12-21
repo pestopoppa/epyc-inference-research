@@ -1,0 +1,301 @@
+{
+  "task_id": "COLAB-DF2-FT1-W4-DFUSION-1",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "trace_manifest": {
+    "format": "df2-ft1-e23-traces-v2-scaleup",
+    "source": "post-swap E23 2026-12-{14..21} (cap<=2/qid) + fd-solo-t2 Qwen4 + vault_clean_trajectories; strictly disjoint qid train/val",
+    "traces_jsonl": "df2_ft1_e23_scaleup_traces.jsonl",
+    "traces_jsonl_sha256": "e1bf7dfa52f115951eb3058028053c4d73bdc07a6f7c63fb258562d12f453298",
+    "unique_qids": 2118,
+    "n_train": 2400,
+    "n_val": 211,
+    "n_total": 2611,
+    "role_counts": {
+      "frontdoor": 1783,
+      "coder_escalation": 391,
+      "architect_general": 222,
+      "frontdoor_solo": 4,
+      "vault_codex": 125,
+      "vault_claude": 86
+    },
+    "avg_prompt_chars": 748,
+    "avg_completion_chars": 837
+  },
+  "data_manifest": {
+    "format": "df2-data-manifest-v1",
+    "model": "Qwen/Qwen4-35B-A3B",
+    "n_embd": 2048,
+    "requested_tap_source": "attn_mix",
+    "shard_sha256": {
+      "train_shard_00": "deb7cd5142f92f51a0b5b76f712cac2b99558f9ae6618762fdc0c8282ef24f16",
+      "train_shard_01": "286519c100714db55331d20e070c068b30cdbf41f80711f774642b3f4b57b38e",
+      "train_shard_02": "3d05f2b6db640bbe523e26b473b06451b5f1fce6c3020275fd9fac594aef2049",
+      "train_shard_03": "bfdabfc1725258ab7474b8cd9b6bf85ebc09aed430fe9699240e241aea50c139",
+      "train_shard_04": "dd97ee7f3c826cf25a059bd9ee78cb8b55028f01777694490502503f9b0c20f2",
+      "train_shard_05": "8edc4c02efef8f43b45eef9f4af5027268cb2ae7dad1ae8ecdc9dc0a3638bfbc",
+      "val_shard_00": "397a42dc109faedd1d8ba2a9bb6272c2b29356ffcfbfa2b3a2799a28eb960417"
+    },
+    "shards": [
+      "train_shard_00",
+      "train_shard_01",
+      "train_shard_02",
+      "train_shard_03",
+      "train_shard_04",
+      "train_shard_05"
+    ],
+    "tap_source": [
+      "attn_mix"
+    ],
+    "taps": [
+      20,
+      24,
+      28,
+      32,
+      36
+    ],
+    "val_shards": [
+      "val_shard_00"
+    ]
+  },
+  "train_rows": 2400,
+  "val_rows": 211,
+  "total_steps": 1600,
+  "status": "COMPLETE",
+  "prechecks": {
+    "export_ok": true,
+    "load_ok": true,
+    "identity_parity_ok": true,
+    "identity_max_abs_diff": 0.0
+  },
+  "incumbent_e0": {
+    "n_rounds": 1712,
+    "slots_1_7_acceptance_b8": [
+      0.8393691588785047,
+      0.7336448598130841,
+      0.647196261682243,
+      0.5654205607476636,
+      0.5029205607476636,
+      0.45385514018691586,
+      0.4007009345794392
+    ],
+    "slots_1_7_acceptance_b16": [
+      0.8364485981308412,
+      0.7283878504672897,
+      0.6436915887850467,
+      0.554322429906542,
+      0.4894859813084112,
+      0.44042056074766356,
+      0.38960280373831774
+    ],
+    "slots_1_7_acceptance_drop": 0.013434579439252359,
+    "accepted_per_round_b8": 5.143107476635514,
+    "accepted_per_round_b16": 6.535046728971962,
+    "accepted_per_round_ratio_b16_over_b8": 1.270641680863146
+  },
+  "w4_arm_h": {
+    "b8": 5.226051401869159,
+    "b16": 6.849883177570093
+  },
+  "slotmix_gate_final": -0.0004483783559408039,
+  "slotmix_mix_norm": 0.30187365412712097,
+  "slotmix_on": {
+    "finite_loss": true,
+    "resume_smoke_pass": true,
+    "peak_vram_frac": 0.7231049337371891,
+    "projected_full_g4h": 0.1201468891192198,
+    "mean_step_s": 0.2574576195411853,
+    "val_loss": 0.6386019783094525,
+    "steps": 1600,
+    "device": "cuda:0",
+    "profile": "qwen4_35b_a3b",
+    "e0": {
+      "n_rounds": 1712,
+      "slots_1_7_acceptance_b8": [
+        0.8393691588785047,
+        0.7336448598130841,
+        0.647196261682243,
+        0.5654205607476636,
+        0.5029205607476636,
+        0.45385514018691586,
+        0.4007009345794392
+      ],
+      "slots_1_7_acceptance_b16": [
+        0.8364485981308412,
+        0.7283878504672897,
+        0.6436915887850467,
+        0.554322429906542,
+        0.4894859813084112,
+        0.44042056074766356,
+        0.38960280373831774
+      ],
+      "slots_1_7_acceptance_drop": 0.013434579439252359,
+      "accepted_per_round_b8": 5.143107476635514,
+      "accepted_per_round_b16": 6.535046728971962,
+      "accepted_per_round_ratio_b16_over_b8": 1.270641680863146
+    },
+    "resume_smoke": {
+      "pass": true,
+      "steps": 20,
+      "interrupt_at": 10,
+      "weights_equal": true,
+      "losses_equal": true,
+      "cursor_equal": true,
+      "losses_uninterrupted": [
+        0.6818372197449207,
+        0.5938079804182053,
+        0.6770314648747444,
+        0.6228260025382042,
+        0.9561443775892258,
+        0.6709727495908737,
+        0.5807204023003578,
+        0.8115580826997757,
+        0.7099045962095261,
+        0.6588863283395767
+      ],
+      "losses_resumed": [
+        0.6818372197449207,
+        0.5938079804182053,
+        0.6770314648747444,
+        0.6228260025382042,
+        0.9561443775892258,
+        0.6709727495908737,
+        0.5807204023003578,
+        0.8115580826997757,
+        0.7099045962095261,
+        0.6588863283395767
+      ]
+    },
+    "tap_source": "attn_mix",
+    "warm_start": "/content/work/df2_ft1_w5_dfusion/arm_H/init-hf",
+    "n_rounds": 1712,
+    "slots_1_7_acceptance_b8": [
+      0.8481308411214953,
+      0.7429906542056075,
+      0.6588785046728972,
+      0.5800233644859814,
+      0.5198598130841121,
+      0.4725467289719626,
+      0.42348130841121495
+    ],
+    "slots_1_7_acceptance_b16": [
+      0.8469626168224299,
+      0.7412383177570093,
+      0.6594626168224299,
+      0.5794392523364486,
+      0.5192757009345794,
+      0.47079439252336447,
+      0.42348130841121495
+    ],
+    "slots_1_7_acceptance_drop": 0.0017523364485981796,
+    "accepted_per_round_b8": 5.245911214953271,
+    "accepted_per_round_b16": 7.208528037383178,
+    "accepted_per_round_ratio_b16_over_b8": 1.3741231488698364
+  },
+  "slotmix_off": {
+    "finite_loss": true,
+    "resume_smoke_pass": false,
+    "peak_vram_frac": 0.7231049337371891,
+    "projected_full_g4h": 0.1201468891192198,
+    "mean_step_s": 0.2574576195411853,
+    "val_loss": 0.638828344643116,
+    "steps": 1600,
+    "device": "cuda:0",
+    "profile": "qwen4_35b_a3b",
+    "e0": {
+      "n_rounds": 1712,
+      "slots_1_7_acceptance_b8": [
+        0.8393691588785047,
+        0.7336448598130841,
+        0.647196261682243,
+        0.5654205607476636,
+        0.5029205607476636,
+        0.45385514018691586,
+        0.4007009345794392
+      ],
+      "slots_1_7_acceptance_b16": [
+        0.8364485981308412,
+        0.7283878504672897,
+        0.6436915887850467,
+        0.554322429906542,
+        0.4894859813084112,
+        0.44042056074766356,
+        0.38960280373831774
+      ],
+      "slots_1_7_acceptance_drop": 0.013434579439252359,
+      "accepted_per_round_b8": 5.143107476635514,
+      "accepted_per_round_b16": 6.535046728971962,
+      "accepted_per_round_ratio_b16_over_b8": 1.270641680863146
+    },
+    "resume_smoke": {
+      "pass": false,
+      "reason": "disabled"
+    },
+    "tap_source": "attn_mix",
+    "warm_start": "/content/work/df2_ft1_w5_dfusion/arm_H/init-hf",
+    "n_rounds": 1712,
+    "slots_1_7_acceptance_b8": [
+      0.8481308411214953,
+      0.7429906542056075,
+      0.6588785046728972,
+      0.5800233644859814,
+      0.5198598130841121,
+      0.4725467289719626,
+      0.42348130841121495
+    ],
+    "slots_1_7_acceptance_b16": [
+      0.8469626168224299,
+      0.7412383177570093,
+      0.6594626168224299,
+      0.5794392523364486,
+      0.5192757009345794,
+      0.47079439252336447,
+      0.42348130841121495
+    ],
+    "slots_1_7_acceptance_drop": 0.0017523364485981796,
+    "accepted_per_round_b8": 5.245911214953271,
+    "accepted_per_round_b16": 7.208528037383178,
+    "accepted_per_round_ratio_b16_over_b8": 1.3741231488698364
+  },
+  "comparisons": {
+    "slotmix_on": {
+      "delta_w4_arm_h_b8": 0.019859813084111444,
+      "delta_e0_b8": 0.10280373831775691,
+      "beats_w4_arm_h_b8": true,
+      "delta_w4_arm_h_b16": 0.3586448598130847,
+      "delta_e0_b16": 0.6734813084112155,
+      "beats_w4_arm_h_b16": true
+    },
+    "slotmix_off": {
+      "delta_w4_arm_h_b8": 0.019859813084111444,
+      "delta_e0_b8": 0.10280373831775691,
+      "beats_w4_arm_h_b8": true,
+      "delta_w4_arm_h_b16": 0.3586448598130847,
+      "delta_e0_b16": 0.6734813084112155,
+      "beats_w4_arm_h_b16": true
+    }
+  },
+  "beats_w4_arm_h_b8": true,
+  "beats_w4_arm_h_b16": true,
+  "export_gguf": {
+    "file": "df2-ft1-w5-dfusion-H-Q8_0.gguf",
+    "bytes": 431123712,
+    "sha256": "802d0e940d4b51dfdc7c1ea02afcaba666149d88a43d76a7d38d645695967a66",
+    "metadata": {
+      "writer": "gguf.GGUFWriter",
+      "quant": "Q8_0",
+      "n_tensors": 81,
+      "block_size": 16,
+      "tokenizer_from": "/root/.cache/huggingface/hub/models--gufo-org--Qwen4-35B-A3B-DFlash2-GGUF/snapshots/66d7eb473e4a26ce6331e7cf78a2551b439e341a/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+      "tokenizer_embedded": true,
+      "tokenizer_kv_count": 12,
+      "has_tokenizer_model": true,
+      "verified": true,
+      "verify_drafter_gguf": true,
+      "reference": "/root/.cache/huggingface/hub/models--gufo-org--Qwen4-35B-A3B-DFlash2-GGUF/snapshots/66d7eb473e4a26ce6331e7cf78a2551b439e341a/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+      "metadata_block_size": 16,
+      "hf_dir": "/content/df2_ft1_w5_dfusion_out/df2-ft1-w5-dfusion-H-Q8_0-hf"
+    },
+    "slotmix_note": "SlotMix is stored separately in slotmix.pt and slotmix_params.npz."
+  },
+  "elapsed_min": 25.63
+}
