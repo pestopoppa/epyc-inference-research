@@ -1,0 +1,341 @@
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 7d88a6a33..b53d22f64 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -190,6 +190,9 @@ struct common_sampler {
+     int fast_greedy_block = 0;
+     llama_token_data fast_greedy_cur = {};
+ 
++    std::vector<llama_token_data> probs_pre_temp = {};
++    llama_token_data_array probs_pre_temp_p = {};
++
+     phase_state phase = {};
+ 
+     // LLAMA_DEVICE_SAMPLED_ACCEPT: copy of the dist sampler's RNG, kept in step with it so that the device verify can
+@@ -208,6 +211,7 @@ struct common_sampler {
+     }
+ 
+     void reset() {
++        probs_pre_temp.clear();
+         prev.clear();
+         n_accepted = 0;
+ 
+@@ -249,7 +253,8 @@ struct common_sampler {
+             GGML_ASSERT(logits != nullptr);
+             // OPT-149: zero-copy fill with exactly the array the chain's leading top_k would leave
+             // (sorted, size k); top_k then is a no-op. Falls back on NaN / ties (see sampling-fast-topk.h).
+-            if (fast_topk_k > 0 && opt149::enabled() && llama_get_sampled_token_ith(ctx, idx) == LLAMA_TOKEN_NULL) {
++            if (!(params.n_probs > 0 && params.temp <= 0.0f) &&
++                fast_topk_k > 0 && opt149::enabled() && llama_get_sampled_token_ith(ctx, idx) == LLAMA_TOKEN_NULL) {
+                 if (cur.size() < (size_t) fast_topk_k) {
+                     cur.resize(fast_topk_k);
+                 }
+@@ -562,6 +567,11 @@ struct common_sampler * common_sampler_init(const struct llama_model * model, st
+         params.backend_sampling = false;
+     }
+ 
++    if (params.n_probs > 0 && params.temp <= 0.0f && params.backend_sampling) {
++        LOG_WRN("%s: greedy probability reporting requires host logits, disabling backend sampling\n", __func__);
++        params.backend_sampling = false;
++    }
++
+     if (phase.enabled && params.backend_sampling) {
+         LOG_WRN("%s: backend sampling is not compatible with phase temperatures, disabling\n", __func__);
+ 
+@@ -845,6 +855,12 @@ struct common_sampler * common_sampler_clone(common_sampler * gsmpl) {
+         /* .n_accepted       = */ gsmpl->n_accepted,
+         /* .fast_topk_k      = */ gsmpl->fast_topk_k,
+     };
++    result->cur_p.data = result->cur.data();
++    if (gsmpl->cur_p.data == &gsmpl->fast_greedy_cur) {
++        result->fast_greedy_cur = gsmpl->fast_greedy_cur;
++        result->cur_p.data = &result->fast_greedy_cur;
++    }
++    result->probs_pre_temp = gsmpl->probs_pre_temp;
+     result->phase = gsmpl->phase;
+     if (gsmpl->dist_rng) {
+         result->dist_rng = std::make_unique<std::mt19937>(*gsmpl->dist_rng);
+@@ -1004,6 +1020,7 @@ llama_token common_sampler_sample(struct common_sampler * gsmpl, struct llama_co
+     const auto tm = gsmpl->tm();
+ 
+     llama_token id = LLAMA_TOKEN_NULL;
++    gsmpl->probs_pre_temp.clear();
+ 
+     auto & grmr  = gsmpl->grmr;
+     auto & rbudget = gsmpl->rbudget;
+@@ -1044,6 +1061,33 @@ llama_token common_sampler_sample(struct common_sampler * gsmpl, struct llama_co
+     // apply reasoning budget first
+     llama_sampler_apply(rbudget, &cur_p);
+ 
++    // Reporting uses grammar-masked model logits at T=1; the selection chain is untouched.
++    if (gsmpl->params.n_probs > 0 && gsmpl->params.temp <= 0.0f) {
++        auto & probs = gsmpl->probs_pre_temp;
++        probs.assign(cur_p.data, cur_p.data + cur_p.size);
++        llama_token_data_array snapshot = { probs.data(), probs.size(), -1, false };
++        if (grammar_should_apply(gsmpl)) {
++            std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> grammar(
++                llama_sampler_clone(grmr), llama_sampler_free);
++            llama_sampler_apply(grammar.get(), &snapshot);
++        }
++        float max_logit = -INFINITY;
++        for (const auto & token : probs) {
++            if (!std::isnan(token.logit)) {
++                max_logit = std::max(max_logit, token.logit);
++            }
++        }
++        double sum = 0.0;
++        for (auto & token : probs) {
++            token.p = max_logit == INFINITY ? float(token.logit == INFINITY) :
++                (std::isfinite(token.logit) ? std::exp(double(token.logit) - max_logit) : 0.0);
++            sum += token.p;
++        }
++        for (auto & token : probs) {
++            token.p = sum > 0.0 ? token.p / sum : 0.0;
++        }
++    }
++
+     if (grammar_first && grammar_should_apply(gsmpl)) {
+         llama_sampler_apply(grmr, &cur_p);
+     }
+@@ -2065,6 +2109,18 @@ llama_token_data_array * common_sampler_get_candidates(struct common_sampler * g
+     const auto tm = gsmpl->tm();
+ 
+     auto * res = &gsmpl->cur_p;
++    if (!gsmpl->probs_pre_temp.empty()) {
++        const llama_token id = res->data[res->selected].id;
++        auto & snapshot = gsmpl->probs_pre_temp_p;
++        snapshot = { gsmpl->probs_pre_temp.data(), gsmpl->probs_pre_temp.size(), -1, false };
++        for (size_t i = 0; i < snapshot.size; ++i) {
++            if (snapshot.data[i].id == id) {
++                snapshot.selected = i;
++                break;
++            }
++        }
++        res = &snapshot;
++    }
+ 
+     if (do_sort && !res->sorted) {
+         // remember the selected token before sorting
+diff --git a/common/sampling.h b/common/sampling.h
+index 5e8d94df9..3099d9479 100644
+--- a/common/sampling.h
++++ b/common/sampling.h
+@@ -228,7 +228,10 @@ bool common_sampler_reasoning_budget_force(struct common_sampler * gsmpl);
+ 
+ // helpers
+ 
+-// access the internal list of current candidate tokens
++// Access reporting candidates. For n_probs > 0 and temp <= 0, these are a separate
++// T=1 softmax of model logits after reasoning-budget and grammar masking, before
++// the sampling chain (including truncation, penalties and temperature).
++// Token selection is unaffected. Otherwise returns the post-chain candidates.
+ // if do_sort == true, the candidates are guaranteed to be sorted afterwards (in descending order of probability)
+ // the .sorted flag of the result indicates whether the returned candidates are sorted
+ llama_token_data_array * common_sampler_get_candidates(struct common_sampler * gsmpl, bool do_sort);
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..df804f026 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -219,6 +219,8 @@ endif()
+ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     # these tests are disabled on Windows because they use internal functions not exported with LLAMA_API (when building with shared libraries)
+     llama_build_and_test(test-sampling.cpp)
++    llama_build_and_test(test-td-pretemp-grammar-probs.cpp)
++    target_include_directories(test-td-pretemp-grammar-probs PRIVATE ${PROJECT_SOURCE_DIR}/src)
+     # W13-B fused GDN SSM_CONV->SILU->L2 (q,k) pass == unfused graph (CPU only)
+     add_executable(test-gdn-conv-l2-fuse test-gdn-conv-l2-fuse.cpp)
+     target_include_directories(test-gdn-conv-l2-fuse PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src/ggml-cpu ${PROJECT_SOURCE_DIR}/ggml/src)
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 7937f1c19..1513475df 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3689,6 +3689,7 @@ private:
+         const size_t n_probs_request = slot.task->params.sampling.n_probs;
+ 
+         if (post_sampling) {
++            // Greedy requests report the separate grammar-masked T=1 distribution.
+             const auto * cur_p = common_sampler_get_candidates(slot.smpl.get(), true);
+             const size_t max_probs = cur_p->size;
+             const size_t n_probs = std::min(max_probs, n_probs_request);
+diff --git a/tests/test-td-pretemp-grammar-probs.cpp b/tests/test-td-pretemp-grammar-probs.cpp
+new file mode 100644
+index 000000000..8d500b428
+--- /dev/null
++++ b/tests/test-td-pretemp-grammar-probs.cpp
+@@ -0,0 +1,176 @@
++#include "common.h"
++#include "sampling.h"
++#include "ggml-backend.h"
++#include "ggml-cpp.h"
++#include "gguf.h"
++#include "llama-cpp.h"
++#include "llama-arch.h"
++#include "llama-model-saver.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <memory>
++#include <vector>
++
++#define CHECK(x) GGML_ASSERT(x)
++
++static void init_tensor(ggml_tensor * tensor, void *) {
++    std::vector<uint8_t> data(ggml_nbytes(tensor), 0);
++    ggml_backend_tensor_set(tensor, data.data(), 0, data.size());
++}
++
++static llama_model_ptr make_model(int n_vocab) {
++    gguf_context_ptr meta(gguf_init_empty());
++    llama_model_saver saver(LLM_ARCH_LLAMA, meta.get());
++    saver.add_kv(LLM_KV_GENERAL_ARCHITECTURE, "llama");
++    saver.add_kv(LLM_KV_VOCAB_SIZE, uint32_t(n_vocab));
++    saver.add_kv(LLM_KV_TOKENIZER_MODEL, "gpt2");
++    saver.add_kv(LLM_KV_TOKENIZER_PRE, "gpt-2");
++    saver.add_kv(LLM_KV_TOKENIZER_BOS_ID, uint32_t(n_vocab - 1));
++    saver.add_kv(LLM_KV_TOKENIZER_EOS_ID, uint32_t(n_vocab - 1));
++    std::vector<std::string> tokens;
++    for (int i = 0; i < n_vocab; ++i) {
++        tokens.push_back(std::string(1, char('a' + i)));
++    }
++    saver.add_kv(LLM_KV_TOKENIZER_LIST, tokens);
++    saver.add_kv(LLM_KV_TOKENIZER_MERGES, std::vector<std::string>{});
++    saver.add_kv(LLM_KV_CONTEXT_LENGTH, uint32_t(64));
++    saver.add_kv(LLM_KV_EMBEDDING_LENGTH, uint32_t(32));
++    saver.add_kv(LLM_KV_BLOCK_COUNT, uint32_t(1));
++    saver.add_kv(LLM_KV_FEED_FORWARD_LENGTH, uint32_t(64));
++    saver.add_kv(LLM_KV_ATTENTION_HEAD_COUNT, uint32_t(2));
++    saver.add_kv(LLM_KV_ATTENTION_HEAD_COUNT_KV, uint32_t(2));
++    saver.add_kv(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, 1e-5f);
++    auto params = llama_model_default_params();
++    params.n_gpu_layers = 0;
++    return llama_model_ptr(llama_model_init_from_user(meta.get(), init_tensor, nullptr, params));
++}
++
++using sampler_ptr = std::unique_ptr<common_sampler, decltype(&common_sampler_free)>;
++
++static void test(llama_model * model, llama_context * ctx, const std::vector<float> & logits,
++                 const std::string & grammar, const std::vector<int> & valid, float temp, bool grammar_first, bool truncate = false) {
++    common_params_sampling params;
++    params.temp = temp;
++    params.seed = 123;
++    params.top_k = 0;
++    params.top_p = 1.0f;
++    params.min_p = 0.0f;
++    params.grammar = {COMMON_GRAMMAR_TYPE_USER, grammar};
++    params.samplers = {COMMON_SAMPLER_TYPE_TEMPERATURE};
++    if (truncate) {
++        params.top_k = 2;
++        params.top_p = 0.6f;
++        params.min_p = 0.1f;
++        params.samplers = {COMMON_SAMPLER_TYPE_TOP_K, COMMON_SAMPLER_TYPE_TOP_P,
++                           COMMON_SAMPLER_TYPE_MIN_P, COMMON_SAMPLER_TYPE_TEMPERATURE};
++    }
++    sampler_ptr plain(common_sampler_init(model, params), common_sampler_free);
++    params.n_probs = logits.size();
++    sampler_ptr reported(common_sampler_init(model, params), common_sampler_free);
++    CHECK(plain && reported);
++
++    std::vector<llama_token> ids_plain, ids_reported;
++    for (int step = 0; step < 3; ++step) {
++        std::copy(logits.begin(), logits.end(), llama_get_logits_ith(ctx, 0));
++        const auto a = common_sampler_sample(plain.get(), ctx, 0, grammar_first);
++        const auto b = common_sampler_sample(reported.get(), ctx, 0, grammar_first);
++        CHECK(a == b);
++        ids_plain.push_back(a);
++        ids_reported.push_back(b);
++        if (temp <= 0.0f) {
++            int expected = valid.front();
++            for (int id : valid) {
++                if (logits[id] > logits[expected]) {
++                    expected = id;
++                }
++            }
++            CHECK(a == expected);
++        }
++        auto * dist = common_sampler_get_candidates(reported.get(), true);
++        CHECK(dist->data[dist->selected].id == b);
++        double sum = 0.0;
++        double denom = 0.0;
++        const double max_logit = logits[*std::max_element(valid.begin(), valid.end(),
++            [&](int a, int b) { return logits[a] < logits[b]; })];
++        for (int id : valid) {
++            denom += std::exp((logits[id] - max_logit) / (temp > 0.0f ? temp : 1.0f));
++        }
++        int positive = 0;
++        for (size_t i = 0; i < dist->size; ++i) {
++            const auto & token = dist->data[i];
++            const bool allowed = std::find(valid.begin(), valid.end(), token.id) != valid.end();
++            const double expected = allowed ? std::exp((logits[token.id] - max_logit) /
++                (temp > 0.0f ? temp : 1.0f)) / denom : 0.0;
++            CHECK(std::fabs(token.p - expected) < 1e-5);
++            CHECK(allowed || token.p == 0.0f);
++            sum += token.p;
++            positive += token.p > 0.0f;
++        }
++        CHECK(std::fabs(sum - 1.0) < 1e-5);
++        CHECK(positive >= (valid.size() > 1 ? 2 : 1));
++        if (denom > 1.00001) {
++            CHECK(dist->data[0].p < 1.0f);
++        }
++        sampler_ptr clone(common_sampler_clone(reported.get()), common_sampler_free);
++        const auto * cloned = common_sampler_get_candidates(clone.get(), true);
++        CHECK(cloned->size == dist->size);
++        CHECK(cloned->data != dist->data);
++        for (size_t i = 0; i < dist->size; ++i) {
++            CHECK(cloned->data[i].id == dist->data[i].id);
++            CHECK(cloned->data[i].p == dist->data[i].p);
++        }
++        common_sampler_accept(plain.get(), a, true);
++        common_sampler_accept(reported.get(), b, true);
++    }
++    CHECK(std::memcmp(ids_plain.data(), ids_reported.data(), ids_plain.size() * sizeof(llama_token)) == 0);
++    common_sampler_reset(reported.get());
++}
++
++int main() {
++    llama_backend_init();
++    for (int n_vocab : {8, 16}) {
++        auto model = make_model(n_vocab);
++        CHECK(model);
++        auto params = llama_context_default_params();
++        params.n_ctx = 64;
++        params.n_batch = 8;
++        params.n_threads = 1;
++        params.n_threads_batch = 1;
++        llama_context_ptr ctx(llama_init_from_model(model.get(), params));
++        CHECK(ctx);
++        llama_token prompt = 0;
++        CHECK(llama_decode(ctx.get(), llama_batch_get_one(&prompt, 1)) == 0);
++        const std::vector<std::vector<float>> rows = {
++            {1, 2, 3, 10, 4, 5, 6, 7},
++            {-7, -3, -5, -1, -8, -9, -10, -11},
++            {2, 2, 2, 2, 2, 2, 2, 2},
++            {1000, 1001, 999, 1100, 998, 997, 996, 995},
++        };
++        std::vector<int> all;
++        for (int i = 0; i < n_vocab; ++i) { all.push_back(i); }
++        for (auto row : rows) {
++            row.resize(n_vocab, -20.0f);
++            for (bool first : {false, true}) {
++                for (float temp : {0.0f, -1.0f}) {
++                    test(model.get(), ctx.get(), row, "root ::= [abc]{10}", {0, 1, 2}, temp, first);
++                    test(model.get(), ctx.get(), row, "root ::= [bce]{10}", {1, 2, 4}, temp, first);
++                    test(model.get(), ctx.get(), row, "root ::= \"b\"{10}", {1}, temp, first);
++                    test(model.get(), ctx.get(), row, "", all, temp, first);
++                }
++            }
++        }
++        auto row = rows[0];
++        row.resize(n_vocab, -20.0f);
++        test(model.get(), ctx.get(), row, "root ::= [abc]{10}", {0, 1, 2}, 0.0f, false, true);
++        test(model.get(), ctx.get(), row, "", all, 0.0f, false, true);
++        // Grammar-first positive-temperature reporting retains the existing post-chain distribution.
++        test(model.get(), ctx.get(), row, "root ::= [abc]{10}", {0, 1, 2}, 0.7f, true);
++        ctx.reset();
++        model.reset();
++    }
++    llama_backend_free();
++    puts("PASS: grammar-masked probabilities, exact T=1 softmax, byte-identical greedy tokens");
++}

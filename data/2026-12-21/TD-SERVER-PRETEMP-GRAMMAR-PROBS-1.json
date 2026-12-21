@@ -1,0 +1,93 @@
+{
+  "task": "TD-SERVER-PRETEMP-GRAMMAR-PROBS-1",
+  "status": "PASS",
+  "verified_at_utc": "2026-12-21T16:39:53.296777+00:00",
+  "worktree": "/mnt/raid0/llm/tmp/wt-td-pretemp-grammar-20261221",
+  "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "execution_prefix": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 28-33",
+  "configure": {
+    "exit_code": 0,
+    "args": "-B build-cpu -DGGML_HIP=OFF -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=ON -DLLAMA_BUILD_SERVER=ON -DCMAKE_BUILD_TYPE=Release",
+    "log": "/mnt/raid0/llm/tmp/td-pretemp-configure.log"
+  },
+  "build": {
+    "exit_code": 0,
+    "targets": [
+      "test-td-pretemp-grammar-probs",
+      "test-sampling",
+      "llama-server"
+    ],
+    "jobs": 6,
+    "log": "/mnt/raid0/llm/tmp/td-pretemp-build-final.log"
+  },
+  "tests": [
+    {
+      "command": "./build-cpu/bin/test-td-pretemp-grammar-probs",
+      "exit_code": 0,
+      "log": "/mnt/raid0/llm/tmp/td-pretemp-test.log",
+      "configurations": 134,
+      "greedy_token_comparisons": 396,
+      "positive_temperature_token_comparisons": 6,
+      "vocab_sizes": [
+        8,
+        16
+      ],
+      "softmax_absolute_tolerance": 1e-05,
+      "checks": [
+        "grammar-valid-only probabilities",
+        "T=1 reference softmax",
+        "normalization",
+        "non-one-hot for nondegenerate logits",
+        "ties",
+        "negative logits",
+        "large logits",
+        "single valid token",
+        "grammar-first and rejection paths",
+        "non-grammar path",
+        "truncating sampler chain",
+        "positive temperature regression",
+        "clone ownership",
+        "byte-identical token IDs with and without n_probs"
+      ]
+    },
+    {
+      "command": "./build-cpu/bin/test-sampling",
+      "exit_code": 0,
+      "log": "/mnt/raid0/llm/tmp/td-pretemp-test-sampling.log"
+    }
+  ],
+  "native_contract": {
+    "file_read_only": "/mnt/raid0/llm/epyc-orchestrator/src/typed_decisions/native.py",
+    "request_fields": {
+      "temperature": 0.0,
+      "post_sampling_probs": true,
+      "n_probs": "requested candidate count",
+      "grammar": "request grammar"
+    },
+    "response_arrays": [
+      "top_logprobs",
+      "top_probs",
+      "probs"
+    ],
+    "response_weights": "linear prob or exp(logprob)"
+  },
+  "probability_contract": "For n_probs > 0 and temperature <= 0, report a separate T=1 softmax over model logits after reasoning-budget and grammar masking, before all sampling-chain stages (logit bias, penalties, truncation and temperature). Selection continues through the unchanged chain. Positive-temperature reporting retains existing semantics. Raw pre-sampling server responses retain their existing semantics.",
+  "snapshot_state": "Owned per sampler; grammar mask uses a temporary owned clone; no new global mutable state. Sampler cloning rebinds candidate storage.",
+  "server_runtime_test": "Not run; synthetic C++ integration test passed and llama-server target compiled. No live servers accessed.",
+  "patch": "/mnt/raid0/llm/tmp/td-server-pretemp-grammar-probs-1.patch",
+  "patch_sha256": "1f6c622530ba015caae9b6680ad2bd2384a0d5f2e16f8e86ff4fbea206b6e711",
+  "patch_reverse_apply_check": "PASS",
+  "git_diff_check": "PASS",
+  "changed_files": [
+    "common/sampling.cpp",
+    "common/sampling.h",
+    "tools/server/server-context.cpp",
+    "tests/CMakeLists.txt",
+    "tests/test-td-pretemp-grammar-probs.cpp"
+  ],
+  "committed": false,
+  "pushed": false,
+  "experimental_branch": "experimental/td-pretemp-grammar-probs-20261221",
+  "experimental_commit": "edbba6a76",
+  "committed_experimental_branch": true
+}
