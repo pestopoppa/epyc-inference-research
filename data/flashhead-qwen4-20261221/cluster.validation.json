@@ -1,0 +1,91 @@
+{
+ "package": "COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1",
+ "sha256": {
+  "centroid_scales_f32.npy": "f9a34f259840c151661c550d47cfb2347d761c68fa3e2701da9f6b7e9ab3ef55",
+  "centroids_int8.npy": "c4dd2ad31035244b64aa353ee46408f0fc9f0bc347606e5392d58997c6138a52",
+  "cluster_index_i32.npy": "9106292129dfb8b95bb7b2988e5c6a5322491f5d2d0629cd390edcdbe32cec36"
+ },
+ "decision": "DROP",
+ "checklist": [
+  {
+   "check": "sha256sum -c SHA256SUMS passes for every returned cluster file",
+   "result": null
+  },
+  {
+   "check": "gate_decision.json says GO; on DROP stop here and write no gather kernel",
+   "result": null
+  },
+  {
+   "check": "index is a permutation of the whole vocabulary (7760 x 32 = 248320)",
+   "result": null
+  },
+  {
+   "check": "held-out top-1 / high-ID / multilingual reproduced on this host from the returned arrays",
+   "result": null
+  },
+  {
+   "check": "greedy exactness and acceptance versus top-65536 and full vocabulary",
+   "result": null
+  },
+  {
+   "check": "full-vocabulary target-verifier KLD mean <= 0.005 and inside the measured A/A band",
+   "result": null
+  },
+  {
+   "check": "MI210: verify_ggml_linkage.sh, nonzero VRAM and KFD process during run",
+   "result": null
+  },
+  {
+   "check": "Zen 5: preflight_membw.sh, DIMM < 85C, CPU-only 24T and 48T",
+   "result": null
+  },
+  {
+   "check": "A/A before A/B; paired ABBA >= 3 cycles, fresh server per arm; measured tok/s, not the byte projection",
+   "result": null
+  }
+ ],
+ "receipts": [
+  {
+   "device": "MI210",
+   "binary_sha256": null,
+   "argv": null,
+   "artifact_sha256": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "kld_max": null,
+   "aa_band": null,
+   "greedy_diffs": null,
+   "accepted": null,
+   "drafted": null,
+   "accepted_per_verify": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "wall_tok_s": null,
+   "abba_cycles": null,
+   "decode_ratio": null,
+   "prefill_ratio": null,
+   "verdict": null
+  },
+  {
+   "device": "ZEN5",
+   "binary_sha256": null,
+   "argv": null,
+   "artifact_sha256": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "kld_max": null,
+   "aa_band": null,
+   "greedy_diffs": null,
+   "accepted": null,
+   "drafted": null,
+   "accepted_per_verify": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "wall_tok_s": null,
+   "abba_cycles": null,
+   "decode_ratio": null,
+   "prefill_ratio": null,
+   "verdict": null
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "decision": "DROP",
+ "failed": [
+  "multilingual_top1"
+ ],
+ "metrics": {
+  "flash": {
+   "top1": 0.9856553077697754,
+   "high_id_top1": 0.9555555582046509,
+   "multilingual_top1": 0.9501160383224487
+  },
+  "svd": {
+   "top1": 0.8950678110122681,
+   "high_id_top1": 0.6296296119689941,
+   "multilingual_top1": 0.7308584451675415
+  },
+  "n_vectors": 5089,
+  "n_prompts": 40,
+  "heldout_disjoint_from_screen": true,
+  "bytes_per_pos": 51575104
+ },
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+ "binding": {
+  "weights": "ee6595cd3dba5963536fcec8ae20ecef7e2ef5efe87610fef647c1ae06d7103b",
+  "heldout": "5b23f0dcef3f0d00784e5fe6444c84e5901d995c84e4f11c378dc20244ea4689",
+  "cluster": {
+   "centroid_kind": "raw_mean",
+   "centroid_dtype": "int8",
+   "n_clusters": 7760,
+   "block_size": 32,
+   "probe_k": 512,
+   "iterations": 25,
+   "seed": 0
+  }
+ },
+ "provenance": {
+  "receipt_id": "QWEN4-FLASHHEAD-OFFLINE-SCREEN-1",
+  "commit": "EIR@756478c66",
+  "path": "data/w36-q4k-fix-20261208/QWEN4-FLASHHEAD-OFFLINE-SCREEN-1.json",
+  "sha256": "178867010721e3f0b3393761e02bd0f5d87fce6dc302551121ebdd744849af73",
+  "verdict": "GO (marginal)",
+  "variant": "flash_rawmean_c7760_b32_int8_p512"
+ }
+}
