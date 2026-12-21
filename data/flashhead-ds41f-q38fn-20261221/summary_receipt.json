@@ -1,0 +1,88 @@
+{
+  "ds41f_1214": {
+    "tag": "ds41f_1214",
+    "shape": [
+      129280,
+      5120
+    ],
+    "cluster_config": {
+      "centroid_kind": "raw_mean",
+      "centroid_dtype": "int8",
+      "n_clusters": 4040,
+      "block_size": 32,
+      "probe_k": 256,
+      "steps": 25
+    },
+    "smoke_20_10_diffs": [
+      0,
+      0.0,
+      0
+    ],
+    "fit_seconds": 8.97,
+    "bytes_per_pos": 65265440,
+    "mb_per_pos": 65.27,
+    "full_mb_per_pos": 703.28,
+    "bandwidth_reduction_x": 10.78,
+    "proxy_screen": {
+      "proxy_screen_note": "synthetic weight-aligned noisy hidden states (SNR=1/0.35); true local E23 hidden-state validation queued post-T1848",
+      "n_vectors": 2048,
+      "n_high_id": 1022,
+      "flash": {
+        "top1": 0.99658203125,
+        "high_id_top1": 0.9931507110595703
+      },
+      "svd": {
+        "top1": 1.0,
+        "high_id_top1": 1.0
+      }
+    },
+    "sha256": {
+      "centroid_scales_f32.npy": "3a56d48aef281c4290bef1b07fa2a48d0c2e88e9078dcb49da60ae65d7e30481",
+      "centroids_int8.npy": "17f747d5a1251c6814be60d3c0aa1050c47d484e78d1e254d1aafcb22b4d7523",
+      "cluster_index_i32.npy": "dbc4a588ca9d9086e2c7516c026295138b9b3549aa4b6c11269b25b82ceca4d1"
+    }
+  },
+  "q38fn": {
+    "tag": "q38fn",
+    "shape": [
+      248320,
+      2560
+    ],
+    "cluster_config": {
+      "centroid_kind": "raw_mean",
+      "centroid_dtype": "int8",
+      "n_clusters": 7760,
+      "block_size": 32,
+      "probe_k": 512,
+      "steps": 25
+    },
+    "smoke_20_10_diffs": [
+      0,
+      0.0,
+      0
+    ],
+    "fit_seconds": 15.41,
+    "bytes_per_pos": 64461120,
+    "mb_per_pos": 64.46,
+    "full_mb_per_pos": 675.43,
+    "bandwidth_reduction_x": 10.48,
+    "proxy_screen": {
+      "proxy_screen_note": "synthetic weight-aligned noisy hidden states (SNR=1/0.35); true local E23 hidden-state validation queued post-T1848",
+      "n_vectors": 2048,
+      "n_high_id": 1031,
+      "flash": {
+        "top1": 0.978515625,
+        "high_id_top1": 0.9641125202178955
+      },
+      "svd": {
+        "top1": 0.53662109375,
+        "high_id_top1": 0.40155190229415894
+      }
+    },
+    "sha256": {
+      "centroid_scales_f32.npy": "5237b965ec5aea02f191cf4256ce775b101550ef53ff72527c8c4d9c3c421980",
+      "centroids_int8.npy": "34b685a131130c2938633191b74be8a80ee2267ecd6367b384ed99aab6cfc778",
+      "cluster_index_i32.npy": "913518ad9de848907703ba4011f3180c3ece422f5dffb8d44d1d72718acaa6be"
+    }
+  }
+}
