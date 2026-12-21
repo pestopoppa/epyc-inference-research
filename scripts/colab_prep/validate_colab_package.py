@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE))
 import colab_common as cc  # noqa: E402
 import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
 import colab_photon_kv_compressor_27b as pk  # noqa: E402
+import colab_qsa_softmax_pool_indexer as qsa  # noqa: E402
 import colab_selector_fit as sf  # noqa: E402
 import colab_tsuki_qwen4_smoke as ts  # noqa: E402
 import make_notebooks  # noqa: E402
@@ -23,6 +24,7 @@ SVD_BASELINE = {"name": "svd_r128_top8192", "rank": 128, "shortlist": 8192, "byt
                 "top1": 0.9717, "high_id_top1": 0.9276, "multilingual_top1": 0.9624}
 
 
+QSA_SCRIPTS = ("colab_qsa_softmax_pool_indexer.py",)   # manifest-validated packages outside make_notebooks.SCRIPTS
 PHOTON_RECEIPT = "data/w36-q4k-fix-20261208/INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1.json"
 PHOTON_SHA256 = "61e749c1a068cdb23f755dc3e43228b4e72e1fd6b319833f0b48854c56db6539"
 
@@ -134,6 +136,35 @@ def validate_photon_kv(m: dict) -> list[str]:
     return errs
 
 
+def validate_qsa_softmax_pool(m: dict) -> list[str]:
+    errs = []
+    comp, ex, lv = m.get("pooler", {}), m.get("export", {}), m.get("local_validation", {})
+    try:
+        qsa.check_non_goals(m)
+        qsa.verify_qsa_layer_scope(m.get("layers", []))
+    except (cc.GateError, KeyError, TypeError) as exc:
+        errs.append(str(exc))
+    if m.get("gdn_layers_untouched") is not True:
+        errs.append("GDN layers must stay untouched")
+    if not (comp.get("probe_init") == "zeros (exact 4x mean-pool at step 0)" and comp.get("residual_init") == "zeros"):
+        errs.append("probe/residual must be zero-init (exact 4x mean-pool at step 0)")
+    if not (ex.get("format") == "safetensors" and ex.get("sha256") is True
+            and ex.get("files") == [qsa.EXPORT_NAME]):
+        errs.append("export must be qwen4-qsa-softmax-pool.safetensors + SHA-256")
+    if not (lv.get("contexts") == [32768, 65536] and 0 <= lv.get("max_topk_recall_drop", 99) <= 0.02
+            and 0 <= lv.get("max_mk_retrieval_drop", 99) <= 0.02
+            and lv.get("require_mean_pool_baseline") is True
+            and set(lv.get("key_quant_dtypes_reported", [])) == {"FP16", "Q8_0"}):
+        errs.append("local recall/MK/baseline/quant gate weakened")
+    if not {"layer_cursor", "capture_hash"} <= set(m.get("checkpoint", {}).get("state", [])):
+        errs.append("checkpoint must hold layer_cursor and capture_hash")
+    if not (m.get("mode_default") == "smoke" and 0 < m.get("smoke_ceiling_g4h", 0) <= qsa.SMOKE_CEILING_G4H
+            and qsa.parse_args([]).mode == "smoke" and m.get("smoke_steps") == 20
+            and m.get("smoke_interrupt_at") == 10):
+        errs.append("QSA pool must default to a 20-step (interrupt at 10) smoke")
+    return errs
+
+
 def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
     errs = [f"missing key {k}" for k in REQUIRED if k not in m]
     if errs:
@@ -145,7 +176,7 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
             and set(cc.STATE_KEYS) <= set(ck["state"])):
         errs.append("24h checkpoint/resume contract violated")
     # 32K/64K KV compression is gated at 0.02 nats; drafter packages stay at 0.005
-    kld_ceiling = 0.02 if "PHOTON" in m["id"] else 0.005
+    kld_ceiling = 0.02 if "PHOTON" in m["id"] or "QSA" in m["id"] else 0.005
     if not (0 < lv["kld_max_mean"] <= kld_ceiling and lv["min_abba_cycles"] >= 3
             and {"MI210", "ZEN5"} <= set(lv["devices"])
             and {"decode_tok_s", "prefill_tok_s", "kld_mean"} <= set(lv["receipt_fields"])):
@@ -169,6 +200,8 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
         errs += validate_flashhead(m, allow_fp32_c15520)
     elif "PHOTON" in m["id"]:
         errs += validate_photon_kv(m)
+    elif "QSA-SOFTMAX-POOL" in m["id"]:
+        errs += validate_qsa_softmax_pool(m)
     elif "SELECTOR" in m["id"]:
         errs += validate_selector_fit(m)
     elif m["export"]["format"] != "gguf" or m["export"]["sha256"] is not True:
@@ -212,11 +245,14 @@ def validate_script(path: Path) -> list[str]:
 def validate_all() -> list[str]:
     errs = []
     paths = sorted((HERE / "manifests").glob("*.manifest.json"))
-    if len(paths) != len(make_notebooks.SCRIPTS):
-        errs.append(f"expected {len(make_notebooks.SCRIPTS)} manifests, found {len(paths)}")
+    want = len(make_notebooks.SCRIPTS) + len(QSA_SCRIPTS)
+    if len(paths) != want:
+        errs.append(f"expected {want} manifests, found {len(paths)}")
     for p in paths:
         m = json.loads(p.read_text())
         errs += [f"{p.name}: {e}" for e in validate_manifest(m)]
+    for s in QSA_SCRIPTS:
+        errs += validate_script(HERE / s)
     for s in make_notebooks.SCRIPTS:
         errs += validate_script(HERE / s)
         nb = (HERE / s).with_suffix(".ipynb")

@@ -1,0 +1,109 @@
+{
+ "id": "COLAB-QSA-SOFTMAX-POOL-INDEXER-1",
+ "script": "colab_qsa_softmax_pool_indexer.py",
+ "queue_rank": "Smoke 1h / Full 2-6 G4-h (Qwen4-35B-A3B)",
+ "mode_default": "smoke",
+ "smoke_ceiling_g4h": 1.0,
+ "smoke_steps": 20,
+ "smoke_interrupt_at": 10,
+ "budget_g4h": {
+  "min": 2,
+  "max": 6,
+  "ceiling_g4h": 6.0
+ },
+ "target": {
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "trunk": "frozen"
+ },
+ "grounding": {
+  "paper": "MFlashKV arXiv:2612.09588v1",
+  "technique": "4x Softmax-Pool compressed indexer distillation",
+  "note": "paper technique, not a local receipt; the local GO/DROP gate decides"
+ },
+ "layers": [3, 7, 11, 15, 19, 23, 27, 31, 35, 39],
+ "gdn_layers_untouched": true,
+ "geometry": {
+  "indexer_n_heads": 4,
+  "indexer_kv_heads": 1,
+  "indexer_head_dim": 128,
+  "indexer_budget": 2048,
+  "pool_factor": 4
+ },
+ "non_goals": {
+  "base_weights_frozen": true,
+  "train_2layer_lookahead": false,
+  "key_quant_dtype": "Q8_0",
+  "key_quant_dtypes_allowed": ["Q8_0", "FP16"],
+  "fp4_forbidden_reason": "gfx90a has no native FP4"
+ },
+ "pooler": {
+  "style": "learned probe softmax over each 4-token key block, zero-init residual projection",
+  "probe_init": "zeros (exact 4x mean-pool at step 0)",
+  "residual_init": "zeros",
+  "teacher_block_reduce": "max",
+  "loss": "KL(teacher||student) + top-k margin + top-k score MSE",
+  "topk_blocks": 512,
+  "temperature": 1.0,
+  "margin": 0.1,
+  "lambda_margin": 1.0,
+  "lambda_score": 0.1,
+  "lr": 0.001,
+  "weight_decay": 0.0,
+  "total_steps": 4000,
+  "seed": 0
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": ["model", "optimizer", "scheduler", "scaler", "rng", "data_cursor", "layer_cursor", "capture_hash"],
+  "ledger": ["step", "epoch", "best_val_kl", "gpu_hours"],
+  "smoke": "interrupt a 20-step fit after 10; resume; qwen4-qsa-softmax-pool.safetensors must match uninterrupted"
+ },
+ "export": {
+  "format": "safetensors",
+  "sha256": true,
+  "files": ["qwen4-qsa-softmax-pool.safetensors"],
+  "extra": ["SHA256SUMS"],
+  "tensor_names": ["blk.<il>.indexer.pool_probe.weight", "blk.<il>.indexer.pool_res.weight"]
+ },
+ "local_validation": {
+  "devices": ["MI210", "ZEN5"],
+  "min_abba_cycles": 3,
+  "contexts": [32768, 65536],
+  "kld_max_mean": 0.02,
+  "max_topk_recall_drop": 0.02,
+  "max_mk_retrieval_drop": 0.02,
+  "key_quant_dtypes_reported": ["FP16", "Q8_0"],
+  "require_mean_pool_baseline": true,
+  "receipt_fields": [
+   "device",
+   "context",
+   "key_quant_dtype",
+   "kld_mean",
+   "topk_block_recall_drop",
+   "mk_retrieval_drop",
+   "mean_pool_baseline_recall_drop",
+   "prefill_tok_s",
+   "decode_tok_s",
+   "abba_cycles",
+   "verdict"
+  ],
+  "checklist": [
+   "sha256sum -c SHA256SUMS passes",
+   "only the 10 QSA layers carry pool tensors; GDN layers untouched",
+   "held-out 32K-64K top-k block recall drop <= 0.02 vs unpooled QSA (FP16 and Q8_0)",
+   "multi-key retrieval drop <= 0.02 vs unpooled QSA (FP16 and Q8_0)",
+   "learned pool not worse than the 4x mean-pool baseline"
+  ]
+ },
+ "runtime": {
+  "transformers": "transformers>=5.27.1",
+  "heartbeat": "foreground, flushed after each training step",
+  "drive_fallback": "/content/work"
+ }
+}
