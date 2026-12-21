@@ -1,0 +1,3483 @@
+{
+ "task": "V14-LEVER-REGISTRY-AND-SPRAWL-GATE-1",
+ "worktree": "/mnt/raid0/llm/tmp/wt-v14-lever-registry-20261221",
+ "branch": "experimental/v14-lever-registry-sprawl-20261221",
+ "base": {
+  "f5fc9294f": "Stage 4a registry forward-port",
+  "b50185a54": "v13.1 default-behavior reference",
+  "sprawl_since": "7c367be77"
+ },
+ "summary": {
+  "registered": 307,
+  "pruned": 0,
+  "registry_total": 339,
+  "by_kind": {
+   "bool_default_on": 219,
+   "bool_default_off": 50,
+   "value_engaged_by_default": 5,
+   "value_tunable": 31,
+   "mixed": 2
+  }
+ },
+ "pruned_env_vars": [],
+ "prune_audit": "No getenv() toggle was provably dead: 0 sites in #if 0, 0 unused captures (8 heuristic hits were lambda false positives), 0 enclosing functions with no callers. Pruning a live kill-switch/opt-in would remove an operator-visible lever, so all 307 were registered instead. Runtime behavior unchanged: no call site edited.",
+ "registered_env_vars": [
+  {
+   "env": "GGML_BACKEND_SCHED_CPU_FAST",
+   "key": "env_ggml_backend_sched_cpu_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "ggml/src/ggml-backend.cpp:1101"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ADD3_RESIDUAL_FUSE",
+   "key": "env_ggml_cpu_add3_residual_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8158"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ADD_RMS_NORM_FUSE",
+   "key": "env_ggml_cpu_add_rms_norm_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7795"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ARGSORT_RADIX",
+   "key": "env_ggml_cpu_argsort_radix",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:14596",
+    "ggml/src/ggml-cpu/ops.cpp:14863"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_BCAST_SIGMOID_MUL_ADD_FUSE",
+   "key": "env_ggml_cpu_bcast_sigmoid_mul_add_fuse",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8454"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_BF16_ZMM",
+   "key": "env_ggml_cpu_bf16_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:1581"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_BINARY_BCAST_AVX512",
+   "key": "env_ggml_cpu_binary_bcast_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/binary-ops.cpp:160"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_BINARY_OPS_AVX512",
+   "key": "env_ggml_cpu_binary_ops_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/binary-ops.cpp:102"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_BINARY_SPLAT",
+   "key": "env_ggml_cpu_binary_splat",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/binary-ops.cpp:63",
+    "ggml/src/ggml-cpu/unary-ops.cpp:687"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_CCD_BARRIER",
+   "key": "env_ggml_cpu_ccd_barrier",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:12178"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_CLAMP_LRELU_AVX512",
+   "key": "env_ggml_cpu_clamp_lrelu_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/opt168-avx512.h:19"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_CONV_DW_AVX512",
+   "key": "env_ggml_cpu_conv_dw_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:13029"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_CONV_TRANSPOSE_1D_AVX512",
+   "key": "env_ggml_cpu_conv_transpose_1d_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:11698"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_CONV_TRANSPOSE_2D_GEMM",
+   "key": "env_ggml_cpu_conv_transpose_2d_gemm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:12633"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_CSA2_SOFTPOOL",
+   "key": "env_ggml_cpu_csa2_softpool",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:2298"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_D1_MAX_K",
+   "key": "env_ggml_cpu_d1_max_k",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:12868"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_CPU_D6_SMALL_GEMV",
+   "key": "env_ggml_cpu_d6_small_gemv",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:1521"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_DEP_BARRIER_ELIDE",
+   "key": "env_ggml_cpu_dep_barrier_elide",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:11408"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DEP_BARRIER_ELIDE_STATS",
+   "key": "env_ggml_cpu_dep_barrier_elide_stats",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:12861"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_IQ_ZOO_AVX512",
+   "key": "env_ggml_cpu_dequant_iq_zoo_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:2352"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_Q80_AVX512",
+   "key": "env_ggml_cpu_dequant_q80_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:1202"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_ZOO2_AVX512",
+   "key": "env_ggml_cpu_dequant_zoo2_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:2255"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_ZOO3_AVX512",
+   "key": "env_ggml_cpu_dequant_zoo3_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:1074"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_ZOO4_AVX512",
+   "key": "env_ggml_cpu_dequant_zoo4_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:915"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_ZOO6_AVX512",
+   "key": "env_ggml_cpu_dequant_zoo6_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:3395"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_DEQUANT_ZOO_AVX512",
+   "key": "env_ggml_cpu_dequant_zoo_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:742"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DISABLE_FUSION",
+   "key": "env_ggml_cpu_disable_fusion",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:12855",
+    "ggml/src/ggml-cpu/ops.cpp:22268",
+    "tests/test-hc-mixes-norm-pp.cpp:136"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_DS41_ENGRAM_GATE_FUSED",
+   "key": "env_ggml_cpu_ds41_engram_gate_fused",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "src/models/deepseek41.cpp:476"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DS41_MLA_STORE_FUSE",
+   "key": "env_ggml_cpu_ds41_mla_store_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9552"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_DS41_MOE_ROUTE_AVX512",
+   "key": "env_ggml_cpu_ds41_moe_route_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:7030"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ENGRAM_AVX512",
+   "key": "env_ggml_cpu_engram_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:9035"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_F16_ACTIVATION_ZMM",
+   "key": "env_ggml_cpu_f16_activation_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/vec.cpp:83"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_F16_NARROW_PP",
+   "key": "env_ggml_cpu_f16_narrow_pp",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:27028"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_F32_KSPLIT_MM",
+   "key": "env_ggml_cpu_f32_ksplit_mm",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:2103"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_FA_GQA_GROUP",
+   "key": "env_ggml_cpu_fa_gqa_group",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:19003"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_FA_KV_SPLIT64",
+   "key": "env_ggml_cpu_fa_kv_split64",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:18376"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_FA_SKIP_MASKED_BLOCKS",
+   "key": "env_ggml_cpu_fa_skip_masked_blocks",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:16894"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_FA_SPLIT_KV_FIXED_CHUNKS",
+   "key": "env_ggml_cpu_fa_split_kv_fixed_chunks",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:19545",
+    "tests/test-fa-rowexact.cpp:501"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_FLOAT_MULTIROW_DOT",
+   "key": "env_ggml_cpu_float_multirow_dot",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/vec.cpp:56"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_FP16_BF16_ROW_AVX512",
+   "key": "env_ggml_cpu_fp16_bf16_row_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml.c:513"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_FUSE_EXPF_AVX512",
+   "key": "env_ggml_cpu_fuse_expf_avx512",
+   "kind": "bool-mixed",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:5736",
+    "ggml/src/ggml-cpu/unary-ops.cpp:842"
+   ],
+   "note": "ops.cpp MUL_SIGMOID_MUL fast-expf path default OFF; unary-ops.cpp path default ON"
+  },
+  {
+   "env": "GGML_CPU_FWHT_AVX512",
+   "key": "env_ggml_cpu_fwht_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:25876"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_CHUNK_CS",
+   "key": "env_ggml_cpu_gdn_chunk_cs",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:23598"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_CPU_GDN_CHUNK_OPT",
+   "key": "env_ggml_cpu_gdn_chunk_opt",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:23595"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_COL_SHARD_AVX512",
+   "key": "env_ggml_cpu_gdn_col_shard_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:23322"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_CONV_2SRC",
+   "key": "env_ggml_cpu_gdn_conv_2src",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:409"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_CONV_L2_FUSE_VERBOSE",
+   "key": "env_ggml_cpu_gdn_conv_l2_fuse_verbose",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:387",
+    "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:734"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_GDN_CONV_T4",
+   "key": "env_ggml_cpu_gdn_conv_t4",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:654"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_DT_SIGMOID_FUSE",
+   "key": "env_ggml_cpu_gdn_dt_sigmoid_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8289"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_GATED_RMSNORM_FUSE",
+   "key": "env_ggml_cpu_gdn_gated_rmsnorm_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7449"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_GATED_RMSNORM_VERBOSE",
+   "key": "env_ggml_cpu_gdn_gated_rmsnorm_verbose",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7465"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_GDN_STATE_FWD",
+   "key": "env_ggml_cpu_gdn_state_fwd",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:4615",
+    "src/llama-memory-hybrid.cpp:84"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_VERIFY_ROWTILE",
+   "key": "env_ggml_cpu_gdn_verify_rowtile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:22862"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GDN_VERIFY_TILE",
+   "key": "env_ggml_cpu_gdn_verify_tile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:22892"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GEGLU_REGLU_AVX512",
+   "key": "env_ggml_cpu_geglu_reglu_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:4601"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GELU_ERF_SIGMOID_AVX512",
+   "key": "env_ggml_cpu_gelu_erf_sigmoid_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:446"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_GEMMA4_POST_FUSE",
+   "key": "env_ggml_cpu_gemma4_post_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9637"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GET_ROWS_IQ_AVX512",
+   "key": "env_ggml_cpu_get_rows_iq_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:8565"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GET_ROWS_Q8_AVX512",
+   "key": "env_ggml_cpu_get_rows_q8_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:8576"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GET_ROWS_QUANT_PREFETCH",
+   "key": "env_ggml_cpu_get_rows_quant_prefetch",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:8671"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GET_ROWS_Q_AVX512",
+   "key": "env_ggml_cpu_get_rows_q_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:8658"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GLU_AVX512",
+   "key": "env_ggml_cpu_glu_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:5134",
+    "ggml/src/ggml-cpu/unary-ops.cpp:1036"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GRAPH_DISPATCH_PLAN",
+   "key": "env_ggml_cpu_graph_dispatch_plan",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:11544"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_GRAPH_SETUP_FUSE",
+   "key": "env_ggml_cpu_graph_setup_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:4378"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_FUSE_MERGED_SCALE_SILU",
+   "key": "env_ggml_cpu_hc_fuse_merged_scale_silu",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:58"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_FUSE_QUIET",
+   "key": "env_ggml_cpu_hc_fuse_quiet",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:41",
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:591",
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:723"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_HC_FUSE_VERBOSE",
+   "key": "env_ggml_cpu_hc_fuse_verbose",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:41",
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:591",
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:723"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_HC_MIXES_NORM_FUSE",
+   "key": "env_ggml_cpu_hc_mixes_norm_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:27265"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_MIXES_NORM_PP",
+   "key": "env_ggml_cpu_hc_mixes_norm_pp",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9697"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_POST_ADD_FUSE",
+   "key": "env_ggml_cpu_hc_post_add_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9860"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_PRE_NORM_FUSE",
+   "key": "env_ggml_cpu_hc_pre_norm_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:24584"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_HC_RMS_KSPLIT_MIN_E",
+   "key": "env_ggml_cpu_hc_rms_ksplit_min_e",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:139"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_CPU_INKLING_FUSE",
+   "key": "env_ggml_cpu_inkling_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8864"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_INKLING_RELBIAS_FA",
+   "key": "env_ggml_cpu_inkling_relbias_fa",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8894"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_LID_F16_AVX512",
+   "key": "env_ggml_cpu_lid_f16_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:26278",
+    "ggml/src/ggml-cpu/ops.cpp:26332"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_LID_TOPK_FUSED",
+   "key": "env_ggml_cpu_lid_topk_fused",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:26606"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_LIGHTNING_INDEXER_F16_TILED",
+   "key": "env_ggml_cpu_lightning_indexer_f16_tiled",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:26231"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_LIGHTNING_INDEXER_TILED",
+   "key": "env_ggml_cpu_lightning_indexer_tiled",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:26084"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_LOGIT_SOFTCAP_FUSE",
+   "key": "env_ggml_cpu_logit_softcap_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7638"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MAMBA2_FUSE",
+   "key": "env_ggml_cpu_mamba2_fuse",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:20431"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_MAMBA2_STATE_FWD",
+   "key": "env_ggml_cpu_mamba2_state_fwd",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:4948"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MMID_DOWN_WSUM_FUSE",
+   "key": "env_ggml_cpu_mmid_down_wsum_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8390"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE",
+   "key": "env_ggml_cpu_moe_sigmoid_router_fuse",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9275"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_MOE_SOFTMAX_TOPK_FUSE",
+   "key": "env_ggml_cpu_moe_softmax_topk_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9455"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MOE_WSUM_RESIDUAL_FUSE",
+   "key": "env_ggml_cpu_moe_wsum_residual_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8099"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MQA512_K2TILE",
+   "key": "env_ggml_cpu_mqa512_k2tile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:18276"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_MQA512_Q8_K2TILE",
+   "key": "env_ggml_cpu_mqa512_q8_k2tile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:18282"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_NORM_SOFTMAX_BACK_AVX512",
+   "key": "env_ggml_cpu_norm_softmax_back_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:7176"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_NUMA_PIN_ONCE",
+   "key": "env_ggml_cpu_numa_pin_once",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:4025"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_OPT_BACK_AVX512",
+   "key": "env_ggml_cpu_opt_back_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:25627"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_POST_SILU_CLAMP_GLU_FUSE",
+   "key": "env_ggml_cpu_post_silu_clamp_glu_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7651"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_Q2_0_AVX512",
+   "key": "env_ggml_cpu_q2_0_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:1025"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_Q8H_BATCH_SCALE",
+   "key": "env_ggml_cpu_q8h_batch_scale",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:652"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_Q8_0_4ROW_ZMM",
+   "key": "env_ggml_cpu_q8_0_4row_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:1485",
+    "ggml/src/ggml-cpu/ggml-cpu.c:1567"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_Q8_0_NARROW",
+   "key": "env_ggml_cpu_q8_0_narrow",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:354"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_Q8_QUANT_ZMM",
+   "key": "env_ggml_cpu_q8_quant_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_quantize_min.cpp:48",
+    "ggml/src/ggml-cpu/iqk/iqk_quantize.cpp:929",
+    "ggml/src/ggml-cpu/arch/x86/quants.c:311"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_QKV_SHARED_QUANT_FUSE",
+   "key": "env_ggml_cpu_qkv_shared_quant_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:7572"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_QUANT_REF2_AVX512",
+   "key": "env_ggml_cpu_quant_ref2_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:370"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_QUANT_REF_AVX512",
+   "key": "env_ggml_cpu_quant_ref_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:121"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_REPACK_MXFP4_AVX512",
+   "key": "env_ggml_cpu_repack_mxfp4_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/repack.cpp:2501"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_REPACK_Q8_ZMM_4ROW",
+   "key": "env_ggml_cpu_repack_q8_zmm_4row",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/repack.cpp:190"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_REPEAT_CONCAT_MT",
+   "key": "env_ggml_cpu_repeat_concat_mt",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:2931"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_RMS_NORM_ZMM",
+   "key": "env_ggml_cpu_rms_norm_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:5751"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_RMS_PAD_PARTIALS",
+   "key": "env_ggml_cpu_rms_pad_partials",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:5899",
+    "ggml/src/ggml-cpu/ops.cpp:5764"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_RMS_ROPE_FUSE",
+   "key": "env_ggml_cpu_rms_rope_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9118"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ROPE_AVX512",
+   "key": "env_ggml_cpu_rope_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:10658"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ROPE_CONCAT_AVX512",
+   "key": "env_ggml_cpu_rope_concat_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:11137"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ROPE_SET_ROWS_FUSE",
+   "key": "env_ggml_cpu_rope_set_rows_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:9132"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_ROUTER_CACHELINE_OWN",
+   "key": "env_ggml_cpu_router_cacheline_own",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:1943"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_ROUTER_SMALLN_AVX512",
+   "key": "env_ggml_cpu_router_smalln_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:26956"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_SET_ROWS_COLSPLIT",
+   "key": "env_ggml_cpu_set_rows_colsplit",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:9436"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SGEMM_STATIC_JOBS",
+   "key": "env_ggml_cpu_sgemm_static_jobs",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/llamafile/sgemm.cpp:616"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SIBLING_GEMV",
+   "key": "env_ggml_cpu_sibling_gemv",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:12925"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SIGMOID_MUL_AVX512",
+   "key": "env_ggml_cpu_sigmoid_mul_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8746"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SIGMOID_MUL_FUSE",
+   "key": "env_ggml_cpu_sigmoid_mul_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8542"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512",
+   "key": "env_ggml_cpu_sigmoid_mul_strided_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8758"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_SIN_COS_AVX512",
+   "key": "env_ggml_cpu_sin_cos_avx512",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:739"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_SOFTMAX_FUSED",
+   "key": "env_ggml_cpu_softmax_fused",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:9921"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SOFTMAX_SHARD_3D",
+   "key": "env_ggml_cpu_softmax_shard_3d",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:9909"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SOFTPLUS_LOG_AVX512",
+   "key": "env_ggml_cpu_softplus_log_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:309"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SOLO_EXT2",
+   "key": "env_ggml_cpu_solo_ext2",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:5148"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SSM_CONV_PREFILL_AVX512",
+   "key": "env_ggml_cpu_ssm_conv_prefill_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:20305"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SSM_CONV_TREE_AVX512",
+   "key": "env_ggml_cpu_ssm_conv_tree_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:20235"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_SUM_ROWS_MEAN_AVX512",
+   "key": "env_ggml_cpu_sum_rows_mean_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:2504"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_TANH_AVX512",
+   "key": "env_ggml_cpu_tanh_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:554"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_TINY_SOLO_VERIFY",
+   "key": "env_ggml_cpu_tiny_solo_verify",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:4213",
+    "ggml/src/ggml-cpu/ops.cpp:22277"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_TOPK_PREFILL_RADIX",
+   "key": "env_ggml_cpu_topk_prefill_radix",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:15220"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_UNARY_EXP_AVX512",
+   "key": "env_ggml_cpu_unary_exp_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:629"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_UNARY_ROUND_AVX512",
+   "key": "env_ggml_cpu_unary_round_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/unary-ops.cpp:895"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512",
+   "key": "env_ggml_cpu_vec_dot_iq4xs_q2k_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:2889"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_VEC_DOT_KQ_ZMM",
+   "key": "env_ggml_cpu_vec_dot_kq_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:830"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_VEC_DOT_MXFP4_ZMM",
+   "key": "env_ggml_cpu_vec_dot_mxfp4_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:1403"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM",
+   "key": "env_ggml_cpu_vec_dot_q3k_q5k_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:3163"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_VEC_DOT_Q50_ZMM",
+   "key": "env_ggml_cpu_vec_dot_q50_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:1124"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM",
+   "key": "env_ggml_cpu_w63_q40_iq4nl_gemm_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/repack.cpp:798"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W63_Q40_Q80_Q81_ZMM",
+   "key": "env_ggml_cpu_w63_q40_q80_q81_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/repack.cpp:1730"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W63_Q80_NRC2_ZMM",
+   "key": "env_ggml_cpu_w63_q80_nrc2_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:1950"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W63_TQ_VNNI",
+   "key": "env_ggml_cpu_w63_tq_vnni",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/arch/x86/quants.c:2592"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W66_VEC_FA_PACK",
+   "key": "env_ggml_cpu_w66_vec_fa_pack",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/vec.cpp:972"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_CPU_W69_IQ4_INDEX_SIMD",
+   "key": "env_ggml_cpu_w69_iq4_index_simd",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:6129"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_CPU_W69_NVFP4_QUANT_SIMD",
+   "key": "env_ggml_cpu_w69_nvfp4_quant_simd",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-quants.c:459"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_FA_MQA512",
+   "key": "env_ggml_fa_mqa512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:18264",
+    "src/models/deepseek41.cpp:1274",
+    "src/models/deepseek41.cpp:1391",
+    "tests/test-ds41-gather-decode-attn.cpp:245"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_FA_MQA512_PREFILL",
+   "key": "env_ggml_fa_mqa512_prefill",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:18268"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_FA_VKQ_REG",
+   "key": "env_ggml_fa_vkq_reg",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:16265",
+    "ggml/src/ggml-cpu/ops.cpp:19019"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_GALLOC_SPARSE_RESET",
+   "key": "env_ggml_galloc_sparse_reset",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "ggml/src/ggml-alloc.c:604"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_HIP_CPY_TRANSPOSE_W33Q",
+   "key": "env_ggml_hip_cpy_transpose_w33q",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/cpy.cu:150"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_EXL3_FAST",
+   "key": "env_ggml_hip_exl3_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/exl3.cu:1137"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_EXL3_MOE_SMALL32",
+   "key": "env_ggml_hip_exl3_moe_small32",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/exl3.cu:999"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_EXL3_ORACLE",
+   "key": "env_ggml_hip_exl3_oracle",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/exl3.cu:1138"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_HIP_FA_MLA_D512",
+   "key": "env_ggml_hip_fa_mla_d512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/fattn-mla-d512.cuh:357"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_FA_ROWS_GQA_VERIFY",
+   "key": "env_ggml_hip_fa_rows_gqa_verify",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/fattn.cu:1323"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_FA_ROWS_PREFILL_CK",
+   "key": "env_ggml_hip_fa_rows_prefill_ck",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/fattn.cu:1535"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_GDN_SIGMOID_T32",
+   "key": "env_ggml_hip_gdn_sigmoid_t32",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/gdn-sublayer-plan.h:268"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_HC_POST_3OP",
+   "key": "env_ggml_hip_hc_post_3op",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/ggml-cuda.cu:5437"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_MMID_CLAMP_FUSE",
+   "key": "env_ggml_hip_mmid_clamp_fuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/ggml-cuda.cu:5377"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_MMQ_MOE_W33J",
+   "key": "env_ggml_hip_mmq_moe_w33j",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:484"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_MMVF_CDNA_F16_M1",
+   "key": "env_ggml_hip_mmvf_cdna_f16_m1",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmvf.cu:1177"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_MMVQ_W33S",
+   "key": "env_ggml_hip_mmvq_w33s",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmvq.cu:1295"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_MOE_STAGED_H2D",
+   "key": "env_ggml_hip_moe_staged_h2d",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/ggml-cuda.cu:887"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_HIP_NO_ATOMICS",
+   "key": "env_ggml_hip_no_atomics",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/ggml-cuda.cu:1749"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_Q4_COMPACT_G4",
+   "key": "env_ggml_hip_q4_compact_g4",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmvq.cu:3729"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_Q4_HC_SLICE_T32",
+   "key": "env_ggml_hip_q4_hc_slice_t32",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:111"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_Q4_MOE_W39",
+   "key": "env_ggml_hip_q4_moe_w39",
+   "kind": "value",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmvq.cu:42"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_QSA_FUSE_W37D",
+   "key": "env_ggml_hip_qsa_fuse_w37d",
+   "kind": "value",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qsa-indexer-fuse-plan.h:34"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_QSA_IDXFUSE_W33X",
+   "key": "env_ggml_hip_qsa_idxfuse_w33x",
+   "kind": "value",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qsa-indexer-fuse.cu:56"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_QSA_SCORE_FUSE_ALIAS",
+   "key": "env_ggml_hip_qsa_score_fuse_alias",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qsa-score-fuse.cuh:123"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_QSA_SCORE_FUSE_DEBUG",
+   "key": "env_ggml_hip_qsa_score_fuse_debug",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qsa-score-fuse.cuh:127"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_HIP_QSA_TOPK_DUMP",
+   "key": "env_ggml_hip_qsa_topk_dump",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/qsa-sparse.cu:85"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_QSA_TOPK_SORT",
+   "key": "env_ggml_hip_qsa_topk_sort",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/top-k.cu:70"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_HIP_QSA_W34C",
+   "key": "env_ggml_hip_qsa_w34c",
+   "kind": "value",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/top-k.cu:1674"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ3S",
+   "key": "env_ggml_hip_w33j_iq3s",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1512"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ3S_MIN_T",
+   "key": "env_ggml_hip_w33j_iq3s_min_t",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1521"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ4NL",
+   "key": "env_ggml_hip_w33j_iq4nl",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1529"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ4NL_MIN_T",
+   "key": "env_ggml_hip_w33j_iq4nl_min_t",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1538"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ4XS",
+   "key": "env_ggml_hip_w33j_iq4xs",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1495"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_W33J_IQ4XS_MIN_T",
+   "key": "env_ggml_hip_w33j_iq4xs_min_t",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1504"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_W33J_MXFP4",
+   "key": "env_ggml_hip_w33j_mxfp4",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1546"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_W33J_MXFP4_MIN_T",
+   "key": "env_ggml_hip_w33j_mxfp4_min_t",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1555"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_HIP_W33J_Q4K",
+   "key": "env_ggml_hip_w33j_q4k",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1478"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_HIP_W33J_Q4K_MIN_T",
+   "key": "env_ggml_hip_w33j_q4k_min_t",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "MI210",
+   "sites": [
+    "ggml/src/ggml-cuda/mmq.cu:1487"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_IQK",
+   "key": "env_ggml_iqk",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:10278",
+    "ggml/src/ggml-cpu/repack.cpp:4903",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:58",
+    "tools/weight-handoff/weight-handoff.cpp:487",
+    "tools/weight-handoff/weight-handoff.cpp:511"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_CONVERT_Q8K_ZMM",
+   "key": "env_ggml_iqk_convert_q8k_zmm",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_common.h:595"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_IQK_FA_BALANCED_SPLIT",
+   "key": "env_ggml_iqk_fa_balanced_split",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:108"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_CAUSAL_PAIR_BALANCE",
+   "key": "env_ggml_iqk_fa_causal_pair_balance",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:273"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_MLA_MERGE_AVX512",
+   "key": "env_ggml_iqk_fa_mla_merge_avx512",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:128"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_PP_OPT",
+   "key": "env_ggml_iqk_fa_pp_opt",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:68",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:1054"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_SHARED_Q_QUANT",
+   "key": "env_ggml_iqk_fa_shared_q_quant",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:256"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_SINGLE_PASS_VERIFY",
+   "key": "env_ggml_iqk_fa_single_pass_verify",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:1504"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FA_SINKS",
+   "key": "env_ggml_iqk_fa_sinks",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:17446",
+    "tests/test-ds41-gather-decode-attn.cpp:243"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_IQK_FA_V_REG_TILE",
+   "key": "env_ggml_iqk_fa_v_reg_tile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:43"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_FP4_VNNI_BIAS_SEED",
+   "key": "env_ggml_iqk_fp4_vnni_bias_seed",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:4047"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ1_R4_ZMM",
+   "key": "env_ggml_iqk_iq1_r4_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_1bit.cpp:1010"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ23K_R4_ZMM",
+   "key": "env_ggml_iqk_iq23k_r4_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:1832"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ23_REPACK",
+   "key": "env_ggml_iqk_iq23_repack",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:146"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_IQK_IQ2XXS_REPACK",
+   "key": "env_ggml_iqk_iq2xxs_repack",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:157"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ3XXS_VBMI_NY8",
+   "key": "env_ggml_iqk_iq3xxs_vbmi_ny8",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iquants.cpp:1486"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ45K_R4_ZMM",
+   "key": "env_ggml_iqk_iq45k_r4_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:2228"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ4KSR4_ZMM",
+   "key": "env_ggml_iqk_iq4ksr4_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:2661"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ4NL_FUSED_UPGATE_NY1",
+   "key": "env_ggml_iqk_iq4nl_fused_upgate_ny1",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1629"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ4_NL",
+   "key": "env_ggml_iqk_iq4_nl",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:6059",
+    "ggml/src/ggml-cpu/ggml-cpu.c:6116",
+    "ggml/src/ggml-cpu/repack.cpp:4917",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:314"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_IQ4_NL_R16U",
+   "key": "env_ggml_iqk_iq4_nl_r16u",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:112"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_KQ_PREFILL_R16U",
+   "key": "env_ggml_iqk_kq_prefill_r16u",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:179"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_KT_ZMM",
+   "key": "env_ggml_iqk_kt_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_ktquants.cpp:31"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_LEGACY_R_DECODE_ZMM",
+   "key": "env_ggml_iqk_legacy_r_decode_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:1324"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MMID_PREFILL_DYN",
+   "key": "env_ggml_iqk_mmid_prefill_dyn",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1156"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MMID_PREFILL_SLAB",
+   "key": "env_ggml_iqk_mmid_prefill_slab",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:73"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MMID_VERIFY_DYN",
+   "key": "env_ggml_iqk_mmid_verify_dyn",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1157"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_IQK_MOE_COMPACT_ACTIVE_EXPERTS",
+   "key": "env_ggml_iqk_moe_compact_active_experts",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:6155",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:90"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MXFP4",
+   "key": "env_ggml_iqk_mxfp4",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:6027",
+    "ggml/src/ggml-cpu/ggml-cpu.c:6128",
+    "ggml/src/ggml-cpu/repack.cpp:4923",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:325"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MXFP4_FUSED_HYBRID",
+   "key": "env_ggml_iqk_mxfp4_fused_hybrid",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1616"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_IQK_MXFP4_FUSE_UPGATE_PP",
+   "key": "env_ggml_iqk_mxfp4_fuse_upgate_pp",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2045"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_MXFP4_FUSE_UPGATE_PP_TUNE",
+   "key": "env_ggml_iqk_mxfp4_fuse_upgate_pp_tune",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2182"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_NVFP4_PANEL",
+   "key": "env_ggml_iqk_nvfp4_panel",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:66"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_NVFP4_PREFILL_TILE",
+   "key": "env_ggml_iqk_nvfp4_prefill_tile",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:80"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_PREFETCH_NTA",
+   "key": "env_ggml_iqk_prefetch_nta",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:197"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_IQK_PREFILL_Y_BLOCK",
+   "key": "env_ggml_iqk_prefill_y_block",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:880"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q41_Q51_ZMM_ROWS",
+   "key": "env_ggml_iqk_q41_q51_zmm_rows",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:886"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q4_0_R16U",
+   "key": "env_ggml_iqk_q4_0_r16u",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:168"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q4_K_ZMM_DENSE",
+   "key": "env_ggml_iqk_q4_k_zmm_dense",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1226"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q6_K_R16U_ZMM",
+   "key": "env_ggml_iqk_q6_k_r16u_zmm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:97"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q8_0_ZMM_4ROW",
+   "key": "env_ggml_iqk_q8_0_zmm_4row",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:6171",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:923"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_Q8_0_ZMM_ROWS",
+   "key": "env_ggml_iqk_q8_0_zmm_rows",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:6167",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:918"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_IQK_Q8_0_ZMM_VERIFY_OPT",
+   "key": "env_ggml_iqk_q8_0_zmm_verify_opt",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:915"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_SKINNY_REPACK_REUSE",
+   "key": "env_ggml_iqk_skinny_repack_reuse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:901"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_IQK_VERIFY_NOBARRIER",
+   "key": "env_ggml_iqk_verify_nobarrier",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2070"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "GGML_META_FUSE_PARTIAL_ADD",
+   "key": "env_ggml_meta_fuse_partial_add",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "ggml/src/ggml-backend-meta.cpp:2224"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "GGML_TOPK_TPR_MAX",
+   "key": "env_ggml_topk_tpr_max",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ops.cpp:14951"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "GGML_VEC_SIGMOID",
+   "key": "env_ggml_vec_sigmoid",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "EPYC",
+   "sites": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:8290",
+    "ggml/src/ggml-cpu/common.h:135"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_BATCH_LAZY_CLEAR",
+   "key": "env_llama_batch_lazy_clear",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-batch.cpp:20"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_BPE_WORD_CACHE",
+   "key": "env_llama_bpe_word_cache",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-vocab.cpp:615"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_CAFE3_ADAPTIVE",
+   "key": "env_llama_cafe3_adaptive",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative-cafe3.h:316"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_CAFE3_ALPHA",
+   "key": "env_llama_cafe3_alpha",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative-cafe3.h:320"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_CAFE3_CONF_MIN",
+   "key": "env_llama_cafe3_conf_min",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative-cafe3.h:311"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_CAFE3_GAP",
+   "key": "env_llama_cafe3_gap",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative-cafe3.h:324"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_CPU_SCHED_OUTPUT_FAST",
+   "key": "env_llama_cpu_sched_output_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-context.cpp:109"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_DEVICE_SAMPLED_ACCEPT",
+   "key": "env_llama_device_sampled_accept",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling.cpp:1097"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_DFLASH_NP4_NMAX",
+   "key": "env_llama_dflash_np4_nmax",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:1636"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DFLASH_TAP_SOURCE",
+   "key": "env_llama_dflash_tap_source",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:1858"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DSPARK_CONF_LOG",
+   "key": "env_llama_dspark_conf_log",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:162"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DSPARK_CONF_PMIN_LOG",
+   "key": "env_llama_dspark_conf_pmin_log",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:169"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DSPARK_DEV_ARGMAX",
+   "key": "env_llama_dspark_dev_argmax",
+   "kind": "bool-mixed",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/dflash-inkling2.cpp:194",
+    "common/speculative.cpp:1376",
+    "common/speculative.cpp:1464"
+   ],
+   "note": "speculative.cpp/dflash-inkling2 device argmax default ON; dspark41 profile gate default OFF"
+  },
+  {
+   "env": "LLAMA_DSPARK_HOST_ARGMAX",
+   "key": "env_llama_dspark_host_argmax",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling.cpp:1571"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_DSPARK_PROFILE",
+   "key": "env_llama_dspark_profile",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:1460"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_DSV41_CED_LAYER",
+   "key": "env_llama_dsv41_ced_layer",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1666"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DSV41_CED_TAIL",
+   "key": "env_llama_dsv41_ced_tail",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-context.cpp:3008"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_DSV41_DECODE_GATHER",
+   "key": "env_llama_dsv41_decode_gather",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1289"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_DSV41_PREFILL_SPARSE_CHUNK",
+   "key": "env_llama_dsv41_prefill_sparse_chunk",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1310"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_DSV41_PREFILL_SPARSE_GATHER",
+   "key": "env_llama_dsv41_prefill_sparse_gather",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1272"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_DSV41_SPARSE_CHUNK_PREALLOC",
+   "key": "env_llama_dsv41_sparse_chunk_prealloc",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1315"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_DSV41_ZERO_CONCAT",
+   "key": "env_llama_dsv41_zero_concat",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/deepseek41.cpp:1273",
+    "src/models/deepseek41.cpp:1390"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_GDN_DELTALOG",
+   "key": "env_llama_gdn_deltalog",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-recurrent.cpp:165"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_GDN_SNAP_INPLACE",
+   "key": "env_llama_gdn_snap_inplace",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-recurrent.cpp:172",
+    "src/models/delta-net-base.cpp:23",
+    "src/models/delta-net-base.cpp:36"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_GEMMA4_SHARED_NORM",
+   "key": "env_llama_gemma4_shared_norm",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/gemma4.cpp:303"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_GRAMMAR_CACHE_UTF8",
+   "key": "env_llama_grammar_cache_utf8",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-grammar.cpp:1589"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_GRAMMAR_FAST_APPLY",
+   "key": "env_llama_grammar_fast_apply",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-grammar.cpp:1356"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_GRAMMAR_PREFIX_TRIE",
+   "key": "env_llama_grammar_prefix_trie",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-grammar.cpp:1672"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_GRAPH_CACHE_SLOTS",
+   "key": "env_llama_graph_cache_slots",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-context.cpp:826"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_HYBRID_MIXED_SLOT_PACK",
+   "key": "env_llama_hybrid_mixed_slot_pack",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-hybrid.cpp:80"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KPF30_MIXED_BLOCKS",
+   "key": "env_llama_kpf30_mixed_blocks",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:3313",
+    "tools/server/server-context.cpp:7074",
+    "tools/server/server-context.cpp:7323",
+    "tools/server/server-context.cpp:7381"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_KPF30_TARGET_ONLY",
+   "key": "env_llama_kpf30_target_only",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:3314"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_KV_AM_BETA",
+   "key": "env_llama_kv_am_beta",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cells.h:60",
+    "tools/server/server-task.cpp:1792"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_KV_FAST_MASK_BUILD",
+   "key": "env_llama_kv_fast_mask_build",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:2909"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_FAST_MASK_IMROPE",
+   "key": "env_llama_kv_fast_mask_imrope",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:3050"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_FAST_ROLLBACK",
+   "key": "env_llama_kv_fast_rollback",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:58"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_FA_ROWS_COMPACT_HOLES",
+   "key": "env_llama_kv_fa_rows_compact_holes",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:3426"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_FIND_SLOT_BITMAP",
+   "key": "env_llama_kv_find_slot_bitmap",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cells.h:48"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_KSHIFT_FAST",
+   "key": "env_llama_kv_kshift_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:69"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_POS_GATHER_HOST_DIRECT",
+   "key": "env_llama_kv_pos_gather_host_direct",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:96"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_SEQ_RM_FAST",
+   "key": "env_llama_kv_seq_rm_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:45"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_KV_SINGLE_UBATCH_PLAN",
+   "key": "env_llama_kv_single_ubatch_plan",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-kv-cache.cpp:84"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_LAZY_VERIFY_ARGMAX",
+   "key": "env_llama_lazy_verify_argmax",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-context.cpp:1109"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_MOE_CACHE_PROFILE",
+   "key": "env_llama_moe_cache_profile",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-moe-cache.cpp:561"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_MOE_CACHE_SKIP_EMPTY",
+   "key": "env_llama_moe_cache_skip_empty",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "ggml/src/ggml-backend.cpp:2057"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_MTP_DRAFT_VOCAB",
+   "key": "env_llama_mtp_draft_vocab",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-mtp-vocab.cpp:136",
+    "src/models/qwen4exp.cpp:46",
+    "src/models/qwen35moe.cpp:14"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_MTP_DRAFT_VOCAB_CTX",
+   "key": "env_llama_mtp_draft_vocab_ctx",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-mtp-vocab.cpp:171"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_MTP_DRAFT_VOCAB_TOP",
+   "key": "env_llama_mtp_draft_vocab_top",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:47",
+    "src/models/qwen35moe.cpp:15"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_MTP_VOCAB_TOP_COMPACT",
+   "key": "env_llama_mtp_vocab_top_compact",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-graph.h:969"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_NOMMAP_FADVISE_DONTNEED",
+   "key": "env_llama_nommap_fadvise_dontneed",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-model-loader.cpp:2403"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_QSA_BLK_CELLS_TAIL",
+   "key": "env_llama_qsa_blk_cells_tail",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-qsa-idxk-cache.h:74"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_QSA_DIRECT_SPARSE",
+   "key": "env_llama_qsa_direct_sparse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:1311"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_QSA_DIRECT_SPARSE_MIN_ELEMS",
+   "key": "env_llama_qsa_direct_sparse_min_elems",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:1313"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_QSA_MULTI_SEQ_IDXK_CACHE",
+   "key": "env_llama_qsa_multi_seq_idxk_cache",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-hybrid-idx.h:244"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_QSA_TOPK_CHUNK",
+   "key": "env_llama_qsa_topk_chunk",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:1135"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_QSA_TOPK_CHUNK_MIN_ELEMS",
+   "key": "env_llama_qsa_topk_chunk_min_elems",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:1139"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_QWEN35_EULER_LOOP",
+   "key": "env_llama_qwen35_euler_loop",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-recurrent.cpp:173",
+    "src/models/qwen35.cpp:73"
+   ],
+   "note": "opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_QWEN4_MTP_HNORM_GLOBAL",
+   "key": "env_llama_qwen4_mtp_hnorm_global",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/models/qwen4exp.cpp:631"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_RECURRENT_CKPT_MT",
+   "key": "env_llama_recurrent_ckpt_mt",
+   "kind": "value",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-ckpt-mt.h:37"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_RECURRENT_FAST_CHECKPOINT",
+   "key": "env_llama_recurrent_fast_checkpoint",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-fast-copy.h:32"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_RS_STABLE_HEAD",
+   "key": "env_llama_rs_stable_head",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-memory-recurrent.cpp:1008"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SAMPLER_AVX512_SOFTMAX",
+   "key": "env_llama_sampler_avx512_softmax",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-sampler.cpp:476"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SAMPLER_FAST_FILTER",
+   "key": "env_llama_sampler_fast_filter",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-sampler.cpp:280"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SAMPLER_FAST_GREEDY",
+   "key": "env_llama_sampler_fast_greedy",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling.cpp:919"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SAMPLER_FAST_TOPK",
+   "key": "env_llama_sampler_fast_topk",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling-fast-topk.h:108"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SERVER_BATCH_STREAM_TOKENS",
+   "key": "env_llama_server_batch_stream_tokens",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "tools/server/server-context.cpp:3792"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SERVER_FAST_STREAM_SCAN",
+   "key": "env_llama_server_fast_stream_scan",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "tools/server/server-common.cpp:762"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SERVER_LCP_FAST",
+   "key": "env_llama_server_lcp_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "tools/server/server-common.cpp:518"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SPEC_CLAMP_DRAFT_RS",
+   "key": "env_llama_spec_clamp_draft_rs",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "tools/server/server-spec-clamp.h:18"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SPEC_DIAG_ACCEPT",
+   "key": "env_llama_spec_diag_accept",
+   "kind": "bool",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling.cpp:1183",
+    "common/sampling.cpp:1344",
+    "common/sampling.cpp:1669"
+   ],
+   "note": "diagnostic; opt-in (unset = off)"
+  },
+  {
+   "env": "LLAMA_SPEC_REUSE_CHECKPOINT_BUF",
+   "key": "env_llama_spec_reuse_checkpoint_buf",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/common.cpp:2254"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_SPEC_SUFFIX_MIN_MATCH",
+   "key": "env_llama_spec_suffix_min_match",
+   "kind": "value",
+   "default_on": false,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/speculative.cpp:3808"
+   ],
+   "note": "numeric/string tunable; legacy env read only at call site"
+  },
+  {
+   "env": "LLAMA_SPEC_VERIFY_LAZY_MAP",
+   "key": "env_llama_spec_verify_lazy_map",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/sampling.cpp:1770"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_VERIFY_BORROW_HOST_LOGITS",
+   "key": "env_llama_verify_borrow_host_logits",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-context.cpp:1251"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_W64_DENSE_PENALTY_COUNTS",
+   "key": "env_llama_w64_dense_penalty_counts",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "src/llama-sampler.cpp:2869"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_W64_NGRAM_FAST",
+   "key": "env_llama_w64_ngram_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/ngram-cache.h:20"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_W65_SCHEMA_ASCII_SCAN",
+   "key": "env_llama_w65_schema_ascii_scan",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/json-schema-to-grammar.cpp:311"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_W69_JINJA_FAST",
+   "key": "env_llama_w69_jinja_fast",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/jinja/runtime.cpp:32"
+   ],
+   "note": "kill-switch (unset = on)"
+  },
+  {
+   "env": "LLAMA_W69_PEG_INCREMENTAL_PARSE",
+   "key": "env_llama_w69_peg_incremental_parse",
+   "kind": "bool",
+   "default_on": true,
+   "substrate": "Hybrid",
+   "sites": [
+    "common/chat.cpp:3131"
+   ],
+   "note": "kill-switch (unset = on)"
+  }
+ ],
+ "lint_lever_sprawl": {
+  "cmd": "python3 -I lint_lever_sprawl.py --registry ggml/src/ggml-lever-registry.def --diff <(git diff 7c367be77)",
+  "rc_before": 2,
+  "violations_before": 330,
+  "unique_names_before": 307,
+  "rc": 0,
+  "violations": 0,
+  "output": "",
+  "whole_tree_note": "--whole-tree mode (no baseline JSON) still lists 312 pre-7c367be77 GGML_HIP_/GGML_CPU_/LLAMA_ names; out of scope (predate the sprawl window)"
+ },
+ "tests": {
+  "build": "cmake -B build-cpu -DGGML_HIP=OFF -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release; build rc=0",
+  "test-lever-registry": "PASS (339 levers; stderr only expected invalid-override diagnostics)",
+  "test-canonical-matcher": "PASS (all cases passed)",
+  "ctest": "100% tests passed, 0 tests failed out of 2"
+ },
+ "check_hip_kernel_resources": {
+  "script": "/mnt/raid0/llm/views/epyc-inference-research-main/scripts/utils/check_hip_kernel_resources.py",
+  "mode": "Layer 1 static post-link metadata (objcopy .hip_fatbin -> clang-offload-bundler -> llvm-readelf), zero GPU execution, HIP_VISIBLE_DEVICES=-1",
+  "inputs": "gdn-sublayer.cu.o + ggml-cuda.cu.o (only HIP TUs including ggml-lever-registry.h), compiled gfx90a with .def at f5fc9294f (baseline) vs candidate",
+  "cu_files_touched": 0,
+  "result": "REGRESSION GATE [PASS]: matched=57 (baseline=57, candidate=57, new=0, removed=0, violations=0, improvements=0); agpr>0:0 scratch>0:0 vspill>0:0 sspill>0:0 dynstack:0",
+  "rc": 0,
+  "new_spills": 0,
+  "fatbin": "device code byte-identical before/after for both TUs"
+ }
+}

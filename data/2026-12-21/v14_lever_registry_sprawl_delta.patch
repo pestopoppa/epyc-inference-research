@@ -1,0 +1,407 @@
+diff --git a/ggml/src/ggml-lever-registry.cpp b/ggml/src/ggml-lever-registry.cpp
+index 51cb07cc6..1250a97d5 100644
+--- a/ggml/src/ggml-lever-registry.cpp
++++ b/ggml/src/ggml-lever-registry.cpp
+@@ -17,9 +17,14 @@ struct lever_info {
+     const char * substrate;
+     const char * depends;
+     const char * conflicts;
++    bool value_tunable; // DESC "[value] ...": numeric/string knob, never parsed as a boolean alias
+ };
+-const lever_info info[] = {
+-#define GGML_LEVER(ID, KEY, ENV, DEFAULT, SUBSTRATE, DEPENDS, CONFLICTS, DESC) {KEY, ENV, DEFAULT != 0, SUBSTRATE, DEPENDS, CONFLICTS},
++// constexpr keeps info[] constant-initialized (no static-init-order hazard for early ggml_lever_enabled callers).
++constexpr bool is_value_desc(const char * d) {
++    return d[0] == '[' && d[1] == 'v' && d[2] == 'a' && d[3] == 'l' && d[4] == 'u' && d[5] == 'e' && d[6] == ']';
++}
++constexpr lever_info info[] = {
++#define GGML_LEVER(ID, KEY, ENV, DEFAULT, SUBSTRATE, DEPENDS, CONFLICTS, DESC) {KEY, ENV, DEFAULT != 0, SUBSTRATE, DEPENDS, CONFLICTS, is_value_desc(DESC)},
+ #include "ggml-lever-registry.def"
+ #undef GGML_LEVER
+ };
+@@ -69,7 +74,7 @@ void dump_at_exit() {
+ void initialize(const char * override_spec) {
+     for (int i = 0; i < GGML_LEVER_COUNT; ++i) {
+         enabled[i] = info[i].default_on;
+-        const char * env = *info[i].legacy_env ? std::getenv(info[i].legacy_env) : nullptr;
++        const char * env = *info[i].legacy_env && !info[i].value_tunable ? std::getenv(info[i].legacy_env) : nullptr;
+         if (env) {
+             if (!std::strcmp(env, "0") || !std::strcmp(env, "false") || !std::strcmp(env, "off")) {
+                 enabled[i] = false;
+diff --git a/ggml/src/ggml-lever-registry.def b/ggml/src/ggml-lever-registry.def
+index 27a3c28dd..ee40a89a7 100644
+--- a/ggml/src/ggml-lever-registry.def
++++ b/ggml/src/ggml-lever-registry.def
+@@ -33,3 +33,313 @@ GGML_LEVER(GGML_LEVER_G13_PLE_HOST_MAPPED, "g13_ple_host_mapped", "LLAMA_PLE_PIN
+ GGML_LEVER(GGML_LEVER_H4_MULTIGPU_INTERNAL_AR, "h4_multigpu_internal_ar", "", 1, "Hybrid", "", "", "Multi GPU internal AllReduce")
+ GGML_LEVER(GGML_LEVER_C5_FA_QUANT_TILED, "c5_fa_quant_tiled", "GGML_CPU_FA_QUANT_TILED", 1, "EPYC", "", "", "Tiled quantized KV flash attention prefill")
+ GGML_LEVER(GGML_LEVER_C5_QSA_ELIDE_ASYM, "c5_qsa_elide_asym", "", 1, "EPYC", "", "", "QSA asymmetric K/V mask elision")
++// V14-LEVER-REGISTRY-AND-SPRAWL-GATE-1: env toggles accumulated since 7c367be77, registered by legacy name.
++// Call sites still read these directly; DEFAULT_ON mirrors b50185a54 unset-env behavior. "[value]" DESC = numeric/string
++// tunable (no boolean alias parsing); "[mixed]" DESC = call sites disagree, see ledger v14-lever-sprawl-ledger-20261221.json.
++GGML_LEVER(GGML_LEVER_ENV_GGML_BACKEND_SCHED_CPU_FAST, "env_ggml_backend_sched_cpu_fast", "GGML_BACKEND_SCHED_CPU_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ADD3_RESIDUAL_FUSE, "env_ggml_cpu_add3_residual_fuse", "GGML_CPU_ADD3_RESIDUAL_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ADD_RMS_NORM_FUSE, "env_ggml_cpu_add_rms_norm_fuse", "GGML_CPU_ADD_RMS_NORM_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ARGSORT_RADIX, "env_ggml_cpu_argsort_radix", "GGML_CPU_ARGSORT_RADIX", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_BCAST_SIGMOID_MUL_ADD_FUSE, "env_ggml_cpu_bcast_sigmoid_mul_add_fuse", "GGML_CPU_BCAST_SIGMOID_MUL_ADD_FUSE", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_BF16_ZMM, "env_ggml_cpu_bf16_zmm", "GGML_CPU_BF16_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_BINARY_BCAST_AVX512, "env_ggml_cpu_binary_bcast_avx512", "GGML_CPU_BINARY_BCAST_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_BINARY_OPS_AVX512, "env_ggml_cpu_binary_ops_avx512", "GGML_CPU_BINARY_OPS_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_BINARY_SPLAT, "env_ggml_cpu_binary_splat", "GGML_CPU_BINARY_SPLAT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CCD_BARRIER, "env_ggml_cpu_ccd_barrier", "GGML_CPU_CCD_BARRIER", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CLAMP_LRELU_AVX512, "env_ggml_cpu_clamp_lrelu_avx512", "GGML_CPU_CLAMP_LRELU_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CONV_DW_AVX512, "env_ggml_cpu_conv_dw_avx512", "GGML_CPU_CONV_DW_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CONV_TRANSPOSE_1D_AVX512, "env_ggml_cpu_conv_transpose_1d_avx512", "GGML_CPU_CONV_TRANSPOSE_1D_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CONV_TRANSPOSE_2D_GEMM, "env_ggml_cpu_conv_transpose_2d_gemm", "GGML_CPU_CONV_TRANSPOSE_2D_GEMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_CSA2_SOFTPOOL, "env_ggml_cpu_csa2_softpool", "GGML_CPU_CSA2_SOFTPOOL", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_D1_MAX_K, "env_ggml_cpu_d1_max_k", "GGML_CPU_D1_MAX_K", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_D6_SMALL_GEMV, "env_ggml_cpu_d6_small_gemv", "GGML_CPU_D6_SMALL_GEMV", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEP_BARRIER_ELIDE, "env_ggml_cpu_dep_barrier_elide", "GGML_CPU_DEP_BARRIER_ELIDE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEP_BARRIER_ELIDE_STATS, "env_ggml_cpu_dep_barrier_elide_stats", "GGML_CPU_DEP_BARRIER_ELIDE_STATS", 0, "EPYC", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_IQ_ZOO_AVX512, "env_ggml_cpu_dequant_iq_zoo_avx512", "GGML_CPU_DEQUANT_IQ_ZOO_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_Q80_AVX512, "env_ggml_cpu_dequant_q80_avx512", "GGML_CPU_DEQUANT_Q80_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_ZOO2_AVX512, "env_ggml_cpu_dequant_zoo2_avx512", "GGML_CPU_DEQUANT_ZOO2_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_ZOO3_AVX512, "env_ggml_cpu_dequant_zoo3_avx512", "GGML_CPU_DEQUANT_ZOO3_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_ZOO4_AVX512, "env_ggml_cpu_dequant_zoo4_avx512", "GGML_CPU_DEQUANT_ZOO4_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_ZOO6_AVX512, "env_ggml_cpu_dequant_zoo6_avx512", "GGML_CPU_DEQUANT_ZOO6_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DEQUANT_ZOO_AVX512, "env_ggml_cpu_dequant_zoo_avx512", "GGML_CPU_DEQUANT_ZOO_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DISABLE_FUSION, "env_ggml_cpu_disable_fusion", "GGML_CPU_DISABLE_FUSION", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DS41_ENGRAM_GATE_FUSED, "env_ggml_cpu_ds41_engram_gate_fused", "GGML_CPU_DS41_ENGRAM_GATE_FUSED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DS41_MLA_STORE_FUSE, "env_ggml_cpu_ds41_mla_store_fuse", "GGML_CPU_DS41_MLA_STORE_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_DS41_MOE_ROUTE_AVX512, "env_ggml_cpu_ds41_moe_route_avx512", "GGML_CPU_DS41_MOE_ROUTE_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ENGRAM_AVX512, "env_ggml_cpu_engram_avx512", "GGML_CPU_ENGRAM_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_F16_ACTIVATION_ZMM, "env_ggml_cpu_f16_activation_zmm", "GGML_CPU_F16_ACTIVATION_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_F16_NARROW_PP, "env_ggml_cpu_f16_narrow_pp", "GGML_CPU_F16_NARROW_PP", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_F32_KSPLIT_MM, "env_ggml_cpu_f32_ksplit_mm", "GGML_CPU_F32_KSPLIT_MM", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FA_GQA_GROUP, "env_ggml_cpu_fa_gqa_group", "GGML_CPU_FA_GQA_GROUP", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FA_KV_SPLIT64, "env_ggml_cpu_fa_kv_split64", "GGML_CPU_FA_KV_SPLIT64", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FA_SKIP_MASKED_BLOCKS, "env_ggml_cpu_fa_skip_masked_blocks", "GGML_CPU_FA_SKIP_MASKED_BLOCKS", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FA_SPLIT_KV_FIXED_CHUNKS, "env_ggml_cpu_fa_split_kv_fixed_chunks", "GGML_CPU_FA_SPLIT_KV_FIXED_CHUNKS", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FLOAT_MULTIROW_DOT, "env_ggml_cpu_float_multirow_dot", "GGML_CPU_FLOAT_MULTIROW_DOT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FP16_BF16_ROW_AVX512, "env_ggml_cpu_fp16_bf16_row_avx512", "GGML_CPU_FP16_BF16_ROW_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FUSE_EXPF_AVX512, "env_ggml_cpu_fuse_expf_avx512", "GGML_CPU_FUSE_EXPF_AVX512", 1, "EPYC", "", "", "[mixed] ops.cpp MUL_SIGMOID_MUL fast-expf path default OFF; unary-ops.cpp path default ON")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_FWHT_AVX512, "env_ggml_cpu_fwht_avx512", "GGML_CPU_FWHT_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_CHUNK_CS, "env_ggml_cpu_gdn_chunk_cs", "GGML_CPU_GDN_CHUNK_CS", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_CHUNK_OPT, "env_ggml_cpu_gdn_chunk_opt", "GGML_CPU_GDN_CHUNK_OPT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_COL_SHARD_AVX512, "env_ggml_cpu_gdn_col_shard_avx512", "GGML_CPU_GDN_COL_SHARD_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_CONV_2SRC, "env_ggml_cpu_gdn_conv_2src", "GGML_CPU_GDN_CONV_2SRC", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_CONV_L2_FUSE_VERBOSE, "env_ggml_cpu_gdn_conv_l2_fuse_verbose", "GGML_CPU_GDN_CONV_L2_FUSE_VERBOSE", 0, "EPYC", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_CONV_T4, "env_ggml_cpu_gdn_conv_t4", "GGML_CPU_GDN_CONV_T4", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_DT_SIGMOID_FUSE, "env_ggml_cpu_gdn_dt_sigmoid_fuse", "GGML_CPU_GDN_DT_SIGMOID_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_GATED_RMSNORM_FUSE, "env_ggml_cpu_gdn_gated_rmsnorm_fuse", "GGML_CPU_GDN_GATED_RMSNORM_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_GATED_RMSNORM_VERBOSE, "env_ggml_cpu_gdn_gated_rmsnorm_verbose", "GGML_CPU_GDN_GATED_RMSNORM_VERBOSE", 0, "EPYC", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_STATE_FWD, "env_ggml_cpu_gdn_state_fwd", "GGML_CPU_GDN_STATE_FWD", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_VERIFY_ROWTILE, "env_ggml_cpu_gdn_verify_rowtile", "GGML_CPU_GDN_VERIFY_ROWTILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GDN_VERIFY_TILE, "env_ggml_cpu_gdn_verify_tile", "GGML_CPU_GDN_VERIFY_TILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GEGLU_REGLU_AVX512, "env_ggml_cpu_geglu_reglu_avx512", "GGML_CPU_GEGLU_REGLU_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GELU_ERF_SIGMOID_AVX512, "env_ggml_cpu_gelu_erf_sigmoid_avx512", "GGML_CPU_GELU_ERF_SIGMOID_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GEMMA4_POST_FUSE, "env_ggml_cpu_gemma4_post_fuse", "GGML_CPU_GEMMA4_POST_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GET_ROWS_IQ_AVX512, "env_ggml_cpu_get_rows_iq_avx512", "GGML_CPU_GET_ROWS_IQ_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GET_ROWS_Q8_AVX512, "env_ggml_cpu_get_rows_q8_avx512", "GGML_CPU_GET_ROWS_Q8_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GET_ROWS_QUANT_PREFETCH, "env_ggml_cpu_get_rows_quant_prefetch", "GGML_CPU_GET_ROWS_QUANT_PREFETCH", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GET_ROWS_Q_AVX512, "env_ggml_cpu_get_rows_q_avx512", "GGML_CPU_GET_ROWS_Q_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GLU_AVX512, "env_ggml_cpu_glu_avx512", "GGML_CPU_GLU_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GRAPH_DISPATCH_PLAN, "env_ggml_cpu_graph_dispatch_plan", "GGML_CPU_GRAPH_DISPATCH_PLAN", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_GRAPH_SETUP_FUSE, "env_ggml_cpu_graph_setup_fuse", "GGML_CPU_GRAPH_SETUP_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_FUSE_MERGED_SCALE_SILU, "env_ggml_cpu_hc_fuse_merged_scale_silu", "GGML_CPU_HC_FUSE_MERGED_SCALE_SILU", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_FUSE_QUIET, "env_ggml_cpu_hc_fuse_quiet", "GGML_CPU_HC_FUSE_QUIET", 0, "EPYC", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_FUSE_VERBOSE, "env_ggml_cpu_hc_fuse_verbose", "GGML_CPU_HC_FUSE_VERBOSE", 0, "EPYC", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_MIXES_NORM_FUSE, "env_ggml_cpu_hc_mixes_norm_fuse", "GGML_CPU_HC_MIXES_NORM_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_MIXES_NORM_PP, "env_ggml_cpu_hc_mixes_norm_pp", "GGML_CPU_HC_MIXES_NORM_PP", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_POST_ADD_FUSE, "env_ggml_cpu_hc_post_add_fuse", "GGML_CPU_HC_POST_ADD_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_PRE_NORM_FUSE, "env_ggml_cpu_hc_pre_norm_fuse", "GGML_CPU_HC_PRE_NORM_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_HC_RMS_KSPLIT_MIN_E, "env_ggml_cpu_hc_rms_ksplit_min_e", "GGML_CPU_HC_RMS_KSPLIT_MIN_E", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_INKLING_FUSE, "env_ggml_cpu_inkling_fuse", "GGML_CPU_INKLING_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_INKLING_RELBIAS_FA, "env_ggml_cpu_inkling_relbias_fa", "GGML_CPU_INKLING_RELBIAS_FA", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_LID_F16_AVX512, "env_ggml_cpu_lid_f16_avx512", "GGML_CPU_LID_F16_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_LID_TOPK_FUSED, "env_ggml_cpu_lid_topk_fused", "GGML_CPU_LID_TOPK_FUSED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_LIGHTNING_INDEXER_F16_TILED, "env_ggml_cpu_lightning_indexer_f16_tiled", "GGML_CPU_LIGHTNING_INDEXER_F16_TILED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_LIGHTNING_INDEXER_TILED, "env_ggml_cpu_lightning_indexer_tiled", "GGML_CPU_LIGHTNING_INDEXER_TILED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_LOGIT_SOFTCAP_FUSE, "env_ggml_cpu_logit_softcap_fuse", "GGML_CPU_LOGIT_SOFTCAP_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MAMBA2_FUSE, "env_ggml_cpu_mamba2_fuse", "GGML_CPU_MAMBA2_FUSE", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MAMBA2_STATE_FWD, "env_ggml_cpu_mamba2_state_fwd", "GGML_CPU_MAMBA2_STATE_FWD", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MMID_DOWN_WSUM_FUSE, "env_ggml_cpu_mmid_down_wsum_fuse", "GGML_CPU_MMID_DOWN_WSUM_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MOE_SIGMOID_ROUTER_FUSE, "env_ggml_cpu_moe_sigmoid_router_fuse", "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MOE_SOFTMAX_TOPK_FUSE, "env_ggml_cpu_moe_softmax_topk_fuse", "GGML_CPU_MOE_SOFTMAX_TOPK_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MOE_WSUM_RESIDUAL_FUSE, "env_ggml_cpu_moe_wsum_residual_fuse", "GGML_CPU_MOE_WSUM_RESIDUAL_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MQA512_K2TILE, "env_ggml_cpu_mqa512_k2tile", "GGML_CPU_MQA512_K2TILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_MQA512_Q8_K2TILE, "env_ggml_cpu_mqa512_q8_k2tile", "GGML_CPU_MQA512_Q8_K2TILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_NORM_SOFTMAX_BACK_AVX512, "env_ggml_cpu_norm_softmax_back_avx512", "GGML_CPU_NORM_SOFTMAX_BACK_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_NUMA_PIN_ONCE, "env_ggml_cpu_numa_pin_once", "GGML_CPU_NUMA_PIN_ONCE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_OPT_BACK_AVX512, "env_ggml_cpu_opt_back_avx512", "GGML_CPU_OPT_BACK_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_POST_SILU_CLAMP_GLU_FUSE, "env_ggml_cpu_post_silu_clamp_glu_fuse", "GGML_CPU_POST_SILU_CLAMP_GLU_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_Q2_0_AVX512, "env_ggml_cpu_q2_0_avx512", "GGML_CPU_Q2_0_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_Q8H_BATCH_SCALE, "env_ggml_cpu_q8h_batch_scale", "GGML_CPU_Q8H_BATCH_SCALE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_Q8_0_4ROW_ZMM, "env_ggml_cpu_q8_0_4row_zmm", "GGML_CPU_Q8_0_4ROW_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_Q8_0_NARROW, "env_ggml_cpu_q8_0_narrow", "GGML_CPU_Q8_0_NARROW", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_Q8_QUANT_ZMM, "env_ggml_cpu_q8_quant_zmm", "GGML_CPU_Q8_QUANT_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_QKV_SHARED_QUANT_FUSE, "env_ggml_cpu_qkv_shared_quant_fuse", "GGML_CPU_QKV_SHARED_QUANT_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_QUANT_REF2_AVX512, "env_ggml_cpu_quant_ref2_avx512", "GGML_CPU_QUANT_REF2_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_QUANT_REF_AVX512, "env_ggml_cpu_quant_ref_avx512", "GGML_CPU_QUANT_REF_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_REPACK_MXFP4_AVX512, "env_ggml_cpu_repack_mxfp4_avx512", "GGML_CPU_REPACK_MXFP4_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_REPACK_Q8_ZMM_4ROW, "env_ggml_cpu_repack_q8_zmm_4row", "GGML_CPU_REPACK_Q8_ZMM_4ROW", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_REPEAT_CONCAT_MT, "env_ggml_cpu_repeat_concat_mt", "GGML_CPU_REPEAT_CONCAT_MT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_RMS_NORM_ZMM, "env_ggml_cpu_rms_norm_zmm", "GGML_CPU_RMS_NORM_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_RMS_PAD_PARTIALS, "env_ggml_cpu_rms_pad_partials", "GGML_CPU_RMS_PAD_PARTIALS", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_RMS_ROPE_FUSE, "env_ggml_cpu_rms_rope_fuse", "GGML_CPU_RMS_ROPE_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ROPE_AVX512, "env_ggml_cpu_rope_avx512", "GGML_CPU_ROPE_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ROPE_CONCAT_AVX512, "env_ggml_cpu_rope_concat_avx512", "GGML_CPU_ROPE_CONCAT_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ROPE_SET_ROWS_FUSE, "env_ggml_cpu_rope_set_rows_fuse", "GGML_CPU_ROPE_SET_ROWS_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ROUTER_CACHELINE_OWN, "env_ggml_cpu_router_cacheline_own", "GGML_CPU_ROUTER_CACHELINE_OWN", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_ROUTER_SMALLN_AVX512, "env_ggml_cpu_router_smalln_avx512", "GGML_CPU_ROUTER_SMALLN_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SET_ROWS_COLSPLIT, "env_ggml_cpu_set_rows_colsplit", "GGML_CPU_SET_ROWS_COLSPLIT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SGEMM_STATIC_JOBS, "env_ggml_cpu_sgemm_static_jobs", "GGML_CPU_SGEMM_STATIC_JOBS", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SIBLING_GEMV, "env_ggml_cpu_sibling_gemv", "GGML_CPU_SIBLING_GEMV", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SIGMOID_MUL_AVX512, "env_ggml_cpu_sigmoid_mul_avx512", "GGML_CPU_SIGMOID_MUL_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SIGMOID_MUL_FUSE, "env_ggml_cpu_sigmoid_mul_fuse", "GGML_CPU_SIGMOID_MUL_FUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SIGMOID_MUL_STRIDED_AVX512, "env_ggml_cpu_sigmoid_mul_strided_avx512", "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SIN_COS_AVX512, "env_ggml_cpu_sin_cos_avx512", "GGML_CPU_SIN_COS_AVX512", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SOFTMAX_FUSED, "env_ggml_cpu_softmax_fused", "GGML_CPU_SOFTMAX_FUSED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SOFTMAX_SHARD_3D, "env_ggml_cpu_softmax_shard_3d", "GGML_CPU_SOFTMAX_SHARD_3D", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SOFTPLUS_LOG_AVX512, "env_ggml_cpu_softplus_log_avx512", "GGML_CPU_SOFTPLUS_LOG_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SOLO_EXT2, "env_ggml_cpu_solo_ext2", "GGML_CPU_SOLO_EXT2", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SSM_CONV_PREFILL_AVX512, "env_ggml_cpu_ssm_conv_prefill_avx512", "GGML_CPU_SSM_CONV_PREFILL_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SSM_CONV_TREE_AVX512, "env_ggml_cpu_ssm_conv_tree_avx512", "GGML_CPU_SSM_CONV_TREE_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_SUM_ROWS_MEAN_AVX512, "env_ggml_cpu_sum_rows_mean_avx512", "GGML_CPU_SUM_ROWS_MEAN_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_TANH_AVX512, "env_ggml_cpu_tanh_avx512", "GGML_CPU_TANH_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_TINY_SOLO_VERIFY, "env_ggml_cpu_tiny_solo_verify", "GGML_CPU_TINY_SOLO_VERIFY", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_TOPK_PREFILL_RADIX, "env_ggml_cpu_topk_prefill_radix", "GGML_CPU_TOPK_PREFILL_RADIX", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_UNARY_EXP_AVX512, "env_ggml_cpu_unary_exp_avx512", "GGML_CPU_UNARY_EXP_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_UNARY_ROUND_AVX512, "env_ggml_cpu_unary_round_avx512", "GGML_CPU_UNARY_ROUND_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512, "env_ggml_cpu_vec_dot_iq4xs_q2k_avx512", "GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_VEC_DOT_KQ_ZMM, "env_ggml_cpu_vec_dot_kq_zmm", "GGML_CPU_VEC_DOT_KQ_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_VEC_DOT_MXFP4_ZMM, "env_ggml_cpu_vec_dot_mxfp4_zmm", "GGML_CPU_VEC_DOT_MXFP4_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM, "env_ggml_cpu_vec_dot_q3k_q5k_zmm", "GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_VEC_DOT_Q50_ZMM, "env_ggml_cpu_vec_dot_q50_zmm", "GGML_CPU_VEC_DOT_Q50_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM, "env_ggml_cpu_w63_q40_iq4nl_gemm_zmm", "GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W63_Q40_Q80_Q81_ZMM, "env_ggml_cpu_w63_q40_q80_q81_zmm", "GGML_CPU_W63_Q40_Q80_Q81_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W63_Q80_NRC2_ZMM, "env_ggml_cpu_w63_q80_nrc2_zmm", "GGML_CPU_W63_Q80_NRC2_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W63_TQ_VNNI, "env_ggml_cpu_w63_tq_vnni", "GGML_CPU_W63_TQ_VNNI", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W66_VEC_FA_PACK, "env_ggml_cpu_w66_vec_fa_pack", "GGML_CPU_W66_VEC_FA_PACK", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W69_IQ4_INDEX_SIMD, "env_ggml_cpu_w69_iq4_index_simd", "GGML_CPU_W69_IQ4_INDEX_SIMD", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_CPU_W69_NVFP4_QUANT_SIMD, "env_ggml_cpu_w69_nvfp4_quant_simd", "GGML_CPU_W69_NVFP4_QUANT_SIMD", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_FA_MQA512, "env_ggml_fa_mqa512", "GGML_FA_MQA512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_FA_MQA512_PREFILL, "env_ggml_fa_mqa512_prefill", "GGML_FA_MQA512_PREFILL", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_FA_VKQ_REG, "env_ggml_fa_vkq_reg", "GGML_FA_VKQ_REG", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_GALLOC_SPARSE_RESET, "env_ggml_galloc_sparse_reset", "GGML_GALLOC_SPARSE_RESET", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_CPY_TRANSPOSE_W33Q, "env_ggml_hip_cpy_transpose_w33q", "GGML_HIP_CPY_TRANSPOSE_W33Q", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_EXL3_FAST, "env_ggml_hip_exl3_fast", "GGML_HIP_EXL3_FAST", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_EXL3_MOE_SMALL32, "env_ggml_hip_exl3_moe_small32", "GGML_HIP_EXL3_MOE_SMALL32", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_EXL3_ORACLE, "env_ggml_hip_exl3_oracle", "GGML_HIP_EXL3_ORACLE", 0, "MI210", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_FA_MLA_D512, "env_ggml_hip_fa_mla_d512", "GGML_HIP_FA_MLA_D512", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_FA_ROWS_GQA_VERIFY, "env_ggml_hip_fa_rows_gqa_verify", "GGML_HIP_FA_ROWS_GQA_VERIFY", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_FA_ROWS_PREFILL_CK, "env_ggml_hip_fa_rows_prefill_ck", "GGML_HIP_FA_ROWS_PREFILL_CK", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_GDN_SIGMOID_T32, "env_ggml_hip_gdn_sigmoid_t32", "GGML_HIP_GDN_SIGMOID_T32", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_HC_POST_3OP, "env_ggml_hip_hc_post_3op", "GGML_HIP_HC_POST_3OP", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMID_CLAMP_FUSE, "env_ggml_hip_mmid_clamp_fuse", "GGML_HIP_MMID_CLAMP_FUSE", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMQ_MOE_W33J, "env_ggml_hip_mmq_moe_w33j", "GGML_HIP_MMQ_MOE_W33J", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMVF_CDNA_F16_M1, "env_ggml_hip_mmvf_cdna_f16_m1", "GGML_HIP_MMVF_CDNA_F16_M1", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMVQ_W33S, "env_ggml_hip_mmvq_w33s", "GGML_HIP_MMVQ_W33S", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MOE_STAGED_H2D, "env_ggml_hip_moe_staged_h2d", "GGML_HIP_MOE_STAGED_H2D", 0, "MI210", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_NO_ATOMICS, "env_ggml_hip_no_atomics", "GGML_HIP_NO_ATOMICS", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_Q4_COMPACT_G4, "env_ggml_hip_q4_compact_g4", "GGML_HIP_Q4_COMPACT_G4", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_Q4_HC_SLICE_T32, "env_ggml_hip_q4_hc_slice_t32", "GGML_HIP_Q4_HC_SLICE_T32", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_Q4_MOE_W39, "env_ggml_hip_q4_moe_w39", "GGML_HIP_Q4_MOE_W39", 1, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_FUSE_W37D, "env_ggml_hip_qsa_fuse_w37d", "GGML_HIP_QSA_FUSE_W37D", 1, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_IDXFUSE_W33X, "env_ggml_hip_qsa_idxfuse_w33x", "GGML_HIP_QSA_IDXFUSE_W33X", 1, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_SCORE_FUSE_ALIAS, "env_ggml_hip_qsa_score_fuse_alias", "GGML_HIP_QSA_SCORE_FUSE_ALIAS", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_SCORE_FUSE_DEBUG, "env_ggml_hip_qsa_score_fuse_debug", "GGML_HIP_QSA_SCORE_FUSE_DEBUG", 0, "MI210", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_TOPK_DUMP, "env_ggml_hip_qsa_topk_dump", "GGML_HIP_QSA_TOPK_DUMP", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_TOPK_SORT, "env_ggml_hip_qsa_topk_sort", "GGML_HIP_QSA_TOPK_SORT", 0, "MI210", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_QSA_W34C, "env_ggml_hip_qsa_w34c", "GGML_HIP_QSA_W34C", 1, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ3S, "env_ggml_hip_w33j_iq3s", "GGML_HIP_W33J_IQ3S", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ3S_MIN_T, "env_ggml_hip_w33j_iq3s_min_t", "GGML_HIP_W33J_IQ3S_MIN_T", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ4NL, "env_ggml_hip_w33j_iq4nl", "GGML_HIP_W33J_IQ4NL", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ4NL_MIN_T, "env_ggml_hip_w33j_iq4nl_min_t", "GGML_HIP_W33J_IQ4NL_MIN_T", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ4XS, "env_ggml_hip_w33j_iq4xs", "GGML_HIP_W33J_IQ4XS", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_IQ4XS_MIN_T, "env_ggml_hip_w33j_iq4xs_min_t", "GGML_HIP_W33J_IQ4XS_MIN_T", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_MXFP4, "env_ggml_hip_w33j_mxfp4", "GGML_HIP_W33J_MXFP4", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_MXFP4_MIN_T, "env_ggml_hip_w33j_mxfp4_min_t", "GGML_HIP_W33J_MXFP4_MIN_T", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_Q4K, "env_ggml_hip_w33j_q4k", "GGML_HIP_W33J_Q4K", 1, "MI210", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_W33J_Q4K_MIN_T, "env_ggml_hip_w33j_q4k_min_t", "GGML_HIP_W33J_Q4K_MIN_T", 0, "MI210", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK, "env_ggml_iqk", "GGML_IQK", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_CONVERT_Q8K_ZMM, "env_ggml_iqk_convert_q8k_zmm", "GGML_IQK_CONVERT_Q8K_ZMM", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_BALANCED_SPLIT, "env_ggml_iqk_fa_balanced_split", "GGML_IQK_FA_BALANCED_SPLIT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_CAUSAL_PAIR_BALANCE, "env_ggml_iqk_fa_causal_pair_balance", "GGML_IQK_FA_CAUSAL_PAIR_BALANCE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_MLA_MERGE_AVX512, "env_ggml_iqk_fa_mla_merge_avx512", "GGML_IQK_FA_MLA_MERGE_AVX512", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_PP_OPT, "env_ggml_iqk_fa_pp_opt", "GGML_IQK_FA_PP_OPT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_SHARED_Q_QUANT, "env_ggml_iqk_fa_shared_q_quant", "GGML_IQK_FA_SHARED_Q_QUANT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_SINGLE_PASS_VERIFY, "env_ggml_iqk_fa_single_pass_verify", "GGML_IQK_FA_SINGLE_PASS_VERIFY", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_SINKS, "env_ggml_iqk_fa_sinks", "GGML_IQK_FA_SINKS", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FA_V_REG_TILE, "env_ggml_iqk_fa_v_reg_tile", "GGML_IQK_FA_V_REG_TILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_FP4_VNNI_BIAS_SEED, "env_ggml_iqk_fp4_vnni_bias_seed", "GGML_IQK_FP4_VNNI_BIAS_SEED", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ1_R4_ZMM, "env_ggml_iqk_iq1_r4_zmm", "GGML_IQK_IQ1_R4_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ23K_R4_ZMM, "env_ggml_iqk_iq23k_r4_zmm", "GGML_IQK_IQ23K_R4_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ23_REPACK, "env_ggml_iqk_iq23_repack", "GGML_IQK_IQ23_REPACK", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ2XXS_REPACK, "env_ggml_iqk_iq2xxs_repack", "GGML_IQK_IQ2XXS_REPACK", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ3XXS_VBMI_NY8, "env_ggml_iqk_iq3xxs_vbmi_ny8", "GGML_IQK_IQ3XXS_VBMI_NY8", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ45K_R4_ZMM, "env_ggml_iqk_iq45k_r4_zmm", "GGML_IQK_IQ45K_R4_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ4KSR4_ZMM, "env_ggml_iqk_iq4ksr4_zmm", "GGML_IQK_IQ4KSR4_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ4NL_FUSED_UPGATE_NY1, "env_ggml_iqk_iq4nl_fused_upgate_ny1", "GGML_IQK_IQ4NL_FUSED_UPGATE_NY1", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ4_NL, "env_ggml_iqk_iq4_nl", "GGML_IQK_IQ4_NL", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_IQ4_NL_R16U, "env_ggml_iqk_iq4_nl_r16u", "GGML_IQK_IQ4_NL_R16U", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_KQ_PREFILL_R16U, "env_ggml_iqk_kq_prefill_r16u", "GGML_IQK_KQ_PREFILL_R16U", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_KT_ZMM, "env_ggml_iqk_kt_zmm", "GGML_IQK_KT_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_LEGACY_R_DECODE_ZMM, "env_ggml_iqk_legacy_r_decode_zmm", "GGML_IQK_LEGACY_R_DECODE_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MMID_PREFILL_DYN, "env_ggml_iqk_mmid_prefill_dyn", "GGML_IQK_MMID_PREFILL_DYN", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MMID_PREFILL_SLAB, "env_ggml_iqk_mmid_prefill_slab", "GGML_IQK_MMID_PREFILL_SLAB", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MMID_VERIFY_DYN, "env_ggml_iqk_mmid_verify_dyn", "GGML_IQK_MMID_VERIFY_DYN", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MOE_COMPACT_ACTIVE_EXPERTS, "env_ggml_iqk_moe_compact_active_experts", "GGML_IQK_MOE_COMPACT_ACTIVE_EXPERTS", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MXFP4, "env_ggml_iqk_mxfp4", "GGML_IQK_MXFP4", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MXFP4_FUSED_HYBRID, "env_ggml_iqk_mxfp4_fused_hybrid", "GGML_IQK_MXFP4_FUSED_HYBRID", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MXFP4_FUSE_UPGATE_PP, "env_ggml_iqk_mxfp4_fuse_upgate_pp", "GGML_IQK_MXFP4_FUSE_UPGATE_PP", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_MXFP4_FUSE_UPGATE_PP_TUNE, "env_ggml_iqk_mxfp4_fuse_upgate_pp_tune", "GGML_IQK_MXFP4_FUSE_UPGATE_PP_TUNE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_NVFP4_PANEL, "env_ggml_iqk_nvfp4_panel", "GGML_IQK_NVFP4_PANEL", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_NVFP4_PREFILL_TILE, "env_ggml_iqk_nvfp4_prefill_tile", "GGML_IQK_NVFP4_PREFILL_TILE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_PREFETCH_NTA, "env_ggml_iqk_prefetch_nta", "GGML_IQK_PREFETCH_NTA", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_PREFILL_Y_BLOCK, "env_ggml_iqk_prefill_y_block", "GGML_IQK_PREFILL_Y_BLOCK", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q41_Q51_ZMM_ROWS, "env_ggml_iqk_q41_q51_zmm_rows", "GGML_IQK_Q41_Q51_ZMM_ROWS", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q4_0_R16U, "env_ggml_iqk_q4_0_r16u", "GGML_IQK_Q4_0_R16U", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q4_K_ZMM_DENSE, "env_ggml_iqk_q4_k_zmm_dense", "GGML_IQK_Q4_K_ZMM_DENSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q6_K_R16U_ZMM, "env_ggml_iqk_q6_k_r16u_zmm", "GGML_IQK_Q6_K_R16U_ZMM", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q8_0_ZMM_4ROW, "env_ggml_iqk_q8_0_zmm_4row", "GGML_IQK_Q8_0_ZMM_4ROW", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q8_0_ZMM_ROWS, "env_ggml_iqk_q8_0_zmm_rows", "GGML_IQK_Q8_0_ZMM_ROWS", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_Q8_0_ZMM_VERIFY_OPT, "env_ggml_iqk_q8_0_zmm_verify_opt", "GGML_IQK_Q8_0_ZMM_VERIFY_OPT", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_SKINNY_REPACK_REUSE, "env_ggml_iqk_skinny_repack_reuse", "GGML_IQK_SKINNY_REPACK_REUSE", 1, "EPYC", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_IQK_VERIFY_NOBARRIER, "env_ggml_iqk_verify_nobarrier", "GGML_IQK_VERIFY_NOBARRIER", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_META_FUSE_PARTIAL_ADD, "env_ggml_meta_fuse_partial_add", "GGML_META_FUSE_PARTIAL_ADD", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_TOPK_TPR_MAX, "env_ggml_topk_tpr_max", "GGML_TOPK_TPR_MAX", 0, "EPYC", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_GGML_VEC_SIGMOID, "env_ggml_vec_sigmoid", "GGML_VEC_SIGMOID", 0, "EPYC", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_BATCH_LAZY_CLEAR, "env_llama_batch_lazy_clear", "LLAMA_BATCH_LAZY_CLEAR", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_BPE_WORD_CACHE, "env_llama_bpe_word_cache", "LLAMA_BPE_WORD_CACHE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_CAFE3_ADAPTIVE, "env_llama_cafe3_adaptive", "LLAMA_CAFE3_ADAPTIVE", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_CAFE3_ALPHA, "env_llama_cafe3_alpha", "LLAMA_CAFE3_ALPHA", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_CAFE3_CONF_MIN, "env_llama_cafe3_conf_min", "LLAMA_CAFE3_CONF_MIN", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_CAFE3_GAP, "env_llama_cafe3_gap", "LLAMA_CAFE3_GAP", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_CPU_SCHED_OUTPUT_FAST, "env_llama_cpu_sched_output_fast", "LLAMA_CPU_SCHED_OUTPUT_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DEVICE_SAMPLED_ACCEPT, "env_llama_device_sampled_accept", "LLAMA_DEVICE_SAMPLED_ACCEPT", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DFLASH_NP4_NMAX, "env_llama_dflash_np4_nmax", "LLAMA_DFLASH_NP4_NMAX", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DFLASH_TAP_SOURCE, "env_llama_dflash_tap_source", "LLAMA_DFLASH_TAP_SOURCE", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSPARK_CONF_LOG, "env_llama_dspark_conf_log", "LLAMA_DSPARK_CONF_LOG", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSPARK_CONF_PMIN_LOG, "env_llama_dspark_conf_pmin_log", "LLAMA_DSPARK_CONF_PMIN_LOG", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSPARK_DEV_ARGMAX, "env_llama_dspark_dev_argmax", "LLAMA_DSPARK_DEV_ARGMAX", 1, "Hybrid", "", "", "[mixed] speculative.cpp/dflash-inkling2 device argmax default ON; dspark41 profile gate default OFF")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSPARK_HOST_ARGMAX, "env_llama_dspark_host_argmax", "LLAMA_DSPARK_HOST_ARGMAX", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSPARK_PROFILE, "env_llama_dspark_profile", "LLAMA_DSPARK_PROFILE", 0, "Hybrid", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_CED_LAYER, "env_llama_dsv41_ced_layer", "LLAMA_DSV41_CED_LAYER", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_CED_TAIL, "env_llama_dsv41_ced_tail", "LLAMA_DSV41_CED_TAIL", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_DECODE_GATHER, "env_llama_dsv41_decode_gather", "LLAMA_DSV41_DECODE_GATHER", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_PREFILL_SPARSE_CHUNK, "env_llama_dsv41_prefill_sparse_chunk", "LLAMA_DSV41_PREFILL_SPARSE_CHUNK", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_PREFILL_SPARSE_GATHER, "env_llama_dsv41_prefill_sparse_gather", "LLAMA_DSV41_PREFILL_SPARSE_GATHER", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_SPARSE_CHUNK_PREALLOC, "env_llama_dsv41_sparse_chunk_prealloc", "LLAMA_DSV41_SPARSE_CHUNK_PREALLOC", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_DSV41_ZERO_CONCAT, "env_llama_dsv41_zero_concat", "LLAMA_DSV41_ZERO_CONCAT", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GDN_DELTALOG, "env_llama_gdn_deltalog", "LLAMA_GDN_DELTALOG", 0, "Hybrid", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GDN_SNAP_INPLACE, "env_llama_gdn_snap_inplace", "LLAMA_GDN_SNAP_INPLACE", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GEMMA4_SHARED_NORM, "env_llama_gemma4_shared_norm", "LLAMA_GEMMA4_SHARED_NORM", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GRAMMAR_CACHE_UTF8, "env_llama_grammar_cache_utf8", "LLAMA_GRAMMAR_CACHE_UTF8", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GRAMMAR_FAST_APPLY, "env_llama_grammar_fast_apply", "LLAMA_GRAMMAR_FAST_APPLY", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GRAMMAR_PREFIX_TRIE, "env_llama_grammar_prefix_trie", "LLAMA_GRAMMAR_PREFIX_TRIE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_GRAPH_CACHE_SLOTS, "env_llama_graph_cache_slots", "LLAMA_GRAPH_CACHE_SLOTS", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_HYBRID_MIXED_SLOT_PACK, "env_llama_hybrid_mixed_slot_pack", "LLAMA_HYBRID_MIXED_SLOT_PACK", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KPF30_MIXED_BLOCKS, "env_llama_kpf30_mixed_blocks", "LLAMA_KPF30_MIXED_BLOCKS", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KPF30_TARGET_ONLY, "env_llama_kpf30_target_only", "LLAMA_KPF30_TARGET_ONLY", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_AM_BETA, "env_llama_kv_am_beta", "LLAMA_KV_AM_BETA", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_FAST_MASK_BUILD, "env_llama_kv_fast_mask_build", "LLAMA_KV_FAST_MASK_BUILD", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_FAST_MASK_IMROPE, "env_llama_kv_fast_mask_imrope", "LLAMA_KV_FAST_MASK_IMROPE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_FAST_ROLLBACK, "env_llama_kv_fast_rollback", "LLAMA_KV_FAST_ROLLBACK", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_FA_ROWS_COMPACT_HOLES, "env_llama_kv_fa_rows_compact_holes", "LLAMA_KV_FA_ROWS_COMPACT_HOLES", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_FIND_SLOT_BITMAP, "env_llama_kv_find_slot_bitmap", "LLAMA_KV_FIND_SLOT_BITMAP", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_KSHIFT_FAST, "env_llama_kv_kshift_fast", "LLAMA_KV_KSHIFT_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_POS_GATHER_HOST_DIRECT, "env_llama_kv_pos_gather_host_direct", "LLAMA_KV_POS_GATHER_HOST_DIRECT", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_SEQ_RM_FAST, "env_llama_kv_seq_rm_fast", "LLAMA_KV_SEQ_RM_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_KV_SINGLE_UBATCH_PLAN, "env_llama_kv_single_ubatch_plan", "LLAMA_KV_SINGLE_UBATCH_PLAN", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_LAZY_VERIFY_ARGMAX, "env_llama_lazy_verify_argmax", "LLAMA_LAZY_VERIFY_ARGMAX", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MOE_CACHE_PROFILE, "env_llama_moe_cache_profile", "LLAMA_MOE_CACHE_PROFILE", 0, "Hybrid", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MOE_CACHE_SKIP_EMPTY, "env_llama_moe_cache_skip_empty", "LLAMA_MOE_CACHE_SKIP_EMPTY", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MTP_DRAFT_VOCAB, "env_llama_mtp_draft_vocab", "LLAMA_MTP_DRAFT_VOCAB", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MTP_DRAFT_VOCAB_CTX, "env_llama_mtp_draft_vocab_ctx", "LLAMA_MTP_DRAFT_VOCAB_CTX", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MTP_DRAFT_VOCAB_TOP, "env_llama_mtp_draft_vocab_top", "LLAMA_MTP_DRAFT_VOCAB_TOP", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_MTP_VOCAB_TOP_COMPACT, "env_llama_mtp_vocab_top_compact", "LLAMA_MTP_VOCAB_TOP_COMPACT", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_NOMMAP_FADVISE_DONTNEED, "env_llama_nommap_fadvise_dontneed", "LLAMA_NOMMAP_FADVISE_DONTNEED", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_BLK_CELLS_TAIL, "env_llama_qsa_blk_cells_tail", "LLAMA_QSA_BLK_CELLS_TAIL", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_DIRECT_SPARSE, "env_llama_qsa_direct_sparse", "LLAMA_QSA_DIRECT_SPARSE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_DIRECT_SPARSE_MIN_ELEMS, "env_llama_qsa_direct_sparse_min_elems", "LLAMA_QSA_DIRECT_SPARSE_MIN_ELEMS", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_MULTI_SEQ_IDXK_CACHE, "env_llama_qsa_multi_seq_idxk_cache", "LLAMA_QSA_MULTI_SEQ_IDXK_CACHE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_TOPK_CHUNK, "env_llama_qsa_topk_chunk", "LLAMA_QSA_TOPK_CHUNK", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QSA_TOPK_CHUNK_MIN_ELEMS, "env_llama_qsa_topk_chunk_min_elems", "LLAMA_QSA_TOPK_CHUNK_MIN_ELEMS", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QWEN35_EULER_LOOP, "env_llama_qwen35_euler_loop", "LLAMA_QWEN35_EULER_LOOP", 0, "Hybrid", "", "", "opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_QWEN4_MTP_HNORM_GLOBAL, "env_llama_qwen4_mtp_hnorm_global", "LLAMA_QWEN4_MTP_HNORM_GLOBAL", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_RECURRENT_CKPT_MT, "env_llama_recurrent_ckpt_mt", "LLAMA_RECURRENT_CKPT_MT", 1, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_RECURRENT_FAST_CHECKPOINT, "env_llama_recurrent_fast_checkpoint", "LLAMA_RECURRENT_FAST_CHECKPOINT", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_RS_STABLE_HEAD, "env_llama_rs_stable_head", "LLAMA_RS_STABLE_HEAD", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SAMPLER_AVX512_SOFTMAX, "env_llama_sampler_avx512_softmax", "LLAMA_SAMPLER_AVX512_SOFTMAX", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SAMPLER_FAST_FILTER, "env_llama_sampler_fast_filter", "LLAMA_SAMPLER_FAST_FILTER", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SAMPLER_FAST_GREEDY, "env_llama_sampler_fast_greedy", "LLAMA_SAMPLER_FAST_GREEDY", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SAMPLER_FAST_TOPK, "env_llama_sampler_fast_topk", "LLAMA_SAMPLER_FAST_TOPK", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SERVER_BATCH_STREAM_TOKENS, "env_llama_server_batch_stream_tokens", "LLAMA_SERVER_BATCH_STREAM_TOKENS", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SERVER_FAST_STREAM_SCAN, "env_llama_server_fast_stream_scan", "LLAMA_SERVER_FAST_STREAM_SCAN", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SERVER_LCP_FAST, "env_llama_server_lcp_fast", "LLAMA_SERVER_LCP_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SPEC_CLAMP_DRAFT_RS, "env_llama_spec_clamp_draft_rs", "LLAMA_SPEC_CLAMP_DRAFT_RS", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SPEC_DIAG_ACCEPT, "env_llama_spec_diag_accept", "LLAMA_SPEC_DIAG_ACCEPT", 0, "Hybrid", "", "", "diagnostic; opt-in (unset = off)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SPEC_REUSE_CHECKPOINT_BUF, "env_llama_spec_reuse_checkpoint_buf", "LLAMA_SPEC_REUSE_CHECKPOINT_BUF", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SPEC_SUFFIX_MIN_MATCH, "env_llama_spec_suffix_min_match", "LLAMA_SPEC_SUFFIX_MIN_MATCH", 0, "Hybrid", "", "", "[value] numeric/string tunable; legacy env read only at call site")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_SPEC_VERIFY_LAZY_MAP, "env_llama_spec_verify_lazy_map", "LLAMA_SPEC_VERIFY_LAZY_MAP", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_VERIFY_BORROW_HOST_LOGITS, "env_llama_verify_borrow_host_logits", "LLAMA_VERIFY_BORROW_HOST_LOGITS", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_W64_DENSE_PENALTY_COUNTS, "env_llama_w64_dense_penalty_counts", "LLAMA_W64_DENSE_PENALTY_COUNTS", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_W64_NGRAM_FAST, "env_llama_w64_ngram_fast", "LLAMA_W64_NGRAM_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_W65_SCHEMA_ASCII_SCAN, "env_llama_w65_schema_ascii_scan", "LLAMA_W65_SCHEMA_ASCII_SCAN", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_W69_JINJA_FAST, "env_llama_w69_jinja_fast", "LLAMA_W69_JINJA_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++GGML_LEVER(GGML_LEVER_ENV_LLAMA_W69_PEG_INCREMENTAL_PARSE, "env_llama_w69_peg_incremental_parse", "LLAMA_W69_PEG_INCREMENTAL_PARSE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
+diff --git a/tests/test-lever-registry.cpp b/tests/test-lever-registry.cpp
+index 0775c2281..750b236d9 100644
+--- a/tests/test-lever-registry.cpp
++++ b/tests/test-lever-registry.cpp
+@@ -1,5 +1,6 @@
+ #include "ggml-lever-registry.h"
+ 
++#include <cctype>
+ #include <chrono>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -109,8 +110,15 @@ int main(int argc, char ** argv) {
+         }
+         const std::string path = argc == 2 ? argv[1] :
+             "test-lever-registry-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json";
+-        CHECK(ggml_lever_registry_count() == 32);
+-        CHECK(sizeof(table) / sizeof(table[0]) == 32);
++        // 32 Stage 4a/v13.1 family levers + 307 V14 sprawl-gate legacy env registrations.
++        CHECK(ggml_lever_registry_count() == 339);
++        CHECK(sizeof(table) / sizeof(table[0]) == 339);
++        {
++            std::set<std::string> envs;
++            for (const metadata & item : table) {
++                CHECK(!*item.legacy || envs.insert(item.legacy).second); // one lever per legacy env
++            }
++        }
+         // b50185a54 effective defaults (ZERO silent flips): unset legacy env == default_on.
+         const struct { ggml_lever_id id; const char * key; const char * legacy; bool on; const char * substrate; } v13p1[] = {
+             {GGML_LEVER_C4_NOHUGEPAGE_NUMA,         "c4_nohugepage_numa",         "GGML_NOHUGEPAGE",         true,  "EPYC"},
+@@ -209,6 +217,29 @@ int main(int argc, char ** argv) {
+         CHECK(!ggml_lever_enabled(GGML_LEVER_G8_EXL3_TRANSFORM_FOLD) && !ggml_lever_enabled(GGML_LEVER_G9_DISPATCH_FALLBACK_GUARD));
+         CHECK(!ggml_lever_enabled(GGML_LEVER_G11_MOE_SINGLE_FLIGHT) && !ggml_lever_enabled(GGML_LEVER_H4_MULTIGPU_INTERNAL_AR));
+         CHECK(!ggml_lever_enabled(GGML_LEVER_C5_QSA_ELIDE_ASYM));
++        // V14 sprawl-gate registrations: unset env == b50185a54 call-site default; boolean aliases flip,
++        // "[value]" tunables never parse as booleans (numeric values neither flip nor warn).
++        const struct { ggml_lever_id id; const char * legacy; bool on; const char * value; bool expect; } v14[] = {
++            {GGML_LEVER_ENV_GGML_CPU_SOFTMAX_FUSED,     "GGML_CPU_SOFTMAX_FUSED",     true,  "0",  false},
++            {GGML_LEVER_ENV_GGML_HIP_NO_ATOMICS,        "GGML_HIP_NO_ATOMICS",        true,  "0",  false},
++            {GGML_LEVER_ENV_LLAMA_KV_AM_BETA,           "LLAMA_KV_AM_BETA",           false, "1",  true},
++            {GGML_LEVER_ENV_GGML_IQK_FA_SINKS,          "GGML_IQK_FA_SINKS",          false, "1",  true},
++            {GGML_LEVER_ENV_GGML_CPU_SGEMM_STATIC_JOBS, "GGML_CPU_SGEMM_STATIC_JOBS", true,  "0",  false},
++            {GGML_LEVER_ENV_GGML_HIP_W33J_Q4K_MIN_T,    "GGML_HIP_W33J_Q4K_MIN_T",    false, "0",  false},
++            {GGML_LEVER_ENV_GGML_HIP_Q4_MOE_W39,        "GGML_HIP_Q4_MOE_W39",        true,  "0",  true},
++            {GGML_LEVER_ENV_LLAMA_CAFE3_ALPHA,          "LLAMA_CAFE3_ALPHA",          false, "1",  false},
++        };
++        for (const auto & v : v14) {
++            CHECK(v.id >= 32 && std::string(table[v.id].legacy) == v.legacy && table[v.id].default_on == v.on);
++            CHECK(std::string(ggml_lever_key(v.id)) == std::string("env_") + [](std::string k) {
++                for (char & c : k) { c = (char) std::tolower((unsigned char) c); } return k; }(v.legacy));
++            ggml_lever_registry_reset_for_test("");
++            CHECK(ggml_lever_enabled(v.id) == v.on);
++            env(v.legacy, v.value);
++            ggml_lever_registry_reset_for_test("");
++            CHECK(ggml_lever_enabled(v.id) == v.expect);
++            env(v.legacy, nullptr);
++        }
+         // Subpath legacy variables must not kill an umbrella family; the override does.
+         const struct { const char * var; ggml_lever_id id; } umbrella[] = {
+             {"GGML_HIP_NORM_ROPE_FUSE",      GGML_LEVER_G1_NORM_ROPE_SETROWS},
