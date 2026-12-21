@@ -1,0 +1,133 @@
+{
+  "task_id": "COLAB-DF2-FT1-REALIGN-W4-SCALEUP-1",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "drafter_init": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "trace_manifest": {
+    "format": "df2-ft1-e23-traces-v2-scaleup",
+    "source": "post-swap E23 2026-12-{14..21} (cap<=2/qid) + fd-solo-t2 Qwen4 + vault_clean_trajectories; strictly disjoint qid train/val",
+    "traces_jsonl": "df2_ft1_e23_scaleup_traces.jsonl",
+    "traces_jsonl_sha256": "e1bf7dfa52f115951eb3058028053c4d73bdc07a6f7c63fb258562d12f453298",
+    "unique_qids": 2118,
+    "n_train": 2400,
+    "n_val": 211,
+    "n_total": 2611,
+    "role_counts": {
+      "frontdoor": 1783,
+      "coder_escalation": 391,
+      "architect_general": 222,
+      "frontdoor_solo": 4,
+      "vault_codex": 125,
+      "vault_claude": 86
+    },
+    "avg_prompt_chars": 748,
+    "avg_completion_chars": 837
+  },
+  "n_train_captured": 2359,
+  "n_val_captured": 205,
+  "total_steps": 1600,
+  "incumbent_e0": {},
+  "arm_H_eval": {
+    "finite_loss": true,
+    "resume_smoke_pass": true,
+    "peak_vram_frac": 0.7234956789873528,
+    "projected_full_g4h": 0.08962957415633534,
+    "mean_step_s": 0.19206337319214714,
+    "val_loss": 0.708784753936925,
+    "steps": 1600,
+    "device": "cuda:0",
+    "profile": "qwen4_35b_a3b",
+    "e0": {
+      "n_rounds": 256,
+      "slots_1_7_acceptance_b8": [
+        0.828125,
+        0.703125,
+        0.61328125,
+        0.53125,
+        0.46875,
+        0.4296875,
+        0.359375
+      ],
+      "slots_1_7_acceptance_b16": [
+        0.828125,
+        0.703125,
+        0.59765625,
+        0.5078125,
+        0.44140625,
+        0.39453125,
+        0.3359375
+      ],
+      "slots_1_7_acceptance_drop": 0.03515625,
+      "accepted_per_round_b8": 4.93359375,
+      "accepted_per_round_b16": 6.02734375,
+      "accepted_per_round_ratio_b16_over_b8": 1.2216943784639747
+    },
+    "resume_smoke": {
+      "pass": true,
+      "steps": 20,
+      "interrupt_at": 10,
+      "weights_equal": true,
+      "losses_equal": true,
+      "cursor_equal": true,
+      "losses_uninterrupted": [
+        1.1291936347261071,
+        0.6124413460493088,
+        0.8135207146406174,
+        0.7719793319702148,
+        1.258803367614746,
+        0.815483994781971,
+        0.5297235250473022,
+        1.2285369485616684,
+        0.9196120798587799,
+        0.8770965486764908
+      ],
+      "losses_resumed": [
+        1.1291936347261071,
+        0.6124413460493088,
+        0.8135207146406174,
+        0.7719793319702148,
+        1.258803367614746,
+        0.815483994781971,
+        0.5297235250473022,
+        1.2285369485616684,
+        0.9196120798587799,
+        0.8770965486764908
+      ]
+    },
+    "tap_source": "attn_mix",
+    "warm_start": "/root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+    "n_rounds": 1712,
+    "slots_1_7_acceptance_b8": [
+      0.8481308411214953,
+      0.7353971962616822,
+      0.655373831775701,
+      0.5800233644859814,
+      0.5198598130841121,
+      0.46845794392523366,
+      0.41880841121495327
+    ],
+    "slots_1_7_acceptance_b16": [
+      0.8463785046728972,
+      0.7324766355140186,
+      0.6512850467289719,
+      0.5718457943925234,
+      0.5146028037383178,
+      0.4614485981308411,
+      0.4117990654205608
+    ],
+    "slots_1_7_acceptance_drop": 0.008177570093457986,
+    "accepted_per_round_b8": 5.226051401869159,
+    "accepted_per_round_b16": 6.849883177570093,
+    "accepted_per_round_ratio_b16_over_b8": 1.3107186766513914
+  },
+  "delta_b8": 5.226051401869159,
+  "delta_b16": 6.849883177570093,
+  "export_gguf": {
+    "file": "df2-ft1-w4-scaleup-H-Q8_0.gguf",
+    "bytes": 431123712,
+    "sha256": "43911051acb3c047d859d8dfcab2732512feaedf1b1d6152ab8e6fc5b2fb66f5",
+    "has_tokenizer_model": true,
+    "n_tensors": 81,
+    "metadata_block_size": 16
+  },
+  "elapsed_min": 22.87
+}
