@@ -1,0 +1,161 @@
+{
+  "task_id": "MODEL-GLIMMER15-30B-V14-PORT-AND-EVAL-1",
+  "phase": "A",
+  "status": "passed",
+  "timestamp_utc": "2026-12-21T20:57:52.353723+00:00",
+  "worktree": "/mnt/raid0/llm/tmp/wt-v14-glimmer-20261221",
+  "base_commit": "aa4f5884ea2525543585fd8f8487f71c94125603",
+  "head_unchanged": true,
+  "committed": false,
+  "pushed": false,
+  "applied_upstream": [
+    {
+      "pr": "26841",
+      "commit": "62bf73d25c53b8161f8a22894d4f90c4aebbd7d0",
+      "method": "working-tree port; mtmd refactor dependencies mapped into v14 clip infrastructure"
+    },
+    {
+      "pr": "35153",
+      "commit": "b4db4ebf88c515e9d525c4065748741e0912e829",
+      "method": "working-tree port; mtmd refactor dependencies mapped into v14 clip infrastructure"
+    },
+    {
+      "pr": "35170",
+      "commit": "998b40928dd4dc95ed0442e829eaf67bf20061c2",
+      "method": "working-tree port; mtmd refactor dependencies mapped into v14 clip infrastructure"
+    },
+    {
+      "pr": "26879",
+      "commit": "0b1bad14ff204627636aeb1de22ddcd5acb859d4",
+      "method": "working-tree port; mtmd refactor dependencies mapped into v14 clip infrastructure"
+    }
+  ],
+  "parser_selection": {
+    "selected": "0b1bad14f (#26879)",
+    "unavailable": "1346792af9 is absent from git log --all",
+    "alternative_not_needed": "5e6424ef9 (#35283) depends on newer token-aware parser infrastructure"
+  },
+  "optional_deferred": [
+    {
+      "commit": "d01252fb5e5a67f1536cf58ee79f45c1c01a7a66",
+      "pr": "35195",
+      "reason": "v14 lacks GGML_PREC_BF16 and ggml_prec_set_acc; not a clean standalone port"
+    }
+  ],
+  "implementation_notes": [
+    "Preserved v14 additions while porting model registration, text graph, converter, vision/video projector and EOM parser.",
+    "Mapped upstream mtmd-model/graph/subcontext changes into existing clip-model/graph and clip.cpp.",
+    "Added Lanczos-3 to the existing Pillow resampler, including upstream coefficient rounding.",
+    "Integrated endpoint-relative float32 frame selection and single-frame clamp with the existing ffmpeg helper.",
+    "Restricted Glimmer temporal pairing to video frames so consecutive still images remain independent.",
+    "Loader rejects fully zero free-capacity splits before normalization and upper_bound device selection."
+  ],
+  "build": {
+    "directory": "/mnt/raid0/llm/tmp/wt-v14-glimmer-20261221/build-cpu",
+    "exit_code": 0,
+    "configuration": {
+      "GGML_HIP": "OFF",
+      "GGML_CUDA": "OFF",
+      "LLAMA_CURL": "OFF",
+      "LLAMA_BUILD_TESTS": "ON",
+      "CMAKE_BUILD_TYPE": "Release",
+      "LLAMA_BUILD_UI": "OFF",
+      "LLAMA_USE_PREBUILT_UI": "OFF"
+    },
+    "parallel_jobs": 3,
+    "targets": [
+      "llama-cli",
+      "llama-mtmd-cli",
+      "test-chat",
+      "test-muse-glimmer-phasea",
+      "test-lever-registry"
+    ],
+    "resource_prefix": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 36-38",
+    "log": "/mnt/raid0/llm/tmp/v14-glimmer15-build.log",
+    "configure_log": "/mnt/raid0/llm/tmp/v14-glimmer15-configure.log",
+    "ui_note": "Initial build invoked automatic UI provisioning and downloaded incompatible assets. Final build disables UI building and downloads; incompatible assets were moved out of build-cpu."
+  },
+  "validation": {
+    "ctest": {
+      "exit_code": 0,
+      "passed": 3,
+      "failed": 0,
+      "tests": [
+        "test-chat",
+        "test-lever-registry",
+        "test-muse-glimmer-phasea"
+      ],
+      "log": "/mnt/raid0/llm/tmp/v14-glimmer15-ctest.log"
+    },
+    "synthetic_text_architecture": {
+      "exit_code": 0,
+      "command": "test-llama-archs --arch muse-glimmer --seed 1",
+      "log": "/mnt/raid0/llm/tmp/v14-glimmer15-test-arch.log"
+    },
+    "lever_sprawl": {
+      "exit_code": 0,
+      "baseline": "7c367be77",
+      "log": "/mnt/raid0/llm/tmp/v14-glimmer15-lint.log"
+    },
+    "regression_coverage": [
+      "Non-square legacy and 1.5 learned-position interpolation checked against independent bilinear values.",
+      "Still-image and paired-video temporal convolution slabs, token dimensions, inverse permutation, pool and pixel-shuffle output values.",
+      "Zero free capacity with positive total-memory interpretation, positive capacity, mixed zeros, invalid capacities and bounded indices.",
+      "Target NORM vs DFlash drafter NEOX RoPE types.",
+      "Seven upstream video endpoint/interior/count cases, including a single-frame source and 600-frame cap.",
+      "EOM content boundary, trailing tool call and typed arguments; full upstream chat/parser test suite."
+    ],
+    "mutation_checks": [
+      {
+        "mutation": "zero_capacity",
+        "build_exit_code": 0,
+        "test_exit_code": 1,
+        "last_line": "invalid capacity must fail before upper_bound"
+      },
+      {
+        "mutation": "non_square_position",
+        "build_exit_code": 0,
+        "test_exit_code": 1,
+        "last_line": "position orientation and temporal slabs"
+      },
+      {
+        "mutation": "video_sampling",
+        "build_exit_code": 0,
+        "test_exit_code": 1,
+        "last_line": "video interior index"
+      },
+      {
+        "mutation": "eom_parser",
+        "build_exit_code": 0,
+        "test_exit_code": 1,
+        "last_line": "EOM content boundary"
+      }
+    ],
+    "converter_python_syntax": "passed for all four changed Python files",
+    "converter_gguf_mappings": "passed using constants and tensor_mapping modules directly",
+    "full_model_conversion": "not run; default Python lacks numpy; no dependency installation or model download performed",
+    "diff_check_exit_code": 0,
+    "unmerged_paths": 0,
+    "patch_forward_apply_check": {
+      "exit_code": 0,
+      "base": "aa4f5884ea2525543585fd8f8487f71c94125603",
+      "method": "temporary index populated from base commit"
+    },
+    "patch_reverse_apply_check_exit_code": 0
+  },
+  "scope": {
+    "gpu_inference": false,
+    "real_model_evaluation": false,
+    "live_servers_touched": false,
+    "live_source_tree_modified": false
+  },
+  "patch": {
+    "path": "/mnt/raid0/llm/tmp/v14-glimmer15-phasea.patch",
+    "sha256": "f874f52fb79c8862c1b37cc8216611aa8c15ab97fe2d0d5d901a7f908070e8bc",
+    "bytes": 123716,
+    "files_changed": 33,
+    "summary": "33 files changed, 1805 insertions(+), 49 deletions(-)"
+  },
+  "committed_branch": "experimental/v14-glimmer15-20261221",
+  "committed_sha": "4ad48b4e1"
+}
