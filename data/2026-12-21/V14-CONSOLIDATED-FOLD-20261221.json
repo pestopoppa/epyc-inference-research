@@ -1,0 +1,271 @@
+{
+  "schema": "v14-consolidated-fold-receipt/v1",
+  "status": "PASS",
+  "verified_at_utc": "2026-12-21T20:53:04.389786+00:00",
+  "worktree": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221",
+  "branch": "experimental/v14-consolidated-20261221",
+  "head": "aa4f5884ea2525543585fd8f8487f71c94125603",
+  "items": [
+    {
+      "id": "DS41F-V13P1P1-FOLD-V14-1",
+      "commits": [
+        "a9333421a"
+      ],
+      "status": "folded"
+    },
+    {
+      "id": "TD-SERVER-PRETEMP-GRAMMAR-PROBS-1",
+      "commits": [
+        "edbba6a76"
+      ],
+      "status": "folded"
+    },
+    {
+      "id": "LLAMA-PRETOKENIZER-REGEX-UPLIFT-1",
+      "commits": [
+        "af0cdb0a1",
+        "76559a2ae",
+        "517de4be6"
+      ],
+      "status": "folded",
+      "engine_matches_final_upstream_commit_exactly": true
+    }
+  ],
+  "resolution_notes": [
+    "Retained the fork source list and existing tokenizer merge/word-cache optimizations; added dedicated regex source.",
+    "Adapted the upstream pattern factory to tokenizer types present in this fork, through LAGUNA; omitted unrelated newer model types and NFC normalization.",
+    "Restored and registered test-unicode, omitting unavailable NFC/FLINT tests and adding GPT4O/TEKKEN Unicode case regressions.",
+    "Uplifted Unicode case flags; checked base categories unchanged for all 1,114,112 codepoints.",
+    "Backported overlong/out-of-range UTF-8 rejection required by imported decoder regressions, retaining per-byte replacement recovery.",
+    "Applied mechanical warning fixes to existing CPU, fused decoder, checkpoint, and batch initialization code for GCC 15 -Werror."
+  ],
+  "build": {
+    "directory": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu",
+    "exit_code": 0,
+    "cpu_only": true,
+    "compiler": "g++ (Ubuntu 15.2.0-14ubuntu1~24~ppa1) 15.2.0",
+    "configure_options": [
+      "-DGGML_HIP=OFF",
+      "-DGGML_CUDA=OFF",
+      "-DLLAMA_CURL=OFF",
+      "-DLLAMA_BUILD_TESTS=ON",
+      "-DLLAMA_BUILD_SERVER=ON",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DLLAMA_LLGUIDANCE=ON",
+      "-DLLAMA_LLGUIDANCE_SOURCE_DIR=/mnt/raid0/llm/kernels/inputs/llguidance-v1.0.1-d795912/src",
+      "-DLLAMA_FATAL_WARNINGS=ON"
+    ],
+    "command": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 29-33 cmake --build build-cpu --target test-lever-registry test-canonical-matcher test-td-pretemp-grammar-probs test-tokenizer-0 test-chat test-unicode test-grammar-llguidance llama-cli llama-server -j 5",
+    "parallel_jobs": 5,
+    "hip_visible_devices": "-1",
+    "nice": 19,
+    "cpu_affinity": "29-33",
+    "targets": [
+      "test-lever-registry",
+      "test-canonical-matcher",
+      "test-td-pretemp-grammar-probs",
+      "test-tokenizer-0",
+      "test-chat",
+      "test-unicode",
+      "test-grammar-llguidance",
+      "llama-cli",
+      "llama-server"
+    ],
+    "gcc_warnings_in_successful_build": 0,
+    "warnings_as_errors": true,
+    "llguidance_built_on": true,
+    "llguidance_library": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/llguidance/source/target/release/libllguidance.a",
+    "rust_toolchain": "/mnt/raid0/llm/kernels/inputs/llguidance-v1.0.1-d795912/rust-1.99.1/bin",
+    "rust_build": "cargo build --release --offline --locked --package llguidance",
+    "dependency_notes": [
+      "Initial offline Rust compilation emitted dependency lifetime and make jobserver warnings; these are not GCC warnings.",
+      "Configure reported unavailable OpenSSL and disabled HTTPS support.",
+      "LLAMA_CURL=OFF was supplied as requested; this revision treats LLAMA_CURL as a deprecated option."
+    ]
+  },
+  "tests": {
+    "exit_code": 0,
+    "total": 21,
+    "passed": 21,
+    "failed": 0,
+    "pass_percent": 100,
+    "command": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 29-33 ctest --test-dir build-cpu --output-on-failure --output-junit /mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/tests.xml --timeout 900 -j 1 -R '^(test-lever-registry|test-canonical-matcher|test-td-pretemp-grammar-probs|test-tokenizer-0-.*|test-chat|test-unicode|test-grammar-llguidance)$'",
+    "results": [
+      {
+        "name": "test-tokenizer-0-bert-bge",
+        "time_seconds": 0.0350262,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-command-r",
+        "time_seconds": 0.441314,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-deepseek-coder",
+        "time_seconds": 0.0789699,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-deepseek-llm",
+        "time_seconds": 0.193498,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-falcon",
+        "time_seconds": 0.103068,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-gemma-4",
+        "time_seconds": 0.532376,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-gpt-2",
+        "time_seconds": 0.0781635,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-llama-bpe",
+        "time_seconds": 0.218317,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-llama-spm",
+        "time_seconds": 0.0393608,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-mpt",
+        "time_seconds": 0.0766481,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-phi-3",
+        "time_seconds": 0.0457478,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-qwen2",
+        "time_seconds": 0.182544,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-qwen35",
+        "time_seconds": 0.255429,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-refact",
+        "time_seconds": 0.0682361,
+        "status": "PASS"
+      },
+      {
+        "name": "test-tokenizer-0-starcoder",
+        "time_seconds": 0.0681981,
+        "status": "PASS"
+      },
+      {
+        "name": "test-grammar-llguidance",
+        "time_seconds": 0.970062,
+        "status": "PASS"
+      },
+      {
+        "name": "test-td-pretemp-grammar-probs",
+        "time_seconds": 0.0145552,
+        "status": "PASS"
+      },
+      {
+        "name": "test-chat",
+        "time_seconds": 1.6002,
+        "status": "PASS"
+      },
+      {
+        "name": "test-lever-registry",
+        "time_seconds": 0.00710869,
+        "status": "PASS"
+      },
+      {
+        "name": "test-canonical-matcher",
+        "time_seconds": 0.00131207,
+        "status": "PASS"
+      },
+      {
+        "name": "test-unicode",
+        "time_seconds": 0.110963,
+        "status": "PASS"
+      }
+    ]
+  },
+  "lever_sprawl": {
+    "exit_code": 0,
+    "base": "7c367be77",
+    "registered_levers": 339,
+    "new_registrations_needed": false,
+    "command": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 29-33 python3 /mnt/raid0/llm/views/epyc-inference-research-main/scripts/kernel_rnd/runbook/lint_lever_sprawl.py --diff <(git diff 7c367be77)"
+  },
+  "git": {
+    "committed": true,
+    "pushed": false,
+    "stash_used": false,
+    "unmerged_paths": 0,
+    "all_changes_staged": true,
+    "changed_files": [
+      "common/sampling.cpp",
+      "common/sampling.h",
+      "common/speculative.cpp",
+      "docs/development/HOWTO-add-model.md",
+      "ggml/src/ggml-alloc.c",
+      "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp",
+      "ggml/src/ggml-cpu/ggml-cpu-impl.h",
+      "ggml/src/ggml-cpu/ggml-cpu.c",
+      "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+      "ggml/src/ggml-cpu/iqk/iqk_mul_mat.h",
+      "ggml/src/ggml-cpu/ops.cpp",
+      "ggml/src/ggml-cpu/ops.h",
+      "scripts/gen-unicode-data.py",
+      "src/CMakeLists.txt",
+      "src/llama-arch.cpp",
+      "src/llama-arch.h",
+      "src/llama-context.cpp",
+      "src/llama-dsv41-engram.cpp",
+      "src/llama-dsv41-engram.h",
+      "src/llama-kv-host-mirror.cpp",
+      "src/llama-kv-host-mirror.h",
+      "src/llama-memory-recurrent.h",
+      "src/llama-model-loader.cpp",
+      "src/llama-model.h",
+      "src/llama-vocab-regex.cpp",
+      "src/llama-vocab-regex.h",
+      "src/llama-vocab.cpp",
+      "src/llama-vocab.h",
+      "src/models/deepseek41.cpp",
+      "src/models/qwen4exp-fused.cpp",
+      "src/unicode-data.cpp",
+      "src/unicode.cpp",
+      "src/unicode.h",
+      "tests/CMakeLists.txt",
+      "tests/pre-tokenizer/known-mismatches.txt",
+      "tests/test-td-pretemp-grammar-probs.cpp",
+      "tests/test-unicode.cpp",
+      "tools/mtmd/mtmd-helper.cpp",
+      "tools/server/server-context.cpp"
+    ],
+    "diff_check_exit_code": 0
+  },
+  "patch": {
+    "path": "/mnt/raid0/llm/tmp/v14-consolidated-fold-20261221.patch",
+    "sha256": "159d2349eb5c7a2be936d8c8fcd7d5587f0fe55685ef95849d32511c9b301d8a"
+  },
+  "logs": {
+    "configure.log": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/configure.log",
+    "build.log": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/build.log",
+    "tests.log": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/tests.log",
+    "tests.xml": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/tests.xml",
+    "tests-manifest.json": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/tests-manifest.json",
+    "lever-sprawl.log": "/mnt/raid0/llm/tmp/wt-v14-consol-20261221/build-cpu/verification/lever-sprawl.log"
+  },
+  "committed_branch": "experimental/v14-consolidated-20261221",
+  "committed_sha": "398afd226"
+}
