@@ -6,10 +6,12 @@ import argparse
 import json
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .oracles import evaluate_task, validate_gold_3x
-from .schema import compute_manifest, load_jsonl, validate_task
+from .schema import (VALID_SPLITS, compute_manifest, filter_by_split, load_jsonl,
+                     summarize_results, validate_task)
 
 
 def render_task_prompt(task: dict) -> str:
@@ -44,12 +46,15 @@ def query_endpoint(endpoint: str, prompt: str, timeout: float = 600.0) -> str:
     return raw
 
 
-def run(dataset: Path, *, gold_check: bool, endpoint: str | None, limit: int | None) -> dict:
-    tasks = load_jsonl(dataset)
+def run(dataset: Path, *, gold_check: bool, endpoint: str | None, limit: int | None,
+        split: str = "all", concurrency: int = 1) -> dict:
+    if concurrency < 1:
+        raise ValueError("concurrency must be at least 1")
+    all_tasks = load_jsonl(dataset)
+    tasks = filter_by_split(all_tasks, split)
     if limit:
         tasks = tasks[:limit]
-    rows = []
-    for t in tasks:
+    def evaluate(t: dict) -> dict:
         errs = validate_task(t)
         row = {"task_id": t.get("task_id"), "archetype": t.get("archetype"), "schema_errors": errs}
         if gold_check:
@@ -62,11 +67,19 @@ def run(dataset: Path, *, gold_check: bool, endpoint: str | None, limit: int | N
             except Exception as e:  # noqa: BLE001
                 r = {"passed": False, "score": 0.0, "reason": f"endpoint error: {e}", "details": {}}
             row.update(passed=r["passed"], score=r["score"], reason=r["reason"])
-        rows.append(row)
+        return row
+
+    if not gold_check and concurrency > 1:
+        with ThreadPoolExecutor(max_workers=concurrency) as executor:
+            rows = list(executor.map(evaluate, tasks))
+    else:
+        rows = [evaluate(t) for t in tasks]
     key = "valid" if gold_check else "passed"
     n_ok = sum(1 for r in rows if r.get(key))
     return {
         "mode": "gold_check" if gold_check else "live",
+        "split": split,
+        **summarize_results(rows, all_tasks),
         "endpoint": endpoint,
         "n_tasks": len(rows),
         "n_ok": n_ok,
@@ -83,9 +96,12 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--gold-check", action="store_true")
     mode.add_argument("--endpoint")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--split", choices=VALID_SPLITS, default="all")
+    ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    receipt = run(a.dataset, gold_check=a.gold_check, endpoint=a.endpoint, limit=a.limit)
+    receipt = run(a.dataset, gold_check=a.gold_check, endpoint=a.endpoint, limit=a.limit,
+                  split=a.split, concurrency=a.concurrency)
     text = json.dumps(receipt, indent=2, sort_keys=True)
     if a.out:
         a.out.write_text(text + "\n")

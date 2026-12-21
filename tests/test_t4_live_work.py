@@ -260,3 +260,72 @@ def test_pinned_bugfix_blocks_non_hermetic_test(tmp_path):
               "target_files": [], "extra_test_files_from_fix": []}
     res = evaluate_task({"archetype": "pinned_bugfix", "oracle": oracle}, "")
     assert res["passed"] is False and res["details"]["stage"] == "safety"
+
+
+def test_pinning_and_sandbox_environment(monkeypatch):
+    from scripts.benchmark.t4_live_work import oracles
+
+    monkeypatch.setattr(oracles.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.delenv("T4_SANDBOX_CORES", raising=False)
+    cmd = ["python3", "check.py"]
+    assert oracles._wrap_pinned_cmd(cmd) == ["nice", "-n", "19", "taskset", "-c", "20-23", *cmd]
+    monkeypatch.setenv("T4_SANDBOX_CORES", "16-19")
+    assert oracles._wrap_pinned_cmd(cmd)[5:] == ["16-19", *cmd]
+    monkeypatch.setenv("T4_SANDBOX_CORES", "off")
+    assert oracles._wrap_pinned_cmd(cmd) == cmd
+    monkeypatch.setenv("T4_SANDBOX_CORES", "20-23")
+    monkeypatch.setattr(oracles.shutil, "which", lambda name: None)
+    assert oracles._wrap_pinned_cmd(cmd) == cmd
+    monkeypatch.setenv("HIP_VISIBLE_DEVICES", "0")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    assert oracles._sandbox_env()["HIP_VISIBLE_DEVICES"] == "-1"
+    assert oracles._sandbox_env()["CUDA_VISIBLE_DEVICES"] == ""
+
+
+def synthetic_tasks():
+    return [mk(arch, {}, "x", task_id=f"t4_{arch}_{i:08x}", prompt=str(i))
+            for arch in ARCHETYPES for i in range(30)]
+
+
+def test_stratified_splits():
+    from scripts.benchmark.t4_live_work.schema import assign_split, filter_by_split
+
+    tasks = synthetic_tasks()
+    assignments = assign_split(tasks)
+    assert assignments == assign_split(list(reversed(tasks)))
+    dev = filter_by_split(tasks, "dev")
+    holdout = filter_by_split(tasks, "holdout")
+    assert len(dev) == 120 and len(holdout) == 60
+    assert {t["task_id"] for t in dev}.isdisjoint(t["task_id"] for t in holdout)
+    assert {t["task_id"] for t in dev + holdout} == {t["task_id"] for t in tasks}
+    for arch in ARCHETYPES:
+        assert sum(t["archetype"] == arch for t in dev) == 20
+        assert sum(t["archetype"] == arch for t in holdout) == 10
+    assert filter_by_split(tasks) == tasks
+    with pytest.raises(ValueError):
+        filter_by_split(tasks, "invalid")
+
+
+@pytest.mark.parametrize("split,count", [("dev", 20), ("holdout", 10), ("all", 30)])
+def test_runner_split_concurrent_summaries(tmp_path, monkeypatch, split, count):
+    from scripts.benchmark.t4_live_work.schema import filter_by_split
+
+    tasks = synthetic_tasks()
+    path = tmp_path / "tasks.jsonl"
+    path.write_text("".join(json.dumps(t) + "\n" for t in tasks))
+    monkeypatch.setattr(runner, "query_endpoint", lambda endpoint, prompt: prompt)
+    monkeypatch.setattr(runner, "evaluate_task", lambda task, answer: {
+        "passed": True, "score": 0.5, "reason": "ok"})
+    receipt = runner.run(path, gold_check=False, endpoint="mock", limit=None,
+                         split=split, concurrency=4)
+    selected = filter_by_split(tasks, split)
+    assert [row["task_id"] for row in receipt["results"]] == [t["task_id"] for t in selected]
+    assert receipt["split"] == split
+    assert receipt["per_archetype"] == {
+        arch: {"n": count, "passed": count, "mean_score": 0.5, "pass_rate": 1.0}
+        for arch in ARCHETYPES}
+    assert receipt["split_breakdown"] == {
+        name: {"n": n, "passed": n, "mean_score": 0.5 if n else 0.0,
+               "pass_rate": 1.0 if n else 0.0}
+        for name, n in (("dev", 120 if split in ("dev", "all") else 0),
+                        ("holdout", 60 if split in ("holdout", "all") else 0))}

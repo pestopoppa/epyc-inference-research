@@ -6,6 +6,7 @@ import fnmatch
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -136,13 +137,20 @@ def _apply_patch(patch: str, root: Path) -> tuple[bool, str]:
     return _py_apply(patch, root)
 
 
+def _wrap_pinned_cmd(cmd: list[str]) -> list[str]:
+    cores = os.environ.get("T4_SANDBOX_CORES", "20-23").strip()
+    if cores.lower() in ("", "off", "none") or not shutil.which("taskset") or not shutil.which("nice"):
+        return cmd
+    return ["nice", "-n", "19", "taskset", "-c", cores, *cmd]
+
+
 def _sandbox_env() -> dict:
     env = {
         k: v for k, v in os.environ.items()
         if not any(t in k.upper() for t in ("EPISODIC", "LOG", "SESSION", "TOKEN", "KEY", "SECRET"))
     }
     env["HIP_VISIBLE_DEVICES"] = "-1"
-    env["CUDA_VISIBLE_DEVICES"] = "-1"
+    env["CUDA_VISIBLE_DEVICES"] = ""
     env["ORCHESTRATOR_TEST_MODE"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     return env
@@ -244,7 +252,7 @@ def _run_pinned(oracle: dict, patch: str | None) -> Result:
             if not ok:
                 return _res(False, 0.0, f"patch did not apply: {why}", stage="apply")
         try:
-            r = subprocess.run(oracle["test_cmd"], cwd=root, env=_sandbox_env(),
+            r = subprocess.run(_wrap_pinned_cmd(oracle["test_cmd"]), cwd=root, env=_sandbox_env(),
                                capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return _res(False, 0.0, "test timeout", stage="test", returncode=None)

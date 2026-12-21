@@ -149,3 +149,44 @@ def load_jsonl(path: Path) -> list[dict]:
         if line.strip():
             out.append(json.loads(line))
     return out
+
+
+VALID_SPLITS = ("all", "dev", "holdout")
+
+
+def assign_split(tasks: list[dict]) -> dict[str, str]:
+    """Assign stable, archetype-stratified partitions without modifying tasks."""
+    groups: dict[str, list[str]] = {}
+    for task in tasks:
+        groups.setdefault(task["archetype"], []).append(task["task_id"])
+    return {task_id: ("holdout" if idx % 3 == 0 else "dev")
+            for arch in sorted(groups)
+            for idx, task_id in enumerate(sorted(groups[arch]))}
+
+
+def filter_by_split(tasks: list[dict], split: str = "all") -> list[dict]:
+    if split not in VALID_SPLITS:
+        raise ValueError(f"invalid split: {split!r}")
+    if split == "all":
+        return list(tasks)
+    assignments = assign_split(tasks)
+    return [task for task in tasks if assignments[task["task_id"]] == split]
+
+
+def summarize_results(rows: list[dict], tasks: list[dict]) -> dict:
+    assignments = assign_split(tasks)
+    by_arch: dict[str, list[dict]] = {}
+    by_split: dict[str, list[dict]] = {"dev": [], "holdout": []}
+    for row in rows:
+        by_arch.setdefault(row["archetype"], []).append(row)
+        by_split[assignments[row["task_id"]]].append(row)
+
+    def stats(group: list[dict]) -> dict:
+        n = len(group)
+        passed = sum(bool(row.get("passed", row.get("valid", False))) for row in group)
+        score = sum(row.get("score", float(bool(row.get("valid", False)))) for row in group)
+        return {"n": n, "passed": passed, "mean_score": score / n if n else 0.0,
+                "pass_rate": passed / n if n else 0.0}
+
+    return {"per_archetype": {arch: stats(by_arch[arch]) for arch in sorted(by_arch)},
+            "split_breakdown": {split: stats(group) for split, group in by_split.items()}}
