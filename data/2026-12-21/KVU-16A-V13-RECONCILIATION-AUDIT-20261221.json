@@ -1,0 +1,31 @@
+{
+  "audit_time_utc": "2026-12-21T16:34Z",
+  "origin_main": "f247deff8b2259e50aa809fe049f5a634e14d71d",
+  "registry": "orchestration/model_registry.yaml server_mode.architect_critic.serving_shape",
+  "vram_non_kv_gib": 38.03,
+  "registry_ubatch": 512,
+  "registry_model": "Qwen3.8-Flash-Next-EXL3-3.05bpw",
+  "live_8083": {
+    "pid": 1577347,
+    "model": "Qwen3.8-Flash-Next-EXL3-3.05bpw",
+    "drafter": "Qwen3.8-Flash-Next-DFlash2-Q8_0",
+    "ubatch": 1024
+  },
+  "qwen38_27b_q8_active_live_serving_role": false,
+  "scope": "Live process listing and active server_mode model paths; historical descriptions and performance catalogues still mention 27B.",
+  "old_measurement": {
+    "model": "Qwen3.8-27B-Q8_0 + DFlash2",
+    "ubatch": 512,
+    "own_vram_bytes": 51338338304,
+    "kv_bytes": 13690208256,
+    "non_kv_bytes": 37648130048,
+    "non_kv_gib": 35.06255340576172,
+    "limitation": "two post-health samples; sampled maximum, not load or runtime peak"
+  },
+  "recommended_disposition": "SUPERSEDED for KVU-16a 27B measurement; NEEDS_REGISTRY_UPDATE separately for the current EXL3 serving shape after appropriate measurement and review. Do not copy 35.06 GiB or assume 38.03 GiB is valid for EXL3.",
+  "sources": [
+    "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/kv-cache-program.md:890-935",
+    "/mnt/raid0/llm/views/epyc-root-main/docs/reports/kv-cache/kvu16a-shape-load-r3-result-20261104/README.md",
+    "live process command line"
+  ]
+}

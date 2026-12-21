@@ -1,0 +1,20 @@
+{
+  "audit_time_utc": "2026-12-21T16:34Z",
+  "status": "Q38FN_TRACE_NOT_FOUND_REPLAY_NOT_RUN",
+  "searched_roots": [
+    "/mnt/raid0/llm/archive",
+    "/mnt/raid0/llm/epyc-inference-research/data",
+    "/mnt/raid0/llm/tmp"
+  ],
+  "search_method": "Recursive filenames containing trace, router, routing, INF-72, or extensions npz/jsonl/bin; checked Q38FN/INF-72 path matches and provenance. Filename search cannot rule out unlabelled or compressed data.",
+  "original_path": "/mnt/raid0/llm/tmp/roi-prep-20261023/INF-72-RT1/results",
+  "archive_path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results",
+  "git_history": "git log --all --stat -- data/moe-routing-rt1-q38fn-20261023: d3db98e281 reports analyses only; README says raw 27 shards were not committed.",
+  "q38fn_shape": "48 layers, 512 experts, top 10",
+  "ds41f_source": "data/s2-dec19-intake-20261219/MOE-CACHE-STRATA-HEAT-REPLAY-1.json",
+  "ds41f_verdict": "STOP_DS41F",
+  "ds41f_equal_total_passes": 0,
+  "ds41f_configs": 36,
+  "q38fn_verdict": "NOT_EVALUATED; no verified raw routing trace located",
+  "note": "DS41F STOP is not a Q38FN verdict. Purge is reported by prior intake; absence search alone does not establish cause."
+}
