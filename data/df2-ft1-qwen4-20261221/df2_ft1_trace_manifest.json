@@ -1,0 +1,12 @@
+{
+  "format": "df2-ft1-e23-traces-v1",
+  "source": "/mnt/raid0/llm/tmp/dm_lora_dataset_v1.tar.gz (E23 served Qwen4-35B-A3B 2026-12-13..20, EIR@00089b952)",
+  "source_sha256": "7e59226cc9b5273cdc3aef9c3608a943aa6d9a592abf743618ff83e53e64940b",
+  "traces_jsonl": "df2_ft1_e23_traces.jsonl",
+  "traces_jsonl_sha256": "687e272f9e102bd1fc019e26b1c3d0abba77be447cd6b7bf2449a92d36b4661d",
+  "n_train": 320,
+  "n_val": 64,
+  "n_total": 384,
+  "avg_prompt_chars": 528,
+  "avg_completion_chars": 351
+}

@@ -1,0 +1,338 @@
+{
+  "task_id": "COLAB-DF2-FT1-REALIGN-PILOT-1",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "drafter_init": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "trace_manifest_sha256": "1c633c4286b5ea9d2f63563b58f293506a509868b767f52bc68e79a5be4ed557",
+  "data_manifest_sha256": "0f48904e28cef5cadeb7981e1b8f0d71add378406adb49f29661f58e660e09cd",
+  "total_steps_per_arm": 400,
+  "arms": {
+    "H": {
+      "status": "COMPLETE",
+      "elapsed_s": 222.7566328070002,
+      "evaluate": {
+        "finite_loss": true,
+        "resume_smoke_pass": true,
+        "peak_vram_frac": 0.3168121357248485,
+        "projected_full_g4h": 0.02226616620346362,
+        "mean_step_s": 0.1908528531725453,
+        "val_loss": 1.0917101930826902,
+        "steps": 400,
+        "device": "cuda:0",
+        "profile": "qwen4_35b_a3b",
+        "e0": {
+          "n_rounds": 256,
+          "slots_1_7_acceptance_b8": [
+            0.7734375,
+            0.58203125,
+            0.50390625,
+            0.4296875,
+            0.34375,
+            0.31640625,
+            0.265625
+          ],
+          "slots_1_7_acceptance_b16": [
+            0.765625,
+            0.5859375,
+            0.5078125,
+            0.4375,
+            0.34765625,
+            0.3203125,
+            0.2734375
+          ],
+          "slots_1_7_acceptance_drop": 0.0078125,
+          "accepted_per_round_b8": 4.21484375,
+          "accepted_per_round_b16": 5.07421875,
+          "accepted_per_round_ratio_b16_over_b8": 1.2038924930491195
+        },
+        "resume_smoke": {
+          "pass": true,
+          "steps": 20,
+          "interrupt_at": 10,
+          "weights_equal": true,
+          "losses_equal": true,
+          "cursor_equal": true,
+          "losses_uninterrupted": [
+            0.6751788444817066,
+            0.824565127491951,
+            1.1371373534202576,
+            1.249570906162262,
+            0.8497209446504712,
+            1.0714393556118011,
+            1.2790909707546234,
+            1.1806359887123108,
+            0.7737032100558281,
+            0.8187333717942238
+          ],
+          "losses_resumed": [
+            0.6751788444817066,
+            0.824565127491951,
+            1.1371373534202576,
+            1.249570906162262,
+            0.8497209446504712,
+            1.0714393556118011,
+            1.2790909707546234,
+            1.1806359887123108,
+            0.7737032100558281,
+            0.8187333717942238
+          ]
+        },
+        "tap_source": "attn_mix",
+        "warm_start": "/content/work/df2-ft1/dflash2_attn_mix/H/init-hf/snapshot",
+        "n_rounds": 1786,
+        "slots_1_7_acceptance_b8": [
+          0.7541993281075028,
+          0.5957446808510638,
+          0.5061590145576708,
+          0.42721164613661816,
+          0.36338185890257557,
+          0.3157894736842105,
+          0.2715565509518477
+        ],
+        "slots_1_7_acceptance_b16": [
+          0.7530795072788354,
+          0.5940649496080627,
+          0.5027995520716685,
+          0.4154535274356103,
+          0.3516237402015677,
+          0.30403135498320266,
+          0.2620380739081747
+        ],
+        "slots_1_7_acceptance_drop": 0.011758118701007847,
+        "accepted_per_round_b8": 4.23404255319149,
+        "accepted_per_round_b16": 5.065509518477044,
+        "accepted_per_round_ratio_b16_over_b8": 1.1963766199418144
+      },
+      "gguf_path": "/content/work/df2-ft1/dflash2_attn_mix/H/df2-ft1-H-Q8_0.gguf",
+      "gguf_size_bytes": 790539264,
+      "gguf_sha256": "9c985c479b213209a90c8574f6c60503c62814b6a7350e2f3dcedbdc4112b024"
+    },
+    "K-seed1": {
+      "status": "COMPLETE",
+      "elapsed_s": 229.516656883,
+      "evaluate": {
+        "finite_loss": true,
+        "resume_smoke_pass": true,
+        "peak_vram_frac": 0.330097474230415,
+        "projected_full_g4h": 0.026676579417579727,
+        "mean_step_s": 0.22865639500782622,
+        "val_loss": 0.7042069965973496,
+        "steps": 400,
+        "device": "cuda:0",
+        "profile": "qwen4_35b_a3b",
+        "e0": {
+          "n_rounds": 256,
+          "slots_1_7_acceptance_b8": [
+            0.7734375,
+            0.58203125,
+            0.50390625,
+            0.4296875,
+            0.34375,
+            0.31640625,
+            0.265625
+          ],
+          "slots_1_7_acceptance_b16": [
+            0.765625,
+            0.5859375,
+            0.5078125,
+            0.4375,
+            0.34765625,
+            0.3203125,
+            0.2734375
+          ],
+          "slots_1_7_acceptance_drop": 0.0078125,
+          "accepted_per_round_b8": 4.21484375,
+          "accepted_per_round_b16": 5.07421875,
+          "accepted_per_round_ratio_b16_over_b8": 1.2038924930491195
+        },
+        "resume_smoke": {
+          "pass": true,
+          "steps": 20,
+          "interrupt_at": 10,
+          "weights_equal": true,
+          "losses_equal": true,
+          "cursor_equal": true,
+          "losses_uninterrupted": [
+            0.6463283076882362,
+            0.5101066157221794,
+            0.7612194269895554,
+            0.5403233543038368,
+            0.5154408141970634,
+            0.5707198604941368,
+            0.7194787412881851,
+            0.6351248472929001,
+            0.8340540155768394,
+            0.4395543038845062
+          ],
+          "losses_resumed": [
+            0.6463283076882362,
+            0.5101066157221794,
+            0.7612194269895554,
+            0.5403233543038368,
+            0.5154408141970634,
+            0.5707198604941368,
+            0.7194787412881851,
+            0.6351248472929001,
+            0.8340540155768394,
+            0.4395543038845062
+          ]
+        },
+        "tap_source": "attn_mix",
+        "warm_start": "/content/work/df2-ft1/dflash2_attn_mix/K-seed1/init-hf/snapshot",
+        "n_rounds": 1786,
+        "slots_1_7_acceptance_b8": [
+          0.748040313549832,
+          0.5890257558790594,
+          0.49496080627099664,
+          0.41209406494960804,
+          0.34434490481522956,
+          0.2945128779395297,
+          0.25083986562150057
+        ],
+        "slots_1_7_acceptance_b16": [
+          0.7508398656215005,
+          0.5873460246360582,
+          0.4944008958566629,
+          0.4053751399776036,
+          0.33986562150055993,
+          0.2877939529675252,
+          0.24468085106382978
+        ],
+        "slots_1_7_acceptance_drop": 0.006718924972004492,
+        "accepted_per_round_b8": 4.133818589025756,
+        "accepted_per_round_b16": 4.940649496080627,
+        "accepted_per_round_ratio_b16_over_b8": 1.19517811187864
+      },
+      "gguf_path": "/content/work/df2-ft1/dflash2_attn_mix/K-seed1/df2-ft1-K-seed1-Q8_0.gguf",
+      "gguf_size_bytes": 790539264,
+      "gguf_sha256": "c3797bec838c194e7d61a0ab8e39fcb96b73e3bc1e5ca960720d60e2304185e0"
+    },
+    "K-seed2": {
+      "status": "COMPLETE",
+      "elapsed_s": 228.20813678600007,
+      "evaluate": {
+        "finite_loss": true,
+        "resume_smoke_pass": true,
+        "peak_vram_frac": 0.3346218929165213,
+        "projected_full_g4h": 0.02688377239699388,
+        "mean_step_s": 0.2304323348313761,
+        "val_loss": 0.7031041635200381,
+        "steps": 400,
+        "device": "cuda:0",
+        "profile": "qwen4_35b_a3b",
+        "e0": {
+          "n_rounds": 256,
+          "slots_1_7_acceptance_b8": [
+            0.7734375,
+            0.58203125,
+            0.50390625,
+            0.4296875,
+            0.34375,
+            0.31640625,
+            0.265625
+          ],
+          "slots_1_7_acceptance_b16": [
+            0.765625,
+            0.5859375,
+            0.5078125,
+            0.4375,
+            0.34765625,
+            0.3203125,
+            0.2734375
+          ],
+          "slots_1_7_acceptance_drop": 0.0078125,
+          "accepted_per_round_b8": 4.21484375,
+          "accepted_per_round_b16": 5.07421875,
+          "accepted_per_round_ratio_b16_over_b8": 1.2038924930491195
+        },
+        "resume_smoke": {
+          "pass": true,
+          "steps": 20,
+          "interrupt_at": 10,
+          "weights_equal": true,
+          "losses_equal": true,
+          "cursor_equal": true,
+          "losses_uninterrupted": [
+            0.5521122291684151,
+            0.5252773091197014,
+            0.8010812923312187,
+            0.4994753561913967,
+            0.6652271002531052,
+            0.573214940726757,
+            0.2894489406608045,
+            0.7591850981116295,
+            0.7486488819122314,
+            0.6890306174755096
+          ],
+          "losses_resumed": [
+            0.5521122291684151,
+            0.5252773091197014,
+            0.8010812923312187,
+            0.4994753561913967,
+            0.6652271002531052,
+            0.573214940726757,
+            0.2894489406608045,
+            0.7591850981116295,
+            0.7486488819122314,
+            0.6890306174755096
+          ]
+        },
+        "tap_source": "attn_mix",
+        "warm_start": "/content/work/df2-ft1/dflash2_attn_mix/K-seed2/init-hf/snapshot",
+        "n_rounds": 1786,
+        "slots_1_7_acceptance_b8": [
+          0.7474804031354984,
+          0.589585666293393,
+          0.49720044792833146,
+          0.416013437849944,
+          0.3471444568868981,
+          0.2973124300111982,
+          0.2553191489361702
+        ],
+        "slots_1_7_acceptance_b16": [
+          0.7486002239641657,
+          0.5867861142217246,
+          0.4921612541993281,
+          0.4048152295632699,
+          0.3393057110862262,
+          0.2894736842105263,
+          0.24636058230683092
+        ],
+        "slots_1_7_acceptance_drop": 0.011198208286674116,
+        "accepted_per_round_b8": 4.150055991041433,
+        "accepted_per_round_b16": 4.927211646136618,
+        "accepted_per_round_ratio_b16_over_b8": 1.187263896384242
+      },
+      "gguf_path": "/content/work/df2-ft1/dflash2_attn_mix/K-seed2/df2-ft1-K-seed2-Q8_0.gguf",
+      "gguf_size_bytes": 790539264,
+      "gguf_sha256": "68ac7a51cd753e7a349e5eb6c5d234c801290b64ea8347149b1ab6ebd5d9c373"
+    }
+  },
+  "incumbent_E0": {
+    "val_loss": 1.2057230584323406,
+    "acceptance": {
+      "n_rounds": 1786,
+      "slots_1_7_acceptance_b8": [
+        0.7418812989921613,
+        0.578387458006719,
+        0.48040313549832026,
+        0.3986562150055991,
+        0.3314669652855543,
+        0.28611422172452405,
+        0.24692049272116462
+      ],
+      "slots_1_7_acceptance_b16": [
+        0.738521836506159,
+        0.5677491601343785,
+        0.47368421052631576,
+        0.38353863381858905,
+        0.3146696528555431,
+        0.2687569988801792,
+        0.23292273236282196
+      ],
+      "slots_1_7_acceptance_drop": 0.017357222844344877,
+      "accepted_per_round_b8": 4.0638297872340425,
+      "accepted_per_round_b16": 4.738521836506159,
+      "accepted_per_round_ratio_b16_over_b8": 1.1660236979884266
+    }
+  }
+}
