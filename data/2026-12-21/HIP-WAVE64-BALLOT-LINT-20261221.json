@@ -1,0 +1,127 @@
+{
+  "schema": "epyc.hip.wave64_ballot_lint.v1",
+  "files_scanned": 363,
+  "violations": [],
+  "advisories": [
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 165,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 188,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 220,
+      "msg": "native __shfl(.., int(group * 4u + j)) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 332,
+      "msg": "native __shfl_xor(.., h) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 332,
+      "msg": "native __shfl_xor(.., h) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 340,
+      "msg": "native __shfl_xor(.., h) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 509,
+      "msg": "native __shfl(.., (l&~7u)|((p-1)&7)) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/exl3.cu",
+      "line": 730,
+      "msg": "native __shfl(.., (l&~7u)|((l-1)&7)) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 1501,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 1912,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 2374,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 2614,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 2848,
+      "msg": "native __shfl_xor(.., 32) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 2963,
+      "msg": "native __shfl_xor(.., off) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 2979,
+      "msg": "native __shfl_xor(.., off) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 3065,
+      "msg": "native __shfl_xor(.., off) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+      "line": 3081,
+      "msg": "native __shfl_xor(.., off) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/mmq-q8-m1.cu",
+      "line": 2075,
+      "msg": "native __shfl(.., 63) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/mmq-q8-skinny.cu",
+      "line": 303,
+      "msg": "native __shfl(.., 0) uses full 64-lane wavefront; confirm intended"
+    },
+    {
+      "rule": "W64-SHFL-IMPLICIT64",
+      "file": "ggml/src/ggml-cuda/mmq-q8-skinny.cu",
+      "line": 493,
+      "msg": "native __shfl(.., 0) uses full 64-lane wavefront; confirm intended"
+    }
+  ]
+}

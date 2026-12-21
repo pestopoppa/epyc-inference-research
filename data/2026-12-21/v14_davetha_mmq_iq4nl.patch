@@ -1,0 +1,97 @@
+diff --git a/ggml/src/ggml-cuda/mmq.cu b/ggml/src/ggml-cuda/mmq.cu
+index 06df47741..5415f3037 100644
+--- a/ggml/src/ggml-cuda/mmq.cu
++++ b/ggml/src/ggml-cuda/mmq.cu
+@@ -2110,6 +2110,10 @@ bool ggml_cuda_should_use_mmq(enum ggml_type type, int cc, int64_t ne11, int64_t
+         if (type == GGML_TYPE_Q4_0 || type == GGML_TYPE_Q4_1 || type == GGML_TYPE_Q5_0 || type == GGML_TYPE_Q5_1) {
+             return true;
+         }
++        // HIP-CDNA2-MMQ-STREAMK-AND-IQ4NL-1 arm 2 (e19, GGML_HIP_MMQ_IQ4_NL=1, default OFF): IQ4_NL joins the legacy list.
++        if (type == GGML_TYPE_IQ4_NL && GGML_CUDA_CC_IS_CDNA2(cc) && ggml_lever_enabled(GGML_LEVER_ENV_GGML_HIP_MMQ_IQ4_NL)) {
++            return true;
++        }
+         if (ne11 <= 256 && (type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K)) {
+             return true;
+         }
+diff --git a/ggml/src/ggml-cuda/mmq.cuh b/ggml/src/ggml-cuda/mmq.cuh
+index bf1cebf74..b2d9827dd 100644
+--- a/ggml/src/ggml-cuda/mmq.cuh
++++ b/ggml/src/ggml-cuda/mmq.cuh
+@@ -2,6 +2,7 @@
+ 
+ #include "common.cuh"
+ #include "mmid-tile-dispatch.h"
++#include "ggml-lever-registry.h"
+ 
+ #include <climits>
+ #include <cstdint>
+@@ -1390,7 +1391,12 @@ static void launch_mul_mat_q(ggml_backend_cuda_context & ctx, const mmq_args & a
+         GGML_CUDA_CC_IS_CDNA(cc), args.ids_dst != nullptr, ggml_cuda_mmq_use_iq3s_lds(type, cc),
+         ntx, nty, ntzw, nsm, args.ncols_dst, config.J,
+         ggml_mmid_tile_dispatch_detail::mmid_cdna2_tiled_sk_enabled());
+-    int sk_blocks = ((GGML_CUDA_CC_IS_NVIDIA(cc) && tiles_efficiency_percent >= 90) || cdna_mmid_tiled) ? ntiles_dst : nsm;
++    // HIP-CDNA2-MMQ-STREAMK-AND-IQ4NL-1 arm 1 (e18, GGML_HIP_MMQ_CDNA_NO_STREAMK=1, default OFF): on CDNA2 MUL_MAT_ID
++    // disable stream-k decomposition by launching one block per output tile (gridDim.x = ntiles_dst). Each block then
++    // owns exactly one whole tile, so no tmp_fixup / fixup kernel is needed; same kernel, no new instantiations.
++    const bool cdna2_mmid_no_sk = GGML_CUDA_CC_IS_CDNA2(cc) && args.ids_dst != nullptr &&
++        ggml_lever_enabled(GGML_LEVER_ENV_GGML_HIP_MMQ_CDNA_NO_STREAMK);
++    int sk_blocks = ((GGML_CUDA_CC_IS_NVIDIA(cc) && tiles_efficiency_percent >= 90) || cdna_mmid_tiled || cdna2_mmid_no_sk) ? ntiles_dst : nsm;
+     if (GGML_CUDA_CC_IS_CDNA(cc) && args.ids_dst == nullptr && sk_blocks == nsm && ntiles_dst < nsm) {
+         static const int max_per_tile = []() {
+             const char * e = getenv("GGML_HIP_MMQ_SK_MAX_PER_TILE");
+diff --git a/ggml/src/ggml-lever-registry.def b/ggml/src/ggml-lever-registry.def
+index ee40a89a7..7c0afab38 100644
+--- a/ggml/src/ggml-lever-registry.def
++++ b/ggml/src/ggml-lever-registry.def
+@@ -343,3 +343,6 @@ GGML_LEVER(GGML_LEVER_ENV_LLAMA_W64_NGRAM_FAST, "env_llama_w64_ngram_fast", "LLA
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_W65_SCHEMA_ASCII_SCAN, "env_llama_w65_schema_ascii_scan", "LLAMA_W65_SCHEMA_ASCII_SCAN", 1, "Hybrid", "", "", "kill-switch (unset = on)")
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_W69_JINJA_FAST, "env_llama_w69_jinja_fast", "LLAMA_W69_JINJA_FAST", 1, "Hybrid", "", "", "kill-switch (unset = on)")
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_W69_PEG_INCREMENTAL_PARSE, "env_llama_w69_peg_incremental_parse", "LLAMA_W69_PEG_INCREMENTAL_PARSE", 1, "Hybrid", "", "", "kill-switch (unset = on)")
++// HIP-CDNA2-MMQ-STREAMK-AND-IQ4NL-1 (davetha/llama.cpp-mi210 e18/e19): default-OFF MI210 A/B arms; unset = b50185a54 behavior.
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMQ_CDNA_NO_STREAMK, "env_ggml_hip_mmq_cdna_no_streamk", "GGML_HIP_MMQ_CDNA_NO_STREAMK", 0, "MI210", "", "", "opt-in (unset = off): CDNA2 MUL_MAT_ID MMQ launches one block per tile (no stream-k fixup)")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_MMQ_IQ4_NL, "env_ggml_hip_mmq_iq4_nl", "GGML_HIP_MMQ_IQ4_NL", 0, "MI210", "", "", "opt-in (unset = off): CDNA2 routes IQ4_NL to MMQ like legacy Q4_0/Q4_1/Q5_0/Q5_1")
+diff --git a/tests/test-lever-registry.cpp b/tests/test-lever-registry.cpp
+index 750b236d9..648ce1b1d 100644
+--- a/tests/test-lever-registry.cpp
++++ b/tests/test-lever-registry.cpp
+@@ -110,9 +110,10 @@ int main(int argc, char ** argv) {
+         }
+         const std::string path = argc == 2 ? argv[1] :
+             "test-lever-registry-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json";
+-        // 32 Stage 4a/v13.1 family levers + 307 V14 sprawl-gate legacy env registrations.
+-        CHECK(ggml_lever_registry_count() == 339);
+-        CHECK(sizeof(table) / sizeof(table[0]) == 339);
++        // 32 Stage 4a/v13.1 family levers + 307 V14 sprawl-gate legacy env registrations
++        // + 2 HIP-CDNA2-MMQ-STREAMK-AND-IQ4NL-1 default-OFF arms.
++        CHECK(ggml_lever_registry_count() == 341);
++        CHECK(sizeof(table) / sizeof(table[0]) == 341);
+         {
+             std::set<std::string> envs;
+             for (const metadata & item : table) {
+@@ -228,6 +229,8 @@ int main(int argc, char ** argv) {
+             {GGML_LEVER_ENV_GGML_HIP_W33J_Q4K_MIN_T,    "GGML_HIP_W33J_Q4K_MIN_T",    false, "0",  false},
+             {GGML_LEVER_ENV_GGML_HIP_Q4_MOE_W39,        "GGML_HIP_Q4_MOE_W39",        true,  "0",  true},
+             {GGML_LEVER_ENV_LLAMA_CAFE3_ALPHA,          "LLAMA_CAFE3_ALPHA",          false, "1",  false},
++            {GGML_LEVER_ENV_GGML_HIP_MMQ_CDNA_NO_STREAMK, "GGML_HIP_MMQ_CDNA_NO_STREAMK", false, "1", true},
++            {GGML_LEVER_ENV_GGML_HIP_MMQ_IQ4_NL,        "GGML_HIP_MMQ_IQ4_NL",        false, "1",  true},
+         };
+         for (const auto & v : v14) {
+             CHECK(v.id >= 32 && std::string(table[v.id].legacy) == v.legacy && table[v.id].default_on == v.on);
+@@ -240,6 +243,17 @@ int main(int argc, char ** argv) {
+             CHECK(ggml_lever_enabled(v.id) == v.expect);
+             env(v.legacy, nullptr);
+         }
++        // HIP-CDNA2-MMQ-STREAMK-AND-IQ4NL-1: both arms append (339, 340), default OFF, "0" keeps them off, override enables.
++        CHECK(GGML_LEVER_ENV_GGML_HIP_MMQ_CDNA_NO_STREAMK == 339 && GGML_LEVER_ENV_GGML_HIP_MMQ_IQ4_NL == 340);
++        for (ggml_lever_id id : {GGML_LEVER_ENV_GGML_HIP_MMQ_CDNA_NO_STREAMK, GGML_LEVER_ENV_GGML_HIP_MMQ_IQ4_NL}) {
++            CHECK(!table[id].default_on && std::string(table[id].substrate) == "MI210");
++            env(table[id].legacy, "0");
++            ggml_lever_registry_reset_for_test("");
++            CHECK(!ggml_lever_enabled(id));
++            ggml_lever_registry_reset_for_test((std::string("enable=") + ggml_lever_key(id)).c_str());
++            CHECK(ggml_lever_enabled(id));
++            env(table[id].legacy, nullptr);
++        }
+         // Subpath legacy variables must not kill an umbrella family; the override does.
+         const struct { const char * var; ggml_lever_id id; } umbrella[] = {
+             {"GGML_HIP_NORM_ROPE_FUSE",      GGML_LEVER_G1_NORM_ROPE_SETROWS},

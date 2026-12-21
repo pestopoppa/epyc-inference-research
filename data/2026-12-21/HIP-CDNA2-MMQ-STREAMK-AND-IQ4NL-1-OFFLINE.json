@@ -1,0 +1,38 @@
+{
+  "baseline_commit": "aa4f5884ea2525543585fd8f8487f71c94125603",
+  "lint_diff_base": "7c367be77",
+  "patch_sha256": "12c425509369d3805bfb0a378a842e906b411a6a62df35fd7b7dc80d1d963838",
+  "default_off_registry_arms": [
+    "GGML_HIP_MMQ_CDNA_NO_STREAMK",
+    "GGML_HIP_MMQ_IQ4_NL"
+  ],
+  "lever_sprawl": {
+    "exit_code": 0,
+    "violations": 0
+  },
+  "wave64": {
+    "exit_code": 0,
+    "files": 363,
+    "violations": 0,
+    "advisories": 20,
+    "report": "/mnt/raid0/llm/tmp/v14-davetha-wave64-lint.json"
+  },
+  "cpu_registry_test": "PASS",
+  "hip_compile": {
+    "target": "gfx90a",
+    "baseline": "aa4f5884e",
+    "baseline_exit": 0,
+    "modified_exit": 0,
+    "checker_exit": 0,
+    "baseline_kernels": 74,
+    "modified_kernels": 74,
+    "added_kernels": [],
+    "removed_kernels": [],
+    "scratch_or_spill_increases": [],
+    "baseline_report": "/mnt/raid0/llm/tmp/v14-davetha-baseline-resources.json",
+    "modified_report": "/mnt/raid0/llm/tmp/v14-davetha-modified-resources.json"
+  },
+  "gpu_execution": false,
+  "experimental_branch": "experimental/v14-davetha-mmq-20261221",
+  "experimental_commit": "fecf7b799"
+}
