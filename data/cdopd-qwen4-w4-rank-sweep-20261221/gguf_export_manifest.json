@@ -1,0 +1,32 @@
+{
+  "task_id": "COLAB-CDOPD-QWEN4-G1CLEAN-W4-RANK-SWEEP-1",
+  "archive_dir": "/mnt/raid0/llm/tmp/colab_results/cdopd_qwen4_w4_rank_sweep",
+  "runtime": "runtimes/r-0c80a272-4a05-48a9-9e4b-d4af5fc394d2 (G4 96GB, deleted 2026-12-21T19:12Z)",
+  "wave4_total_cu_burn": 32.22,
+  "post_wave4_cu_remaining": 2128.86,
+  "active_assignments": 0,
+  "exports": [
+    {
+      "arm": "r16_best_seed42",
+      "file": "cdopd-qwen4-w4-r16-seed42-f16.gguf",
+      "bytes": 16735136,
+      "sha256": "7d258acee002069b409aac5f87f205cef47acf3fa2e9ec2f17be0dad74eca1a7",
+      "n_tensors": 320,
+      "arch": "qwen4exp",
+      "lora_r": 16,
+      "lora_alpha": 32.0,
+      "base_shapes_verified": true
+    },
+    {
+      "arm": "r32_best_seed43",
+      "file": "cdopd-qwen4-w4-r32-seed43-f16.gguf",
+      "bytes": 33446816,
+      "sha256": "8200cef7eea2895ad6ac70a78f3253e2f7005cae763e8cc51987f40dbe316faf",
+      "n_tensors": 320,
+      "arch": "qwen4exp",
+      "lora_r": 32,
+      "lora_alpha": 64.0,
+      "base_shapes_verified": true
+    }
+  ]
+}

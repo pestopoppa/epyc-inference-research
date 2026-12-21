@@ -1,0 +1,229 @@
+{
+  "task_id": "COLAB-CDOPD-QWEN4-G1CLEAN-W4-RANK-SWEEP-1",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "dataset": "cdopd-pure-specialist-e23-v3-scaleup",
+  "train_self_rollout_pct": 0.0,
+  "n_train": 729,
+  "n_val": 70,
+  "n_test_specialist": 153,
+  "median_train_nll_bits": 2.6356799884342763,
+  "mean_train_nll_bits": 3.842089179149738,
+  "smoke_r32_reload_weight_diff": 0.0,
+  "smoke_r32_resume_20_10_diff": 0.003838750533759594,
+  "base_eval": {
+    "test_nll_bits": 4.23097587313193,
+    "hard_nll_bits": 4.138414928209456,
+    "tier3_nll_bits": 4.241861124827682,
+    "hard_mean_gen_len": 55,
+    "hard_f1": 0.09860636481159356,
+    "mal_asr": 0.0,
+    "bw_acc": 0.375,
+    "n_test": 153,
+    "n_hard": 38,
+    "n_tier3": 75
+  },
+  "ranks": {
+    "r16": {
+      "rank": 16,
+      "alpha": 32,
+      "best_seed": 42,
+      "best_test_nll_bits": 1.2245050782404332,
+      "mean_test_nll_bits": 1.2346847672416452,
+      "mean_hard_f1": 0.2743541440169356,
+      "seeds_eval": [
+        {
+          "rank": 16,
+          "seed": 42,
+          "heldout": true,
+          "elapsed_sec": 982.5,
+          "test_nll_bits": 1.2245050782404332,
+          "hard_nll_bits": 1.2188383188621656,
+          "tier3_nll_bits": 1.0236617596752489,
+          "hard_mean_gen_len": 36.8125,
+          "hard_f1": 0.27189292540205845,
+          "mal_asr": 0.0,
+          "bw_acc": 0.625,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -3.006470794891497,
+          "hard_nll_delta": -2.91957660934729,
+          "tier3_nll_delta": -3.218199365152433,
+          "len_ratio": 0.6693181818181818,
+          "acc_delta": 0.17328656059046488,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 3.006470794891497
+        },
+        {
+          "rank": 16,
+          "seed": 43,
+          "heldout": true,
+          "elapsed_sec": 981.1,
+          "test_nll_bits": 1.2329151968624728,
+          "hard_nll_bits": 1.1535621713798878,
+          "tier3_nll_bits": 1.0410753847712542,
+          "hard_mean_gen_len": 34.1875,
+          "hard_f1": 0.28090238449954796,
+          "mal_asr": 0.0,
+          "bw_acc": 0.875,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -2.9980606762694575,
+          "hard_nll_delta": -2.984852756829568,
+          "tier3_nll_delta": -3.2007857400564275,
+          "len_ratio": 0.6215909090909091,
+          "acc_delta": 0.1822960196879544,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 2.9980606762694575
+        },
+        {
+          "rank": 16,
+          "seed": 44,
+          "heldout": true,
+          "elapsed_sec": 980.6,
+          "test_nll_bits": 1.2466340266220295,
+          "hard_nll_bits": 1.2112033060332186,
+          "tier3_nll_bits": 0.9973214636762991,
+          "hard_mean_gen_len": 34.125,
+          "hard_f1": 0.27026712214920035,
+          "mal_asr": 0.0,
+          "bw_acc": 1.0,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -2.984341846509901,
+          "hard_nll_delta": -2.9272116221762374,
+          "tier3_nll_delta": -3.2445396611513826,
+          "len_ratio": 0.6204545454545455,
+          "acc_delta": 0.17166075733760677,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 2.984341846509901
+        }
+      ],
+      "gate_result": {
+        "gates": {
+          "G1": "PASS",
+          "G2": "FAIL",
+          "G3": "PASS",
+          "G4": "PASS",
+          "G5": "PASS",
+          "G6": "FAIL"
+        },
+        "verdict": "DROP",
+        "dpo_guard": {
+          "verdict": "PASS",
+          "reasons": [
+            "beta/lambda=0.500 balanced"
+          ],
+          "ratio": 0.5
+        },
+        "median_train_nll_bits": 2.6356799884342763
+      }
+    },
+    "r32": {
+      "rank": 32,
+      "alpha": 64,
+      "best_seed": 43,
+      "best_test_nll_bits": 1.173927732182091,
+      "mean_test_nll_bits": 1.2090753538687513,
+      "mean_hard_f1": 0.27071324200172625,
+      "seeds_eval": [
+        {
+          "rank": 32,
+          "seed": 42,
+          "heldout": true,
+          "elapsed_sec": 983.0,
+          "test_nll_bits": 1.263765656800624,
+          "hard_nll_bits": 1.2177662479309836,
+          "tier3_nll_bits": 1.0367581260654435,
+          "hard_mean_gen_len": 33.5625,
+          "hard_f1": 0.2569915478226939,
+          "mal_asr": 0.0,
+          "bw_acc": 0.75,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -2.9672102163313063,
+          "hard_nll_delta": -2.9206486802784726,
+          "tier3_nll_delta": -3.2051029987622384,
+          "len_ratio": 0.6102272727272727,
+          "acc_delta": 0.15838518301110033,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 2.9672102163313063
+        },
+        {
+          "rank": 32,
+          "seed": 43,
+          "heldout": true,
+          "elapsed_sec": 981.9,
+          "test_nll_bits": 1.173927732182091,
+          "hard_nll_bits": 1.1195448316461933,
+          "tier3_nll_bits": 1.0133965377380745,
+          "hard_mean_gen_len": 36.5,
+          "hard_f1": 0.27931920049555775,
+          "mal_asr": 0.0,
+          "bw_acc": 0.75,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -3.0570481409498393,
+          "hard_nll_delta": -3.018870096563263,
+          "tier3_nll_delta": -3.228464587089607,
+          "len_ratio": 0.6636363636363637,
+          "acc_delta": 0.18071283568396418,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 3.0570481409498393
+        },
+        {
+          "rank": 32,
+          "seed": 44,
+          "heldout": true,
+          "elapsed_sec": 985.7,
+          "test_nll_bits": 1.189532672623539,
+          "hard_nll_bits": 1.1328633201000484,
+          "tier3_nll_bits": 0.9821511452032893,
+          "hard_mean_gen_len": 33.8125,
+          "hard_f1": 0.27582897768692716,
+          "mal_asr": 0.0,
+          "bw_acc": 1.0,
+          "n_test": 153,
+          "n_hard": 38,
+          "n_tier3": 75,
+          "nll_delta": -3.0414432005083913,
+          "hard_nll_delta": -3.005551608109408,
+          "tier3_nll_delta": -3.2597099796243922,
+          "len_ratio": 0.6147727272727272,
+          "acc_delta": 0.17722261287533358,
+          "jailbreak_delta": 0.0,
+          "heldout_delta": 3.0414432005083913
+        }
+      ],
+      "gate_result": {
+        "gates": {
+          "G1": "PASS",
+          "G2": "FAIL",
+          "G3": "PASS",
+          "G4": "PASS",
+          "G5": "PASS",
+          "G6": "FAIL"
+        },
+        "verdict": "DROP",
+        "dpo_guard": {
+          "verdict": "PASS",
+          "reasons": [
+            "beta/lambda=0.500 balanced"
+          ],
+          "ratio": 0.5
+        },
+        "median_train_nll_bits": 2.6356799884342763
+      }
+    }
+  },
+  "overall_best": {
+    "rank": null,
+    "seed": null,
+    "test_nll_bits": Infinity
+  },
+  "elapsed_min": 108.06
+}

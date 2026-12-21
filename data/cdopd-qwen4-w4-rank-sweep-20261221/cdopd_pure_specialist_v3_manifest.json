@@ -1,0 +1,20 @@
+{
+  "format": "cdopd-pure-specialist-e23-v3-scaleup",
+  "sha256": "bed6aa7b8b9c11b34f9af038f8c8657aa28f21f4565d05e2b6954802e77c2738",
+  "train_self_rollout_pct": 0.0,
+  "n_train": 729,
+  "n_val": 70,
+  "n_test_specialist": 153,
+  "n_test_tier3": 75,
+  "n_train_tier3": 0,
+  "train_teacher_counts": {
+    "external_Q38FN": 316,
+    "external_DS41F-1214": 222,
+    "external_claude": 80,
+    "external_codex": 111
+  },
+  "test_teacher_counts": {
+    "external_Q38FN": 81,
+    "external_DS41F-1214": 72
+  }
+}
