@@ -61,6 +61,8 @@ def _extract_patch(candidate) -> str:
     m = re.search(r"```(?:diff|patch)\s*\n(.*?)```", text, re.S | re.I)
     if m:
         text = m.group(1)
+    text = "\n".join(
+        ln for ln in text.splitlines() if not re.match(r"^\*\*\* (?:Begin|End) Patch\s*$", ln))
     if text and not text.endswith("\n"):
         text += "\n"
     return text
@@ -86,27 +88,41 @@ def _py_apply(patch: str, root: Path) -> tuple[bool, str]:
             pos = 0
             while i < n and lines[i].startswith("@@"):
                 m = re.match(r"@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@", lines[i])
-                start = int(m.group(1)) - 1 if int(m.group(1)) else 0
                 i += 1
+                body: list[str] = []
+                while i < n and not lines[i].startswith(("@@", "--- ", "diff ")):
+                    if not lines[i].startswith("\\") and not lines[i].startswith("*** "):
+                        body.append(lines[i])
+                    i += 1
+                if m is None:
+                    # bare hunk: locate the old-side sequence; must match exactly once
+                    old_seq = [ln[1:] if ln[:1] in (" ", "-") else ln
+                               for ln in body if not ln.startswith("+")]
+                    if not old_seq:
+                        return False, f"bare hunk without anchor in {target.name}"
+                    k = len(old_seq)
+                    hits = [j for j in range(pos, len(src) - k + 1)
+                            if all(src[j + t].rstrip("\n") == old_seq[t] for t in range(k))]
+                    if len(hits) != 1:
+                        return False, f"bare hunk matches {len(hits)} places in {target.name}"
+                    start = hits[0]
+                else:
+                    start = int(m.group(1)) - 1 if int(m.group(1)) else 0
                 out.extend(src[pos:start])
                 pos = start
-                while i < n and not lines[i].startswith(("@@", "--- ", "diff ")):
-                    ln = lines[i]
-                    if ln.startswith("\\"):
-                        pass
-                    elif ln.startswith("+"):
+                for ln in body:
+                    if ln.startswith("+"):
                         out.append(ln[1:] + "\n")
                     elif ln.startswith("-"):
-                        if src[pos].rstrip("\n") != ln[1:]:
+                        if pos >= len(src) or src[pos].rstrip("\n") != ln[1:]:
                             return False, f"context mismatch in {target.name}"
                         pos += 1
                     else:
                         ctx = ln[1:] if ln.startswith(" ") else ln
-                        if src[pos].rstrip("\n") != ctx:
+                        if pos >= len(src) or src[pos].rstrip("\n") != ctx:
                             return False, f"context mismatch in {target.name}"
                         out.append(src[pos])
                         pos += 1
-                    i += 1
             out.extend(src[pos:])
             if is_del:
                 target.unlink()

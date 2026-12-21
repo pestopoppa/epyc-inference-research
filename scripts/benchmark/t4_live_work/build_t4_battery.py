@@ -21,6 +21,7 @@ from scripts.benchmark.t4_live_work.harvesters import (
     harvest_pinned_bugfix,
     harvest_tool_compaction,
 )
+from scripts.benchmark.t4_live_work.git_harvesters import hidden_audit_symbols
 from scripts.benchmark.t4_live_work.oracles import validate_gold_3x
 from scripts.benchmark.t4_live_work.schema import (
     ARCHETYPES,
@@ -94,6 +95,9 @@ def build_battery(
         # Pre-filter schema + dedup before running gold validation.
         pre_valid: list[tuple[dict, str, str]] = []
         for task in candidates:
+            if arch == "codebase_audit" and hidden_audit_symbols(task):
+                rejected_schema += 1
+                continue
             if validate_task(task):
                 rejected_schema += 1
                 continue

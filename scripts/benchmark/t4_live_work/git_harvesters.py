@@ -177,6 +177,102 @@ def _test_hints(content):
     return ([mod.splitlines()[0]] if mod else []) + out[:16]
 
 
+# ------------------------------------------------------------ context visibility
+_FULL_FILE_CHARS = 36_000
+_TEST_FILE_CHARS = 12_000
+_AUDIT_BODY_CHARS = 12_000
+_WINDOW_PAD = 150
+_HEADER_LINES = 60
+
+
+def _numbered(lines, lo, hi):
+    """Lines lo..hi (1-based, inclusive) prefixed with 'N: '."""
+    return [f"{k}: {lines[k - 1]}" for k in range(lo, min(hi, len(lines)) + 1)]
+
+
+def _old_ranges(repo, parent, sha, path):
+    """Parent-side line ranges touched by the fix (insertions anchor at the preceding line)."""
+    d = _git(repo, "diff", "-U0", "--no-ext-diff", "--no-renames", parent, sha, "--", path)
+    rngs = []
+    for m in re.finditer(r"^@@ -(\d+)(?:,(\d+))? \+\S+ @@", d, re.M):
+        a, c = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+        rngs.append((a, a + c - 1) if c else (max(a, 1), max(a, 1)))
+    return rngs
+
+
+def _parent_view(body, ranges):
+    """Line-numbered full file, or hunk-enclosing windows (+ header) when oversized."""
+    lines = body.splitlines()
+    if len(body) <= _FULL_FILE_CHARS:
+        return "\n".join(_numbered(lines, 1, len(lines)))
+    spans = [(1, min(_HEADER_LINES, len(lines)))]
+    spans += [(max(1, a - _WINDOW_PAD), min(len(lines), b + _WINDOW_PAD)) for a, b in ranges]
+    spans.sort()
+    merged = [list(spans[0])]
+    for lo, hi in spans[1:]:
+        if lo <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    parts = []
+    for lo, hi in merged:
+        parts.append(f"# --- lines {lo}-{hi} of {len(lines)} ---")
+        parts.extend(_numbered(lines, lo, hi))
+    return "\n".join(parts)
+
+
+def hidden_hunk_lines(view, ranges):
+    """Count modified parent lines NOT visible (as 'N: ') in a line-numbered view."""
+    seen = {int(m.group(1)) for m in re.finditer(r"^(\d+): ", view, re.M)}
+    return sum(1 for a, b in ranges for k in range(a, b + 1) if k not in seen)
+
+
+def audit_pinned_bugfix_hunks(task, repo=None) -> int:
+    """Total hidden bug-hunk lines across a pinned_bugfix task's files_at_parent (want 0)."""
+    o = task["oracle"]
+    repo = Path(repo or o["repo_path"])
+    return sum(hidden_hunk_lines(task["context"]["files_at_parent"].get(f, ""),
+                                 _old_ranges(repo, o["parent_sha"], o["fix_sha"], f))
+               for f in o["target_files"])
+
+
+def _outline(path, body):
+    """Complete top-level symbol outline (+ body up to _AUDIT_BODY_CHARS) for audit context."""
+    if not path.endswith(".py"):
+        return _excerpt(body, _AUDIT_BODY_CHARS)
+    out = ["# OUTLINE (all top-level symbols)"]
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        tree = None
+    if tree is not None:
+        for n in tree.body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                kw = ("class" if isinstance(n, ast.ClassDef)
+                      else "async def" if isinstance(n, ast.AsyncFunctionDef) else "def")
+                sig = ""
+                if not isinstance(n, ast.ClassDef):
+                    sig = "(" + ast.unparse(n.args) + ")"
+                doc = (ast.get_docstring(n) or "").strip().splitlines()
+                out.append(f"L{n.lineno} {kw} {n.name}{sig}" + (f"  # {doc[0][:100]}" if doc else ""))
+    out.append("# BODY")
+    out.append(_excerpt(body, _AUDIT_BODY_CHARS))
+    return "\n".join(out)
+
+
+def hidden_audit_symbols(task) -> list[str]:
+    """Expected 'path:symbol' items not visible in context['files'] (want [])."""
+    files = task["context"]["files"]
+    out = []
+    for it in task["oracle"]["expected_items"]:
+        if ":" not in it:
+            continue
+        f, sym = it.split(":", 1)
+        if not re.search(rf"\b(?:def|class) {re.escape(sym)}\b", files.get(f, "")):
+            out.append(it)
+    return out
+
+
 # ------------------------------------------------------------------ pinned_bugfix
 def harvest_pinned_bugfix(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]:
     tasks: list[dict] = []
@@ -195,7 +291,7 @@ def harvest_pinned_bugfix(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]:
             nlines = len(patch.splitlines())
             if not patch or nlines > 180:
                 continue
-            hints, excerpts, test_bodies = [], {}, []
+            hints, excerpts, test_bodies, test_ctx = [], {}, [], {}
             for t in tests:
                 body = _show(repo, sha, t)
                 if body is None:
@@ -205,9 +301,12 @@ def harvest_pinned_bugfix(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]:
             src_bodies = []
             for s in src:
                 body = _show(repo, parent, s)
-                if body is not None:
-                    src_bodies.append(body)
-                    excerpts[s] = _sc(_excerpt(body))
+                if not body:  # greenfield / empty parent: nothing to fix
+                    raise ValueError
+                src_bodies.append(body)
+                excerpts[s] = _sc(_parent_view(body, _old_ranges(repo, parent, sha, s)))
+            for t, body in zip(tests, test_bodies, strict=True):
+                test_ctx[t] = _sc(_excerpt(body, _TEST_FILE_CHARS))
             if not _is_hermetic_safe(src + tests, src_bodies + test_bodies + [patch]):
                 continue
         except (OSError, subprocess.SubprocessError, UnicodeDecodeError, ValueError):
@@ -232,7 +331,7 @@ def harvest_pinned_bugfix(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]:
             "archetype": "pinned_bugfix", "difficulty": diff_lvl, "requires_worktree": True,
             "provenance": {"source_kind": "git", "source_date": date, "repo": str(repo),
                            "parent_sha": parent, "fix_sha": sha, "session_ref": None},
-            "prompt": prompt, "context": {"files_at_parent": excerpts},
+            "prompt": prompt, "context": {"files_at_parent": excerpts, "targeted_tests": test_ctx},
             "oracle": {"repo_path": str(repo), "parent_sha": parent, "fix_sha": sha,
                        "test_cmd": [_python(repo), "-m", "pytest", "-p", "no:cacheprovider",
                                     "-o", "addopts=", "--tb=short", *tests],
@@ -241,7 +340,7 @@ def harvest_pinned_bugfix(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]:
             "gold_answer": patch,
         }
         t = _finish(task)
-        if t:
+        if t and audit_pinned_bugfix_hunks(t, repo) == 0:
             tasks.append(t)
     return tasks
 
@@ -396,7 +495,7 @@ def harvest_codebase_audit(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]
                 if body is None:
                     raise ValueError
                 items.add(f)
-                ctx_files[f] = _sc(_excerpt(body, 3000))
+                ctx_files[f] = _sc(_outline(f, body))
                 if f.endswith(".py"):
                     for s in _top_symbols(body, _changed_ranges(repo, parent, sha, f)):
                         items.add(f"{f}:{s}")
@@ -415,7 +514,7 @@ def harvest_codebase_audit(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]
                 body = _show(repo, sha, p)
                 if body is None:
                     raise ValueError
-                ctx_files[p] = _sc(_excerpt(body, 1500))
+                ctx_files[p] = _sc(_outline(p, body))
         except (OSError, subprocess.SubprocessError, UnicodeDecodeError, ValueError):
             continue
         sorted_items = sorted(items)
@@ -436,6 +535,6 @@ def harvest_codebase_audit(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]
             "gold_answer": json.dumps({"items": sorted_items}),
         }
         t = _finish(task)
-        if t and evaluate_task(t, t["gold_answer"])["passed"]:
+        if t and not hidden_audit_symbols(t) and evaluate_task(t, t["gold_answer"])["passed"]:
             tasks.append(t)
     return tasks

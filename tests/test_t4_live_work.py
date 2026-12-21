@@ -329,3 +329,88 @@ def test_runner_split_concurrent_summaries(tmp_path, monkeypatch, split, count):
                "pass_rate": 1.0 if n else 0.0}
         for name, n in (("dev", 120 if split in ("dev", "all") else 0),
                         ("holdout", 60 if split in ("holdout", "all") else 0))}
+
+
+# ---- v1.1 visibility / applier fixes
+def test_py_apply_bare_hunk_and_end_patch(tmp_path):
+    from scripts.benchmark.t4_live_work.oracles import _extract_patch, _py_apply
+    (tmp_path / "m.py").write_text("def foo(x):\n    return x - 1\n\ndef bar():\n    return 0\n")
+    raw = ("--- a/m.py\n+++ b/m.py\n@@ -def foo(x):\n def foo(x):\n-    return x - 1\n"
+           "+    return x + 1\n*** End Patch\n")
+    patch = _extract_patch(raw)
+    assert "End Patch" not in patch
+    ok, msg = _py_apply(patch, tmp_path)
+    assert ok, msg
+    assert "x + 1" in (tmp_path / "m.py").read_text()
+
+
+def test_py_apply_bare_hunk_fails_closed(tmp_path):
+    from scripts.benchmark.t4_live_work.oracles import _py_apply
+    (tmp_path / "m.py").write_text("a = 1\na = 1\n")
+    amb = "--- a/m.py\n+++ b/m.py\n@@\n-a = 1\n+a = 2\n"
+    ok, _ = _py_apply(amb, tmp_path)
+    assert not ok and (tmp_path / "m.py").read_text() == "a = 1\na = 1\n"
+    miss = "--- a/m.py\n+++ b/m.py\n@@\n-zzz\n+a = 2\n"
+    assert not _py_apply(miss, tmp_path)[0]
+
+
+def test_codebase_audit_outline_keeps_late_symbols():
+    from scripts.benchmark.t4_live_work.git_harvesters import _outline, hidden_audit_symbols
+    body = "".join(f"# pad {i}\n" for i in range(3000)) + "def late_fn(a):\n    '''Doc.'''\n    return a\n"
+    assert len(body) > 12_000
+    out = _outline("pkg/m.py", body)
+    task = {"context": {"files": {"pkg/m.py": out}},
+            "oracle": {"expected_items": ["pkg/m.py", "pkg/m.py:late_fn"]}}
+    assert hidden_audit_symbols(task) == []
+    assert "def late_fn(a)" in out and "# Doc." in out
+
+
+def test_pinned_bugfix_window_keeps_late_hunk():
+    from scripts.benchmark.t4_live_work.git_harvesters import _parent_view, hidden_hunk_lines
+    body = "".join(f"x{i} = {i}\n" for i in range(5000))
+    assert len(body) > 36_000
+    view = _parent_view(body, [(900, 905)])
+    assert hidden_hunk_lines(view, [(900, 905)]) == 0
+    assert "1: x0 = 0" in view and "905: x904" in view and "4000: " not in view
+    assert hidden_hunk_lines(_parent_view(body, []), [(900, 905)]) == 6  # sanity: detector works
+
+
+def test_pinned_bugfix_skips_greenfield_and_includes_tests(tmp_path, monkeypatch):
+    from scripts.benchmark.t4_live_work import git_harvesters as gh
+    r = tmp_path / "epyc-x"
+    r.mkdir()
+
+    def git(repo, *a):
+        return subprocess.run(["git", "-C", str(repo), *a], check=True,
+                              capture_output=True, text=True).stdout
+
+    git(r, "init", "-q")
+    git(r, "config", "user.email", "a@b.c")
+    git(r, "config", "user.name", "t")
+    (r / "src").mkdir()
+    (r / "tests").mkdir()
+    (r / "src" / "old.py").write_text("def f():\n    return 1\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "base")
+    base = git(r, "rev-parse", "HEAD").strip()
+
+    def commit(msg, files):
+        for p, c in files.items():
+            (r / p).write_text(c)
+        git(r, "add", "-A")
+        git(r, "commit", "-qm", msg)
+        return git(r, "rev-parse", "HEAD").strip()
+
+    fix = commit("fix f", {"src/old.py": "def f():\n    return 2\n",
+                           "tests/test_old.py": "def test_f():\n    '''f is two.'''\n    pass\n"})
+    green = commit("new", {"src/new.py": "def g():\n    return 1\n",
+                           "tests/test_new.py": "def test_g():\n    pass\n"})
+    monkeypatch.setattr(gh, "_commits", lambda repos, cutoff: iter(
+        [(r, fix, base, "2026-12-01", "fix f"), (r, green, fix, "2026-12-02", "new")]))
+    monkeypatch.setattr(gh, "_python", lambda repo: sys.executable)
+    tasks = gh.harvest_pinned_bugfix([r], limit=10)
+    assert [t["provenance"]["fix_sha"] for t in tasks] == [fix]
+    ctx = tasks[0]["context"]
+    assert ctx["files_at_parent"]["src/old.py"].startswith("1: def f():")
+    assert "def test_f" in ctx["targeted_tests"]["tests/test_old.py"]
+    assert gh.audit_pinned_bugfix_hunks(tasks[0], r) == 0
