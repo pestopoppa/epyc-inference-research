@@ -1,0 +1,25 @@
+{
+  "model": "Qwen/Qwen3.6-35B-A3B",
+  "docs": "/content/photon_v3_longctx_docs.json",
+  "chunks": 128,
+  "seq": 512,
+  "hooks": {
+    "dense": 310,
+    "exps_fused": 40,
+    "exps_list": 0
+  },
+  "n_tensors": 430,
+  "files": [
+    "imatrix.dat",
+    "imatrix.json"
+  ],
+  "elapsed_s": 535.5370631217957,
+  "tensor_names_example": [
+    "blk.0.attn_gate.weight",
+    "blk.0.attn_qkv.weight",
+    "blk.0.ffn_down_exps.weight",
+    "blk.0.ffn_down_shexp.weight",
+    "blk.0.ffn_gate_exps.weight",
+    "blk.0.ffn_gate_shexp.weight"
+  ]
+}

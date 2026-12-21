@@ -1,0 +1,62 @@
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "dtype": "bf16",
+  "layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39,
+    43,
+    47,
+    51,
+    55,
+    59,
+    63
+  ],
+  "cases": {
+    "p0": {
+      "document_sha256": "f7c214a70785d39767afda2006b4eb34decc1e3bf993d21c7b5332124cd3edd2",
+      "q_shape": [
+        256,
+        24,
+        256
+      ],
+      "kv_shape": [
+        32768,
+        4,
+        256
+      ],
+      "lsa_shape": [
+        4096,
+        24
+      ]
+    },
+    "p1": {
+      "document_sha256": "e570464b9bd050b602ffd75247ff26869c1c60fead435bd847253cdc6ed86d59",
+      "q_shape": [
+        256,
+        24,
+        256
+      ],
+      "kv_shape": [
+        32768,
+        4,
+        256
+      ],
+      "lsa_shape": [
+        4096,
+        24
+      ]
+    }
+  },
+  "lsa_selection": "oracle top-3072 plus last 256 and 256 uniform landmarks; fixed prefill KV only",
+  "lsa_error": "relative L2 dense versus selected attention output",
+  "elapsed_sec": 271.3931807709996,
+  "peak_vram_gb": 61.666094592
+}

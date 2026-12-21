@@ -1,0 +1,110 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "compress_ratio": 4,
+  "chunk": 4096,
+  "ctx": {
+    "32k": {
+      "tokens": 32768,
+      "docs": [
+        "heldout16k_00",
+        "heldout16k_01"
+      ],
+      "docs_cycled": false,
+      "peak_vram_gb": 67.29430532455444,
+      "q_shape": [
+        32768,
+        4,
+        128
+      ],
+      "k_shape": [
+        8192,
+        128
+      ],
+      "qtail_shape": [
+        256,
+        4,
+        128
+      ],
+      "dtype": "float16",
+      "files": [
+        "/content/qsa_wave6_out/liger/32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_3_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_7_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_11_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_15_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_19_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_23_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_27_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_31_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_35_32k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_39_32k.npz",
+        "/content/qsa_wave6_out/lease_traces/qsa_topk_32k.bin"
+      ]
+    },
+    "256k": {
+      "tokens": 262144,
+      "docs": [
+        "heldout16k_00",
+        "heldout16k_01",
+        "heldout16k_02",
+        "heldout16k_03",
+        "heldout32k_00",
+        "heldout32k_01",
+        "train_00",
+        "train_01",
+        "train_02",
+        "train_03",
+        "train_04",
+        "train_05"
+      ],
+      "docs_cycled": false,
+      "peak_vram_gb": 79.68273305892944,
+      "q_shape": [
+        262144,
+        4,
+        128
+      ],
+      "k_shape": [
+        65536,
+        128
+      ],
+      "qtail_shape": [
+        256,
+        4,
+        128
+      ],
+      "dtype": "float16",
+      "files": [
+        "/content/qsa_wave6_out/liger/256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_3_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_7_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_11_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_15_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_19_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_23_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_27_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_31_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_35_256k.npz",
+        "/content/qsa_wave6_out/uniprefill/layer_39_256k.npz",
+        "/content/qsa_wave6_out/lease_traces/qsa_topk_256k.bin"
+      ]
+    }
+  },
+  "pooling": "mean of 4 consecutive post-RoPE indexer keys",
+  "bound_1m": "1M (1048576 tok) NOT captured: prefill time; FA KV at 1M = 10*2*2*1048576*256*2B = 21.5 GB (fits), q-full fp16 per layer 1.07 GB; capture bounded by wall-clock, not VRAM; use 256K as proxy",
+  "fa_kv_256k_gb": 5.0,
+  "elapsed_sec": 478.44943141937256,
+  "peak_vram_gb": 79.68273305892944
+}
