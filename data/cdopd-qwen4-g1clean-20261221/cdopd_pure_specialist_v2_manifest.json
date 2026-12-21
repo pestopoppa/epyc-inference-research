@@ -1,0 +1,47 @@
+{
+  "traces": [
+    {
+      "path": "cdopd_pure_specialist_v2.json",
+      "sha256": "f007de14937e509be0738d6f1a9e283544ededd95c0de11096e0f0f4b0093d08",
+      "post_swap": true,
+      "teacher_id": "Qwen/Qwen4-35B-A3B",
+      "external_specialist_teachers": [
+        "external_DS41F-1214",
+        "external_Q38FN"
+      ],
+      "train_self_rollout_pct": 0.0,
+      "n_total_unique_questions": 724,
+      "n_train": 525,
+      "n_val": 49,
+      "n_test_specialist": 150,
+      "n_test_tier3": 74,
+      "n_train_tier3": 0,
+      "role_counts": {
+        "coder_escalation": 413,
+        "architect_general": 299,
+        "architect_critic": 12
+      },
+      "teacher_counts": {
+        "external_Q38FN": 413,
+        "external_DS41F-1214": 311
+      },
+      "tier_counts": {
+        "1": 405,
+        "2": 245,
+        "3": 74
+      },
+      "train_difficulty_counts": {
+        "medium": 187,
+        "hard": 109,
+        "easy": 229
+      }
+    }
+  ],
+  "scan_stats": {
+    "skip_non_specialist": 23235,
+    "skip_short_ans": 2496,
+    "kept_or_updated": 1239,
+    "skip_unverified_journal": 4054,
+    "skip_no_prompt_pool": 47
+  }
+}
