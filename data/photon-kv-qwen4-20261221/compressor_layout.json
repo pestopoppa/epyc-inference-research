@@ -1,0 +1,312 @@
+{
+ "actual_byte_accounting_32k": {
+  "effective_ratio": 7.495421793741885,
+  "full_kv_bytes": 356515840,
+  "kv_bytes": 46305280,
+  "map_bytes": 918720,
+  "n_eff": 4256,
+  "n_kv": 32768,
+  "scale_bytes": 340480,
+  "scratch_bytes": 0,
+  "total_bytes": 47564480
+ },
+ "calkv": {
+  "constant_control_note": "~94% gain retention is a paper observation, not a local guarantee",
+  "full_training_spend_approved": false,
+  "gate": {
+   "decision": "INVALID_MISSING_RUNG",
+   "reason": "held-out full-vocab replay required"
+  },
+  "metrics": [
+   "full_kld",
+   "key_kld",
+   "non_key_kld",
+   "per_token_kld"
+  ],
+  "required": true,
+  "rungs": {
+   "C0": null,
+   "C1": null,
+   "C2": null,
+   "C3": null
+  },
+  "selection": {
+   "direction": "KL(full||short)",
+   "threshold": 0.1,
+   "top_p": null
+  }
+ },
+ "cell": "mean(chunk) + up @ sum_slot(slot_w[s] * (down @ x[s])); bias=log(members); pos=last member",
+ "chunk_ratio": 10,
+ "geometry": {
+  "freq_base": 10000000.0,
+  "head_dim": 256,
+  "n_head": 16,
+  "n_head_kv": 2,
+  "n_rot": 64
+ },
+ "layers": [
+  3,
+  7,
+  11,
+  15,
+  19,
+  23,
+  27,
+  31,
+  35,
+  39
+ ],
+ "package": "COLAB-PHOTON-KV-COMPRESSOR-QWEN4-35B-A3B-1",
+ "post_prefill_per_cell_bias_ref": "379bf8695",
+ "recurrent_layers_untouched": true,
+ "residual_rank": 22,
+ "split": {
+  "landmark_frac_of_middle": 0.12,
+  "local": 1024,
+  "sink": 64
+ },
+ "tensors": {
+  "blk.11.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.11.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.11.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.11.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.11.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.11.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.15.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.15.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.15.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.15.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.15.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.15.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.19.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.19.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.19.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.19.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.19.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.19.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.23.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.23.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.23.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.23.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.23.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.23.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.27.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.27.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.27.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.27.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.27.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.27.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.3.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.3.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.3.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.3.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.3.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.3.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.31.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.31.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.31.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.31.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.31.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.31.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.35.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.35.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.35.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.35.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.35.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.35.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.39.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.39.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.39.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.39.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.39.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.39.kv_compressor.v_up.weight": [
+   256,
+   22
+  ],
+  "blk.7.kv_compressor.k_down.weight": [
+   22,
+   256
+  ],
+  "blk.7.kv_compressor.k_slot.weight": [
+   10,
+   22
+  ],
+  "blk.7.kv_compressor.k_up.weight": [
+   256,
+   22
+  ],
+  "blk.7.kv_compressor.v_down.weight": [
+   22,
+   256
+  ],
+  "blk.7.kv_compressor.v_slot.weight": [
+   10,
+   22
+  ],
+  "blk.7.kv_compressor.v_up.weight": [
+   256,
+   22
+  ]
+ },
+ "use_rope_center_align": false
+}
