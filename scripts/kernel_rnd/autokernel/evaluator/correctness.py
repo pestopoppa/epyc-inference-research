@@ -3063,6 +3063,14 @@ def check_exact_reference_comparison(request: api.EvaluationRequest,
         if comparison.mode == "exact_bitwise" and comparison.mismatch_count:
             reasons.append(f"shape {comparison.shape_id!r} ({comparison.op}): "
                            f"{comparison.mismatch_count} exact-reference mismatch(es)")
+        if comparison.mode in ("ulp_bounded", "metric_bounded") and comparison.mismatch_count:
+            # Non-finite (NaN/Inf) or domain-boundary elements have no meaningful ULP or
+            # relative distance; a comparator records them as mismatches, never as
+            # "within tolerance". A bounded mode must not launder them.
+            reasons.append(
+                f"shape {comparison.shape_id!r} ({comparison.op}): "
+                f"{comparison.mismatch_count} unmeasurable/non-finite mismatch(es) under "
+                f"{comparison.mode}; a tolerance cannot absorb an element it cannot measure")
         if comparison.mode == "ulp_bounded":
             if comparison.max_ulp_observed is None:
                 reasons.append(f"shape {comparison.shape_id!r}: ulp_bounded comparison recorded "

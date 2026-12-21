@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -2282,6 +2283,130 @@ class TestEndToEndDispatch(unittest.TestCase):
         self.assertEqual(outcome.event_violations, ())
         self.assertNotIn("anchor", outcome.event)
         self.assertEqual(S.validate_evaluation_event(outcome.event), [])
+
+
+# ---------------------------------------------------------------------------
+# Adversarial floating-point domain boundaries (AK-ADVERSARIAL-BOUNDARY-ORACLE-1)
+# ---------------------------------------------------------------------------
+
+def _ieee_specials():
+    inf = float("inf")
+    return {
+        "0/0": inf - inf,            # IEEE-754 invalid operation -> NaN (0/0 analogue)
+        "sqrt(<0)": math.nan,        # math.sqrt(-1) raises; IEEE result is NaN
+        "+inf": inf,
+        "-inf": -inf,
+        "nan": float("nan"),
+    }
+
+
+def _ulp_distance(a: float, b: float) -> float:
+    """Scale-aware ULP distance; non-finite operands are never 'close'."""
+    if not (math.isfinite(a) and math.isfinite(b)):
+        return float("inf")
+    return abs(a - b) / math.ulp(max(abs(a), abs(b)))
+
+
+class TestAdversarialBoundaryOracle(unittest.TestCase):
+
+    def _prop(self, **kw):
+        base = dict(shape_id="s", op="MUL_MAT", backend="cpu", metric_id="m",
+                    residual=0.0, tolerance=1e-6, suite_seed=1, passed=True)
+        base.update(kw)
+        return C.PropertyMeasurement(**base)
+
+    def _ref(self, **kw):
+        base = dict(shape_id="s", op="MUL_MAT", mode="ulp_bounded", mismatch_count=0,
+                    max_ulp_observed=1.0, tolerance_ulp=2.0, oracle_id="o",
+                    oracle_is_candidate_derived=False)
+        base.update(kw)
+        return C.ReferenceComparison(**base)
+
+    def test_specials_are_really_nonfinite(self):
+        for name, v in _ieee_specials().items():
+            self.assertFalse(math.isfinite(v), name)
+
+    def test_property_measurement_rejects_nonfinite_residual_or_tolerance(self):
+        for name, v in _ieee_specials().items():
+            for field in ("residual", "tolerance"):
+                with self.subTest(case=name, field=field):
+                    with self.assertRaises(ValueError):
+                        self._prop(**{field: v, "passed": True})
+                    with self.assertRaises(ValueError):
+                        self._prop(**{field: v, "passed": False})
+
+    def test_nan_equals_nan_and_inf_equals_inf_traps_cannot_pass(self):
+        inf, nan = float("inf"), float("nan")
+        self.assertTrue(inf == inf)
+        self.assertFalse(nan == nan)
+        with self.assertRaises(ValueError):
+            self._prop(residual=inf - inf, passed=True)   # NaN residual
+        with self.assertRaises(ValueError):
+            self._prop(residual=inf, tolerance=inf, passed=True)
+        for v in (inf, -inf, nan):
+            with self.assertRaises(ValueError):
+                self._ref(max_ulp_observed=v)
+            with self.assertRaises(ValueError):
+                self._ref(tolerance_ulp=v)
+            with self.assertRaises(ValueError):
+                self._ref(mode="metric_bounded", metric_id="m", max_ulp_observed=None,
+                          tolerance_ulp=None, max_error_observed=v, tolerance_error=1e-7)
+            with self.assertRaises(ValueError):
+                self._ref(mode="metric_bounded", metric_id="m", max_ulp_observed=None,
+                          tolerance_ulp=None, max_error_observed=0.0, tolerance_error=v)
+
+    def test_nonfinite_candidate_and_reference_never_measure_close(self):
+        sp = _ieee_specials()
+        for cn, c in sp.items():
+            for rn, r in sp.items():
+                with self.subTest(candidate=cn, reference=rn):
+                    self.assertEqual(_ulp_distance(c, r), float("inf"))
+            self.assertEqual(_ulp_distance(c, 1.0), float("inf"))
+            self.assertEqual(_ulp_distance(1.0, c), float("inf"))
+
+    def test_nonfinite_mismatches_fail_closed_under_every_mode(self):
+        for mode, extra in (
+                ("exact_bitwise", dict(max_ulp_observed=None, tolerance_ulp=None)),
+                ("ulp_bounded", {}),
+                ("metric_bounded", dict(metric_id="m", max_ulp_observed=None,
+                                        tolerance_ulp=None, max_error_observed=0.0,
+                                        tolerance_error=1e-7))):
+            with self.subTest(mode=mode):
+                bad = self._ref(mode=mode, mismatch_count=3, **extra)
+                rep = run(ev=evidence(reference=reference(
+                    comparisons=(bad,) + reference().comparisons[1:])))
+                self.assertEqual(rep.outcome(C.GID_EXACT_REFERENCE), S.FAIL)
+
+    def test_scale_aware_ulp_at_1e4_vs_naive_absolute_tolerance(self):
+        ref = 1e4
+        cand = ref + 8192 * math.ulp(ref)   # ~1.5e-8 abs: > naive 1e-8, only 8192 ULP
+        self.assertGreater(abs(cand - ref), 1e-8)       # naive abs-tol rejects
+        self.assertAlmostEqual(_ulp_distance(cand, ref), 8192.0, places=3)
+        ok = self._ref(op="MUL_MAT_ID", max_ulp_observed=_ulp_distance(cand, ref), tolerance_ulp=16384.0)
+        rep = run(ev=evidence(reference=reference(
+            comparisons=(ok,) + reference().comparisons[:1])))
+        self.assertEqual(rep.outcome(C.GID_EXACT_REFERENCE), S.PASS)
+        drift = ref * (1.0 + 1e-6)
+        self.assertLess(abs(drift - ref), 1e-1)         # lax abs-tol would wave this through
+        ulps = _ulp_distance(drift, ref)
+        self.assertGreater(ulps, 1e6)
+        bad = self._ref(op="MUL_MAT_ID", max_ulp_observed=ulps, tolerance_ulp=2.0)
+        rep = run(ev=evidence(reference=reference(
+            comparisons=(bad,) + reference().comparisons[:1])))
+        self.assertEqual(rep.outcome(C.GID_EXACT_REFERENCE), S.FAIL)
+
+    def test_scale_aware_relative_property_at_1e4(self):
+        ref = 1e4
+        rel = abs(ref * (1.0 + 5e-7) - ref) / abs(ref)
+        self.assertTrue(self._prop(residual=rel, tolerance=1e-6, passed=True).passed)
+        drift_rel = abs(ref * (1.0 + 1e-4) - ref) / abs(ref)
+        with self.assertRaises(ValueError):
+            self._prop(residual=drift_rel, tolerance=1e-6, passed=True)
+        self.assertFalse(self._prop(residual=drift_rel, tolerance=1e-6, passed=False).passed)
+
+    def test_module_self_audit_still_passes(self):
+        check = C.audit_no_write_or_process_paths()
+        self.assertEqual(check.outcome, S.PASS, check.reasons)
 
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -15,6 +16,76 @@ if str(_RESEARCH_ROOT / "scripts" / "benchmark") not in sys.path:
     sys.path.insert(0, str(_RESEARCH_ROOT / "scripts" / "benchmark"))
 
 import eval_tower_summary_validator as V  # noqa: E402
+
+
+@pytest.mark.parametrize("n,c,k,expected", [
+    (5, 2, 3, 0.0), (5, 5, 3, 1.0), (10, 4, 1, 0.4),
+    (10, 6, 3, math.comb(6, 3) / math.comb(10, 3)),
+    (10000, 8000, 4000, math.comb(8000, 4000) / math.comb(10000, 4000)),
+])
+def test_unbiased_pass_pow_k(n, c, k, expected):
+    result = V._unbiased_pass_pow_k(n, c, k)
+    assert result == expected
+    assert 0 <= result <= c / n <= V._unbiased_pass_at_k(n, c, k) <= 1
+
+
+def _pow_fixture():
+    units = [{"task_id": task, "verdict": "verified" if i < c else "rejected"}
+             for task, c in (("a", 3), ("b", 2)) for i in range(4)]
+    summary = _load_canary_summary_module().summarize(units)
+    summary["maj_vs_pass_at_k"] = _load_canary_summary_module().compute_maj_vs_pass_at_k(units, k=2)
+    summary["maj_vs_pass_at_k"]["pass_pow_k"] = (3 / 6 + 1 / 6) / 2
+    return summary, units
+
+
+def test_pass_pow_k_raw_units_and_legacy():
+    summary, units = _pow_fixture()
+    assert V.validate_summary_against_units(summary, units, strict=True).valid
+    legacy = copy.deepcopy(summary)
+    del legacy["maj_vs_pass_at_k"]["pass_pow_k"]
+    assert V.validate_summary_against_units(legacy, units, strict=True).valid
+    # Case 1: aggregate pass_pow_k fabricated relative to per_task -> caught by dict validator.
+    bad_agg = copy.deepcopy(summary)
+    bad_agg["maj_vs_pass_at_k"]["pass_pow_k"] += 0.01
+    agg_res = V.validate_summary_against_units(bad_agg, units)
+    assert any(
+        e.code == "aggregate_pass_pow_k_mismatch" and e.path.endswith("pass_pow_k")
+        for e in agg_res.errors
+    )
+    # Case 2: self-consistent summary tested against mismatched raw units -> caught by units cross-check.
+    altered_units = copy.deepcopy(units)
+    altered_units[0]["verdict"] = "rejected"
+    unit_res = V.validate_summary_against_units(summary, altered_units)
+    assert any(
+        e.code == "units_cross_check_mismatch" and e.path.endswith("pass_pow_k")
+        for e in unit_res.errors
+    )
+
+
+def test_pass_pow_k_nested_rollouts():
+    canary = _load_canary_summary_module()
+    units = [{"task_id": "a", "verdict": "verified", "rollouts": [True, True, False]}]
+    summary = canary.summarize(units)
+    summary["maj_vs_pass_at_k"] = canary.compute_maj_vs_pass_at_k(units, k=2)
+    summary["maj_vs_pass_at_k"]["pass_pow_k"] = 1 / 3
+    assert V.validate_summary_against_units(summary, units, strict=True).valid
+
+
+@pytest.mark.parametrize("value", [-0.01, 1.01, float("nan"), float("inf"), True, None, 0.7, 0.5])
+def test_pass_pow_k_rejects_invalid_nonmonotonic_and_fabricated(value):
+    summary, _ = _pow_fixture()
+    summary["maj_vs_pass_at_k"]["pass_pow_k"] = value
+    assert not V.validate_summary_dict(summary).valid
+
+
+def test_pass_pow_k_per_task_validation():
+    summary, _ = _pow_fixture()
+    summary["maj_vs_pass_at_k"]["per_task"]["a"]["pass_pow_k"] = 3 / 6
+    summary["maj_vs_pass_at_k"]["per_task"]["b"]["pass_pow_k"] = 1 / 6
+    assert V.validate_summary_dict(summary).valid
+    summary["maj_vs_pass_at_k"]["per_task"]["a"]["pass_pow_k"] = 0.4
+    result = V.validate_summary_dict(summary)
+    assert any(e.code == "task_pass_pow_k_mismatch" for e in result.errors)
 
 _CANARY_SCRIPT = Path("/workspace/scripts/coordination/taskflow/canary_perf_summary.py")
 

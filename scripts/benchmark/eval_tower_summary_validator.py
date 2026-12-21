@@ -204,6 +204,10 @@ def _unbiased_pass_at_k(n: int, c: int, k: int) -> float:
     return 1.0 - (math.comb(n - c, k) / math.comb(n, k))
 
 
+def _unbiased_pass_pow_k(n: int, c: int, k: int) -> float:
+    return math.comb(c, k) / math.comb(n, k) if c >= k else 0.0
+
+
 def _binary_maj_at_k(n: int, c: int, k: int) -> float:
     min_j = (k // 2) + 1
     denom = math.comb(n, k)
@@ -363,12 +367,20 @@ def _validate_maj_vs_pass(
     k_val = mvp.get("k")
     maj_k = _check_nullable_prob(mvp, "maj_at_k", path, errors)
     pass_k = _check_nullable_prob(mvp, "pass_at_k", path, errors)
+    pow_k = None
+    if "pass_pow_k" in mvp:
+        value = mvp["pass_pow_k"]
+        if not _is_finite_number(value) or not 0.0 <= value <= 1.0:
+            if not (eligible == 0 and value is None):
+                errors.append(ValidationIssue("error", "invalid_rate", f"{path}.pass_pow_k", "expected finite number in [0, 1]"))
+        else:
+            pow_k = float(value)
     diff_pm = _check_nullable_prob(mvp, "pass_minus_maj", path, errors, low=-1.0, high=1.0)
     sharp_raw = mvp.get("sharpening_ratio")
     mode = mvp.get("mode")
 
     if eligible == 0:
-        for fname in ("maj_at_k", "pass_at_k", "pass_minus_maj", "sharpening_ratio", "mode"):
+        for fname in ("maj_at_k", "pass_at_k", "pass_pow_k", "pass_minus_maj", "sharpening_ratio", "mode"):
             if mvp.get(fname) is not None:
                 errors.append(
                     ValidationIssue(
@@ -457,6 +469,8 @@ def _validate_maj_vs_pass(
 
     task_majs: list[float] = []
     task_passes: list[float] = []
+    task_pass_ones: list[float] = []
+    task_pows: list[float] = []
     task_modes: set[str] = set()
     for tid, tentry in per_task.items():
         tpath = f"{path}.per_task[{tid!r}]"
@@ -532,8 +546,41 @@ def _validate_maj_vs_pass(
                     f"pass_minus_maj ({tdiff}) != pass_at_k - maj_at_k ({tpass - tmaj})",
                 )
             )
+        expected_tpow = _unbiased_pass_pow_k(tn, tc, k_int)
+        if "pass_pow_k" in tentry:
+            tpow = _check_nullable_prob(tentry, "pass_pow_k", tpath, errors)
+            if tpow is None or not _approx_equal(tpow, expected_tpow):
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        "task_pass_pow_k_mismatch",
+                        f"{tpath}.pass_pow_k",
+                        f"pass_pow_k ({tpow}) != unbiased C({tc},{k_int})/C({tn},{k_int}) ({expected_tpow})",
+                    )
+                )
         task_majs.append(tmaj)
         task_passes.append(tpass)
+        task_pass_ones.append(tc / tn)
+        task_pows.append(expected_tpow)
+
+    if pow_k is not None and task_pass_ones and pass_k is not None:
+        pass_one = statistics.fmean(task_pass_ones)
+        expected_agg_pow = statistics.fmean(task_pows)
+        if "pass_at_1" in mvp:
+            reported_one = _check_nullable_prob(mvp, "pass_at_1", path, errors)
+            if reported_one is None or not _approx_equal(reported_one, pass_one):
+                errors.append(ValidationIssue("error", "pass_at_1_mismatch", f"{path}.pass_at_1", f"expected mean per-task pass rate {pass_one}"))
+        if pow_k > pass_one + TOLERANCE or pass_one > pass_k + TOLERANCE:
+            errors.append(ValidationIssue("error", "pass_pow_k_monotonicity", f"{path}.pass_pow_k", f"expected pass_pow_k <= pass_at_1 <= pass_at_k, got {pow_k}, {pass_one}, {pass_k}"))
+        if not _approx_equal(pow_k, expected_agg_pow):
+            errors.append(
+                ValidationIssue(
+                    "error",
+                    "aggregate_pass_pow_k_mismatch",
+                    f"{path}.pass_pow_k",
+                    f"aggregate pass_pow_k ({pow_k}) != mean(per_task unbiased pass^k) ({expected_agg_pow})",
+                )
+            )
 
     if task_majs and maj_k is not None and pass_k is not None:
         if not _approx_equal(maj_k, statistics.fmean(task_majs)):
@@ -1475,6 +1522,17 @@ def _unit_task_key(unit: Mapping[str, Any], fallback_index: int) -> str:
     return f"__unit_{fallback_index}"
 
 
+def _rollout_is_passed(item: Any) -> bool:
+    if isinstance(item, bool):
+        return item
+    if _unit_is_refusal(item) or _unit_is_parse_fail(item):
+        return False
+    for key in ("passed", "correct"):
+        if isinstance(item.get(key), bool):
+            return item[key]
+    return _unit_is_passed(item)
+
+
 def validate_summary_against_units(
     summary: Mapping[str, Any],
     units: Sequence[Mapping[str, Any]],
@@ -1503,6 +1561,29 @@ def validate_summary_against_units(
             else None
         )
         sp_raw = passed_raw / len(decided_pairs) if decided_pairs else None
+
+        mvp = summary["maj_vs_pass_at_k"]
+        raw_pow = mvp.get("pass_pow_k") if isinstance(mvp, Mapping) else None
+        if (
+            "pass_pow_k" in mvp
+            and mvp["eligible_tasks"] > 0
+            and _is_finite_number(raw_pow)
+        ):
+            k = mvp["k"]
+            rollouts: dict[str, list[bool]] = defaultdict(list)
+            for idx, unit in enumerate(units):
+                tid = _unit_task_key(unit, idx)
+                nested = unit.get("rollouts") if isinstance(unit.get("rollouts"), list) else unit.get("samples")
+                if isinstance(nested, list):
+                    rollouts[tid].extend(_rollout_is_passed(item) for item in nested)
+                elif _unit_is_decided(unit):
+                    rollouts[tid].append(_rollout_is_passed(unit))
+            eligible = [rs for rs in rollouts.values() if len(rs) >= k]
+            expected_pow = statistics.fmean(
+                _unbiased_pass_pow_k(len(rs), sum(rs), k) for rs in eligible
+            ) if eligible else None
+            if expected_pow is None or not _approx_equal(float(raw_pow), expected_pow):
+                errors.append(ValidationIssue("error", "units_cross_check_mismatch", "summary.maj_vs_pass_at_k.pass_pow_k", f"pass_pow_k={raw_pow} != raw units expected {expected_pow}"))
 
         checks = [
             ("n", summary["n"], n_raw),
