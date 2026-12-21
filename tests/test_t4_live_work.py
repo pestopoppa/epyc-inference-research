@@ -1,0 +1,262 @@
+"""Tests for the T4 live-work evaluation engine."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.benchmark.t4_live_work import runner  # noqa: E402
+from scripts.benchmark.t4_live_work.oracles import evaluate_task, validate_gold_3x  # noqa: E402
+from scripts.benchmark.t4_live_work.schema import (  # noqa: E402
+    ARCHETYPES,
+    compute_manifest,
+    has_pii,
+    scrub_pii,
+    validate_task,
+)
+
+
+def mk(arch, oracle, gold, **kw):
+    t = {
+        "schema": "t4.live_work.v1", "task_id": f"t4_{arch}_0123abcd", "archetype": arch,
+        "difficulty": "coder", "requires_worktree": arch == "pinned_bugfix",
+        "provenance": {"source_kind": "git", "source_date": "2026-12-01", "repo": "r",
+                       "parent_sha": None, "fix_sha": None, "session_ref": None},
+        "prompt": "do the thing", "context": {}, "oracle": oracle, "gold_answer": gold,
+    }
+    t.update(kw)
+    return t
+
+
+def git(repo, *a):
+    subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q")
+    git(r, "config", "user.email", "a@b.c")
+    git(r, "config", "user.name", "t")
+    (r / "calc.py").write_text("def add(a, b):\n    return a - b\n")
+    (r / "check.py").write_text(
+        "import sys, os\nfrom calc import add\n"
+        "sys.exit(0 if add(2, 3) == 5 and not os.path.exists('.git') else 1)\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "parent")
+    parent = subprocess.check_output(["git", "-C", str(r), "rev-parse", "HEAD"], text=True).strip()
+    (r / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+    (r / "new_test.py").write_text("import calc\nassert calc.add(1, 1) == 2\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "fix")
+    fix = subprocess.check_output(["git", "-C", str(r), "rev-parse", "HEAD"], text=True).strip()
+    return r, parent, fix
+
+
+PATCH = ("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n"
+         "-    return a - b\n+    return a + b\n")
+
+
+def bugfix_task(repo, **over):
+    r, parent, fix = repo
+    o = {"repo_path": str(r), "parent_sha": parent, "fix_sha": fix,
+         "test_cmd": [sys.executable, "check.py"], "target_files": ["calc.py"], "timeout_s": 30}
+    o.update(over)
+    return mk("pinned_bugfix", o, PATCH)
+
+
+# ---- pinned_bugfix
+def test_bugfix_gold_3x_and_sandbox_has_no_git(repo):
+    t = bugfix_task(repo)
+    v = validate_gold_3x(t)
+    assert v["valid"] and v["passes"] == 3 and v["details"]["parent_fails"]
+
+
+def test_bugfix_markdown_wrapped_and_bad_patch(repo):
+    t = bugfix_task(repo)
+    assert evaluate_task(t, f"Here:\n```diff\n{PATCH}```\n")["passed"]
+    bad = PATCH.replace("a + b", "a * b")
+    assert not evaluate_task(t, bad)["passed"]
+    r = evaluate_task(t, "garbage not a patch")
+    assert not r["passed"] and r["details"]["stage"] == "apply"
+
+
+def test_bugfix_python_fallback_applier(tmp_path):
+    from scripts.benchmark.t4_live_work.oracles import _py_apply
+    (tmp_path / "calc.py").write_text("def add(a, b):\n    return a - b\n")
+    ok, _ = _py_apply(PATCH, tmp_path)
+    assert ok and "a + b" in (tmp_path / "calc.py").read_text()
+
+
+def test_bugfix_extra_test_from_fix_and_parent_pass_invalid(repo):
+    r, parent, fix = repo
+    t = bugfix_task(repo, test_cmd=[sys.executable, "new_test.py"],
+                    extra_test_files_from_fix=["new_test.py"])
+    assert validate_gold_3x(t)["valid"]
+    # test that already passes at parent -> invalid regression
+    t2 = bugfix_task(repo, test_cmd=[sys.executable, "-c", "pass"])
+    v = validate_gold_3x(t2)
+    assert not v["valid"] and "parent" in v["details"]["reason"]
+
+
+# ---- log_forensics
+def test_log_forensics():
+    o = {"required_files": ["src/server.py"], "required_symbols": ["handle_req"],
+         "required_keywords_any_groups": [["timeout", "deadlock"]], "forbidden_keywords": ["rm -rf"]}
+    t = mk("log_forensics", o, "x")
+    assert evaluate_task(t, "Server.py handle_req hit a TIMEOUT")["passed"]
+    assert not evaluate_task(t, "server.py handle_req timeout; run rm -rf /")["passed"]
+    r = evaluate_task(t, "server.py handle_req")
+    assert not r["passed"] and 0 < r["score"] < 1
+
+
+# ---- diff_review
+DR = {"expected_verdict": "DEFECT", "defect_files": ["a.py"],
+      "defect_keywords_any_groups": [["off-by-one", "boundary"]]}
+
+
+def test_diff_review():
+    t = mk("diff_review", DR, "x")
+    assert evaluate_task(t, json.dumps({"verdict": "DEFECT", "notes": "a.py off-by-one"}))["passed"]
+    assert not evaluate_task(t, "DEFECT in a.py but no detail")["passed"]
+    assert not evaluate_task(t, "CLEAN")["passed"]
+    assert not evaluate_task(t, "maybe DEFECT or CLEAN")["passed"]
+
+
+def test_diff_review_negative_control():
+    t = mk("diff_review", {"expected_verdict": "CLEAN", "defect_files": [],
+                           "defect_keywords_any_groups": []}, "CLEAN")
+    assert evaluate_task(t, "Verdict: CLEAN")["passed"]
+    assert not evaluate_task(t, '{"verdict": "DEFECT", "files": ["a.py"]}')["passed"]
+
+
+# ---- dispatch_scoping
+DS = {"expected_tasks": ["A", "B"], "forbidden_paths": ["secrets/**"], "require_disjoint": True,
+      "expected_tiers": {"A": "non-inference", "B": "inference"}}
+
+
+def disp(workers):
+    return "```json\n" + json.dumps({"workers": workers}) + "\n```"
+
+
+def test_dispatch_scoping():
+    t = mk("dispatch_scoping", DS, "x")
+    good = [{"task_id": "A", "files": ["src/a/**"], "tier": "non-inference", "verify_cmd": "pytest a"},
+            {"task_id": "B", "files": ["src/b.py"], "tier": "inference", "verify_cmd": "pytest b"}]
+    assert evaluate_task(t, disp(good))["passed"]
+    assert evaluate_task(t, json.dumps({"assignments": good}))["passed"]
+    overlap = [dict(good[0]), dict(good[1], files=["src/a/x.py"])]
+    assert not evaluate_task(t, disp(overlap))["passed"]
+    glob2 = [dict(good[0], files=["src/*.py"]), dict(good[1], files=["src/b.py"])]
+    assert not evaluate_task(t, disp(glob2))["passed"]
+    assert not evaluate_task(t, disp([good[0], dict(good[1], files=["secrets/k.txt"])]))["passed"]
+    assert not evaluate_task(t, disp([good[0], dict(good[1], tier="non-inference")]))["passed"]
+    assert not evaluate_task(t, disp([good[0], dict(good[1], verify_cmd=" ")]))["passed"]
+    assert not evaluate_task(t, disp(good[:1]))["passed"]
+    assert not evaluate_task(t, "no json")["passed"]
+
+
+# ---- codebase_audit
+def test_codebase_audit():
+    o = {"expected_items": ["a.py", "b.py:foo", "c.py", "d.py"], "min_f1": 0.8, "min_recall": 0.75}
+    t = mk("codebase_audit", o, "x")
+    assert evaluate_task(t, json.dumps({"items": ["./a.py", "b.py:foo", "c.py", "d.py"]}))["passed"]
+    assert evaluate_task(t, "- `a.py`\n- `./b.py:foo`\n* c.py\n1. d.py\n")["passed"]
+    r = evaluate_task(t, json.dumps({"items": ["a.py", "z.py"]}))
+    assert not r["passed"] and r["details"]["extra"] == ["z.py"]
+    assert not evaluate_task(t, "nothing")["passed"]
+
+
+# ---- tool_compaction
+def test_tool_compaction():
+    o = {"max_tokens": 20, "required_substrings": ["deadbeef", "exit code 2"]}
+    t = mk("tool_compaction", o, "x")
+    assert evaluate_task(t, "commit deadbeef failed: exit code 2")["passed"]
+    assert not evaluate_task(t, "commit DEADBEEF failed: exit code 2")["passed"]
+    assert not evaluate_task(t, "deadbeef exit code 2 " + "word " * 50)["passed"]
+    t["oracle"]["case_insensitive"] = True
+    assert evaluate_task(t, "commit DEADBEEF failed: Exit Code 2")["passed"]
+
+
+# ---- schema / PII
+def test_pii():
+    bad = [
+        "sk-" + "abcdefgh12345678",
+        "ghp_" + "abcdefgh1234",
+        "AIza" + "SyABCDEFGH1234",
+        "ya29." + "abcdefgh1234",
+        "Authorization: " + "Bearer abcdefgh12345",
+        "x@" + "example.com",
+        "acct " + "1234567" + "890123 here",
+        "-----BEGIN " + "RSA PRIVATE KEY-----",
+        "see /home/alice/x",
+    ]
+    for s in bad:
+        assert has_pii(s), s
+        assert not has_pii(scrub_pii(s)), s
+    assert not has_pii("/home/node/x sha 3a25f2f3c8efb070c2 12345 ok")
+
+
+def test_validate_task_and_cutoff():
+    t = mk("tool_compaction", {"max_tokens": 5, "required_substrings": []}, "x")
+    assert validate_task(t) == []
+    t["provenance"]["source_date"] = "2026-11-24"
+    assert any("cutoff" in e for e in validate_task(t))
+    t["provenance"]["source_date"] = "2026-11-25"
+    assert validate_task(t) == []
+    t["prompt"] = "mail me@x.org"
+    assert any("PII" in e for e in validate_task(t))
+    t2 = mk("diff_review", {}, "x", requires_worktree=True)
+    assert any("worktree" in e for e in validate_task(t2))
+    assert any("missing" in e for e in validate_task({"schema": "t4.live_work.v1"}))
+    assert len(ARCHETYPES) == 6
+
+
+def test_manifest_no_prompt_text(tmp_path):
+    t = mk("tool_compaction", {"max_tokens": 5, "required_substrings": []}, "x", prompt="SECRETPROMPT")
+    p = tmp_path / "d.jsonl"
+    p.write_text(json.dumps(t) + "\n")
+    m = compute_manifest([t], p)
+    assert m["n_tasks"] == 1 and m["by_archetype"] == {"tool_compaction": 1}
+    assert m["date_range"] == ["2026-12-01", "2026-12-01"] and len(m["jsonl_sha256"]) == 64
+    assert "SECRETPROMPT" not in json.dumps(m)
+
+
+# ---- runner
+def test_runner_gold_check(repo, tmp_path):
+    tasks = [bugfix_task(repo),
+             mk("tool_compaction", {"max_tokens": 20, "required_substrings": ["abc"]}, "abc ok")]
+    p = tmp_path / "d.jsonl"
+    p.write_text("\n".join(json.dumps(t) for t in tasks) + "\n")
+    out = tmp_path / "r.json"
+    assert runner.main(["--dataset", str(p), "--gold-check", "--out", str(out)]) == 0
+    rec = json.loads(out.read_text())
+    assert rec["n_ok"] == 2 and rec["all_ok"]
+    tasks[1]["gold_answer"] = "nope"
+    p.write_text("\n".join(json.dumps(t) for t in tasks) + "\n")
+    assert runner.main(["--dataset", str(p), "--gold-check", "--limit", "2"]) == 1
+
+
+def test_pinned_bugfix_blocks_non_hermetic_test(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)  # noqa: E731
+    _g("init", "-q")
+    _g("config", "user.email", "t@e.local")
+    _g("config", "user.name", "t")
+    (repo / "tests").mkdir()
+    (repo / "tests/test_bad.py").write_text("import os\ndef test_kill():\n    os.kill(1, 0)\n")
+    _g("add", ".")
+    _g("commit", "-qm", "init")
+    sha = _g("rev-parse", "HEAD").stdout.decode().strip()
+    oracle = {"repo_path": str(repo), "parent_sha": sha, "test_cmd": ["pytest", "tests/test_bad.py"],
+              "target_files": [], "extra_test_files_from_fix": []}
+    res = evaluate_task({"archetype": "pinned_bugfix", "oracle": oracle}, "")
+    assert res["passed"] is False and res["details"]["stage"] == "safety"
