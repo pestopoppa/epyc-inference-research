@@ -1,0 +1,539 @@
+diff --git a/common/rng-poskey.h b/common/rng-poskey.h
+index 7ab8a6419..6acab6d8c 100644
+--- a/common/rng-poskey.h
++++ b/common/rng-poskey.h
+@@ -9,6 +9,7 @@
+ // a sampler is constructed; no environment value can turn it on.
+ #include <cstdint>
+ #include <cstdlib>
++#include <cmath>
+ 
+ enum llama_rng_role : uint64_t {
+     LLAMA_RNG_ROLE_DIST     = 1, // target dist sampler draw
+@@ -36,3 +37,17 @@ static inline bool llama_rng_poskey_killed() {
+     const char * e = std::getenv("LLAMA_RNG_POSKEY");
+     return e && e[0] == '0';
+ }
++
++static inline double llama_rng_poskey_ze_u01_open(uint64_t seed, int32_t pos, int32_t token_id, uint32_t role) {
++    uint64_t h = llama_rng_splitmix64(seed);
++    h = llama_rng_splitmix64(h ^ (uint32_t) pos);
++    h = llama_rng_splitmix64(h ^ (uint32_t) token_id);
++    h = llama_rng_splitmix64(h ^ ((uint64_t) role * 0xd6e8feb86659fd93ULL));
++    // Midpoints on a 23-bit grid remain strictly open after conversion to FP32.
++    return ((double) (h >> 41) + 0.5) * (1.0 / 8388608.0);
++}
++
++static inline float llama_rng_poskey_ze_gumbel_f32(uint64_t seed, int32_t pos, int32_t token_id, uint32_t role) {
++    const float u = (float) llama_rng_poskey_ze_u01_open(seed, pos, token_id, role);
++    return -logf(-logf(u));
++}
+diff --git a/common/speculative-tree.h b/common/speculative-tree.h
+index 5e59a83f5..ee5f28ede 100644
+--- a/common/speculative-tree.h
++++ b/common/speculative-tree.h
+@@ -11,9 +11,15 @@
+ // chain, so this is exact on hybrid (GDN) targets; the cost is the duplicated shared-prefix columns.
+ 
+ #include "llama.h"
++#include "rng-poskey.h"
+ 
++#include <algorithm>
+ #include <cstdint>
+ #include <functional>
++#include <limits>
++#include <queue>
++#include <stdexcept>
++#include <utility>
+ #include <vector>
+ 
+ // Node budget convention (Infernix): `n_nodes` counts tree columns INCLUDING the anchor, so a chain of D draft
+@@ -249,3 +255,196 @@ struct common_dtree_auto {
+     // tree columns for an arm given D draft tokens (0 for the chain)
+     static int32_t arm_nodes(int32_t arm, int32_t D);
+ };
++
++// SPEC-ZE-TREE-PROTO-1: opt-in, host-only primitives. Probabilities are already
++// filtered and temperature-scaled; greedy decoding supplies a point mass.
++inline llama_token common_ze_exp_race_sample(
++        uint64_t seed, int32_t pos, const llama_token * token_ids, const float * probs, int32_t n, uint32_t role) {
++    if (n <= 0 || n > 64 || !token_ids || !probs) {
++        throw std::invalid_argument("ZE requires 1..64 candidates");
++    }
++    llama_token best = LLAMA_TOKEN_NULL;
++    float best_score = -std::numeric_limits<float>::infinity();
++    bool found = false;
++    for (int32_t i = 0; i < n; ++i) {
++        if (!std::isfinite(probs[i]) || probs[i] < 0.0f) {
++            throw std::invalid_argument("ZE requires finite nonnegative probabilities");
++        }
++        if (probs[i] == 0.0f) {
++            continue;
++        }
++        const float score = logf(probs[i]) + llama_rng_poskey_ze_gumbel_f32(seed, pos, token_ids[i], role);
++        if (!found || score > best_score || (score == best_score && token_ids[i] < best)) {
++            best = token_ids[i];
++            best_score = score;
++            found = true;
++        }
++    }
++    if (!found) {
++        throw std::invalid_argument("ZE requires positive probability mass");
++    }
++    return best;
++}
++
++// Log Phi_beta, before normalization. Double precision avoids underflow in path scores.
++inline double common_ze_phi_beta_score(double u_open, float q_prob, float beta) {
++    if (!(u_open > 0.0 && u_open < 1.0) || !(q_prob > 0.0f) || !std::isfinite(q_prob) ||
++            !(beta > 0.0f) || !std::isfinite(beta)) {
++        throw std::invalid_argument("ZE requires open uniforms and positive finite q and beta");
++    }
++    return (double) beta * std::log(u_open) / (double) q_prob;
++}
++
++struct common_ze_distribution {
++    std::vector<llama_token> token_ids;
++    std::vector<float> probs;
++};
++
++// The callback receives the continuation after the anchor, excluding the anchor.
++using common_ze_distribution_fn = std::function<common_ze_distribution(const std::vector<llama_token> &)>;
++
++inline void common_ze_check_distribution(const common_ze_distribution & dist) {
++    if (dist.token_ids.empty() || dist.token_ids.size() > 64 || dist.token_ids.size() != dist.probs.size()) {
++        throw std::invalid_argument("ZE distribution shape");
++    }
++    bool positive = false;
++    for (size_t i = 0; i < dist.probs.size(); ++i) {
++        if (!std::isfinite(dist.probs[i]) || dist.probs[i] < 0.0f) {
++            throw std::invalid_argument("ZE distribution probability");
++        }
++        positive = positive || dist.probs[i] > 0.0f;
++        for (size_t j = 0; j < i; ++j) {
++            if (dist.token_ids[i] == dist.token_ids[j]) {
++                throw std::invalid_argument("ZE duplicate token id");
++            }
++        }
++    }
++    if (!positive) {
++        throw std::invalid_argument("ZE requires positive probability mass");
++    }
++}
++
++inline int32_t common_ze_position(int32_t pos, size_t depth) {
++    if (depth > (uint64_t) ((int64_t) INT32_MAX - pos)) {
++        throw std::overflow_error("ZE position overflow");
++    }
++    return (int32_t) ((int64_t) pos + (int64_t) depth);
++}
++
++// n_nodes includes the anchor; depth_limit bounds draft tokens, not the bonus.
++// Columns use best-first insertion order with parent < child, rather than DFS order.
++inline common_dtree_flat common_dtree_build_ze(
++        uint64_t seed, int32_t pos, const common_ze_distribution_fn & draft, int32_t n_nodes,
++        float beta, uint32_t role, int32_t depth_limit = INT32_MAX) {
++    if (n_nodes < 1 || depth_limit < 0 || !(beta > 0.0f) || !std::isfinite(beta)) {
++        throw std::invalid_argument("ZE tree budget, depth or beta");
++    }
++    struct candidate {
++        int32_t parent;
++        double score;
++        std::vector<llama_token> path;
++    };
++    const auto worse = [](const candidate & a, const candidate & b) {
++        return a.score != b.score ? a.score < b.score : a.path > b.path;
++    };
++    std::priority_queue<candidate, std::vector<candidate>, decltype(worse)> frontier(worse);
++    common_dtree_flat tree;
++    tree.tokens.push_back(LLAMA_TOKEN_NULL);
++    tree.parent.push_back(-1);
++    tree.depth.push_back(0);
++    const auto expand = [&](int32_t parent, double path_score, const std::vector<llama_token> & path) {
++        if (path.size() >= (size_t) depth_limit) {
++            return;
++        }
++        const auto dist = draft(path);
++        common_ze_check_distribution(dist);
++        const int32_t next_pos = common_ze_position(pos, path.size());
++        std::vector<double> scores(dist.probs.size(), -std::numeric_limits<double>::infinity());
++        double maximum = -std::numeric_limits<double>::infinity();
++        for (size_t i = 0; i < scores.size(); ++i) {
++            if (dist.probs[i] > 0.0f) {
++                scores[i] = common_ze_phi_beta_score(
++                    llama_rng_poskey_ze_u01_open(seed, next_pos, dist.token_ids[i], role), dist.probs[i], beta);
++                maximum = std::max(maximum, scores[i]);
++            }
++        }
++        double sum = 0.0;
++        for (double score : scores) {
++            sum += std::exp(score - maximum);
++        }
++        const double log_sum = std::log(sum);
++        for (size_t i = 0; i < scores.size(); ++i) {
++            if (dist.probs[i] > 0.0f) {
++                auto child = path;
++                child.push_back(dist.token_ids[i]);
++                frontier.push({parent, path_score + (scores[i] - maximum) - log_sum, std::move(child)});
++            }
++        }
++    };
++    if (n_nodes > 1) {
++        expand(0, 0.0, {});
++    }
++    while ((int32_t) tree.tokens.size() < n_nodes && !frontier.empty()) {
++        const auto next = frontier.top();
++        frontier.pop();
++        const int32_t col = (int32_t) tree.tokens.size();
++        tree.tokens.push_back(next.path.back());
++        tree.parent.push_back(next.parent);
++        tree.depth.push_back((int32_t) next.path.size());
++        if ((int32_t) tree.tokens.size() < n_nodes) {
++            expand(col, next.score, next.path);
++        }
++    }
++    std::vector<bool> leaf(tree.tokens.size(), true);
++    for (size_t i = 1; i < tree.parent.size(); ++i) {
++        leaf[tree.parent[i]] = false;
++    }
++    for (size_t i = 0; i < leaf.size(); ++i) {
++        if (leaf[i]) {
++            tree.leaf_col.push_back((int32_t) i);
++        }
++    }
++    return tree;
++}
++
++struct common_ze_verify_result {
++    std::vector<llama_token> tokens; // accepted path followed by the bonus, unless output-limited
++    int32_t n_accepted = 0;
++};
++
++inline common_ze_verify_result common_dtree_verify_ze(
++        uint64_t seed, int32_t pos, const common_dtree_flat & tree, const common_ze_distribution_fn & target,
++        uint32_t role, int32_t max_tokens = INT32_MAX) {
++    if (tree.tokens.empty() || tree.parent.size() != tree.tokens.size() ||
++            tree.depth.size() != tree.tokens.size() || tree.parent[0] != -1 || tree.depth[0] != 0 || max_tokens < 0) {
++        throw std::invalid_argument("ZE verify tree shape or output limit");
++    }
++    for (size_t i = 1; i < tree.tokens.size(); ++i) {
++        if (tree.parent[i] < 0 || (size_t) tree.parent[i] >= i ||
++                tree.depth[i] != tree.depth[tree.parent[i]] + 1) {
++            throw std::invalid_argument("ZE verify tree parent or depth");
++        }
++    }
++    common_ze_verify_result result;
++    int32_t node = 0;
++    while ((int32_t) result.tokens.size() < max_tokens) {
++        const auto dist = target(result.tokens);
++        common_ze_check_distribution(dist);
++        const llama_token token = common_ze_exp_race_sample(seed, common_ze_position(pos, result.tokens.size()),
++                dist.token_ids.data(), dist.probs.data(), (int32_t) dist.probs.size(), role);
++        result.tokens.push_back(token);
++        int32_t child = -1;
++        for (size_t i = 1; i < tree.tokens.size(); ++i) {
++            if (tree.parent[i] == node && tree.tokens[i] == token) {
++                child = (int32_t) i;
++                break;
++            }
++        }
++        if (child < 0) {
++            break;
++        }
++        ++result.n_accepted;
++        node = child;
++    }
++    return result;
++}
+diff --git a/tests/test-spec-ze-tree.cpp b/tests/test-spec-ze-tree.cpp
+new file mode 100644
+index 000000000..b62c5b688
+--- /dev/null
++++ b/tests/test-spec-ze-tree.cpp
+@@ -0,0 +1,286 @@
++#include "rng-poskey.h"
++#include "speculative-tree.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <limits>
++#include <map>
++
++#define CHECK(cond) do { if (!(cond)) { \
++    fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); std::exit(1); \
++} } while (0)
++
++static constexpr uint32_t ROLE = 7;
++
++static void check_draw(uint64_t seed, int32_t pos, int32_t token, uint32_t role) {
++    const double u = llama_rng_poskey_ze_u01_open(seed, pos, token, role);
++    const float f = (float) u;
++    CHECK(u > 0.0 && u < 1.0);
++    CHECK(f > 0.0f && f < 1.0f);
++    CHECK(std::isfinite(logf(f)));
++    const float g = llama_rng_poskey_ze_gumbel_f32(seed, pos, token, role);
++    CHECK(std::isfinite(g));
++    CHECK(g == -logf(-logf(f)));
++    CHECK(u == llama_rng_poskey_ze_u01_open(seed, pos, token, role));
++}
++
++static void test_rng() {
++    for (int32_t i = 0; i < 1000000; ++i) {
++        check_draw(llama_rng_splitmix64((uint64_t) i), i, -i, (uint32_t) i);
++    }
++    for (uint64_t seed : {uint64_t(0), UINT64_MAX}) {
++        for (int32_t pos : {0, -1, INT32_MIN, INT32_MAX}) {
++            for (int32_t token : {0, -1, INT32_MIN, INT32_MAX}) {
++                for (uint32_t role : {uint32_t(0), ROLE, UINT32_MAX}) {
++                    check_draw(seed, pos, token, role);
++                }
++            }
++        }
++    }
++    for (float u : {float(0.5 / 8388608.0), float(1.0 - 0.5 / 8388608.0)}) {
++        CHECK(u > 0.0f && u < 1.0f && std::isfinite(-logf(-logf(u))));
++    }
++    for (uint64_t i = 0; i < 1000; ++i) {
++        const uint64_t seed = llama_rng_splitmix64(i);
++        uint64_t h = llama_rng_splitmix64(seed);
++        h = llama_rng_splitmix64(h ^ (UINT64_MAX - i));
++        h = llama_rng_splitmix64(h ^ (i * 0xd6e8feb86659fd93ULL));
++        CHECK(llama_rng_poskey_u01(seed, UINT64_MAX - i, i) ==
++                (double) (h >> 11) * (1.0 / 0x1.0p53));
++    }
++    CHECK(llama_rng_poskey_ze_u01_open(1, 2, 3, ROLE) != llama_rng_poskey_ze_u01_open(1, 2, 4, ROLE));
++    CHECK(llama_rng_poskey_ze_u01_open(1, 2, 3, ROLE) != llama_rng_poskey_ze_u01_open(1, 2, 3, ROLE + 1));
++    printf("RNG: 1000000 draws plus signed/unsigned edges, zero NaN/Inf\n");
++}
++
++static llama_token oracle_sample(uint64_t seed, int32_t pos, const common_ze_distribution & dist) {
++    bool found = false;
++    float best_score = -std::numeric_limits<float>::infinity();
++    llama_token best = LLAMA_TOKEN_NULL;
++    for (size_t i = 0; i < dist.probs.size(); ++i) {
++        if (dist.probs[i] <= 0.0f) {
++            continue;
++        }
++        const float u = (float) llama_rng_poskey_ze_u01_open(seed, pos, dist.token_ids[i], ROLE);
++        const float score = logf(dist.probs[i]) - logf(-logf(u));
++        if (!found || score > best_score || (score == best_score && dist.token_ids[i] < best)) {
++            found = true;
++            best_score = score;
++            best = dist.token_ids[i];
++        }
++    }
++    CHECK(found);
++    return best;
++}
++
++static void test_sampler() {
++    // Equal tape values make an exact FP32 score tie, independent of candidate order.
++    std::map<double, llama_token> seen;
++    llama_token a = -1;
++    llama_token b = -1;
++    for (llama_token token = 0; token < 100000; ++token) {
++        const double u = llama_rng_poskey_ze_u01_open(42, -1, token, ROLE);
++        const auto inserted = seen.emplace(u, token);
++        if (!inserted.second) {
++            a = inserted.first->second;
++            b = token;
++            break;
++        }
++    }
++    CHECK(a >= 0 && b > a);
++    llama_token ids[] = {b, a, 1234567};
++    float p[] = {0.5f, 0.5f, 0.0f};
++    CHECK(common_ze_exp_race_sample(42, -1, ids, p, 3, ROLE) == a);
++    std::swap(ids[0], ids[1]);
++    CHECK(common_ze_exp_race_sample(42, -1, ids, p, 3, ROLE) == a);
++    p[0] = 0.0f;
++    p[1] = std::numeric_limits<float>::denorm_min();
++    CHECK(common_ze_exp_race_sample(42, -1, ids, p, 3, ROLE) == b);
++    bool threw = false;
++    try { common_ze_exp_race_sample(0, 0, ids, p, 65, ROLE); }
++    catch (const std::invalid_argument &) { threw = true; }
++    CHECK(threw);
++}
++
++static common_ze_distribution distribution(
++        const std::vector<llama_token> & prefix, uint64_t seed, int32_t n, float temperature, int mode) {
++    uint64_t h = llama_rng_splitmix64(seed ^ 0x12345678ULL);
++    for (llama_token token : prefix) {
++        h = llama_rng_splitmix64(h ^ (uint32_t) token);
++    }
++    common_ze_distribution dist;
++    std::vector<double> logits;
++    for (int32_t i = 0; i < n; ++i) {
++        dist.token_ids.push_back(11 + 37 * i);
++        const uint64_t x = llama_rng_splitmix64(h ^ (uint64_t) i);
++        double logit = 4.0 * ((double) (x >> 11) / 0x1.0p53 - 0.5);
++        if (mode == 1) {
++            logit += 0.15 * ((double) (llama_rng_splitmix64(x) >> 11) / 0x1.0p53 - 0.5);
++        } else if (mode == 2) {
++            logit = 4.0 * ((double) (llama_rng_splitmix64(x ^ 999) >> 11) / 0x1.0p53 - 0.5);
++        }
++        logits.push_back(logit);
++    }
++    const double maximum = *std::max_element(logits.begin(), logits.end());
++    dist.probs.resize(n, 0.0f);
++    if (temperature == 0.0f) {
++        dist.probs[std::max_element(logits.begin(), logits.end()) - logits.begin()] = 1.0f;
++    } else {
++        double sum = 0.0;
++        for (double logit : logits) {
++            sum += std::exp((logit - maximum) / temperature);
++        }
++        for (int32_t i = 0; i < n; ++i) {
++            dist.probs[i] = (float) (std::exp((logits[i] - maximum) / temperature) / sum);
++        }
++    }
++    if (mode != 0) {
++        std::reverse(dist.token_ids.begin(), dist.token_ids.end());
++        std::reverse(dist.probs.begin(), dist.probs.end());
++    }
++    return dist;
++}
++
++static void test_decoding() {
++    int64_t compared = 0;
++    int64_t corrections = 0;
++    int64_t branching = 0;
++    for (float temperature : {0.0f, 0.2f, 0.7f, 1.0f}) {
++        for (float beta : {0.1f, 0.25f, 0.5f}) {
++            int64_t accepted = 0;
++            int64_t rounds = 0;
++            for (int mode : {0, 1, 2}) {
++                for (int32_t n : {1, 8, 64}) {
++                    for (uint64_t seed = 0; seed < 8; ++seed) {
++                        std::vector<llama_token> plain = {19, 56};
++                        std::vector<llama_token> spec = plain;
++                        for (int32_t step = 0; step < 64; ++step) {
++                            const auto dist = distribution(plain, seed, n, temperature, 0);
++                            const llama_token token = common_ze_exp_race_sample(seed, (int32_t) plain.size(),
++                                    dist.token_ids.data(), dist.probs.data(), n, ROLE);
++                            CHECK(token == oracle_sample(seed, (int32_t) plain.size(), dist));
++                            if (temperature == 0.0f) {
++                                CHECK(token == dist.token_ids[std::max_element(dist.probs.begin(), dist.probs.end()) - dist.probs.begin()]);
++                            }
++                            plain.push_back(token);
++                        }
++                        while (spec.size() < plain.size()) {
++                            const auto callback = [&](int which) -> common_ze_distribution_fn {
++                                return [&, which](const std::vector<llama_token> & path) {
++                                    auto prefix = spec;
++                                    prefix.insert(prefix.end(), path.begin(), path.end());
++                                    return distribution(prefix, seed, n, temperature, which);
++                                };
++                            };
++                            const int32_t remaining = (int32_t) (plain.size() - spec.size());
++                            const auto tree = common_dtree_build_ze(seed, (int32_t) spec.size(), callback(mode),
++                                    16, beta, ROLE, remaining);
++                            CHECK(tree.tokens.size() == 16 || remaining < 15);
++                            CHECK(tree.tokens.size() <= 16);
++                            CHECK(tree.parent[0] == -1 && tree.depth[0] == 0);
++                            for (size_t i = 1; i < tree.tokens.size(); ++i) {
++                                CHECK(tree.parent[i] >= 0 && (size_t) tree.parent[i] < i);
++                                CHECK(tree.depth[i] == tree.depth[tree.parent[i]] + 1);
++                                CHECK(tree.depth[i] <= remaining);
++                            }
++                            branching += tree.leaf_col.size() > 1;
++                            const auto result = common_dtree_verify_ze(seed, (int32_t) spec.size(), tree,
++                                    callback(0), ROLE, remaining);
++                            CHECK(!result.tokens.empty());
++                            CHECK(result.n_accepted <= (int32_t) result.tokens.size());
++                            CHECK(result.n_accepted + 1 == (int32_t) result.tokens.size() ||
++                                    (int32_t) result.tokens.size() == remaining);
++                            corrections += result.n_accepted == 0;
++                            for (llama_token token : result.tokens) {
++                                CHECK(token == plain[spec.size()]);
++                                spec.push_back(token);
++                                ++compared;
++                            }
++                            if (mode == 1 && n > 1) {
++                                accepted += result.n_accepted;
++                                ++rounds;
++                            }
++                        }
++                        CHECK(spec == plain);
++                    }
++                }
++            }
++            const double mean = (double) accepted / rounds;
++            CHECK(mean > 1.0);
++            printf("T=%.1f beta=%.2f: zero mismatches, correlated mean acceptance=%.3f\n", temperature, beta, mean);
++        }
++    }
++    CHECK(corrections > 0 && branching > 0);
++    printf("Decoding: %lld tokens, zero mismatches; %lld immediate corrections, %lld branching rounds\n",
++            (long long) compared, (long long) corrections, (long long) branching);
++}
++
++static void test_phi_and_tree() {
++    for (float beta : {0.1f, 0.25f, 0.5f}) {
++        CHECK(common_ze_phi_beta_score(0.4, 0.3f, beta) > common_ze_phi_beta_score(0.4, 0.1f, beta));
++        CHECK(common_ze_phi_beta_score(0.8, 0.3f, beta) > common_ze_phi_beta_score(0.4, 0.3f, beta));
++        CHECK(std::isfinite(common_ze_phi_beta_score(std::numeric_limits<double>::denorm_min(),
++                std::numeric_limits<float>::denorm_min(), std::numeric_limits<float>::max())));
++    }
++    const common_ze_distribution dist = {{31, 7, 99}, {0.5f, 0.3f, 0.2f}};
++    const common_ze_distribution_fn constant = [&](const std::vector<llama_token> &) { return dist; };
++    // Independently enumerate every path through depth 3 and sort by normalized path weight.
++    struct path_score { std::vector<llama_token> path; double score; };
++    std::vector<path_score> all;
++    std::function<void(std::vector<llama_token>, double)> enumerate = [&](std::vector<llama_token> path, double score) {
++        if (path.size() == 3) {
++            return;
++        }
++        double weights[3];
++        double sum = 0.0;
++        for (size_t i = 0; i < 3; ++i) {
++            const double u = llama_rng_poskey_ze_u01_open(777, (int32_t) path.size(), dist.token_ids[i], ROLE);
++            weights[i] = std::pow(u, (double) 0.25f / dist.probs[i]);
++            sum += weights[i];
++        }
++        for (size_t i = 0; i < 3; ++i) {
++            auto child = path;
++            child.push_back(dist.token_ids[i]);
++            const double next = score + std::log(weights[i] / sum);
++            all.push_back({child, next});
++            enumerate(child, next);
++        }
++    };
++    enumerate({}, 0.0);
++    std::sort(all.begin(), all.end(), [](const path_score & a, const path_score & b) {
++        return a.score != b.score ? a.score > b.score : a.path < b.path;
++    });
++    const auto tree = common_dtree_build_ze(777, 0, constant, 16, 0.25f, ROLE, 3);
++    CHECK(tree.tokens.size() == 16);
++    for (size_t i = 1; i < tree.tokens.size(); ++i) {
++        std::vector<llama_token> path;
++        for (int32_t j = (int32_t) i; j > 0; j = tree.parent[j]) {
++            path.push_back(tree.tokens[j]);
++        }
++        std::reverse(path.begin(), path.end());
++        CHECK(path == all[i - 1].path);
++    }
++    const auto empty = common_dtree_build_ze(1, 0, constant, 1, 0.25f, ROLE);
++    CHECK(empty.tokens.size() == 1);
++    const auto result = common_dtree_verify_ze(1, 0, empty, constant, ROLE);
++    CHECK(result.n_accepted == 0 && result.tokens.size() == 1);
++    CHECK(common_dtree_verify_ze(1, 0, empty, constant, ROLE, 0).tokens.empty());
++    CHECK(common_dtree_build_ze(1, 0, constant, 16, 0.25f, ROLE, 0).tokens.size() == 1);
++    CHECK(common_ze_position(INT32_MIN, UINT32_MAX) == INT32_MAX);
++    bool threw = false;
++    try { common_ze_position(INT32_MAX, 1); }
++    catch (const std::overflow_error &) { threw = true; }
++    CHECK(threw);
++    printf("Phi_beta: monotonic and finite; normalized best-first tree matches exhaustive oracle\n");
++}
++
++int main() {
++    test_rng();
++    test_sampler();
++    test_phi_and_tree();
++    test_decoding();
++    printf("PASS SPEC-ZE-TREE-PROTO-1 (standalone host C++17)\n");
++    return 0;
++}

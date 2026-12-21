@@ -1,0 +1,24 @@
+{
+  "task_id": "SPEC-ZE-TREE-PROTO-1",
+  "leg": "offline_host_cpp17_unit_test",
+  "base_llama_cpp_commit": "b50185a54",
+  "patch_path": "data/intake-20261221/spec_ze_tree_proto1_host.patch",
+  "patch_sha256": "db6aad1754a8d51f5911a6c09a61cfbdbd9e6e0f688bfe466658d5671a75b7fd",
+  "gpu_used": 0,
+  "colab_g4h_used": 0.0,
+  "verdict": "PASS_HOST_LEG_READY_FOR_ABBA",
+  "metrics": {
+    "rng_draws_checked": 1000000,
+    "rng_nan_or_inf": 0,
+    "decoded_tokens_checked": 55296,
+    "token_mismatches": 0,
+    "immediate_corrections": 5309,
+    "branching_rounds": 10462,
+    "correlated_mean_acceptance_range": [1.590, 4.406],
+    "temperatures_tested": [0.0, 0.2, 0.7, 1.0],
+    "betas_tested": [0.10, 0.25, 0.50],
+    "tree_k": 16,
+    "exhaustive_tree_oracle_match": true
+  },
+  "next_leg": "paired natural-EOS thinking-enabled ABBA (K=16, beta in {0.1,0.25,0.5}, T in {0.2,0.7,1.0}) under TRIDENT Gates T1-T6 on :8083 Q38FN+DFlash2 and/or Qwen4+DFlash2"
+}
