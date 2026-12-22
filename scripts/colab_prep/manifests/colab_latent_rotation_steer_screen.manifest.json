@@ -1,0 +1,38 @@
+{
+  "id": "COLAB-LATENT-ROTATION-STEER-SCREEN-1",
+  "script": "colab_latent_rotation_steer_screen.py",
+  "target": {
+    "model_id": "Qwen/Qwen4-35B-A3B"
+  },
+  "budget_g4h": {
+    "ceiling_g4h": 1.5
+  },
+  "soft_prefix": false,
+  "layers": [
+    16,
+    20,
+    24,
+    28,
+    36
+  ],
+  "arms": [
+    "T0",
+    "T1",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "F"
+  ],
+  "gates": {
+    "instance_vs_t0": 0.15,
+    "instance_vs_l3": 0.1,
+    "paired_ci_low_positive": true,
+    "text_pass_drop_max": 0.02,
+    "text_token_ratio_max": 0.9,
+    "l5_pass_ci_low_positive_alternative": true,
+    "corruption_pass_drop_max": 0.03,
+    "verdict": "GO_PHASE_0B iff all gates else DROP"
+  }
+}

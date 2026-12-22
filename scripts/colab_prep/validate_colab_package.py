@@ -24,7 +24,7 @@ SVD_BASELINE = {"name": "svd_r128_top8192", "rank": 128, "shortlist": 8192, "byt
                 "top1": 0.9717, "high_id_top1": 0.9276, "multilingual_top1": 0.9624}
 
 
-QSA_SCRIPTS = ("colab_qsa_softmax_pool_indexer.py",)   # manifest-validated packages outside make_notebooks.SCRIPTS
+QSA_SCRIPTS = ("colab_qsa_softmax_pool_indexer.py", "colab_latent_rotation_steer_screen.py")   # manifest-validated packages outside make_notebooks.SCRIPTS
 PHOTON_RECEIPT = "data/w36-q4k-fix-20261208/INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1.json"
 PHOTON_SHA256 = "61e749c1a068cdb23f755dc3e43228b4e72e1fd6b319833f0b48854c56db6539"
 
@@ -165,7 +165,32 @@ def validate_qsa_softmax_pool(m: dict) -> list[str]:
     return errs
 
 
+def validate_latent_steer(m: dict) -> list[str]:
+    errs = []
+    import latent_steer_core as lsc
+    if not (0 < m.get("budget_g4h", {}).get("ceiling_g4h", 99) <= 1.5):
+        errs.append("latent steer budget ceiling must be <= 1.5 G4-h")
+    if m.get("soft_prefix") is not False or m.get("llama_batch_embd", False) is not False:
+        errs.append("soft_prefix / llama_batch_embd must be forbidden")
+    if set(m.get("arms", [])) != set(lsc.ARMS) or len(lsc.ARMS) != 8:
+        errs.append("all 8 arms required")
+    g = m.get("gates", {})
+    want = {"instance_vs_t0": 0.15, "instance_vs_l3": 0.10, "text_pass_drop_max": 0.02,
+            "text_token_ratio_max": 0.9, "corruption_pass_drop_max": 0.03}
+    if any(g.get(k) != v for k, v in want.items()) or g.get("paired_ci_low_positive") is not True \
+            or g.get("l5_pass_ci_low_positive_alternative") is not True \
+            or "GO_PHASE_0B" not in g.get("verdict", "") or "DROP" not in g.get("verdict", ""):
+        errs.append("GO/DROP rules altered")
+    try:
+        lsc.enforce_phase0a_config({"budget_g4h": m["budget_g4h"]["ceiling_g4h"], "layers": m["layers"], "arms": m["arms"]})
+    except (cc.GateError, KeyError, TypeError) as exc:
+        errs.append(str(exc))
+    return errs
+
+
 def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
+    if m.get("id") == "COLAB-LATENT-ROTATION-STEER-SCREEN-1":
+        return validate_latent_steer(m)
     errs = [f"missing key {k}" for k in REQUIRED if k not in m]
     if errs:
         return errs
