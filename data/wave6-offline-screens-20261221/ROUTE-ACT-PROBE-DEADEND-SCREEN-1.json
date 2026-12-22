@@ -1,0 +1,48 @@
+{
+ "id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1",
+ "verdict": "BLOCKED_MISSING_RESIDUAL_CAPTURES",
+ "captures_dir": "/mnt/raid0/llm/tmp/act_probe_captures",
+ "missing_capture_files": [
+  "pregen.npz",
+  "deadend.npz",
+  "translatent.npz"
+ ],
+ "gates": {
+  "a_kl_lift": 0.02,
+  "a_eg2_lift": 0.03,
+  "b_entropy_lift": 0.05,
+  "b_caught_t2": 0.3,
+  "b_false_abort": 0.05,
+  "b_turns_saved": 2.0,
+  "c_eg2_lift": 0.02
+ },
+ "live_claims": false,
+ "existing_artifacts_checked": [
+  {
+   "path": "/mnt/raid0/llm/tmp/dm_lora_dataset_v1/",
+   "kind": "text routing features + labels (ingress/post_frontdoor/post_specialist/multitask)",
+   "usable": false,
+   "why": "no residual/hidden-state vectors"
+  },
+  {
+   "path": "/mnt/raid0/llm/tmp/qwen4_dflash_tap_20261208/",
+   "kind": "DFlash2 tap build + source receipt",
+   "usable": false,
+   "why": "tap source/bench only; no captured residual rows or outcome labels"
+  },
+  {
+   "path": "/mnt/raid0/llm/tmp/venn_calibration_disjoint_20261215/*.npz",
+   "kind": "bilinear calibration heads",
+   "usable": false,
+   "why": "not residual captures"
+  }
+ ],
+ "missing_artifacts": [
+  "pregen.npz: last-prompt-token residual X + frontdoor-fail/escalation label y + :8198 KnowLine-4B score + :8090 EG2 score on the same prompts",
+  "deadend.npz: per-turn (k>=2) residual rows + per-trajectory dead-end label + generation_monitor entropy per turn",
+  "translatent.npz: paired source/target-model residuals on identical prompts + labels + EG2 score",
+  "launch-only LLAMA_SERVER_PROBE_LAYERS capture on :8070/:8083/:8074 (not run; no live server touched)"
+ ],
+ "pipeline_validation": "9 deterministic synthetic unit tests (tests/test_act_probe_deadend_screen.py): gates a/b/c pass with planted signal, DROP on pure noise, shuffled-label and matched-norm/random-rotation controls stay below gate, Procrustes recovers a known rotation, blocked receipt emitted when captures absent. These validate the harness only; no real-data AUROC is claimed.",
+ "go_drop": "NONE (blocked); rerun script with --captures DIR once the three npz exist"
+}
