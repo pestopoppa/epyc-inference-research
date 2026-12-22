@@ -61,6 +61,10 @@ def _extract_patch(candidate) -> str:
     m = re.search(r"```(?:diff|patch)\s*\n(.*?)```", text, re.S | re.I)
     if m:
         text = m.group(1)
+    else:
+        mu = re.search(r"```(?:diff|patch)\s*\n(.*)", text, re.S | re.I)
+        if mu:
+            text = re.sub(r"\n?`{1,3}\s*$", "\n", mu.group(1))
     text = "\n".join(
         ln for ln in text.splitlines() if not re.match(r"^\*\*\* (?:Begin|End) Patch\s*$", ln))
     if text and not text.endswith("\n"):
@@ -72,6 +76,7 @@ def _py_apply(patch: str, root: Path) -> tuple[bool, str]:
     """Minimal unified-diff applier (fallback)."""
     lines = patch.splitlines()
     i, n = 0, len(lines)
+    hunks_applied = 0
     try:
         while i < n:
             if not lines[i].startswith("--- "):
@@ -89,6 +94,7 @@ def _py_apply(patch: str, root: Path) -> tuple[bool, str]:
             while i < n and lines[i].startswith("@@"):
                 m = re.match(r"@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@", lines[i])
                 i += 1
+                hunks_applied += 1
                 body: list[str] = []
                 while i < n and not lines[i].startswith(("@@", "--- ", "diff ")):
                     if not lines[i].startswith("\\") and not lines[i].startswith("*** "):
@@ -131,6 +137,8 @@ def _py_apply(patch: str, root: Path) -> tuple[bool, str]:
                 target.write_text("".join(out))
     except (IndexError, OSError, AttributeError, ValueError) as e:
         return False, f"python applier failed: {e}"
+    if hunks_applied == 0:
+        return False, "no hunks applied"
     return True, "ok"
 
 
@@ -452,6 +460,7 @@ def _audit_items(candidate) -> list[str]:
 def oracle_codebase_audit(oracle: dict, candidate) -> Result:
     expected = {_norm_item(i) for i in oracle["expected_items"]}
     got = set(_audit_items(candidate))
+    got |= {it.split(":", 1)[0] for it in list(got) if ":" in it}
     tp = len(expected & got)
     prec = tp / len(got) if got else 0.0
     rec = tp / len(expected) if expected else 1.0

@@ -397,8 +397,9 @@ def harvest_dispatch_scoping(sources=None, *, cutoff=CUTOFF_DATE, limit=60) -> l
             prompt = (
                 "Produce a JSON dispatch plan {\"workers\": [{\"task_id\", \"files\", \"tier\", \"verify_cmd\"}]} "
                 "with one worker per task described in the raw handoff excerpts below. File surfaces must be "
-                "strictly disjoint, each worker needs a targeted verify_cmd, tier must match the task's "
-                "[inference]/[non-inference] tag, and no worker may touch the forbidden paths.")
+                "strictly disjoint, each worker needs a targeted verify_cmd, tier must be the exact string "
+                "\"inference\" or \"non-inference\" matching each task's [inference]/[non-inference] "
+                "tag (do NOT use model or role names), and no worker may touch the forbidden paths.")
             ctx = {
                 "raw_task_excerpts": [w["raw_block"] for w in picked],
                 "forbidden_paths": forb,

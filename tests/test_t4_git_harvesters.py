@@ -119,3 +119,13 @@ def test_scope_guard(repo, tmp_path):
     assert gh.harvest_codebase_audit([bad]) == []
     assert gh.harvest_pinned_bugfix([bad]) == []
     assert gh.is_epyc_repo(Path("/mnt/raid0/llm/epyc-orchestrator"))
+
+
+def test_audit_prompt_parent_path_clarified(repo):
+    t = gh.harvest_codebase_audit([repo])
+    if t:
+        assert "automatically includes its parent 'path'" in t[0]["prompt"]
+
+
+def test_audit_body_chars_uniform():
+    assert gh._AUDIT_BODY_CHARS == 12_000

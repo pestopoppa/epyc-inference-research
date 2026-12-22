@@ -414,3 +414,32 @@ def test_pinned_bugfix_skips_greenfield_and_includes_tests(tmp_path, monkeypatch
     assert ctx["files_at_parent"]["src/old.py"].startswith("1: def f():")
     assert "def test_f" in ctx["targeted_tests"]["tests/test_old.py"]
     assert gh.audit_pinned_bugfix_hunks(tasks[0], r) == 0
+
+
+# ---- v1.2 fixes
+def test_audit_parent_path_symmetric():
+    from scripts.benchmark.t4_live_work.oracles import oracle_codebase_audit
+    orc = {"expected_items": ["a.py:f", "a.py"], "min_f1": 0.8, "min_recall": 0.75}
+    clean = oracle_codebase_audit(orc, {"items": ["a.py:f"]})
+    assert clean["passed"] and clean["reason"].startswith("p=1.00 r=1.00")
+    halluc = oracle_codebase_audit(orc, {"items": ["a.py:f", "distractor.py:foo"]})
+    assert halluc["details"]["precision"] < 1.0 and "distractor.py" in halluc["details"]["extra"]
+    two = oracle_codebase_audit({"expected_items": ["a.py:f"]}, {"items": ["a.py:f", "distractor.py:foo"]})
+    assert two["details"]["precision"] < 1.0
+
+
+def test_unclosed_diff_fence_extracts():
+    from scripts.benchmark.t4_live_work.oracles import _extract_patch
+    p = _extract_patch("fix:\n```diff\n--- a/x.py\n+++ b/x.py\n@@ -1,1 +1,1 @@\n-a\n+b\n")
+    assert p.startswith("--- a/x.py") and "+b" in p and "```" not in p
+    p2 = _extract_patch("```diff\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n``")
+    assert "`" not in p2
+
+
+def test_py_apply_zero_hunks_fails(tmp_path):
+    from scripts.benchmark.t4_live_work.oracles import _py_apply
+    (tmp_path / "x.py").write_text("a\n")
+    ok, msg = _py_apply("--- a/x.py\n+++ b/x.py\n", tmp_path)
+    assert not ok and "no hunks" in msg
+    ok, _ = _py_apply("--- a/x.py\n+++ b/x.py\n@@ -1,1 +1,1 @@\n-a\n+b\n", tmp_path)
+    assert ok and (tmp_path / "x.py").read_text() == "b\n"

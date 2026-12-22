@@ -82,3 +82,15 @@ def test_exclusions(tmp_path):
     r = tmp_path / "2026-10-05-h.md"
     r.write_text("- AA-BB-1 [inference] `a/x.py`\n- CC-DD-2 [inference] `b/y.py`\n")
     assert sh.harvest_dispatch_scoping([str(r)]) == []
+
+
+def test_dispatch_scoping_prompt_literal_enum(tmp_path):
+    p = tmp_path / "2026-12-05-handoff.md"
+    p.write_text(
+        "# Handoff\n"
+        "- ALPHA-TRACK-1 [non-inference] edit `docs/a/*.md` verify `pytest -q tests/test_a.py`\n"
+        "- BETA-TRACK-2 [inference] edit `src/b/kernel.py` and `src/b/util.py`\n"
+        "- GAMMA-TRACK-3 [non-inference] edit `src/c/**`\n"
+        "  Do not touch dirty `src/live_runtime/server.py`\n")
+    pr = sh.harvest_dispatch_scoping([str(p)])[0]["prompt"]
+    assert '"inference"' in pr and '"non-inference"' in pr and "do NOT use model or role names" in pr

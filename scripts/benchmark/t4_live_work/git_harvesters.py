@@ -522,7 +522,8 @@ def harvest_codebase_audit(repos, *, cutoff=CUTOFF_DATE, limit=60) -> list[dict]
             "Given the architectural change description below and the frozen file excerpts "
             "in the context (some files are unrelated distractors), list the exact files "
             "and top-level symbols affected. Use 'path' for a file and 'path:symbol' for a "
-            'def/class. Reply with JSON {"items": [...]}.\n'
+            "def/class (listing 'path:symbol' automatically includes its parent 'path'). "
+            'Reply with JSON {"items": [...]}.\n'
             f"Change description: {subject}\n")
         lvl = "frontdoor" if len(files) == 2 else "coder" if len(files) <= 4 else "architect"
         task = {
