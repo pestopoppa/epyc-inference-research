@@ -66,7 +66,8 @@ def generate_batched(model, tok, prompts, steer_layer=None, steer_vecs=None, alp
     if steer_layer is not None and (steer_vecs is None or len(steer_vecs) != len(prompts)):
         raise cc.GateError("steer_vecs must align with prompts")
     flag = {"bad": False, "i": 0}
-    bad_hook = model.model.norm.register_forward_hook(
+    norm_mod = getattr(model.model, "norm", None) or model.lm_head
+    bad_hook = norm_mod.register_forward_hook(
         lambda m, i, o: flag.__setitem__("bad", flag["bad"] or not bool(torch.isfinite(o[0] if isinstance(o, tuple) else o).all())))
     handle = None
     if steer_layer is not None:
