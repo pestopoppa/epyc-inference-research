@@ -68,6 +68,9 @@ def tiled_select(q, k, g, C, top_k=TOP_K, B=512, r=8, ratio=RATIO, int8=False, p
     for t0 in range(0, T, B):
         tile = np.arange(t0, min(T, t0 + B))
         reps = tile[np.linspace(0, len(tile) - 1, min(r, len(tile))).round().astype(int)]
+        if not any(t in pos_set(pos) for t in tile):
+            coarse += sum(2 * g * D * visible(a, nb, ratio) for a in reps)
+            continue
         cand = set()
         for a in reps:
             va = visible(a, nb, ratio)
@@ -143,9 +146,10 @@ def blocked_receipt(dump_dir, missing, checked):
     }
 
 
-def load_real(dump_dir):
+def load_real(dump_dir, allow_missing_1m=False):
     d = Path(dump_dir) if dump_dir else None
-    need = [d / f"{n}.npz" for n in ("256k", "1m")] if d else []
+    depths = ("32k", "256k") if allow_missing_1m else ("256k", "1m")
+    need = [d / f"{n}.npz" for n in depths] if d else []
     checked = [str(p) for p in need] + [TRACE_DIR]
     missing = []
     if d is None or not d.is_dir():
@@ -171,8 +175,9 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--C", type=int, default=8192)
     ap.add_argument("--sample", type=int, default=64)
+    ap.add_argument("--allow-missing-1m", action="store_true", help="screen 32k and 256k; report a partial verdict")
     a = ap.parse_args(argv)
-    data, missing, checked = load_real(a.dump_dir)
+    data, missing, checked = load_real(a.dump_dir, a.allow_missing_1m)
     if data is None:
         rec = blocked_receipt(a.dump_dir, missing, checked)
     else:
@@ -190,6 +195,13 @@ def main(argv=None):
             allrows += rows
         rec = {"id": "QSA-LIGER-GROUPING-RECALL-SCREEN-1", "lane": "S2", "verdict": verdict(allrows),
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "results": res}
+        if a.allow_missing_1m:
+            manifest = Path(a.dump_dir).parent / "cap_a_manifest.json"
+            rec["measured_verdict"] = rec["verdict"]
+            rec["verdict"] = "PARTIAL"
+            rec["bound_1m"] = (json.loads(manifest.read_text()).get("bound_1m", "Not reported")
+                               if manifest.is_file() else "Manifest unavailable; 1M not assessed")
+            rec["gate"] = {"recall": RECALL_GATE, "flop_reduction": FLOP_GATE}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rec, indent=2))
     print(rec["verdict"])

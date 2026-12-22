@@ -1,0 +1,926 @@
+{
+  "task_id": "UNIPREFILL-QSA-INDEXER-RETENTION-SCREEN-1",
+  "source": "S4-Colab Wave-6 CAP-A",
+  "colab_g4h_spent": 0.0,
+  "screens": {
+    "32k": {
+      "n_requests_total": 1,
+      "n_requests_valid": 1,
+      "n_requests_invalid_or_missing": 0,
+      "layer_results": [
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 3,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 7,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 11,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 15,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.101562
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.15625
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 19,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.101562
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.117188
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 23,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.085938
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.101562
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 27,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.101562
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.125
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 31,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.109375
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.132812
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 35,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.101562
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.109375
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 39,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.03125
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 8192,
+              "retained_token_fraction": 0.039062
+            }
+          },
+          "status": "VALID"
+        }
+      ],
+      "summaries": {
+        "0.98": {
+          "median": 0.09375,
+          "mean": 0.072656,
+          "p90": 0.102344,
+          "n_valid_layer_requests": 10,
+          "n_total_layer_requests": 10
+        },
+        "0.99": {
+          "median": 0.105469,
+          "mean": 0.0875,
+          "p90": 0.135156,
+          "n_valid_layer_requests": 10,
+          "n_total_layer_requests": 10
+        }
+      },
+      "gate": {
+        "verdict": "BOUND_REPORTED_FOR_GATED_IMPL",
+        "reason": "MEDIAN_RETENTION_LT_70_PCT"
+      },
+      "bounds": [
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 3,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.653906,
+          "idealized_ttft_speedup_upper_bound": 2.889391,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 3,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.653906,
+          "idealized_ttft_speedup_upper_bound": 2.889391,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 7,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.58125,
+          "idealized_ttft_speedup_upper_bound": 2.38806,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 7,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.58125,
+          "idealized_ttft_speedup_upper_bound": 2.38806,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 11,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.508594,
+          "idealized_ttft_speedup_upper_bound": 2.034976,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 11,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.508594,
+          "idealized_ttft_speedup_upper_bound": 2.034976,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 15,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.404297,
+          "idealized_ttft_speedup_upper_bound": 1.678689,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 15,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.379687,
+          "idealized_ttft_speedup_upper_bound": 1.612091,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 19,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.336914,
+          "idealized_ttft_speedup_upper_bound": 1.5081,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 19,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.331055,
+          "idealized_ttft_speedup_upper_bound": 1.494891,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 23,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.274219,
+          "idealized_ttft_speedup_upper_bound": 1.377826,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 23,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.269531,
+          "idealized_ttft_speedup_upper_bound": 1.368984,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 27,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.202148,
+          "idealized_ttft_speedup_upper_bound": 1.253366,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 27,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.196875,
+          "idealized_ttft_speedup_upper_bound": 1.245136,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 31,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.133594,
+          "idealized_ttft_speedup_upper_bound": 1.154193,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 31,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.130078,
+          "idealized_ttft_speedup_upper_bound": 1.149529,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 35,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.067383,
+          "idealized_ttft_speedup_upper_bound": 1.072251,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 35,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.066797,
+          "idealized_ttft_speedup_upper_bound": 1.071578,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 39,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.0,
+          "idealized_ttft_speedup_upper_bound": 1.0,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_32k",
+          "layer_idx": 39,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.0,
+          "idealized_ttft_speedup_upper_bound": 1.0,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        }
+      ]
+    },
+    "256k": {
+      "n_requests_total": 1,
+      "n_requests_valid": 1,
+      "n_requests_invalid_or_missing": 0,
+      "layer_results": [
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 3,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 7,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 11,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 15,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 19,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.006836
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.008789
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 23,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.004883
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 27,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.004883
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.006836
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 31,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.003906
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 35,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.004883
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.006836
+            }
+          },
+          "status": "VALID"
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 39,
+          "thresholds": {
+            "0.98": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            },
+            "0.99": {
+              "n_q_actual": 128,
+              "n_q_valid": 128,
+              "n_q_invalid": 0,
+              "n_k": 65536,
+              "retained_token_fraction": 0.00293
+            }
+          },
+          "status": "VALID"
+        }
+      ],
+      "summaries": {
+        "0.98": {
+          "median": 0.003906,
+          "mean": 0.004004,
+          "p90": 0.005078,
+          "n_valid_layer_requests": 10,
+          "n_total_layer_requests": 10
+        },
+        "0.99": {
+          "median": 0.003906,
+          "mean": 0.004785,
+          "p90": 0.007031,
+          "n_valid_layer_requests": 10,
+          "n_total_layer_requests": 10
+        }
+      },
+      "gate": {
+        "verdict": "BOUND_REPORTED_FOR_GATED_IMPL",
+        "reason": "MEDIAN_RETENTION_LT_70_PCT"
+      },
+      "bounds": [
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 3,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.673022,
+          "idealized_ttft_speedup_upper_bound": 3.058314,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 3,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.673022,
+          "idealized_ttft_speedup_upper_bound": 3.058314,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 7,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.598242,
+          "idealized_ttft_speedup_upper_bound": 2.489062,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 7,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.598242,
+          "idealized_ttft_speedup_upper_bound": 2.489062,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 11,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.522949,
+          "idealized_ttft_speedup_upper_bound": 2.096213,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 11,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.522949,
+          "idealized_ttft_speedup_upper_bound": 2.096213,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 15,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.448682,
+          "idealized_ttft_speedup_upper_bound": 1.813834,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 15,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.448242,
+          "idealized_ttft_speedup_upper_bound": 1.812389,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 19,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.372437,
+          "idealized_ttft_speedup_upper_bound": 1.593464,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 19,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.371704,
+          "idealized_ttft_speedup_upper_bound": 1.591607,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 23,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.298828,
+          "idealized_ttft_speedup_upper_bound": 1.426184,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 23,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.298535,
+          "idealized_ttft_speedup_upper_bound": 1.425588,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 27,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.223901,
+          "idealized_ttft_speedup_upper_bound": 1.288496,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 27,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.223462,
+          "idealized_ttft_speedup_upper_bound": 1.287767,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 31,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.149414,
+          "idealized_ttft_speedup_upper_bound": 1.17566,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 31,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.149414,
+          "idealized_ttft_speedup_upper_bound": 1.17566,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 35,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.074634,
+          "idealized_ttft_speedup_upper_bound": 1.080653,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 35,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.074487,
+          "idealized_ttft_speedup_upper_bound": 1.080482,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 39,
+          "top_p": 0.98,
+          "skippable_flops_fraction_upper_bound": 0.0,
+          "idealized_ttft_speedup_upper_bound": 1.0,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        },
+        {
+          "request_id": "cap_a_256k",
+          "layer_idx": 39,
+          "top_p": 0.99,
+          "skippable_flops_fraction_upper_bound": 0.0,
+          "idealized_ttft_speedup_upper_bound": 1.0,
+          "hybrid_reference_ttft_128k_speedup": 1.68,
+          "hybrid_reference_throughput_gain_pct": 68,
+          "dense_llama_claim_rejected": 2.1,
+          "assumptions": "Uniform layer FLOPs, 3:1 GDN:QSA; ideal zero overhead; theoretical ceiling, not a measured prediction."
+        }
+      ]
+    }
+  },
+  "overall_verdict": "BOUND_REPORTED_FOR_GATED_IMPL"
+}

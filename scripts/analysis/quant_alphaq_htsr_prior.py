@@ -62,7 +62,35 @@ def correlation(x, y):
     return {'rho': float(result.statistic), 'pvalue': float(result.pvalue)}
 
 
-def profile(model=MODEL):
+def imatrix_correlation(records, path=None):
+    """Compare alpha with mean activation square per called token and column."""
+    if path is None:
+        return 'MISSING_MATCHING_IMATRIX', None
+    with Path(path).open() as source:
+        data = json.load(source)
+    if data.get('format') != 'imatrix_sumsq_v1' or not isinstance(data.get('tensors'), dict):
+        raise ValueError('Unsupported imatrix format')
+    alpha, sensitivity = [], []
+    for record in records:
+        entry = data['tensors'].get(record['tensor'])
+        expert = record['expert']
+        if entry is None or expert >= entry['n_expert']:
+            continue
+        calls = entry['ncall'][expert]
+        values = np.asarray(entry['sum_sq'][expert], dtype=np.float64)
+        if calls <= 0 or values.size != entry['ncols'] or not np.all(np.isfinite(values)) or np.any(values < 0):
+            continue
+        alpha.append(record['fit']['alpha'])
+        sensitivity.append(float(values.mean() / calls))
+    if len(alpha) < 3 or len(set(alpha)) < 2 or len(set(sensitivity)) < 2:
+        return 'INSUFFICIENT_MATCHING_IMATRIX', None
+    result = correlation(alpha, sensitivity)
+    result['n_matched'] = len(alpha)
+    result['metric'] = 'mean(sum_sq / ncall) across input columns per expert'
+    return 'MATCHED', result
+
+
+def profile(model=MODEL, imatrix=None):
     start = time.monotonic()
     reader = gguf.GGUFReader(str(model))
     tensors = {t.name: t for t in reader.tensors}
@@ -100,13 +128,14 @@ def profile(model=MODEL):
         records[int(index)]['importance_rank'] = rank
     synthetic = np.arange(len(records), dtype=float)
     synthetic_calibration = correlation(synthetic, synthetic ** 2)
+    imatrix_status, imatrix_spearman = imatrix_correlation(records, imatrix)
     return {'model': str(model.resolve()), 'model_size_bytes': model.stat().st_size,
             'sampling': {'layers': selected_layers, 'experts': [0, 127, 255],
                          'submatrix': [256, 256], 'method': 'uniform random without replacement',
                          'seed_formula': '20261215 + layer * 1000 + expert',
                          'tail_fraction': 0.2, 'alpha_convention': 'Pareto density exponent'},
-            'imatrix_status': 'MISSING_MATCHING_IMATRIX', 'imatrix_spearman': None,
-            'imatrix_search': 'Filename search in /mnt/raid0/llm/epyc-inference-research/data and /mnt/raid0/llm/tmp; no verified matching sensitivity map found; some paths permission denied.',
+            'imatrix_status': imatrix_status, 'imatrix_spearman': imatrix_spearman,
+            'imatrix_path': str(imatrix.resolve()) if imatrix is not None else None,
             'controls': {'frobenius': correlation(importance, [r['frobenius_norm'] for r in records]),
                          'spectral': correlation(importance, [r['spectral_norm'] for r in records]),
                          'synthetic_weighted_quant_error': correlation(
@@ -118,8 +147,9 @@ def profile(model=MODEL):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--imatrix', type=Path)
     args = parser.parse_args()
-    result = profile()
+    result = profile(imatrix=args.imatrix)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
     print(f"profiled {len(result['records'])} experts in {result['elapsed_seconds']:.2f}s")

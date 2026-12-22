@@ -1,0 +1,489 @@
+{
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "model_size_bytes": 37801097504,
+  "sampling": {
+    "layers": [
+      0,
+      20,
+      40
+    ],
+    "experts": [
+      0,
+      127,
+      255
+    ],
+    "submatrix": [
+      256,
+      256
+    ],
+    "method": "uniform random without replacement",
+    "seed_formula": "20261215 + layer * 1000 + expert",
+    "tail_fraction": 0.2,
+    "alpha_convention": "Pareto density exponent"
+  },
+  "imatrix_status": "MATCHED",
+  "imatrix_spearman": {
+    "rho": 0.29813808369084216,
+    "pvalue": 0.22949846768783577,
+    "n_matched": 18,
+    "metric": "mean(sum_sq / ncall) across input columns per expert"
+  },
+  "imatrix_path": "/mnt/raid0/llm/tmp/colab_results/qwen36_35b_imatrix_wave6/imatrix.json",
+  "controls": {
+    "frobenius": {
+      "rho": -0.3687423687423687,
+      "pvalue": 0.0583989063206421
+    },
+    "spectral": {
+      "rho": -0.07936507936507936,
+      "pvalue": 0.6939495871638099
+    },
+    "synthetic_weighted_quant_error": {
+      "rho": -0.22283272283272282,
+      "pvalue": 0.26390751735475165
+    },
+    "synthetic_imatrix_calibration": {
+      "rho": 0.9999999999999999,
+      "pvalue": 3.381668924759664e-197
+    }
+  },
+  "records": [
+    {
+      "tensor": "blk.0.ffn_down_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 2.617860318307561,
+        "ks_distance": 0.1508752308995081,
+        "xmin": 0.019793542101979256,
+        "tail_count": 51,
+        "eigenvalue_floor": 9.763557463884353e-14,
+        "floored_count": 152
+      },
+      "synthetic_weighted_quant_error": 2.582181103729241e-06,
+      "frobenius_norm": 1.6043429374694824,
+      "spectral_norm": 0.31246691942214966,
+      "importance_rank": 4
+    },
+    {
+      "tensor": "blk.0.ffn_down_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.377620442805938,
+        "ks_distance": 0.13904517433684305,
+        "xmin": 0.03810633718967438,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.08590729534626e-13,
+        "floored_count": 32
+      },
+      "synthetic_weighted_quant_error": 5.9779042910493765e-06,
+      "frobenius_norm": 2.2812211513519287,
+      "spectral_norm": 0.32953107357025146,
+      "importance_rank": 19
+    },
+    {
+      "tensor": "blk.0.ffn_down_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 2.636222087475349,
+        "ks_distance": 0.15486360442068114,
+        "xmin": 0.019285481423139572,
+        "tail_count": 51,
+        "eigenvalue_floor": 8.137470483779907e-14,
+        "floored_count": 157
+      },
+      "synthetic_weighted_quant_error": 1.929398222097153e-06,
+      "frobenius_norm": 1.568969964981079,
+      "spectral_norm": 0.2852625250816345,
+      "importance_rank": 5
+    },
+    {
+      "tensor": "blk.0.ffn_gate_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 2.4543887129585134,
+        "ks_distance": 0.14139815509032494,
+        "xmin": 0.01536162756383419,
+        "tail_count": 51,
+        "eigenvalue_floor": 4.011753499507904e-13,
+        "floored_count": 143
+      },
+      "synthetic_weighted_quant_error": 4.038341917684738e-06,
+      "frobenius_norm": 1.5555256605148315,
+      "spectral_norm": 0.6333840489387512,
+      "importance_rank": 1
+    },
+    {
+      "tensor": "blk.0.ffn_gate_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 2.887376668451628,
+        "ks_distance": 0.10160417392460402,
+        "xmin": 0.0248784851282835,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.1228092014789581e-13,
+        "floored_count": 33
+      },
+      "synthetic_weighted_quant_error": 9.87153725880103e-06,
+      "frobenius_norm": 1.8941526412963867,
+      "spectral_norm": 0.3350834548473358,
+      "importance_rank": 9
+    },
+    {
+      "tensor": "blk.0.ffn_gate_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 2.6143406677632903,
+        "ks_distance": 0.1598710632747481,
+        "xmin": 0.01840285398066044,
+        "tail_count": 51,
+        "eigenvalue_floor": 7.53725916147232e-14,
+        "floored_count": 149
+      },
+      "synthetic_weighted_quant_error": 3.0004945741376894e-06,
+      "frobenius_norm": 1.5527185201644897,
+      "spectral_norm": 0.2745406925678253,
+      "importance_rank": 3
+    },
+    {
+      "tensor": "blk.0.ffn_up_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 2.5710257389216125,
+        "ks_distance": 0.15999076662335093,
+        "xmin": 0.01691686362028122,
+        "tail_count": 51,
+        "eigenvalue_floor": 7.94166475534439e-14,
+        "floored_count": 143
+      },
+      "synthetic_weighted_quant_error": 2.369668332961369e-06,
+      "frobenius_norm": 1.514050841331482,
+      "spectral_norm": 0.28180959820747375,
+      "importance_rank": 2
+    },
+    {
+      "tensor": "blk.0.ffn_up_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 2.8977559579711447,
+        "ks_distance": 0.1451742423898688,
+        "xmin": 0.023395121097564697,
+        "tail_count": 51,
+        "eigenvalue_floor": 8.423785120248794e-14,
+        "floored_count": 33
+      },
+      "synthetic_weighted_quant_error": 5.032391247680623e-06,
+      "frobenius_norm": 1.8320776224136353,
+      "spectral_norm": 0.29023757576942444,
+      "importance_rank": 10
+    },
+    {
+      "tensor": "blk.0.ffn_up_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 2.6445024263672154,
+        "ks_distance": 0.16587051791821789,
+        "xmin": 0.01822459138929844,
+        "tail_count": 51,
+        "eigenvalue_floor": 7.190531492233277e-14,
+        "floored_count": 149
+      },
+      "synthetic_weighted_quant_error": 1.715896925069309e-06,
+      "frobenius_norm": 1.5336886644363403,
+      "spectral_norm": 0.2681516706943512,
+      "importance_rank": 6
+    },
+    {
+      "tensor": "blk.20.ffn_down_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.51929834445645,
+        "ks_distance": 0.14268628221303692,
+        "xmin": 0.04906366020441055,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.8387220799922942e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 7.700671302663959e-06,
+      "frobenius_norm": 2.6003615856170654,
+      "spectral_norm": 0.4288032352924347,
+      "importance_rank": 22
+    },
+    {
+      "tensor": "blk.20.ffn_down_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.884927776744199,
+        "ks_distance": 0.1664765617293138,
+        "xmin": 0.04347337409853935,
+        "tail_count": 51,
+        "eigenvalue_floor": 9.347587078809738e-14,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 5.947325333404143e-06,
+      "frobenius_norm": 2.432729959487915,
+      "spectral_norm": 0.305738240480423,
+      "importance_rank": 26
+    },
+    {
+      "tensor": "blk.20.ffn_down_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 3.514712661808268,
+        "ks_distance": 0.15871615114111637,
+        "xmin": 0.05456623435020447,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.776476949453354e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 9.369974145508828e-06,
+      "frobenius_norm": 2.740473985671997,
+      "spectral_norm": 0.42148274183273315,
+      "importance_rank": 21
+    },
+    {
+      "tensor": "blk.20.ffn_gate_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.265483583241439,
+        "ks_distance": 0.13806453128251722,
+        "xmin": 0.059705700725317,
+        "tail_count": 51,
+        "eigenvalue_floor": 3.332484662532806e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.019092230635994e-05,
+      "frobenius_norm": 2.9369962215423584,
+      "spectral_norm": 0.5772767663002014,
+      "importance_rank": 16
+    },
+    {
+      "tensor": "blk.20.ffn_gate_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.791581579968205,
+        "ks_distance": 0.1592783840467814,
+        "xmin": 0.04909327253699303,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.2349388748407363e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 5.561304225766003e-06,
+      "frobenius_norm": 2.605653762817383,
+      "spectral_norm": 0.3514169752597809,
+      "importance_rank": 25
+    },
+    {
+      "tensor": "blk.20.ffn_gate_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 3.2724118900333794,
+        "ks_distance": 0.13720374230596122,
+        "xmin": 0.06153831258416176,
+        "tail_count": 51,
+        "eigenvalue_floor": 2.6850348711013793e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 7.330614645002169e-06,
+      "frobenius_norm": 2.9724111557006836,
+      "spectral_norm": 0.5181732177734375,
+      "importance_rank": 17
+    },
+    {
+      "tensor": "blk.20.ffn_up_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.6801224549114298,
+        "ks_distance": 0.16009865602545365,
+        "xmin": 0.0474543422460556,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.0805066674947738e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 5.719924541945415e-06,
+      "frobenius_norm": 2.5538713932037354,
+      "spectral_norm": 0.3287106156349182,
+      "importance_rank": 23
+    },
+    {
+      "tensor": "blk.20.ffn_up_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.9381024792256665,
+        "ks_distance": 0.15853800810793056,
+        "xmin": 0.04644664004445076,
+        "tail_count": 51,
+        "eigenvalue_floor": 9.74765121936798e-14,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 4.791910582550128e-06,
+      "frobenius_norm": 2.5149779319763184,
+      "spectral_norm": 0.3122122883796692,
+      "importance_rank": 27
+    },
+    {
+      "tensor": "blk.20.ffn_up_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 3.6957209064431984,
+        "ks_distance": 0.18205553211634196,
+        "xmin": 0.052707210183143616,
+        "tail_count": 51,
+        "eigenvalue_floor": 1.1891665309667588e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 6.596382388694028e-06,
+      "frobenius_norm": 2.678332567214966,
+      "spectral_norm": 0.34484294056892395,
+      "importance_rank": 24
+    },
+    {
+      "tensor": "blk.40.ffn_down_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.357466388237336,
+        "ks_distance": 0.14507862727619286,
+        "xmin": 0.10297425836324692,
+        "tail_count": 51,
+        "eigenvalue_floor": 5.715797543525696e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 3.0483668887797384e-05,
+      "frobenius_norm": 3.838669776916504,
+      "spectral_norm": 0.756028950214386,
+      "importance_rank": 18
+    },
+    {
+      "tensor": "blk.40.ffn_down_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.2133482275887917,
+        "ks_distance": 0.09314372673496918,
+        "xmin": 0.08754634112119675,
+        "tail_count": 51,
+        "eigenvalue_floor": 5.002708435058594e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.7262558526663035e-05,
+      "frobenius_norm": 3.5855257511138916,
+      "spectral_norm": 0.7072982788085938,
+      "importance_rank": 15
+    },
+    {
+      "tensor": "blk.40.ffn_down_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 3.196792173006239,
+        "ks_distance": 0.13127871799900048,
+        "xmin": 0.06618776172399521,
+        "tail_count": 51,
+        "eigenvalue_floor": 3.821772933006287e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 4.845226475807998e-05,
+      "frobenius_norm": 3.099029302597046,
+      "spectral_norm": 0.6182048916816711,
+      "importance_rank": 14
+    },
+    {
+      "tensor": "blk.40.ffn_gate_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.1241531014163177,
+        "ks_distance": 0.12188100399275764,
+        "xmin": 0.11465305089950562,
+        "tail_count": 51,
+        "eigenvalue_floor": 4.610048532485962e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 2.5651003654607083e-05,
+      "frobenius_norm": 4.091068267822266,
+      "spectral_norm": 0.678973376750946,
+      "importance_rank": 12
+    },
+    {
+      "tensor": "blk.40.ffn_gate_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 2.876468061081543,
+        "ks_distance": 0.10902522983189927,
+        "xmin": 0.08319370448589325,
+        "tail_count": 51,
+        "eigenvalue_floor": 5.00155508518219e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.8123038723505565e-05,
+      "frobenius_norm": 3.5442006587982178,
+      "spectral_norm": 0.707216739654541,
+      "importance_rank": 8
+    },
+    {
+      "tensor": "blk.40.ffn_gate_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 2.844901969655802,
+        "ks_distance": 0.1033477362370041,
+        "xmin": 0.06466074287891388,
+        "tail_count": 51,
+        "eigenvalue_floor": 4.238214492797851e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.636689116884211e-05,
+      "frobenius_norm": 3.150927782058716,
+      "spectral_norm": 0.6510156989097595,
+      "importance_rank": 7
+    },
+    {
+      "tensor": "blk.40.ffn_up_exps.weight",
+      "expert": 0,
+      "fit": {
+        "alpha": 3.5137742837123236,
+        "ks_distance": 0.14755241327245616,
+        "xmin": 0.11538810282945633,
+        "tail_count": 51,
+        "eigenvalue_floor": 3.1832584738731383e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.5023281934457515e-05,
+      "frobenius_norm": 3.9815008640289307,
+      "spectral_norm": 0.5642037391662598,
+      "importance_rank": 20
+    },
+    {
+      "tensor": "blk.40.ffn_up_exps.weight",
+      "expert": 127,
+      "fit": {
+        "alpha": 3.177245302077383,
+        "ks_distance": 0.17400007593432243,
+        "xmin": 0.09295682609081268,
+        "tail_count": 51,
+        "eigenvalue_floor": 2.6031124591827393e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 1.5550457688724385e-05,
+      "frobenius_norm": 3.6401681900024414,
+      "spectral_norm": 0.5102070569992065,
+      "importance_rank": 13
+    },
+    {
+      "tensor": "blk.40.ffn_up_exps.weight",
+      "expert": 255,
+      "fit": {
+        "alpha": 2.9998385866968444,
+        "ks_distance": 0.12779933661089155,
+        "xmin": 0.0815386176109314,
+        "tail_count": 51,
+        "eigenvalue_floor": 6.613773107528687e-13,
+        "floored_count": 0
+      },
+      "synthetic_weighted_quant_error": 4.496535400781674e-05,
+      "frobenius_norm": 3.4866926670074463,
+      "spectral_norm": 0.8132510781288147,
+      "importance_rank": 11
+    }
+  ],
+  "elapsed_seconds": 26.912737814011052,
+  "verdict": "DROP",
+  "verdict_reason": "No evidence supporting lower alpha as an activation-importance tiebreaker; rho is positive and p > 0.05. Activation energy is a proxy, not measured sub-3-bit quality.",
+  "imatrix_coverage": "18/27 expert matrices matched; all nine sampled blk.40 tensors absent from CAP-C (40 fused expert layers).",
+  "imatrix_manifest": "/mnt/raid0/llm/tmp/colab_results/qwen36_35b_imatrix_wave6/cap_c_manifest.json"
+}

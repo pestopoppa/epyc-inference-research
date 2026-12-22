@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline far-field attention primitives and fail-closed capture receipt."""
 import argparse
+from argparse import Namespace
 import json
 import math
 from pathlib import Path
@@ -77,7 +78,7 @@ def evaluate_gate(hard_kl, candidate_kl, hard_bytes, candidate_bytes, full_bytes
             'verdict': 'GO' if reduction >= 5 and overhead <= 0.02 else 'DROP'}
 
 
-def evaluate_arm(q, k, v, groups, opened, mode, exact_indices=()):
+def evaluate_arm(q, k, v, groups, opened, mode, exact_indices=(), nodes=None):
     """Evaluate a partition of the middle; closed groups distribute mass uniformly.
 
     Groups and exact_indices must partition all tokens, with opened indexing groups.
@@ -104,7 +105,7 @@ def evaluate_arm(q, k, v, groups, opened, mode, exact_indices=()):
     for i, idx in enumerate(groups):
         if i in opened or mode == 'drop':
             continue
-        node = moments(k[idx], v[idx], 4 if mode == 'hp' else 0)
+        node = nodes[i] if mode == 'hp' and nodes is not None else moments(k[idx], v[idx], 4 if mode == 'hp' else 0)
         if mode == 'hp':
             z, u = p2(node, qt, m_ref)
         else:
@@ -214,8 +215,7 @@ def ucb_rank(qt, nodes, beta=1.0):
     return np.argsort(-(w * np.expm1(boost)), kind='stable')
 
 
-def screen_head(q, k, v, args, d):
-    """Run all five arms for one query; returns {arm: (kl, rel_l2, bytes)}."""
+def precompute_kv_tree(k, v, args, d):
     t = len(k)
     tok = 4 * d
     budget = args.target_fraction * t * tok
@@ -229,8 +229,20 @@ def screen_head(q, k, v, args, d):
     n_leaves = int(max(1, min(len(mid), args.node_share * (budget - base_bytes) / node_hp)))
     groups = [mid[g] for g in birch_leaves(k[mid], n_leaves)]
     pages = [mid[g] for g in page_leaves(len(mid), len(groups))]
-    qt = q / math.sqrt(d)
     nodes = [moments(k[g], v[g]) for g in groups]
+    return exact, mid, groups, pages, nodes
+
+
+def screen_head(q, k, v, args, d, precomputed=None):
+    """Run all five arms for one query; returns {arm: (kl, rel_l2, bytes)}."""
+    t = len(k)
+    tok = 4 * d
+    budget = args.target_fraction * t * tok
+    exact, mid, groups, pages, nodes = (precompute_kv_tree(k, v, args, d)
+                                       if precomputed is None else precomputed)
+    base_bytes = len(exact) * tok
+    node_hp = (2 * d * 2 + 4) + (2 * 4 * d + 4) * 2
+    qt = q / math.sqrt(d)
 
     def open_set(grps, cost):
         spare = budget - base_bytes - len(grps) * cost
@@ -260,7 +272,7 @@ def screen_head(q, k, v, args, d):
     record('lux', pl, ol, byte_budget(t, d, tokens(pages, opened_pages), len(pages) - len(opened_pages))['total_bytes'])
     for name, mode, p0n, p2n in (('birch_drop', 'drop', 0, 0), ('birch_p0', 'p0', len(groups) - len(opened), 0),
                                  ('birch_hp', 'hp', 0, len(groups) - len(opened))):
-        pa, oa = evaluate_arm(q, k, v, groups, opened, mode, exact)
+        pa, oa = evaluate_arm(q, k, v, groups, opened, mode, exact, nodes=nodes)
         record(name, pa, oa, byte_budget(t, d, tokens(groups, opened), p0n, p2n)['total_bytes'])
     res['_n_leaves'] = (len(groups), 0.0, 0.0)
     return res
@@ -269,35 +281,53 @@ def screen_head(q, k, v, args, d):
 ARMS = ('hard_prune', 'lux', 'birch_drop', 'birch_p0', 'birch_hp')
 
 
-def screen(captures, layers, args):
-    per_layer = []
-    for layer in layers:
-        acc = {a: [] for a in ARMS}
-        full = None
-        for case in ('p0', 'p1'):
-            c = captures[case]
-            m = c['meta']
-            dt, d, gqa = m['dtype'], m['head_dim'], m['n_head_q'] // m['n_head_kv']
-            full = m['T'] * 2 * d * 2
-            rows = np.unique(np.linspace(0, m['NQ'] - 1, min(args.max_queries, m['NQ'])).astype(int))
-            heads = range(0, m['n_head_q'], max(1, args.head_stride))
-            kv = {}
-            for h in heads:
-                g = h // gqa
-                if g not in kv:
-                    kv[g] = (to_f32(c['k', layer][:, g, :], dt).astype(np.float64),
-                             to_f32(c['v', layer][:, g, :], dt).astype(np.float64))
-                for r in rows:
-                    qv = to_f32(c['q', layer][r, h, :], dt).astype(np.float64)
-                    res = screen_head(qv, kv[g][0], kv[g][1], args, d)
-                    for a in ARMS:
-                        acc[a].append(res[a])
-        arms = {a: {'kl': float(np.mean([x[0] for x in acc[a]])),
-                    'rel_l2': float(np.mean([x[1] for x in acc[a]])),
-                    'bytes': float(np.mean([x[2] for x in acc[a]])),
-                    'byte_ratio': float(np.mean([x[2] for x in acc[a]]) / full),
-                    'n_samples': len(acc[a])} for a in ARMS}
-        per_layer.append({'layer': layer, 'full_bytes': full, 'arms': arms})
+def _layer_result(captures, layer, args):
+    acc = {a: [] for a in ARMS}
+    full = None
+    for case in ('p0', 'p1'):
+        c = captures[case]
+        m = c['meta']
+        dt, d, gqa = m['dtype'], m['head_dim'], m['n_head_q'] // m['n_head_kv']
+        full = m['T'] * 2 * d * 2
+        rows = np.unique(np.linspace(0, m['NQ'] - 1, min(args.max_queries, m['NQ'])).astype(int))
+        heads = range(0, m['n_head_q'], max(1, args.head_stride))
+        kv = {}
+        for h in heads:
+            g = h // gqa
+            if g not in kv:
+                k = to_f32(c['k', layer][:, g, :], dt).astype(np.float64)
+                v = to_f32(c['v', layer][:, g, :], dt).astype(np.float64)
+                kv[g] = (k, v, precompute_kv_tree(k, v, args, d))
+            for r in rows:
+                qv = to_f32(c['q', layer][r, h, :], dt).astype(np.float64)
+                res = screen_head(qv, kv[g][0], kv[g][1], args, d, precomputed=kv[g][2])
+                for a in ARMS:
+                    acc[a].append(res[a])
+    arms = {a: {'kl': float(np.mean([x[0] for x in acc[a]])),
+                'rel_l2': float(np.mean([x[1] for x in acc[a]])),
+                'bytes': float(np.mean([x[2] for x in acc[a]])),
+                'byte_ratio': float(np.mean([x[2] for x in acc[a]]) / full),
+                'n_samples': len(acc[a])} for a in ARMS}
+    return {'layer': layer, 'full_bytes': full, 'arms': arms}
+
+
+def _screen_layer(dump_dir, layer, all_layers, args_dict):
+    captures, missing = load_dumps(Path(dump_dir), tuple(all_layers))
+    if missing:
+        raise ValueError(f'missing dumps: {missing}')
+    return _layer_result(captures, layer, Namespace(**args_dict))
+
+
+def screen(captures, layers, args, dump_dir=None, workers=1):
+    if workers > 1 and len(layers) > 1 and dump_dir is not None:
+        from concurrent.futures import ProcessPoolExecutor
+        args_dict = dict(vars(args))
+        with ProcessPoolExecutor(max_workers=min(workers, len(layers))) as ex:
+            futs = [ex.submit(_screen_layer, str(dump_dir), layer, tuple(layers), args_dict)
+                    for layer in layers]
+            per_layer = [f.result() for f in futs]
+    else:
+        per_layer = [_layer_result(captures, layer, args) for layer in layers]
     mean = {a: {k2: float(np.mean([pl['arms'][a][k2] for pl in per_layer]))
                 for k2 in ('kl', 'rel_l2', 'bytes', 'byte_ratio')} for a in ARMS}
     full = float(np.mean([pl['full_bytes'] for pl in per_layer]))
@@ -333,6 +363,7 @@ def main(argv=None):
     parser.add_argument('--beta', type=float, default=1.0)
     parser.add_argument('--max-queries', type=int, default=4)
     parser.add_argument('--head-stride', type=int, default=1)
+    parser.add_argument('--workers', type=int, default=1)
     parser.add_argument('--reference', type=Path, default=REFERENCE)
     args = parser.parse_args(argv)
     layers = tuple(int(x) for x in args.layers.split(','))
@@ -343,7 +374,7 @@ def main(argv=None):
         if missing:
             verdict, reason = 'BLOCKED_MISSING_KV_DUMPS', None
         else:
-            result = screen(captures, layers, args)
+            result = screen(captures, layers, args, dump_dir=args.dump_dir, workers=args.workers)
             verdict, reason = result['verdict'], None
     except (ValueError, OSError, json.JSONDecodeError) as exc:
         missing, verdict, reason = [], 'BLOCKED_INVALID_KV_DUMPS', str(exc)

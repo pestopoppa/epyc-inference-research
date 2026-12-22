@@ -72,3 +72,14 @@ def test_artifacts(tmp_path):
     assert synthetic['diffuse_high_retention']['gate']['verdict'] == 'DROP'
     for path in (SCRIPT, Path(__file__), out, md):
         assert not re.search(r'\d{12,19}', path.read_text())
+
+
+def test_cap_a_layout(tmp_path):
+    (tmp_path / 'uniprefill').mkdir()
+    for layer in screen.LAYERS:
+        np.savez(tmp_path / 'uniprefill' / f'layer_{layer}_32k.npz', scores=np.zeros((128, 1024), dtype=np.float32),
+                 task_id='QSA-GVR-TOPK-1', request_id='cap_a_32k', layer_idx=layer)
+    out = screen.run_cap_a_screen(tmp_path, ('32k',))['32k']
+    assert out['gate']['verdict'] == 'DROP'
+    assert out['n_requests_valid'] == 1
+    assert 'block_mass' not in out['layer_results'][0]['thresholds']['0.98']

@@ -3,12 +3,27 @@ import json
 import math
 import subprocess
 import sys
+from argparse import Namespace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from scripts.analysis import birch_farfield_lod_arm as arm
+
+
+def test_precomputed_screen_head_is_bit_exact():
+    rng = np.random.default_rng(42)
+    k, v = rng.normal(size=(2, 512, 16))
+    args = Namespace(sink=4, local=32, target_fraction=0.1, node_share=0.5, beta=1.0)
+    tree = arm.precompute_kv_tree(k, v, args, 16)
+    for q in rng.normal(size=(4, 16)):
+        assert arm.screen_head(q, k, v, args, 16, precomputed=tree) == arm.screen_head(q, k, v, args, 16)
+        exact, _, groups, _, nodes = tree
+        uncached = arm.evaluate_arm(q, k, v, groups, [0], 'hp', exact)
+        cached = arm.evaluate_arm(q, k, v, groups, [0], 'hp', exact, nodes=nodes)
+        for actual, expected in zip(cached, uncached):
+            np.testing.assert_array_equal(actual, expected)
 
 
 def test_p2_matches_treecode_reference():
@@ -98,3 +113,26 @@ def test_e2e_synthetic_capture_cli(tmp_path):
         assert m['kl'] >= 0 and 0 < m['byte_ratio'] <= 0.12 and math.isfinite(m['rel_l2'])
     assert 'kl_reduction_vs_hard_prune' in r['mean']['birch_hp']
     assert 'extra_byte_overhead' in r['mean']['birch_hp']
+
+
+def test_workers_2_matches_workers_1_bit_exact(tmp_path):
+    rng = np.random.default_rng(11)
+    t, nq, hq, hkv, d, layers = 512, 4, 4, 2, 16, (3, 7)
+    for case in ('p0', 'p1'):
+        root = tmp_path / 'dumps' / f'dump_32k_{case}'
+        root.mkdir(parents=True)
+        (root / 'meta.json').write_text(json.dumps({'T': t, 'NQ': nq, 'n_head_q': hq, 'n_head_kv': hkv,
+                                                    'head_dim': d, 'dtype': 'f16', 'layers': list(layers)}))
+        for layer in layers:
+            for kind, n, h in (('q', nq, hq), ('k', t, hkv), ('v', t, hkv)):
+                rng.normal(size=(n, h, d)).astype('<f2').tofile(root / f'{kind}_{layer}.bin')
+    outs = {}
+    for w in (1, 2):
+        out = tmp_path / f'r{w}.json'
+        arm.main(['--dump-dir', str(tmp_path / 'dumps'), '--out', str(out), '--layers', '3,7',
+                  '--local', '32', '--max-queries', '2', '--workers', str(w)])
+        r = json.loads(out.read_text())
+        r['config'].pop('workers')
+        r['config'].pop('out')
+        outs[w] = r
+    assert outs[1] == outs[2]

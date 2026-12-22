@@ -1,0 +1,150 @@
+{
+ "schema": "epyc.qsa_lease_quest_offline_screen.v2_wave6_capA",
+ "task": "QSA-LEASE-AND-QUEST-OFFLINE-SCREEN-1",
+ "verdict": "BLOCKED_MISSING_TENSORS",
+ "lease": {
+  "certified_fraction": null,
+  "verdict": "BLOCKED_NO_STEPS",
+  "gate": "<30% certified -> DROP (unchanged)"
+ },
+ "quest": {
+  "verdict": "BLOCKED",
+  "gate": "unchanged"
+ },
+ "depths_run": [
+  "32768",
+  "262144"
+ ],
+ "depths_not_captured": {
+  "720896": "704K not captured by CAP-A (1M also not captured, wall-clock bound; 256K proxy). Not fabricated."
+ },
+ "cap_a": {
+  "model": "Qwen/Qwen4-35B-A3B",
+  "layers": [
+   3,
+   7,
+   11,
+   15,
+   19,
+   23,
+   27,
+   31,
+   35,
+   39
+  ],
+  "trace_inventory": [
+   {
+    "file": "qsa_topk_256k.bin",
+    "bytes": 5255680,
+    "fields": [
+     "layer:int32",
+     "k:int32",
+     "selected_cell_ids:int32[k]"
+    ],
+    "records": 640,
+    "k_values": [
+     2048
+    ],
+    "layers": [
+     3,
+     7,
+     11,
+     15,
+     19,
+     23,
+     27,
+     31,
+     35,
+     39
+    ]
+   },
+   {
+    "file": "qsa_topk_32k.bin",
+    "bytes": 5255680,
+    "fields": [
+     "layer:int32",
+     "k:int32",
+     "selected_cell_ids:int32[k]"
+    ],
+    "records": 640,
+    "k_values": [
+     2048
+    ],
+    "layers": [
+     3,
+     7,
+     11,
+     15,
+     19,
+     23,
+     27,
+     31,
+     35,
+     39
+    ]
+   }
+  ],
+  "trace_detail": {
+   "32k": {
+    "records": 640,
+    "layers": [
+     3,
+     7,
+     11,
+     15,
+     19,
+     23,
+     27,
+     31,
+     35,
+     39
+    ],
+    "k": [
+     2048
+    ],
+    "max_id": 8191,
+    "uniprefill_scores_shape": [
+     128,
+     8192
+    ]
+   },
+   "256k": {
+    "records": 640,
+    "layers": [
+     3,
+     7,
+     11,
+     15,
+     19,
+     23,
+     27,
+     31,
+     35,
+     39
+    ],
+    "k": [
+     2048
+    ],
+    "max_id": 65535,
+    "uniprefill_scores_shape": [
+     128,
+     65536
+    ]
+   }
+  },
+  "liger_npz_fields": "q_L (N,4,128 fp16 attention Q), k_L (N/4,128 mean-pooled post-RoPE indexer keys), qtail_L (256,4,128)",
+  "uniprefill_npz_fields": "scores (128,N/4) per layer"
+ },
+ "missing": [
+  "indexer weights w per step (Lease certificate needs w0,w1)",
+  "per-step Q_ind (liger q is attention Q; indexer relation unrecorded)",
+  "V tensors/full K for Quest output error",
+  "causal mask/appended-key identity",
+  "LSA per-token scores"
+ ],
+ "notes": [
+  "Selected IDs and pooled keys alone cannot yield a real certified fraction; using w=1 or q as Q_ind would be fabricated.",
+  "No loader/script changes made."
+ ],
+ "closable": false
+}

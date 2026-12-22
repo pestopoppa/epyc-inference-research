@@ -1,0 +1,1000 @@
+{
+  "task": "BIRCH-FARFIELD-OFFLINE-ARM-1",
+  "verdict": "DROP",
+  "reason": null,
+  "missing_paths": [],
+  "reference": "data/wave40-20261209/LOD-OFFLINE-FRONTIER-AND-PAGEMEAN-1.json",
+  "lod_baselines": {
+    "vs_qsa_lsa_topk_matched_bytes": {
+      "layers_win_kl_ge30pct": 6,
+      "layers_lower_rel_l2": 2,
+      "layers_lod_bytes_ge_ref_bytes": 16,
+      "mean_kl_reduction": -0.010724,
+      "mean_rel_l2_reduction": -1.563583,
+      "per_layer_kl_reduction": {
+        "3": 0.801843,
+        "7": 0.630892,
+        "11": 0.594878,
+        "15": 0.486711,
+        "19": 0.032955,
+        "23": 0.440196,
+        "27": -0.608962,
+        "31": -0.193863,
+        "35": -0.658213,
+        "39": -0.725771,
+        "43": -0.717577,
+        "47": -0.513615,
+        "51": -0.185339,
+        "55": 0.033788,
+        "59": 0.089247,
+        "63": 0.321252
+      }
+    },
+    "vs_qsa_lsa_topk_matched_vec": {
+      "layers_win_kl_ge30pct": 6,
+      "layers_lower_rel_l2": 2,
+      "layers_lod_bytes_ge_ref_bytes": 0,
+      "mean_kl_reduction": -0.014684,
+      "mean_rel_l2_reduction": -1.57174,
+      "per_layer_kl_reduction": {
+        "3": 0.801352,
+        "7": 0.629935,
+        "11": 0.593755,
+        "15": 0.485178,
+        "19": 0.029857,
+        "23": 0.438432,
+        "27": -0.615019,
+        "31": -0.198664,
+        "35": -0.665336,
+        "39": -0.733436,
+        "43": -0.72548,
+        "47": -0.520448,
+        "51": -0.189943,
+        "55": 0.030065,
+        "59": 0.086,
+        "63": 0.318811
+      }
+    },
+    "vs_lux_chronological_pool": {
+      "layers_win_kl_ge30pct": 0,
+      "layers_lower_rel_l2": 0,
+      "layers_lod_bytes_ge_ref_bytes": 16,
+      "mean_kl_reduction": -2.672324,
+      "mean_rel_l2_reduction": -2.453548,
+      "per_layer_kl_reduction": {
+        "3": -1.590732,
+        "7": -2.76959,
+        "11": -2.554617,
+        "15": -2.727649,
+        "19": -4.573582,
+        "23": -2.328712,
+        "27": -4.214711,
+        "31": -2.442043,
+        "35": -3.203595,
+        "39": -3.107011,
+        "43": -2.539977,
+        "47": -2.526797,
+        "51": -2.662806,
+        "55": -1.872437,
+        "59": -1.990331,
+        "63": -1.652596
+      }
+    },
+    "rule": "GO iff lod_3tier_bf16 reduces kl_floor1e-9 >=30% vs qsa_lsa_topk_matched_bytes on >=12/16 layers at <= equal bytes",
+    "layers_evaluated": 16,
+    "threshold_layers": 12,
+    "verdict": "NO_GO"
+  },
+  "recapture_command": "photon_capture --model <Qwen3.8-27B-Q8_0.gguf> --prompt-file <prompt-p0-or-p1> --out-dir <dump_32k_p0-or-p1> -T 32768 --nq 256",
+  "recapture_source": "scripts/colab_prep/photon_qkv_capture/photon_capture.cpp",
+  "budget_in_target_8_12pct": false,
+  "per_layer": [
+    {
+      "layer": 3,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 6.853242213706127,
+          "rel_l2": 0.05187092122418535,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 1.4236918497733069,
+          "rel_l2": 0.25897440362469615,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 4.81371176971854,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 21.304424821849786,
+          "rel_l2": 0.18121592083640006,
+          "bytes": 1881696.0,
+          "byte_ratio": 0.05607891082763672,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.3216816352008458,
+          "extra_byte_overhead": -0.04389667510986328,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.5584044829425473,
+          "rel_l2": 0.10377503163636852,
+          "bytes": 2175206.0625,
+          "byte_ratio": 0.06482619233429432,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 12.272899704516231,
+          "extra_byte_overhead": -0.03514939360320568,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.47734224226261207,
+          "rel_l2": 0.07727904391214013,
+          "bytes": 3346962.1875,
+          "byte_ratio": 0.09974724613130093,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 14.357083046372804,
+          "extra_byte_overhead": -0.0002283398061990738,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 7,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 6.018526036787147,
+          "rel_l2": 0.06630897086629327,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 1.6443752606831954,
+          "rel_l2": 0.3530936833519867,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 3.6600684653250046,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 21.53647762128126,
+          "rel_l2": 0.2296311934199605,
+          "bytes": 1879125.3333333333,
+          "byte_ratio": 0.056002298990885414,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2794573069293348,
+          "extra_byte_overhead": -0.043973286946614586,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.8031109256493144,
+          "rel_l2": 0.14670188746961046,
+          "bytes": 2173133.3333333335,
+          "byte_ratio": 0.06476442019144694,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.4940158881802965,
+          "extra_byte_overhead": -0.035211165746053055,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.7017726482400258,
+          "rel_l2": 0.1222628218055481,
+          "bytes": 3346877.3333333335,
+          "byte_ratio": 0.09974471728006999,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.576176418218914,
+          "extra_byte_overhead": -0.0002308686574300084,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 11,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 4.961353773246181,
+          "rel_l2": 0.05808715379776191,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.0272722116031763,
+          "rel_l2": 0.4087156560658147,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 2.447305174337056,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 19.140814182844593,
+          "rel_l2": 0.2105621884910581,
+          "bytes": 1879658.6666666667,
+          "byte_ratio": 0.05601819356282552,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2592028597034765,
+          "extra_byte_overhead": -0.04395739237467448,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.7059535060463586,
+          "rel_l2": 0.13269981878605577,
+          "bytes": 2173506.0416666665,
+          "byte_ratio": 0.06477552776535352,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.027876100554954,
+          "extra_byte_overhead": -0.035200058172146484,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.6022955218748595,
+          "rel_l2": 0.10969423842370642,
+          "bytes": 3346608.7916666665,
+          "byte_ratio": 0.09973671411474545,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.23740770610779,
+          "extra_byte_overhead": -0.00023887182275454666,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 5.739299938967174,
+          "rel_l2": 0.06449894883205004,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.262065722359333,
+          "rel_l2": 0.46478814690357834,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 2.537194159408016,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 20.502595864475992,
+          "rel_l2": 0.24174310380274355,
+          "bytes": 1878570.6666666667,
+          "byte_ratio": 0.05598576863606771,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.27993040378420686,
+          "extra_byte_overhead": -0.04398981730143229,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.6760343975827842,
+          "rel_l2": 0.14724267762708868,
+          "bytes": 2172573.3125,
+          "byte_ratio": 0.06474773027002811,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.489656679435997,
+          "extra_byte_overhead": -0.035227855667471886,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.5878494221872711,
+          "rel_l2": 0.12108968279341509,
+          "bytes": 3346295.9375,
+          "byte_ratio": 0.09972739033401012,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 9.763214391897124,
+          "extra_byte_overhead": -0.0002481956034898758,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 19,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 3.9649738733213056,
+          "rel_l2": 0.04679763635694587,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.3871939654682337,
+          "rel_l2": 0.512184829720198,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 1.6609349431492886,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 16.069917262952583,
+          "rel_l2": 0.20029568766748798,
+          "bytes": 1880261.3333333333,
+          "byte_ratio": 0.056036154429117836,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.24673268744588464,
+          "extra_byte_overhead": -0.043939431508382164,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.6288274818174752,
+          "rel_l2": 0.13351273547500267,
+          "bytes": 2174012.3333333335,
+          "byte_ratio": 0.06479061643282573,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 6.3053444513294785,
+          "extra_byte_overhead": -0.03518496950467427,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.5430003349707474,
+          "rel_l2": 0.10898471225035083,
+          "bytes": 3346730.3333333335,
+          "byte_ratio": 0.099740336338679,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.301973162751193,
+          "extra_byte_overhead": -0.0002352495988209996,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 23,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 3.847063756446326,
+          "rel_l2": 0.05667514717398581,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.3665697511067543,
+          "rel_l2": 0.5552823622200421,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 1.625586465240334,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 13.964576756668999,
+          "rel_l2": 0.22351322665217263,
+          "bytes": 1882325.3333333333,
+          "byte_ratio": 0.05609766642252604,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2754873150458428,
+          "extra_byte_overhead": -0.04387791951497396,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.48686838401186555,
+          "rel_l2": 0.13588894714632097,
+          "bytes": 2175498.0833333335,
+          "byte_ratio": 0.06483489523331325,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.9016503900827715,
+          "extra_byte_overhead": -0.03514069070418675,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.4181861629861343,
+          "rel_l2": 0.10816647978270029,
+          "bytes": 3345907.5833333335,
+          "byte_ratio": 0.09971581647793452,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 9.199404707644241,
+          "extra_byte_overhead": -0.0002597694595654759,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 27,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 2.296260502394045,
+          "rel_l2": 0.03784174881351147,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.4216568746244804,
+          "rel_l2": 0.6588771933139707,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.9482187697421501,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 10.488405944533367,
+          "rel_l2": 0.1804672279920436,
+          "bytes": 1883632.0,
+          "byte_ratio": 0.0561366081237793,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.21893322155316391,
+          "extra_byte_overhead": -0.0438389778137207,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.4263979047379089,
+          "rel_l2": 0.11456324722047495,
+          "bytes": 2176628.0625,
+          "byte_ratio": 0.06486857123672962,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 5.385252781214936,
+          "extra_byte_overhead": -0.03510701470077038,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.3573825190244834,
+          "rel_l2": 0.09050153861294201,
+          "bytes": 3346332.1875,
+          "byte_ratio": 0.09972847066819668,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 6.425217743335493,
+          "extra_byte_overhead": -0.00024711526930332184,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 31,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 2.6071936377310174,
+          "rel_l2": 0.040084187520856206,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.7417125485294718,
+          "rel_l2": 0.7736039304675965,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.9509361727688761,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 10.542631529377177,
+          "rel_l2": 0.17263870706006165,
+          "bytes": 1880917.3333333333,
+          "byte_ratio": 0.056055704752604164,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.24730008162250944,
+          "extra_byte_overhead": -0.043919881184895836,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.3386323390696691,
+          "rel_l2": 0.09369612457690053,
+          "bytes": 2174240.0,
+          "byte_ratio": 0.06479740142822266,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.699186808010744,
+          "extra_byte_overhead": -0.035178184509277344,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.2808405383664311,
+          "rel_l2": 0.06936228294697826,
+          "bytes": 3345248.0,
+          "byte_ratio": 0.09969615936279297,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 9.283537387074942,
+          "extra_byte_overhead": -0.00027942657470703125,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 35,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 1.5758836474940952,
+          "rel_l2": 0.02345319866189587,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.743893759340073,
+          "rel_l2": 0.685589969135363,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.5743238571573219,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 6.87592293285108,
+          "rel_l2": 0.10626422608493306,
+          "bytes": 1880986.6666666667,
+          "byte_ratio": 0.05605777104695638,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.22918867225300035,
+          "extra_byte_overhead": -0.04391781489054362,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.22468399122565616,
+          "rel_l2": 0.06248043395646365,
+          "bytes": 2174330.75,
+          "byte_ratio": 0.06480010598897934,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.013778057340066,
+          "extra_byte_overhead": -0.03517547994852066,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.1823932073103848,
+          "rel_l2": 0.04587707231687499,
+          "bytes": 3345424.25,
+          "byte_ratio": 0.0997014120221138,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.640034739958049,
+          "extra_byte_overhead": -0.00027417391538619995,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 39,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 1.7464745357010918,
+          "rel_l2": 0.026706405446251705,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.658101440626423,
+          "rel_l2": 0.6806584571771667,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.6570383315730448,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 6.665107820853983,
+          "rel_l2": 0.10574766904891864,
+          "bytes": 1880746.6666666667,
+          "byte_ratio": 0.056050618489583336,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2620324505834207,
+          "extra_byte_overhead": -0.043924967447916664,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.20861761672380352,
+          "rel_l2": 0.062396905826436144,
+          "bytes": 2174240.6666666665,
+          "byte_ratio": 0.06479742129643758,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.371654144689579,
+          "extra_byte_overhead": -0.03517816464106242,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.17359597906838498,
+          "rel_l2": 0.04714520338341575,
+          "bytes": 3345932.6666666665,
+          "byte_ratio": 0.09971656401952107,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 10.060570210633163,
+          "extra_byte_overhead": -0.00025902191797892715,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 43,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 1.6256660873945172,
+          "rel_l2": 0.024603782376840935,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 3.3126096172731305,
+          "rel_l2": 0.5698002427898656,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.4907508807912992,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 6.9977001373455465,
+          "rel_l2": 0.11692921533283089,
+          "bytes": 1878042.6666666667,
+          "byte_ratio": 0.05597003300984701,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.23231433978123917,
+          "extra_byte_overhead": -0.04400555292765299,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.25443892358128534,
+          "rel_l2": 0.07024537437391985,
+          "bytes": 2171590.2083333335,
+          "byte_ratio": 0.06471843148271243,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 6.389219324279869,
+          "extra_byte_overhead": -0.03525715445478757,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.2160586539877093,
+          "rel_l2": 0.05441745622111397,
+          "bytes": 3343495.9583333335,
+          "byte_ratio": 0.0996439444522063,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 7.5241887209340605,
+          "extra_byte_overhead": -0.00033164148529370163,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 47,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 2.459336286069172,
+          "rel_l2": 0.0420523307988927,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.7524140291261148,
+          "rel_l2": 0.6291576236171664,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.8935197466821536,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 9.99363676451844,
+          "rel_l2": 0.19652217296254285,
+          "bytes": 1879530.6666666667,
+          "byte_ratio": 0.0560143788655599,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2460902216098985,
+          "extra_byte_overhead": -0.0439612070719401,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.35511850953382557,
+          "rel_l2": 0.1171007764259927,
+          "bytes": 2173121.0416666665,
+          "byte_ratio": 0.06476405387123425,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 6.925395945420064,
+          "extra_byte_overhead": -0.03521153206626575,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.30116601268975457,
+          "rel_l2": 0.08942901260979806,
+          "bytes": 3345197.7916666665,
+          "byte_ratio": 0.09969466303785642,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.16604856605334,
+          "extra_byte_overhead": -0.00028092289964358474,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 51,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 1.933175382399093,
+          "rel_l2": 0.030365462590449633,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 3.429425948267133,
+          "rel_l2": 0.5923303364213535,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.5637023255673196,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 9.229296679535466,
+          "rel_l2": 0.15725301985725237,
+          "bytes": 1874256.0,
+          "byte_ratio": 0.055857181549072266,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.2094607476088194,
+          "extra_byte_overhead": -0.044118404388427734,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.37190438573124734,
+          "rel_l2": 0.10315665124294128,
+          "bytes": 2168403.2083333335,
+          "byte_ratio": 0.06462345148126285,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 5.198044058012483,
+          "extra_byte_overhead": -0.03535213445623715,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.30954709360742916,
+          "rel_l2": 0.08092821515000538,
+          "bytes": 3342702.9583333335,
+          "byte_ratio": 0.09962031121055286,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 6.245173746812063,
+          "extra_byte_overhead": -0.000355274726947144,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 55,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 1.9744304995009028,
+          "rel_l2": 0.030396879532043897,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 3.406095513596886,
+          "rel_l2": 0.5686281758027699,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.5796756114498609,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 11.11721630970682,
+          "rel_l2": 0.19369194432495188,
+          "bytes": 1872720.0,
+          "byte_ratio": 0.055811405181884766,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.17760115882399088,
+          "extra_byte_overhead": -0.044164180755615234,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.5019897577733613,
+          "rel_l2": 0.14988002089138366,
+          "bytes": 2167681.0416666665,
+          "byte_ratio": 0.06460192923744519,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 3.933208733697551,
+          "extra_byte_overhead": -0.03537365670005481,
+          "verdict": "DROP"
+        },
+        "birch_hp": {
+          "kl": 0.4156257876952944,
+          "rel_l2": 0.12559423036536613,
+          "bytes": 3345229.7916666665,
+          "byte_ratio": 0.09969561671217282,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 4.7505004693029464,
+          "extra_byte_overhead": -0.0002799692253271785,
+          "verdict": "DROP"
+        }
+      }
+    },
+    {
+      "layer": 59,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 2.0405634959474668,
+          "rel_l2": 0.015283388052412765,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 3.7903205687319796,
+          "rel_l2": 0.2872740860383048,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.5383617187371886,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 9.830285999903754,
+          "rel_l2": 0.07694367789902372,
+          "bytes": 1875386.6666666667,
+          "byte_ratio": 0.05589087804158529,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.20757926025422305,
+          "extra_byte_overhead": -0.04408470789591471,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.4392288542795528,
+          "rel_l2": 0.0573816039017338,
+          "bytes": 2170128.1875,
+          "byte_ratio": 0.0646748598664999,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 4.645786532614098,
+          "extra_byte_overhead": -0.0353007260710001,
+          "verdict": "DROP"
+        },
+        "birch_hp": {
+          "kl": 0.36630458002114263,
+          "rel_l2": 0.048848149027038386,
+          "bytes": 3346800.5625,
+          "byte_ratio": 0.09974242933094501,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 5.570674261920744,
+          "extra_byte_overhead": -0.00023315660655498505,
+          "verdict": "GO"
+        }
+      }
+    },
+    {
+      "layer": 63,
+      "full_bytes": 33554432,
+      "arms": {
+        "hard_prune": {
+          "kl": 4.5322530631825195,
+          "rel_l2": 0.010548193982887302,
+          "bytes": 3354624.0,
+          "byte_ratio": 0.0999755859375,
+          "n_samples": 192
+        },
+        "lux": {
+          "kl": 2.5504923313448846,
+          "rel_l2": 0.11052942433960096,
+          "bytes": 3339340.0,
+          "byte_ratio": 0.09952008724212646,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 1.777011052918024,
+          "extra_byte_overhead": -0.00045549869537353516,
+          "verdict": "DROP"
+        },
+        "birch_drop": {
+          "kl": 16.444762963554155,
+          "rel_l2": 0.045466272820163946,
+          "bytes": 1879392.0,
+          "byte_ratio": 0.05601024627685547,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 0.27560464527382755,
+          "extra_byte_overhead": -0.04396533966064453,
+          "verdict": "DROP"
+        },
+        "birch_p0": {
+          "kl": 0.5379117291795089,
+          "rel_l2": 0.02910160873817355,
+          "bytes": 2173303.625,
+          "byte_ratio": 0.06476949527859688,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 8.425644612910162,
+          "extra_byte_overhead": -0.03520609065890312,
+          "verdict": "GO"
+        },
+        "birch_hp": {
+          "kl": 0.46324438661534145,
+          "rel_l2": 0.023832415224175174,
+          "bytes": 3346662.875,
+          "byte_ratio": 0.09973832592368126,
+          "n_samples": 192,
+          "kl_reduction_vs_hard_prune": 9.783719337210039,
+          "extra_byte_overhead": -0.00023726001381874084,
+          "verdict": "GO"
+        }
+      }
+    }
+  ],
+  "mean": {
+    "hard_prune": {
+      "kl": 3.3859810456430113,
+      "rel_l2": 0.039098397251704047,
+      "bytes": 3354624.0,
+      "byte_ratio": 0.0999755859375
+    },
+    "lux": {
+      "kl": 2.619868212028411,
+      "rel_l2": 0.506843032561842,
+      "bytes": 3339340.0,
+      "byte_ratio": 0.09952008724212646,
+      "kl_reduction_vs_hard_prune": 1.2924241876355467,
+      "extra_byte_overhead": -0.00045549869537353516,
+      "verdict": "DROP"
+    },
+    "birch_drop": {
+      "kl": 13.168985849515813,
+      "rel_l2": 0.16493034089078407,
+      "bytes": 1879203.0,
+      "byte_ratio": 0.056004613637924194,
+      "kl_reduction_vs_hard_prune": 0.25711782853555915,
+      "extra_byte_overhead": -0.043970972299575806,
+      "verdict": "DROP"
+    },
+    "birch_p0": {
+      "kl": 0.4698826993678853,
+      "rel_l2": 0.1037389903309292,
+      "bytes": 2172974.747395833,
+      "byte_ratio": 0.0647596939622114,
+      "kl_reduction_vs_hard_prune": 7.206013437392009,
+      "extra_byte_overhead": -0.0352158919752886,
+      "verdict": "GO"
+    },
+    "birch_hp": {
+      "kl": 0.3997878181817504,
+      "rel_l2": 0.08271328467659805,
+      "bytes": 3345775.575520833,
+      "byte_ratio": 0.09971188233854869,
+      "kl_reduction_vs_hard_prune": 8.469445269849833,
+      "extra_byte_overhead": -0.00026370359895130924,
+      "verdict": "GO"
+    }
+  },
+  "candidate_arm": "birch_hp",
+  "config": {
+    "dump_dir": "/mnt/raid0/llm/tmp/colab_results/qwen38_27b_32k_kv_wave6",
+    "out": "data/wave6-offline-screens-20261221/BIRCH-FARFIELD-OFFLINE-ARM-1.json",
+    "layers": "3,7,11,15,19,23,27,31,35,39,43,47,51,55,59,63",
+    "sink": 4,
+    "local": 256,
+    "target_fraction": 0.1,
+    "node_share": 0.5,
+    "beta": 1.0,
+    "max_queries": 4,
+    "head_stride": 1,
+    "workers": 16,
+    "reference": "data/wave40-20261209/LOD-OFFLINE-FRONTIER-AND-PAGEMEAN-1.json"
+  }
+}

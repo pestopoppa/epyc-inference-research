@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
@@ -54,3 +55,23 @@ def test_floor_diagnostic():
     fit = prior.hill_estimator(np.r_[0, np.arange(1, 20)])
     assert fit['floored_count'] == 1
     assert fit['eigenvalue_floor'] > 0
+
+
+def test_imatrix_loader_and_spearman(tmp_path):
+    path = tmp_path / 'imatrix.json'
+    path.write_text(json.dumps({'format': 'imatrix_sumsq_v1', 'tensors': {
+        'blk.0.ffn_down_exps.weight': {'n_expert': 4, 'ncols': 2,
+                                      'ncall': [2, 4, 2, 0],
+                                      'sum_sq': [[2, 2], [8, 8], [6, 6], [0, 0]]}}}))
+    records = [{'tensor': 'blk.0.ffn_down_exps.weight', 'expert': i,
+                'fit': {'alpha': a}} for i, a in enumerate([3, 2, 1, 4])]
+    records.append({'tensor': 'missing', 'expert': 0, 'fit': {'alpha': 5}})
+    status, result = prior.imatrix_correlation(records, path)
+    assert status == 'MATCHED'
+    assert result['rho'] == pytest.approx(-1)
+    assert result['pvalue'] == pytest.approx(0)
+    assert result['n_matched'] == 3
+
+
+def test_imatrix_missing_fails_closed():
+    assert prior.imatrix_correlation([]) == ('MISSING_MATCHING_IMATRIX', None)

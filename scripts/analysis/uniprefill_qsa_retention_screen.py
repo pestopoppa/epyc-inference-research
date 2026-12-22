@@ -167,6 +167,33 @@ def run_retention_screen(requests, expected_layers=LAYERS, n_layers=40):
             'layer_results': results, 'summaries': summaries, 'gate': gate, 'bounds': bounds}
 
 
+def load_cap_a_requests(cap_dir, ctx):
+    """Load CAP-A per-layer npz dumps (uniprefill/layer_{L}_{ctx}.npz) for one context."""
+    layers, ids = {}, set()
+    for layer in LAYERS:
+        path = Path(cap_dir) / 'uniprefill' / f'layer_{layer}_{ctx}.npz'
+        if not path.is_file():
+            continue
+        record = _read_scores(path)[0]
+        if record['task_id'] != 'QSA-GVR-TOPK-1' or int(record['layer_idx']) != layer:
+            continue
+        layers[layer] = record['scores']
+        ids.add(str(record['request_id']))
+    return [{'request_id': '/'.join(sorted(ids)) or f'cap_a_{ctx}', 'layers': layers}]
+
+
+def run_cap_a_screen(cap_dir, ctxs=('32k', '256k')):
+    out = {}
+    for ctx in ctxs:
+        screen = run_retention_screen(load_cap_a_requests(cap_dir, ctx))
+        for r in screen['layer_results']:  # keep receipt concise: drop per-block arrays
+            for v in r.get('thresholds', {}).values():
+                v.pop('block_mass', None)
+                v.pop('retained_blocks', None)
+        out[ctx] = screen
+    return out
+
+
 def _rounded(value):
     if isinstance(value, float):
         return round(value, 6)
@@ -177,12 +204,34 @@ def _rounded(value):
     return value
 
 
+def _main_cap_a(args):
+    screens = run_cap_a_screen(args.cap_a_dir)
+    artifact = _rounded({'task_id': 'UNIPREFILL-QSA-INDEXER-RETENTION-SCREEN-1', 'source': 'S4-Colab Wave-6 CAP-A',
+                         'colab_g4h_spent': 0.0, 'screens': screens,
+                         'overall_verdict': 'DROP' if any(x['gate']['verdict'] == 'DROP' for x in screens.values())
+                         else ('BLOCKED_INVALID_OR_MISSING_DATA' if any(x['gate']['verdict'].startswith('BLOCKED') for x in screens.values())
+                               else 'BOUND_REPORTED_FOR_GATED_IMPL')})
+    Path(args.output_json).write_text(json.dumps(artifact, indent=2, allow_nan=False) + '\n')
+    lines = ['# UNIPREFILL-QSA-INDEXER-RETENTION-SCREEN-1 (CAP-A real Qwen4-35B-A3B)', '',
+             f"Overall verdict: **{artifact['overall_verdict']}** (fail-closed DROP if median retention >= 70% at either top-p).", '']
+    for ctx, sc in screens.items():
+        m = sc['summaries']
+        lines.append(f"- {ctx}: {sc['gate']['verdict']}; valid {m['0.98']['n_valid_layer_requests']}/{m['0.98']['n_total_layer_requests']}; "
+                     f"median retention 0.98 / 0.99: {m['0.98']['median']} / {m['0.99']['median']}.")
+    lines += ['', 'Hybrid 3:1 reference 1.68x TTFT at 128K; bounds are idealized ceilings, not measurements.']
+    Path(args.output_md).write_text('\n'.join(lines) + '\n')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--dump-dir')
+    parser.add_argument('--cap-a-dir')
     parser.add_argument('--output-json', required=True)
     parser.add_argument('--output-md', required=True)
     args = parser.parse_args()
+    if args.cap_a_dir:
+        _main_cap_a(args)
+        return
     readiness = inspect_qsa_dump_readiness(args.dump_dir)
     sparse = np.full((130, 1024), -15, dtype=np.float32)
     sparse[:, 128:192] = 10
