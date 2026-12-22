@@ -1,0 +1,253 @@
+{
+ "schema": "epyc.esc_qsa_verbatim_slice_screen.v1",
+ "task": "ESC-QSA-VERBATIM-SLICE-SCREEN-1",
+ "date": "2026-12-22",
+ "gpu": 0,
+ "verdict": "BLOCKED_PROVENANCE",
+ "reason": "document/token offset map not recoverable",
+ "gates": {
+  "token_recall": 0.95,
+  "all_span_recall": 0.9,
+  "delta_pp": 5.0,
+  "primary_keep": 0.2,
+  "parity_tol": 0.001,
+  "causal": "4b+3<=t"
+ },
+ "a0_provenance": {
+  "docs_json": "/mnt/raid0/llm/tmp/s4_wave5_stage/photon_v3_longctx_docs.json",
+  "docs_json_present": true,
+  "manifest_pins": {
+   "tokenizer": false,
+   "tokenizer_revision": false,
+   "docs_sha256": false,
+   "token_ids": false,
+   "offset_map": false
+  },
+  "ctx": {
+   "32k": {
+    "tokens": 32768,
+    "docs": 2,
+    "missing_docs": [],
+    "doc_text_sha256_match": true,
+    "sum_est_tokens": 37888,
+    "est_covers_ctx": true
+   },
+   "256k": {
+    "tokens": 262144,
+    "docs": 12,
+    "missing_docs": [],
+    "doc_text_sha256_match": false,
+    "sum_est_tokens": 260611,
+    "est_covers_ctx": false
+   }
+  },
+  "tokenizer_runtime_available": false,
+  "ok": false,
+  "reason": "no tokenizer runtime (tokenizers/transformers) in available envs; exact token IDs/offsets not reproducible; manifest pins no tokenizer revision; capture wrote no token IDs / byte-offset ledger; est_tokens is only an estimate"
+ },
+ "a1_parity": {
+  "tolerance": {
+   "abs": 0.001,
+   "rel": 0.0001
+  },
+  "ctx": {
+   "32k": {
+    "layers": {
+     "3": {
+      "eligible_checked": 526432,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "7": {
+      "eligible_checked": 525920,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "11": {
+      "eligible_checked": 526304,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "15": {
+      "eligible_checked": 525408,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "19": {
+      "eligible_checked": 525664,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "23": {
+      "eligible_checked": 525920,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "27": {
+      "eligible_checked": 526304,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "31": {
+      "eligible_checked": 525280,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "35": {
+      "eligible_checked": 527200,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "39": {
+      "eligible_checked": 525664,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     }
+    },
+    "queries": 128,
+    "T": 32768
+   },
+   "256k": {
+    "layers": {
+     "3": {
+      "eligible_checked": 529888,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "7": {
+      "eligible_checked": 529760,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "11": {
+      "eligible_checked": 529504,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "15": {
+      "eligible_checked": 530016,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "19": {
+      "eligible_checked": 530016,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "23": {
+      "eligible_checked": 529376,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "27": {
+      "eligible_checked": 530272,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "31": {
+      "eligible_checked": 529760,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "35": {
+      "eligible_checked": 529504,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     },
+     "39": {
+      "eligible_checked": 529760,
+      "ineligible_future_blocks_excluded": 2080,
+      "violations": 0,
+      "max_abs_err_eligible": 0.0,
+      "finite": true,
+      "qtail_equals_q_last256": true
+     }
+    },
+    "queries": 128,
+    "T": 262144
+   }
+  },
+  "ok": true
+ },
+ "a2_replay": {
+  "status": "NOT_RUN",
+  "reason": "no labelled evidence task file (60 dev + 120 held-out) exists; none fabricated",
+  "comparators": [
+   "pure_qsa",
+   "bm25",
+   "eg2",
+   "recency",
+   "dcp6",
+   "oracle"
+  ],
+  "keeps": [
+   0.1,
+   0.2,
+   0.3
+  ],
+  "groupings_tokens": [
+   4,
+   64
+  ]
+ },
+ "stage_b_gate": "Stage B (:8070/:8083 QSA score export) NOT authorized",
+ "no_fabrication": true,
+ "signature_sha256": "d59f99ea2ca5081092c8170f83965c357ab924c77158c6b012b1e436d76e1f6e"
+}
