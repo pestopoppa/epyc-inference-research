@@ -1,0 +1,203 @@
+{
+  "label": "v1_multitask_r8",
+  "url": "http://127.0.0.1:8198",
+  "dataset": "/mnt/raid0/llm/tmp/dm_lora_v2_counterfactual/dm_counterfactual_v2_dropin_val.jsonl",
+  "edges": {
+    "pre_routing": {
+      "route_tier": {
+        "n": 115,
+        "errors": 0,
+        "p50_ms": 210.35000891424716,
+        "p95_ms": 239.38966051209718,
+        "uncalibrated": {
+          "temperature": 1.0,
+          "accuracy": 0.5130434782608696,
+          "auroc": 0.6087262147425698,
+          "ece_15bin": 0.354667974007082,
+          "nll": 3.853351627432351
+        },
+        "refit": {
+          "temperature": 9.999999999999307,
+          "accuracy": 0.5130434782608696,
+          "auroc": 0.6169883281448703,
+          "ece_15bin": 0.17748179592159666,
+          "nll": 1.3720408247384055
+        }
+      },
+      "thinking_tier": {
+        "n": 115,
+        "errors": 0,
+        "p50_ms": 62.12094915099442,
+        "p95_ms": 69.3263589637354,
+        "uncalibrated": {
+          "temperature": 1.0,
+          "accuracy": 0.40869565217391307,
+          "auroc": 0.5824918424918425,
+          "ece_15bin": 0.4871970938295528,
+          "nll": 2.144479577116968
+        },
+        "refit": {
+          "temperature": 6.6309596552131795,
+          "accuracy": 0.40869565217391307,
+          "auroc": 0.5833323119037405,
+          "ece_15bin": 0.0852134423760448,
+          "nll": 1.0131803199433835
+        }
+      }
+    },
+    "post_frontdoor": {
+      "decision": {
+        "n": 115,
+        "errors": 0,
+        "p50_ms": 172.42510290816426,
+        "p95_ms": 203.94104791339487,
+        "uncalibrated": {
+          "temperature": 1.0,
+          "accuracy": 0.7130434782608696,
+          "auroc": 0.8268398268398268,
+          "ece_15bin": 0.22681570344915897,
+          "nll": 1.0444533779355958
+        },
+        "refit": {
+          "temperature": 4.1438789731857835,
+          "accuracy": 0.7130434782608696,
+          "auroc": 0.8268398268398268,
+          "ece_15bin": 0.06112675432640653,
+          "nll": 0.5569022282052157
+        }
+      }
+    },
+    "post_specialist": {
+      "decision": {
+        "n": 69,
+        "errors": 0,
+        "p50_ms": 170.313972979784,
+        "p95_ms": 206.72971908934414,
+        "uncalibrated": {
+          "temperature": 1.0,
+          "accuracy": 0.7536231884057971,
+          "auroc": 0.7705882352941177,
+          "ece_15bin": 0.1910484120175218,
+          "nll": 1.0422365312016395
+        },
+        "refit": {
+          "temperature": 4.227379851922414,
+          "accuracy": 0.7536231884057971,
+          "auroc": 0.7705882352941177,
+          "ece_15bin": 0.15076307546591722,
+          "nll": 0.5811719336116072
+        }
+      }
+    },
+    "fast_worker_gate": {
+      "decision": {
+        "n": 115,
+        "errors": 0,
+        "p50_ms": 155.72206117212772,
+        "p95_ms": 182.6624495908618,
+        "uncalibrated": {
+          "temperature": 1.0,
+          "accuracy": 0.7043478260869566,
+          "auroc": 0.5878489326765188,
+          "ece_15bin": 0.17281554885550507,
+          "nll": 0.7365647069618104,
+          "threshold_sweep": [
+            {
+              "threshold": 0.5,
+              "selected": 30,
+              "coverage": 0.2608695652173913,
+              "precision": 0.4,
+              "recall": 0.42857142857142855
+            },
+            {
+              "threshold": 0.7,
+              "selected": 22,
+              "coverage": 0.19130434782608696,
+              "precision": 0.4090909090909091,
+              "recall": 0.32142857142857145
+            },
+            {
+              "threshold": 0.8,
+              "selected": 18,
+              "coverage": 0.1565217391304348,
+              "precision": 0.4444444444444444,
+              "recall": 0.2857142857142857
+            },
+            {
+              "threshold": 0.85,
+              "selected": 12,
+              "coverage": 0.10434782608695652,
+              "precision": 0.5,
+              "recall": 0.21428571428571427
+            },
+            {
+              "threshold": 0.9,
+              "selected": 7,
+              "coverage": 0.06086956521739131,
+              "precision": 0.42857142857142855,
+              "recall": 0.10714285714285714
+            },
+            {
+              "threshold": 0.95,
+              "selected": 2,
+              "coverage": 0.017391304347826087,
+              "precision": 0.5,
+              "recall": 0.03571428571428571
+            }
+          ]
+        },
+        "refit": {
+          "temperature": 2.6018364543872012,
+          "accuracy": 0.7043478260869566,
+          "auroc": 0.5878489326765188,
+          "ece_15bin": 0.08106694997909895,
+          "nll": 0.6283565469187189,
+          "threshold_sweep": [
+            {
+              "threshold": 0.5,
+              "selected": 30,
+              "coverage": 0.2608695652173913,
+              "precision": 0.4,
+              "recall": 0.42857142857142855
+            },
+            {
+              "threshold": 0.7,
+              "selected": 7,
+              "coverage": 0.06086956521739131,
+              "precision": 0.42857142857142855,
+              "recall": 0.10714285714285714
+            },
+            {
+              "threshold": 0.8,
+              "selected": 1,
+              "coverage": 0.008695652173913044,
+              "precision": 0.0,
+              "recall": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "selected": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "recall": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "selected": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "recall": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "selected": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "recall": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}
