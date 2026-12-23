@@ -122,7 +122,7 @@ def invert_key_to_label(edge, qid, key):
     raise ValueError(f"invalid question or key: {edge}/{qid}/{key}")
 
 
-def render_native_knowline_example(edge, features, labels, max_state_chars: int = 1800):
+def render_native_knowline_example(edge, features, labels, max_state_chars: int = 1800, questions=None):
     state = json.dumps({k: v for k, v in features.items() if v is not None}, sort_keys=True,
                        ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     if len(state) > max_state_chars:
@@ -131,7 +131,8 @@ def render_native_knowline_example(edge, features, labels, max_state_chars: int 
     state = _CONTROL_PATTERN.sub(lambda m: m.group(0) + "\u200b", state)
     lines = [_NATIVE_INSTRUCTIONS, "", f"STATE:\n{state}", "", "QUESTION SEQUENCE:"]
     pairs = []
-    for index, item in enumerate(QUESTIONS[edge], 1):
+    question_bank = QUESTIONS if questions is None else questions
+    for index, item in enumerate(question_bank[edge], 1):
         qid, question, options = item[0], item[1], item[2]
         descriptions = item[3] if len(item) > 3 else ()
         keys = "ABCD"[:len(options)]
