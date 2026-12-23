@@ -254,7 +254,7 @@ def make_plan(args, hashes):
             "smoke_resume": {"steps": 20, "interrupt_at": 10}}
 
 
-def train(args, data, plan):
+def train(args, data, plan, questions=None, on_adapter_ready=None):
     # Heavy dependencies are deliberately imported only after the Colab guard.
     import torch
     from datasets import Dataset
@@ -274,7 +274,7 @@ def train(args, data, plan):
             ids = labels = None
             while max_state >= 200:
                 prefix, pairs = render_native_knowline_example(
-                    row["edge"], row["features"], row["labels"], max_state_chars=max_state
+                    row["edge"], row["features"], row["labels"], max_state_chars=max_state, questions=questions
                 )
                 ids, labels = encode_native_knowline_tokens(
                     tokenize(prefix), [(tokenize(cue), tokenize(key)) for cue, key in pairs],
@@ -355,7 +355,7 @@ def train(args, data, plan):
     exports = {}
     for name, spec in plan["adapters"].items():
         set_seed(args.seed)
-        edges = EDGES if name == "multitask" else (name,)
+        edges = tuple(data.keys()) if name == "multitask" else (name,)
         rows = [row for edge in edges for row in data[edge]["train"]]
         val = [row for edge in edges for row in data[edge]["val"]]
         root = args.drive_ckpt_dir / name
@@ -455,12 +455,14 @@ def train(args, data, plan):
         cc.write_atomic(binding_path, binding.encode())
         from transformers.trainer_utils import get_last_checkpoint
         checkpoint = get_last_checkpoint(str(root))
-        trainer = make_trainer(root)
+        trainer = make_trainer(root, max_steps=getattr(args, "max_steps", -1))
         trainer.train(resume_from_checkpoint=checkpoint)
         if trainer.state.global_step < trainer.state.max_steps:
             raise RuntimeError("session stopped after checkpoint; resume to complete before export")
         trainer.save_model(spec["adapter_dir"])
         tokenizer.save_pretrained(spec["adapter_dir"])
+        if on_adapter_ready is not None:
+            on_adapter_ready(model, tokenizer, encode_row, val)
         if not args.skip_gguf_export:
             if not args.convert_script.is_file():
                 warnings.warn(f"GGUF converter missing: {args.convert_script}; adapter retained")
@@ -475,7 +477,8 @@ def train(args, data, plan):
         model = None
         gc.collect()
         torch.cuda.empty_cache()
-    evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM)
+    if questions is None:
+        evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM)
     cc.write_atomic(args.out_dir / "dm_lora_manifest.json", json.dumps(
         {"base_model": MODEL, "exports": exports, "llama_server": plan["llama_server"]}, indent=2).encode())
 

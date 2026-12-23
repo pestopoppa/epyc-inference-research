@@ -1,0 +1,201 @@
+{
+  "task_id": "DM-LORA-V2-COUNTERFACTUAL-1",
+  "date_utc": "2026-12-23",
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "base_gguf": "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/KnowLine-4B-Gen5.5.Q8_0.gguf",
+  "adapter_name": "KnowLine-4B-Gen5.5-dm-counterfactual-v2-r16",
+  "colab_gpu": "NVIDIA A100-SXM4-40GB (42.41 GB VRAM)",
+  "colab_train_runtime_s": 1027,
+  "colab_steps": 300,
+  "colab_final_loss": 0.4689,
+  "colab_train_loss": 0.7051,
+  "colab_cu_before": 2032.77,
+  "colab_cu_after": 2030.15,
+  "colab_cu_burned": 2.62,
+  "colab_runtime_deleted": true,
+  "colab_usage_rate_after": 0.0,
+  "dataset_sha256": {
+    "summary.json": "c236c81cb5e51f4d298361cf02e2ff4c518ef105a9779013cda88ef73c483036",
+    "dm_counterfactual_v2_dropin_train.jsonl": "09eb178565ae20e9c54c6c97fadbfc591be64dec0551aa9fe5a04071a1741108",
+    "dm_counterfactual_v2_dropin_val.jsonl": "febb415e597972fab68cfff9d23b5d2b00be1b31fc0893c2ea0934662d8d98ee"
+  },
+  "t4_holdout_overlap": 0,
+  "validation_calibration": {
+    "pre_routing": {
+      "route_tier": {
+        "options": [
+          "simple_worker",
+          "hard_code_math",
+          "architect_consult",
+          "uncertain"
+        ],
+        "n": 115,
+        "temperature": 1.16913,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.084964,
+          "auroc": 0.717963,
+          "auroc_ovr_by_option": {
+            "0": 0.813853,
+            "1": 0.578271,
+            "2": 0.736486,
+            "3": 0.743243
+          },
+          "accuracy": 0.678261,
+          "nll": 0.869759
+        },
+        "calibrated": {
+          "ece_15bin": 0.088149,
+          "auroc": 0.729802,
+          "auroc_ovr_by_option": {
+            "0": 0.814626,
+            "1": 0.601636,
+            "2": 0.759009,
+            "3": 0.743936
+          },
+          "accuracy": 0.678261,
+          "nll": 0.860516
+        }
+      },
+      "thinking_tier": {
+        "options": [
+          "none",
+          "concise",
+          "deep"
+        ],
+        "n": 115,
+        "temperature": 6.176325,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.269321,
+          "auroc": 0.686228,
+          "auroc_ovr_by_option": {
+            "0": 0.750618,
+            "1": 0.726984,
+            "2": 0.581081
+          },
+          "accuracy": 0.730435,
+          "nll": 2.728505
+        },
+        "calibrated": {
+          "ece_15bin": 0.061765,
+          "auroc": 0.715675,
+          "auroc_ovr_by_option": {
+            "0": 0.753247,
+            "1": 0.729365,
+            "2": 0.664414
+          },
+          "accuracy": 0.730435,
+          "nll": 0.753694
+        }
+      }
+    },
+    "post_frontdoor": {
+      "decision": {
+        "options": [
+          "accept",
+          "escalate"
+        ],
+        "n": 115,
+        "temperature": 0.950309,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.070763,
+          "auroc": 0.859462,
+          "auroc_ovr_by_option": {
+            "0": 0.859462,
+            "1": 0.859462
+          },
+          "accuracy": 0.791304,
+          "nll": 0.44892
+        },
+        "calibrated": {
+          "ece_15bin": 0.046939,
+          "auroc": 0.860235,
+          "auroc_ovr_by_option": {
+            "0": 0.860235,
+            "1": 0.860235
+          },
+          "accuracy": 0.791304,
+          "nll": 0.448547
+        }
+      }
+    },
+    "post_specialist": {
+      "decision": {
+        "options": [
+          "finalize",
+          "reinvestigate"
+        ],
+        "n": 69,
+        "temperature": 1.736393,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.148843,
+          "auroc": 0.721429,
+          "auroc_ovr_by_option": {
+            "0": 0.721429,
+            "1": 0.721429
+          },
+          "accuracy": 0.637681,
+          "nll": 0.64913
+        },
+        "calibrated": {
+          "ece_15bin": 0.104509,
+          "auroc": 0.720588,
+          "auroc_ovr_by_option": {
+            "0": 0.720588,
+            "1": 0.720588
+          },
+          "accuracy": 0.637681,
+          "nll": 0.618569
+        }
+      }
+    },
+    "fast_worker_gate": {
+      "decision": {
+        "options": [
+          "yes",
+          "no"
+        ],
+        "n": 115,
+        "temperature": 1.26674,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.073819,
+          "auroc": 0.762931,
+          "auroc_ovr_by_option": {
+            "0": 0.762931,
+            "1": 0.762931
+          },
+          "accuracy": 0.782609,
+          "nll": 0.476845
+        },
+        "calibrated": {
+          "ece_15bin": 0.066719,
+          "auroc": 0.761905,
+          "auroc_ovr_by_option": {
+            "0": 0.761905,
+            "1": 0.761905
+          },
+          "accuracy": 0.782609,
+          "nll": 0.468447
+        }
+      }
+    }
+  },
+  "gguf_artifact": {
+    "path": "/mnt/raid0/llm/tmp/colab_results/dm_lora_v2_counterfactual/KnowLine-4B-Gen5.5-dm-counterfactual-v2-r16-f16.gguf",
+    "size_bytes": 42485632,
+    "n_tensors": 256,
+    "sha256": "24eed6e691fde726468fe9e0f5377ecdc6af162221b86e4df22b1dc553f0ead3"
+  },
+  "calibration_sha256": "fb94ef1b24f004490e373235f63198231b2fe8b931e5949a3f64d530679479e9",
+  "local_production_llama_server_smoke": {
+    "load_ok": true,
+    "server_bin": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+    "generated": "A",
+    "has_probs": true
+  },
+  "archive_dir": "/mnt/raid0/llm/tmp/colab_results/dm_lora_v2_counterfactual"
+}
