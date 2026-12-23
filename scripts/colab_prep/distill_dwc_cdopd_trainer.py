@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import re
 import statistics
 import sys
 import time
@@ -70,6 +71,159 @@ def cd_opd_causal_mask(nlls, keep_frac=0.568, beta=0.5, lam=1.0):
     k = min(n, max(1, math.ceil(keep_frac * n)))
     top = set(sorted(range(n), key=lambda i: (-nlls[i], i))[:k])
     return _normalize_mean1([1.0 / keep_frac if i in top else 0.0 for i in range(n)])
+
+
+# ------------------------------------------------- PRL surprisal gating / JOLT+ KL
+def prl_surprisal_weights(nlls, kappa=1.0, logp_threshold=-2.0, min_weight=0.0):
+    """Sigmoid surprisal gate: DOWN-weights high-NLL (unreachable) tokens; inverse of dwc_token_weights."""
+    if not kappa > 0:
+        raise ValueError(f"kappa must be > 0, got {kappa}")
+    if min_weight < 0:
+        raise ValueError(f"min_weight must be >= 0, got {min_weight}")
+    if not nlls:
+        return []
+    ws = []
+    for nll in nlls:
+        z = max(-700.0, min(700.0, kappa * (-nll - logp_threshold)))
+        ws.append(max(1.0 / (1.0 + math.exp(-z)), min_weight))
+    return _normalize_mean1(ws)
+
+
+def _log_mean_exp(xs, beta):
+    if beta == 0:
+        return sum(xs) / len(xs)
+    m = max(beta * x for x in xs)
+    return (m + math.log(sum(math.exp(beta * x - m) for x in xs) / len(xs))) / beta
+
+
+def prl_g_jump_score(argmax_gaps, beta=0.5, lam=1.0):
+    gaps = [max(0.0, float(g)) for g in argmax_gaps]
+    n = len(gaps)
+    if n == 0:
+        return {"smooth_max_nats": 0.0, "smooth_max_bits": 0.0, "mean_gap_nats": 0.0, "max_gap_nats": 0.0,
+                "g_jump": 1.0, "beta": beta, "lam": lam, "n_tokens": 0}
+    sm = _log_mean_exp(gaps, beta)
+    return {"smooth_max_nats": sm, "smooth_max_bits": sm / math.log(2), "mean_gap_nats": sum(gaps) / n,
+            "max_gap_nats": max(gaps), "g_jump": math.exp(-lam * sm), "beta": beta, "lam": lam, "n_tokens": n}
+
+
+def prl_g_leak_score(logp_with_c, logp_no_c, window_k=10, gamma=0.3, clip_max=10.0):
+    if len(logp_with_c) != len(logp_no_c):
+        raise ValueError("length mismatch")
+    n = len(logp_with_c)
+    if n == 0:
+        return {"max_window_nats": 0.0, "clipped_nats": 0.0, "g_leak": 1.0, "window_k": window_k,
+                "gamma": gamma, "n_tokens": 0}
+    d = [a - b for a, b in zip(logp_with_c, logp_no_c)]
+    k = max(1, min(window_k, n))
+    mx = max(sum(d[i:i + k]) / k for i in range(n - k + 1))
+    cl = min(max(mx, 0.0), clip_max)
+    return {"max_window_nats": mx, "clipped_nats": cl, "g_leak": math.exp(-gamma * cl), "window_k": window_k,
+            "gamma": gamma, "n_tokens": n}
+
+
+PRL_LEAK_PATTERNS = (r"provided solution", r"reference solution", r"given solution", r"gold answer",
+                     r"gold solution", r"from the hint", r"as shown in the hint", r"privileged context",
+                     r"reference score")
+
+
+def detect_prl_shortcut_leak(text, patterns=None):
+    pats = patterns if patterns is not None else PRL_LEAK_PATTERNS
+    matches = []
+    for pat in pats:
+        for m in re.finditer(pat, text or "", flags=re.IGNORECASE):
+            matches.append(m.group(0))
+    return {"leaked": bool(matches), "matches": matches}
+
+
+def _quantile(sorted_xs, q):
+    if not sorted_xs:
+        return 0.0
+    pos = q * (len(sorted_xs) - 1)
+    lo = int(math.floor(pos))
+    hi = min(lo + 1, len(sorted_xs) - 1)
+    return sorted_xs[lo] + (sorted_xs[hi] - sorted_xs[lo]) * (pos - lo)
+
+
+def compute_teacher_student_kl_stats(student_logprobs, teacher_logprobs):
+    if len(student_logprobs) != len(teacher_logprobs):
+        raise ValueError(f"length mismatch: {len(student_logprobs)} vs {len(teacher_logprobs)}")
+    n = len(student_logprobs)
+    if n == 0:
+        return {"mean_rev_kl_nats": 0.0, "mean_rev_kl_bits": 0.0, "mean_abs_logratio_nats": 0.0,
+                "p50_abs_logratio_nats": 0.0, "p90_abs_logratio_nats": 0.0, "max_abs_logratio_nats": 0.0,
+                "mean_teacher_advantage_nats": 0.0, "n_tokens": 0}
+    lr = [s - t for s, t in zip(student_logprobs, teacher_logprobs)]
+    ab = sorted(abs(x) for x in lr)
+    mean = sum(lr) / n
+    return {"mean_rev_kl_nats": mean, "mean_rev_kl_bits": mean / math.log(2), "mean_abs_logratio_nats": sum(ab) / n,
+            "p50_abs_logratio_nats": _quantile(ab, 0.5), "p90_abs_logratio_nats": _quantile(ab, 0.9),
+            "max_abs_logratio_nats": ab[-1], "mean_teacher_advantage_nats": -mean, "n_tokens": n}
+
+
+class JoltKlDriftMonitor:
+    """Per-step teacher-student reverse-KL drift kill monitor (JOLT converges, OPSD diverges)."""
+
+    def __init__(self, max_abs_kl_nats=1.5, max_drift_ratio=2.0, consecutive_rise_kill=3, warmup_steps=2,
+                 fail_closed=True):
+        self.max_abs_kl_nats = max_abs_kl_nats
+        self.max_drift_ratio = max_drift_ratio
+        self.consecutive_rise_kill = consecutive_rise_kill
+        self.warmup_steps = warmup_steps
+        self.fail_closed = fail_closed
+        self.history = []
+        self.killed = False
+        self.reasons = []
+
+    def baseline(self):
+        w = [h["kl_nats"] for h in self.history[: self.warmup_steps]]
+        return sum(w) / len(w) if w else None
+
+    def record_step(self, step, kl_nats, extra=None):
+        rec = {"step": step, "kl_nats": kl_nats, "status": "OK", "reasons": []}
+        if extra:
+            rec["extra"] = dict(extra)
+        self.history.append(rec)
+        reasons = []
+        if len(self.history) > self.warmup_steps:
+            base = max(self.baseline() or 0.0, 1e-6)
+            rec["baseline_kl_nats"] = base
+            if abs(kl_nats) > self.max_abs_kl_nats:
+                reasons.append("abs_kl_exceeded")
+            k = self.consecutive_rise_kill
+            tail = [h["kl_nats"] for h in self.history[-(k + 1):]]
+            if (len(tail) == k + 1 and all(b > a for a, b in zip(tail, tail[1:]))
+                    and kl_nats > base * self.max_drift_ratio):
+                reasons.append("sustained_upward_drift")
+        if reasons:
+            rec["status"] = "KILL"
+            rec["reasons"] = reasons
+            self.killed = True
+            self.reasons = reasons
+            if self.fail_closed:
+                raise GateError(f"JOLT KL drift kill at step {step}: {','.join(reasons)} (kl={kl_nats:.4f})")
+        return rec
+
+    def summary(self):
+        kls = [h["kl_nats"] for h in self.history]
+        return {"n_steps": len(kls), "baseline_kl_nats": self.baseline(), "last_kl_nats": kls[-1] if kls else None,
+                "max_kl_nats": max(kls) if kls else None, "killed": self.killed, "reasons": list(self.reasons),
+                "status": "KILL" if self.killed else "OK"}
+
+
+def _arm_weights(arm, vals, beta, lam, prl_kappa=1.0, prl_logp_threshold=-2.0):
+    if arm == "dwc":
+        return dwc_token_weights(vals, beta, lam)
+    if arm == "prl":
+        return prl_surprisal_weights(vals, prl_kappa, prl_logp_threshold)
+    return cd_opd_causal_mask(vals, beta=beta, lam=lam)
+
+
+def _kl_step_mean(per_row_stats):
+    toks = sum(s["n_tokens"] for s in per_row_stats)
+    if not toks:
+        return None
+    return sum(s["mean_rev_kl_nats"] * s["n_tokens"] for s in per_row_stats) / toks
 
 
 def evaluate_g1_g6_evidence(teacher_context, median_train_nll_bits, seeds_eval, beta=0.5, lam=1.0):
@@ -160,7 +314,8 @@ def _lr_at(step, total, lr, warmup):
     return lr * 0.5 * (1 + math.cos(math.pi * p))
 
 
-def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum, opt, losses, nll_bits):
+def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum, opt, losses, nll_bits,
+               prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None, teacher_logprobs_fn=None):
     import torch
     dev = _model_device(pm)
     pm.train()
@@ -168,13 +323,18 @@ def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum,
     for step in range(start, end):
         for g in opt.param_groups:
             g["lr"] = _lr_at(step, total, lr, warm)
+        kl_stats = []
         for j in range(grad_accum):
             ids, labels = _tokenize_row(tok, rows[(step * grad_accum + j) % len(rows)])
             nll = _masked_nll(pm, ids, labels, dev)
             vals = nll.detach().tolist()
             if not vals:
                 continue
-            w = dwc_token_weights(vals, beta, lam) if arm == "dwc" else cd_opd_causal_mask(vals, beta=beta, lam=lam)
+            w = _arm_weights(arm, vals, beta, lam, prl_kappa, prl_logp_threshold)
+            row = rows[(step * grad_accum + j) % len(rows)]
+            if kl_drift_monitor is not None and teacher_logprobs_fn is not None:
+                s_lp = [-v for v in vals]
+                kl_stats.append(compute_teacher_student_kl_stats(s_lp, list(teacher_logprobs_fn(row, s_lp))))
             wt = torch.tensor(w, device=nll.device, dtype=nll.dtype)
             loss = (nll * wt).mean() / grad_accum
             loss.backward()
@@ -183,6 +343,10 @@ def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum,
         torch.nn.utils.clip_grad_norm_([p for p in pm.parameters() if p.requires_grad], 1.0)
         opt.step()
         opt.zero_grad(set_to_none=True)
+        if kl_drift_monitor is not None and kl_stats:
+            step_kl = _kl_step_mean(kl_stats)
+            if step_kl is not None:
+                kl_drift_monitor.record_step(step, step_kl)
 
 
 def _make_opt(pm, lr):
@@ -191,20 +355,26 @@ def _make_opt(pm, lr):
 
 
 def train_arm_lora(model, tok, train_rows, arm, seed, total_steps, lora_r=16, lr=1e-4, beta=0.5, lam=1.0,
-                   grad_accum=4, out_dir=None):
-    if arm not in ("dwc", "cd_opd"):
+                   grad_accum=4, out_dir=None, prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None,
+                   teacher_logprobs_fn=None):
+    if arm not in ("dwc", "cd_opd", "prl"):
         raise ValueError(f"unsupported arm {arm}")
     _enforce_guard(beta, lam)
     t0 = time.monotonic()
     pm = _attach_lora(model, lora_r, seed)
     opt = _make_opt(pm, lr)
     losses, bits = [], []
-    _run_steps(pm, tok, train_rows, arm, 0, total_steps, total_steps, lr, beta, lam, grad_accum, opt, losses, bits)
+    _run_steps(pm, tok, train_rows, arm, 0, total_steps, total_steps, lr, beta, lam, grad_accum, opt, losses, bits,
+               prl_kappa, prl_logp_threshold, kl_drift_monitor, teacher_logprobs_fn)
     if out_dir is not None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         pm.save_pretrained(str(out_dir))
-    return pm, {"median_nll_bits": statistics.median(bits) if bits else None, "losses": losses,
-                "elapsed_s": time.monotonic() - t0}
+    rec = {"median_nll_bits": statistics.median(bits) if bits else None, "losses": losses,
+           "elapsed_s": time.monotonic() - t0}
+    if kl_drift_monitor is not None:
+        rec["kl_drift_summary"] = kl_drift_monitor.summary()
+        rec["kl_drift_history"] = list(kl_drift_monitor.history)
+    return pm, rec
 
 
 def run_es_v3_arm(model, tok, eval_subset, lora_r=16, pop_size=30, sigma=0.001, alpha=5e-4, generations=4,
@@ -256,7 +426,8 @@ def run_es_v3_arm(model, tok, eval_subset, lora_r=16, pop_size=30, sigma=0.001, 
 
 
 def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=1e-4, beta=0.5, lam=1.0,
-                            grad_accum=1):
+                            grad_accum=1, prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None,
+                            teacher_logprobs_fn=None):
     import tempfile
     import torch
     _enforce_guard(beta, lam)
@@ -281,14 +452,16 @@ def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=
     reset_rng()
     opt = _make_opt(pm, lr)
     ref_losses = []
-    _run_steps(pm, *args, 0, 20, 20, lr, beta, lam, grad_accum, opt, ref_losses, [])
+    prl_kw = {"prl_kappa": prl_kappa, "prl_logp_threshold": prl_logp_threshold}
+    _run_steps(pm, *args, 0, 20, 20, lr, beta, lam, grad_accum, opt, ref_losses, [], **prl_kw,
+               kl_drift_monitor=kl_drift_monitor, teacher_logprobs_fn=teacher_logprobs_fn)
     ref = state(pm)
 
     load_state(pm, init)
     reset_rng()
     opt = _make_opt(pm, lr)
     res_losses = []
-    _run_steps(pm, *args, 0, 10, 20, lr, beta, lam, grad_accum, opt, res_losses, [])
+    _run_steps(pm, *args, 0, 10, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **prl_kw)
     with tempfile.TemporaryDirectory() as d:
         ck = Path(d) / "ck.pt"
         torch.save({
@@ -306,13 +479,17 @@ def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=
     torch.set_rng_state(blob["rng"])
     if blob["cuda_rng"] is not None and torch.cuda.is_available():
         torch.cuda.set_rng_state_all(blob["cuda_rng"])
-    _run_steps(pm, *args, 10, 20, 20, lr, beta, lam, grad_accum, opt, res_losses, [])
+    _run_steps(pm, *args, 10, 20, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **prl_kw)
     res = state(pm)
     diff = max(float((ref[k] - res[k]).abs().max()) for k in ref) if ref else 0.0
     d_0_9 = max(abs(a - b) for a, b in zip(ref_losses[:10], res_losses[:10])) if len(ref_losses) >= 10 else 0.0
     d_10_19 = max(abs(a - b) for a, b in zip(ref_losses[10:20], res_losses[10:20])) if len(ref_losses) >= 20 else 0.0
     pm.unload()
+    kl_rec = {}
+    if kl_drift_monitor is not None:
+        kl_rec = {"kl_drift_summary": kl_drift_monitor.summary(), "kl_drift_history": list(kl_drift_monitor.history)}
     return {
+        **kl_rec,
         "reload_weight_diff": reload_diff,
         "max_weight_diff": diff,
         "step_0_9_max_loss_diff": d_0_9,
