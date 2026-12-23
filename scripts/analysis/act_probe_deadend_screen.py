@@ -3,8 +3,9 @@
 
 Capture dir (``--captures DIR``) must hold three npz files:
   pregen.npz     X[n,d] y[n] kl[n] eg2[n]                      (gate a)
-  deadend.npz    X[m,d] traj[m] turn[m] y_traj[T] entropy[m]   (gate b; turn 1-based,
-                 y_traj indexed by traj id 0..T-1, 1 = dead-end)
+  deadend.npz    X[m,d] traj[m] turn[m] entropy[m]             (gate b; turn 1-based)
+                 verifier_outcome[T] success_predicate[T]     (Unicode strings)
+                 Metadata is indexed by trajectory ID 0..T-1.
   translatent.npz Xs[n,ds] Xt[n,dt] y[n] eg2[n] (paired rows, same prompts)  (gate c)
 Absent captures => honest BLOCKED_MISSING_RESIDUAL_CAPTURES receipt (never fabricated).
 """
@@ -13,6 +14,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import numpy as np
@@ -24,9 +27,63 @@ GATES = {
 }
 REQUIRED = {
     "pregen.npz": ("X", "y", "kl", "eg2"),
-    "deadend.npz": ("X", "traj", "turn", "y_traj", "entropy"),
+    "deadend.npz": ("X", "traj", "turn", "entropy", "verifier_outcome", "success_predicate"),
     "translatent.npz": ("Xs", "Xt", "y", "eg2"),
 }
+
+
+class VerifierOutcome(str, Enum):
+    SUCCESS = "success"
+    FAILURE = "failure"
+    INFRA_ERROR = "infra_error"
+    TIMEOUT = "timeout"
+
+
+class InvalidVerifierCapture(ValueError):
+    """The capture cannot supply verified model labels."""
+
+
+@dataclass(frozen=True)
+class VerifierResult:
+    outcome: VerifierOutcome
+    success_predicate: str
+
+    def __post_init__(self):
+        if not isinstance(self.outcome, VerifierOutcome):
+            raise InvalidVerifierCapture("invalid verifier outcome")
+        if not isinstance(self.success_predicate, str) or not self.success_predicate.strip():
+            raise InvalidVerifierCapture("success_predicate must be a nonempty string")
+
+    @property
+    def deadend_label(self) -> int | None:
+        return {VerifierOutcome.SUCCESS: 0, VerifierOutcome.FAILURE: 1}.get(self.outcome)
+
+
+def verified_trajectories(traj, verifier_outcome, success_predicate):
+    """Return a row mask, label array, and counts of captured trajectories."""
+    traj = np.asarray(traj)
+    outcomes = np.asarray(verifier_outcome)
+    predicates = np.asarray(success_predicate)
+    if outcomes.ndim != 1 or predicates.shape != outcomes.shape:
+        raise InvalidVerifierCapture("verifier metadata must be aligned 1-D arrays")
+    if outcomes.dtype.kind != "U" or predicates.dtype.kind != "U":
+        raise InvalidVerifierCapture("verifier metadata must contain Unicode strings")
+    if traj.ndim != 1 or traj.dtype.kind not in "iu" or np.any(traj < 0) or np.any(traj >= len(outcomes)):
+        raise InvalidVerifierCapture("trajectory IDs must index verifier metadata")
+    labels = np.full(len(outcomes), -1, dtype=int)
+    counts = dict.fromkeys((outcome.value for outcome in VerifierOutcome), 0)
+    captured = set(np.unique(traj))
+    for index, (outcome, predicate) in enumerate(zip(outcomes, predicates)):
+        try:
+            result = VerifierResult(VerifierOutcome(outcome), predicate)
+        except ValueError as exc:
+            raise InvalidVerifierCapture(f"trajectory {index}: {exc}") from exc
+        label = result.deadend_label
+        if label is not None:
+            labels[index] = label
+        if index in captured:
+            counts[result.outcome.value] += 1
+    return labels[traj] >= 0, labels, counts
 
 
 def auroc(y, s) -> float:
@@ -101,7 +158,7 @@ def split_idx(n, seed=0, frac=0.5, groups=None):
     ug = np.unique(groups)
     rng.shuffle(ug)
     gtr = set(ug[: int(len(ug) * frac)].tolist())
-    m = np.array([g in gtr for g in groups])
+    m = np.array([g in gtr for g in groups], dtype=bool)
     return np.where(m)[0], np.where(~m)[0]
 
 
@@ -178,12 +235,16 @@ def _deadend_eval(scores, traj, turn, y_traj, entropy, tr_m, te_m, ntur):
     return out
 
 
-def deadend_screen(X, traj, turn, y_traj, entropy, lam=100.0, seed=0, n_shuf=20):
-    traj = np.asarray(traj, int)
-    turn = np.asarray(turn, int)
-    y_traj = np.asarray(y_traj, int)
+def deadend_screen(X, traj, turn, entropy, verifier_outcome, success_predicate, lam=100.0, seed=0, n_shuf=20):
+    keep, y_traj, counts = verified_trajectories(traj, verifier_outcome, success_predicate)
+    X, traj, turn, entropy = (np.asarray(values)[keep] for values in (X, traj, turn, entropy))
     ntur = {t: int(turn[traj == t].max()) for t in np.unique(traj)}
     tr, te = split_idx(len(traj), seed, groups=traj)
+    for split in (tr, te):
+        eligible = split[turn[split] >= 2]
+        if len(np.unique(y_traj[traj[eligible]])) != 2:
+            return {"gate": "b", "pass": False, "status": "BLOCKED_INSUFFICIENT_VERIFIED_TRAJECTORIES",
+                    "verifier_outcome_counts": counts}
     tr_m = np.zeros(len(traj), bool)
     tr_m[tr] = True
     te_m = ~tr_m
@@ -210,7 +271,7 @@ def deadend_screen(X, traj, turn, y_traj, entropy, lam=100.0, seed=0, n_shuf=20)
     ok = (real["auroc_lift"] >= GATES["b_entropy_lift"] and real["caught_by_turn2"] >= GATES["b_caught_t2"]
           and real["false_abort"] <= GATES["b_false_abort"] and real["turns_saved_mean"] >= GATES["b_turns_saved"]
           and real["shuffled_lift_median"] < GATES["b_entropy_lift"] and real["matched_norm_lift"] < GATES["b_entropy_lift"])
-    return {"gate": "b", "pass": bool(ok), **real}
+    return {"gate": "b", "pass": bool(ok), "verifier_outcome_counts": counts, **real}
 
 
 def procrustes(Xs, Xt):
@@ -256,10 +317,19 @@ def run_captures(cap: Path):
     missing = [f for f in REQUIRED if not (cap / f).is_file()]
     if missing:
         return None, missing
+    with np.load(cap / "deadend.npz") as z:
+        missing_fields = set(REQUIRED["deadend.npz"]) - set(z.files)
+        if missing_fields:
+            raise InvalidVerifierCapture(f"deadend.npz missing fields: {', '.join(sorted(missing_fields))}")
+        try:
+            outcomes, predicates = z["verifier_outcome"], z["success_predicate"]
+        except ValueError as exc:
+            raise InvalidVerifierCapture("invalid verifier metadata arrays") from exc
+        b = deadend_screen(z["X"], z["traj"], z["turn"], z["entropy"], outcomes, predicates)
+    if "status" in b:
+        return {"b": b}, []
     with np.load(cap / "pregen.npz") as z:
         a = pregen_screen(z["X"], z["y"], z["kl"], z["eg2"])
-    with np.load(cap / "deadend.npz") as z:
-        b = deadend_screen(z["X"], z["traj"], z["turn"], z["y_traj"], z["entropy"])
     with np.load(cap / "translatent.npz") as z:
         c = translatent_screen(z["Xs"], z["Xt"], z["y"], z["eg2"])
     return {"a": a, "b": b, "c": c}, []
@@ -270,19 +340,30 @@ def main(argv=None):
     ap.add_argument("--captures", type=Path, default=Path("/mnt/raid0/llm/tmp/act_probe_captures"))
     ap.add_argument("--out", type=Path, default=Path("data/wave6-offline-screens-20261221/ROUTE-ACT-PROBE-DEADEND-SCREEN-1.json"))
     args = ap.parse_args(argv)
-    res, missing = run_captures(args.captures)
-    if res is None:
-        rec = {"id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1", "verdict": "BLOCKED_MISSING_RESIDUAL_CAPTURES",
-               "captures_dir": str(args.captures), "missing_capture_files": missing, "gates": GATES,
-               "live_claims": False}
+    try:
+        res, missing = run_captures(args.captures)
+    except InvalidVerifierCapture as exc:
+        rec = {"id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1", "verdict": "BLOCKED_INVALID_VERIFIER_CAPTURE",
+               "captures_dir": str(args.captures), "error": str(exc), "live_claims": False}
     else:
-        go = all(r["pass"] for r in res.values())
-        rec = {"id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1", "verdict": "GO" if go else "DROP",
-               "gates": GATES, "results": res, "live_claims": False}
+        rec = capture_receipt(args.captures, res, missing)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(rec, indent=1, default=float) + "\n")
     print(rec["verdict"])
     return 0
+
+
+def capture_receipt(captures, res, missing):
+    if res is None:
+        rec = {"id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1", "verdict": "BLOCKED_MISSING_RESIDUAL_CAPTURES",
+               "captures_dir": str(captures), "missing_capture_files": missing, "gates": GATES,
+               "live_claims": False}
+    else:
+        go = all(r["pass"] for r in res.values())
+        verdict = res["b"].get("status", "GO" if go else "DROP")
+        rec = {"id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1", "verdict": verdict,
+               "gates": GATES, "results": res, "live_claims": False}
+    return rec
 
 
 if __name__ == "__main__":

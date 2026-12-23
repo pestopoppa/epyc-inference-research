@@ -4,13 +4,143 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 STATUS = "OFFLINE_PREFLIGHT_READY_AWAITING_MAC_OPERATOR_DRYRUN"
 MUTATING = {"click", "type", "key", "scroll", "drag", "launch", "shell", "write", "delete"}
 LOOPBACK = "127.0.0.1"
+
+OUTCOMES = ("route", "decline", "ask")
+DECISION_SOURCES = ("rule", "guard", "learned", "unresolved")
+AX_PHRASE = re.compile(r"(click|find|where is) (.+)")
+REQUIRED_MODEL_STAGES = {
+    "rule_only": (),
+    "cold_compilation": ("compilation", "model_prefill"),
+    "cached_process_load": ("process_load", "model_prefill"),
+    "warm_inference": ("model_prefill",),
+    "unchanged_screen_cache_hit": (),
+}
+
+# All timestamps come from the same monotonic clock. A skipped stage is null.
+STAGE_CLOCK_SCHEMA = {
+    "schema": "speech.ax.stage-clock.v1",
+    "unit": "monotonic_ns",
+    "modes": list(REQUIRED_MODEL_STAGES),
+    "intervals": ["compilation", "process_load", "tree_walk", "rule_match", "model_prefill", "grounding"],
+    "points": ["speech_end", "acknowledgement"],
+}
+
+
+def _normalize_phrase(text: str) -> str:
+    return " ".join(text.casefold().split()).rstrip(".?!")
+
+
+def propose_ax(
+    phrase: str, labels: list[str], *,
+    tree_revision: str | None, current_revision: str | None,
+    permission_granted: bool, protected_action: bool,
+    learned_outcome: Literal["route", "decline", "ask"] | None = None,
+) -> dict[str, Any]:
+    """Classify a dry-run turn using a supplied snapshot and trusted policy flags.
+
+    The optional learned outcome is a recorded escalation decision. This function
+    invokes neither a model nor a desktop API. A route is only a proposal.
+    """
+    normalized = _normalize_phrase(phrase)
+    if normalized in {"stop", "cancel", "stop listening"}:
+        return {"source": "guard", "outcome": "decline", "reason": "stop"}
+    if not permission_granted:
+        return {"source": "guard", "outcome": "decline", "reason": "permission_denied"}
+    if protected_action:
+        return {"source": "guard", "outcome": "ask", "reason": "protected_action"}
+    if not tree_revision or tree_revision != current_revision:
+        return {"source": "guard", "outcome": "ask", "reason": "stale_tree"}
+    match = AX_PHRASE.fullmatch(normalized)
+    if match:
+        verb, target = match.groups()
+        targets = {target, target.removeprefix("the ")}
+        matches = [label for label in labels if _normalize_phrase(label) in targets]
+        if len(matches) > 1:
+            return {"source": "guard", "outcome": "ask", "reason": "ambiguous_label"}
+        if matches:
+            return {"source": "rule", "outcome": "route", "reason": "exact_label",
+                    "proposal": {"intent": "click" if verb == "click" else "locate",
+                                 "label": matches[0], "tree_revision": tree_revision}}
+    if learned_outcome is None:
+        return {"source": "unresolved", "outcome": "ask", "reason": "no_rule_match"}
+    if learned_outcome not in OUTCOMES:
+        raise ValueError("invalid learned outcome")
+    return {"source": "learned", "outcome": learned_outcome, "reason": "escalation"}
+
+
+def summarize_ax_decisions(decisions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Report each decision source against all turns and outcomes within each source."""
+    counts = {source: dict.fromkeys(OUTCOMES, 0) for source in DECISION_SOURCES}
+    for decision in decisions:
+        counts[decision["source"]][decision["outcome"]] += 1
+    total = len(decisions)
+    sources = {}
+    for source, outcomes in counts.items():
+        denominator = sum(outcomes.values())
+        sources[source] = {
+            "count": denominator, "denominator": total,
+            "pct": 100 * denominator / total if total else None,
+            "outcomes": {name: {"count": count, "denominator": denominator,
+                                "pct": 100 * count / denominator if denominator else None}
+                         for name, count in outcomes.items()},
+        }
+    return {"total_turns": total, "sources": sources}
+
+
+def stage_clock_record(
+    mode: str, *, speech_end: int, acknowledgement: int,
+    **intervals: tuple[int, int] | None,
+) -> dict[str, Any]:
+    """Build a JSON record. Startup may precede speech end or occur on demand."""
+    schema = STAGE_CLOCK_SCHEMA
+    if mode not in schema["modes"] or set(intervals) - set(schema["intervals"]):
+        raise ValueError("unknown clock mode or interval")
+    if not all(type(point) is int and point >= 0 for point in (speech_end, acknowledgement)):
+        raise ValueError("clock points must be nonnegative integer nanoseconds")
+    if acknowledgement < speech_end:
+        raise ValueError("acknowledgement precedes speech end")
+    stages = {}
+    previous_end = speech_end
+    for stage in schema["intervals"]:
+        span = intervals.get(stage)
+        stages[stage] = None
+        if span is None:
+            continue
+        start, end = span
+        if not all(type(point) is int for point in (start, end)):
+            raise ValueError(f"{stage} must use integer nanoseconds")
+        if stage in {"compilation", "process_load"}:
+            earliest = 0
+        else:
+            earliest = previous_end
+            previous_end = end
+        if not earliest <= start <= end <= acknowledgement:
+            raise ValueError(f"{stage} has out-of-order timestamps")
+        stages[stage] = {"start_ns": start, "end_ns": end}
+    required = set(REQUIRED_MODEL_STAGES[mode])
+    allowed = required | ({"process_load"} if mode == "cold_compilation" else set())
+    present = {stage for stage, span in stages.items() if span is not None}
+    model_stages = {"compilation", "process_load", "model_prefill"}
+    if not required <= present or (present & model_stages) - allowed:
+        raise ValueError("model stages do not match clock mode")
+    if mode == "unchanged_screen_cache_hit" and present & {"tree_walk", "grounding"}:
+        raise ValueError("cache-hit clocks must omit reused stages")
+    if "model_prefill" in present:
+        prefill_start = stages["model_prefill"]["start_ns"]
+        if any(stages[stage]["end_ns"] > prefill_start for stage in present & {"compilation", "process_load"}):
+            raise ValueError("model startup ends after prefill starts")
+    return {"schema": schema["schema"], "unit": schema["unit"], "mode": mode,
+            "speech_end_ns": speech_end, "acknowledgement_ns": acknowledgement,
+            "speech_to_ack_ns": acknowledgement - speech_end, "stages": stages}
+
 
 DEFAULT_MANIFEST: dict[str, Any] = {
     "dry_run_only": True,
@@ -103,6 +233,8 @@ def build_receipt(getter=http_get) -> dict[str, Any]:
         "epyc_readiness": epyc,
         "manifest": DEFAULT_MANIFEST,
         "tunnel_contract": DEFAULT_TUNNELS,
+        "ax_cascade": {"proposal_only": True, "decision_sources": DECISION_SOURCES, "outcomes": OUTCOMES,
+                       "stage_clock_schema": STAGE_CLOCK_SCHEMA},
         "openskydive_blocker": "OpenRouter.swift:164 hardcoded endpoint must be extracted",
     }
 
