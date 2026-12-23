@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "AMD EPYC inference optimization research, benchmarks, and model evaluation"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 
 dependencies = [
     "pyyaml>=6.0",

@@ -240,4 +240,6 @@ epyc-inference-research/
 
 ## License
 
-MIT. Models are under their own licenses; see per-entry notes in [intake_index.yaml](https://github.com/pestopoppa/epyc-root/blob/main/research/intake_index.yaml).
+MITNC-1.0 (`LicenseRef-MITNC-1.0`, see [LICENSE](LICENSE)) applies to first-party material in this repository. Third-party material is excluded from that grant and keeps its own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Models are under their own licenses (see per-model notes in the registry / `research/intake_index.yaml`).
+
+**Migration boundary:** this repository was previously distributed under the MIT License. Relicensing is prospective only: copies obtained before the relicensing commit (the commit that first introduces the MITNC-1.0 `LICENSE`; locate it with `git log --diff-filter=M --format=%H -1 -- LICENSE`) remain available to their recipients under MIT for those copies.
