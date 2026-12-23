@@ -1,0 +1,433 @@
+{
+  "task_id": "COLAB-PRL-HARD-CODE-PILOT-1",
+  "date_utc": "2026-12-23",
+  "operator_rulings_applied": [
+    "Option G1-A (3-part guard for PRL self-teacher arms)",
+    "Option D-1 (Phase-0 pass@8==0 screen over question_pool.jsonl)"
+  ],
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition (101.97 GB VRAM)",
+  "colab_cu_before": 2079.93,
+  "colab_cu_after": 2032.77,
+  "colab_cu_burned": 47.16,
+  "colab_runtime_deleted": true,
+  "colab_usage_rate_after": 0.0,
+  "phase0_screen": {
+    "candidates_screened": 505,
+    "candidates_total": 600,
+    "verified_all_fail_pass8_zero": 240,
+    "n_train": 200,
+    "n_holdout": 40,
+    "n_easy_retention": 40,
+    "n_general_kld_prompts": 30,
+    "train_holdout_overlap": 0
+  },
+  "phase1_20_10_resume_smoke": {
+    "ok": true,
+    "reload_weight_diff": 0.0,
+    "max_weight_diff": 0.0,
+    "step_0_9_max_loss_diff": 0.0,
+    "step_10_19_max_loss_diff": 0.0
+  },
+  "arms_training_telemetry": {
+    "sft_priv": {
+      "rollouts": 1600,
+      "n_pass": 137,
+      "n_demos": 137,
+      "demo_leak_rate": 0.0,
+      "nll_bits_vs_base": {
+        "n_rows": 137,
+        "n_tokens": 41120,
+        "row_mean_median_bits": 0.37975,
+        "token_median_bits": -0.0
+      },
+      "elapsed_s": 1247.942526,
+      "killed": false
+    },
+    "prl": {
+      "rollouts": 1600,
+      "teacher_rl_steps": 25,
+      "n_demo_rollouts": 800,
+      "n_pass": 70,
+      "n_demos": 70,
+      "raw_prefilter_leak_rate_all_rollouts": 0.0,
+      "demo_leak_rate": 0.0,
+      "leak_gate_pass": true,
+      "nll_bits_vs_base": {
+        "n_rows": 70,
+        "n_tokens": 21459,
+        "row_mean_median_bits": 0.471005,
+        "token_median_bits": -0.0
+      },
+      "kl_drift_summary": {
+        "baseline_kl_nats": 0.000216,
+        "killed": false,
+        "last_kl_nats": 0.079611,
+        "max_kl_nats": 0.09459,
+        "n_steps": 27,
+        "reasons": [],
+        "status": "OK"
+      },
+      "midpoint_N_over_2": [
+        {
+          "base_holdout_pass1": 0.0,
+          "futility_flag": false,
+          "holdout_pass1": 0.025,
+          "label": "prl_N/2",
+          "lift_pp": 2.5,
+          "step": 13
+        }
+      ],
+      "elapsed_s": 1690.202056,
+      "killed": false
+    },
+    "jolt_plus": {
+      "rollouts": 1600,
+      "steps": 25,
+      "beta_T": 0.001,
+      "beta_S": 0.1,
+      "kl_drift_summary": {
+        "baseline_kl_nats": 0.077563,
+        "killed": false,
+        "last_kl_nats": 0.078596,
+        "max_kl_nats": 0.146469,
+        "n_steps": 25,
+        "reasons": [],
+        "status": "OK"
+      },
+      "midpoint_N_over_2": [
+        {
+          "base_holdout_pass1": 0.0,
+          "futility_flag": true,
+          "holdout_pass1": 0.0,
+          "label": "jolt_plus_N/2",
+          "lift_pp": 0.0,
+          "step": 12
+        }
+      ],
+      "elapsed_s": 1944.200517,
+      "killed": false
+    }
+  },
+  "evaluation_and_paired_stats": {
+    "jolt_plus": {
+      "g1a": {
+        "floor_applied": false,
+        "part1": true,
+        "part2": true,
+        "part3": true,
+        "part3_pending": false,
+        "passed": true,
+        "reasons": [],
+        "self_teacher": true
+      },
+      "holdout_leak_rate": 0.0,
+      "killed": false,
+      "kld_mean_nats": 0.002109,
+      "stats": {
+        "easy_pass1": {
+          "base_only": 1,
+          "base_rate": 0.525,
+          "cand_only": 4,
+          "cand_rate": 0.6,
+          "ci_high_pp": 20.0,
+          "ci_low_pp": -2.5,
+          "delta_pp": 7.5,
+          "mcnemar_p": 0.375,
+          "n": 40
+        },
+        "holdout_pass1": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 0,
+          "cand_rate": 0.0,
+          "ci_high_pp": 0.0,
+          "ci_low_pp": 0.0,
+          "delta_pp": 0.0,
+          "mcnemar_p": 1.0,
+          "n": 40
+        },
+        "holdout_pass4": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 1,
+          "cand_rate": 0.025,
+          "ci_high_pp": 7.5,
+          "ci_low_pp": 0.0,
+          "delta_pp": 2.5,
+          "mcnemar_p": 1.0,
+          "n": 40
+        }
+      }
+    },
+    "prl": {
+      "g1a": {
+        "floor_applied": false,
+        "part1": true,
+        "part2": true,
+        "part3": true,
+        "part3_pending": false,
+        "passed": true,
+        "reasons": [],
+        "self_teacher": true
+      },
+      "holdout_leak_rate": 0.0,
+      "killed": false,
+      "kld_mean_nats": 0.00296,
+      "stats": {
+        "easy_pass1": {
+          "base_only": 0,
+          "base_rate": 0.525,
+          "cand_only": 4,
+          "cand_rate": 0.625,
+          "ci_high_pp": 20.0,
+          "ci_low_pp": 2.5,
+          "delta_pp": 10.0,
+          "mcnemar_p": 0.125,
+          "n": 40
+        },
+        "holdout_pass1": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 2,
+          "cand_rate": 0.05,
+          "ci_high_pp": 12.5,
+          "ci_low_pp": 0.0,
+          "delta_pp": 5.0,
+          "mcnemar_p": 0.5,
+          "n": 40
+        },
+        "holdout_pass4": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 3,
+          "cand_rate": 0.075,
+          "ci_high_pp": 17.5,
+          "ci_low_pp": 0.0,
+          "delta_pp": 7.5,
+          "mcnemar_p": 0.25,
+          "n": 40
+        }
+      }
+    },
+    "sft_priv": {
+      "g1a": {
+        "floor_applied": false,
+        "part1": true,
+        "part2": true,
+        "part3": true,
+        "part3_pending": false,
+        "passed": true,
+        "reasons": [],
+        "self_teacher": true
+      },
+      "holdout_leak_rate": 0.0,
+      "killed": false,
+      "kld_mean_nats": 0.010256,
+      "stats": {
+        "easy_pass1": {
+          "base_only": 3,
+          "base_rate": 0.525,
+          "cand_only": 3,
+          "cand_rate": 0.525,
+          "ci_high_pp": 12.5,
+          "ci_low_pp": -12.5,
+          "delta_pp": 0.0,
+          "mcnemar_p": 1.0,
+          "n": 40
+        },
+        "holdout_pass1": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 1,
+          "cand_rate": 0.025,
+          "ci_high_pp": 7.5,
+          "ci_low_pp": 0.0,
+          "delta_pp": 2.5,
+          "mcnemar_p": 1.0,
+          "n": 40
+        },
+        "holdout_pass4": {
+          "base_only": 0,
+          "base_rate": 0.0,
+          "cand_only": 3,
+          "cand_rate": 0.075,
+          "ci_high_pp": 17.5,
+          "ci_low_pp": 0.0,
+          "delta_pp": 7.5,
+          "mcnemar_p": 0.25,
+          "n": 40
+        }
+      }
+    }
+  },
+  "pairwise_comparisons": {
+    "jolt_plus_vs_sft_priv": {
+      "easy_pass1": {
+        "base_only": 2,
+        "base_rate": 0.525,
+        "cand_only": 5,
+        "cand_rate": 0.6,
+        "ci_high_pp": 20.0,
+        "ci_low_pp": -5.0,
+        "delta_pp": 7.5,
+        "mcnemar_p": 0.453125,
+        "n": 40
+      },
+      "holdout_pass1": {
+        "base_only": 1,
+        "base_rate": 0.025,
+        "cand_only": 0,
+        "cand_rate": 0.0,
+        "ci_high_pp": 0.0,
+        "ci_low_pp": -7.5,
+        "delta_pp": -2.5,
+        "mcnemar_p": 1.0,
+        "n": 40
+      },
+      "holdout_pass4": {
+        "base_only": 2,
+        "base_rate": 0.075,
+        "cand_only": 0,
+        "cand_rate": 0.025,
+        "ci_high_pp": 0.0,
+        "ci_low_pp": -12.5,
+        "delta_pp": -5.0,
+        "mcnemar_p": 0.5,
+        "n": 40
+      }
+    },
+    "prl_vs_jolt_plus": {
+      "easy_pass1": {
+        "base_only": 1,
+        "base_rate": 0.6,
+        "cand_only": 2,
+        "cand_rate": 0.625,
+        "ci_high_pp": 10.0,
+        "ci_low_pp": -5.0,
+        "delta_pp": 2.5,
+        "mcnemar_p": 1.0,
+        "n": 40
+      },
+      "holdout_pass1": {
+        "base_only": 0,
+        "base_rate": 0.0,
+        "cand_only": 2,
+        "cand_rate": 0.05,
+        "ci_high_pp": 12.5,
+        "ci_low_pp": 0.0,
+        "delta_pp": 5.0,
+        "mcnemar_p": 0.5,
+        "n": 40
+      },
+      "holdout_pass4": {
+        "base_only": 0,
+        "base_rate": 0.025,
+        "cand_only": 2,
+        "cand_rate": 0.075,
+        "ci_high_pp": 12.5,
+        "ci_low_pp": 0.0,
+        "delta_pp": 5.0,
+        "mcnemar_p": 0.5,
+        "n": 40
+      }
+    },
+    "prl_vs_sft_priv": {
+      "easy_pass1": {
+        "base_only": 2,
+        "base_rate": 0.525,
+        "cand_only": 6,
+        "cand_rate": 0.625,
+        "ci_high_pp": 25.0,
+        "ci_low_pp": -2.5,
+        "delta_pp": 10.0,
+        "mcnemar_p": 0.289062,
+        "n": 40
+      },
+      "holdout_pass1": {
+        "base_only": 0,
+        "base_rate": 0.025,
+        "cand_only": 1,
+        "cand_rate": 0.05,
+        "ci_high_pp": 7.5,
+        "ci_low_pp": 0.0,
+        "delta_pp": 2.5,
+        "mcnemar_p": 1.0,
+        "n": 40
+      },
+      "holdout_pass4": {
+        "base_only": 1,
+        "base_rate": 0.075,
+        "cand_only": 1,
+        "cand_rate": 0.075,
+        "ci_high_pp": 7.5,
+        "ci_low_pp": -7.5,
+        "delta_pp": 0.0,
+        "mcnemar_p": 1.0,
+        "n": 40
+      }
+    }
+  },
+  "verdict": {
+    "best_arm": "prl",
+    "per_arm": {
+      "jolt_plus": {
+        "reasons": [
+          "no significant hard-holdout lift"
+        ],
+        "verdict": "DROP"
+      },
+      "prl": {
+        "reasons": [
+          "no significant hard-holdout lift"
+        ],
+        "verdict": "DROP"
+      },
+      "sft_priv": {
+        "reasons": [
+          "no significant hard-holdout lift"
+        ],
+        "verdict": "DROP"
+      }
+    },
+    "verdict": "DROP"
+  },
+  "root_cause_note": "All 3 arms passed every safety & G1-A gate (0.0% shortcut leak, KL drift OK, general KLD 0.0021-0.0103 nats, zero easy-retention regression: PRL +10.0 pp [CI +2.5..+20.0 pp], JOLT+ +7.5 pp, SFT_Priv 0.0 pp). Option G1-A prevented false kills (live PRL demos row_mean_median=0.4710 bits/tok, SFT_Priv=0.3797 < 0.5). However, without canonical gold solutions in question_pool.jsonl, privileged context c (tests + error traces only) yielded only 8.6-8.8% teacher pass rate on extreme all-fail tasks (70 PRL / 137 SFT demos), limiting hard-holdout lift to PRL +5.0 pp pass@1 / +7.5 pp pass@4 (CI_low=0.0 pp, p=0.25-0.50), JOLT+ +0.0/+2.5 pp, SFT_Priv +2.5/+7.5 pp \u2014 cleanly failing closed as DROP against the pre-registered >=+10.0 pp (CI_low>=+5.0 pp) GO bar.",
+  "local_gguf_artifacts": {
+    "archive_dir": "/mnt/raid0/llm/tmp/colab_results/prl_jolt_hard_code_pilot",
+    "gguf_files": {
+      "arm_prl_lora-f16.gguf": {
+        "size_mb": 132.1,
+        "n_tensors": 504,
+        "sha256": "7a268565a62d3182e8e800e432b82ef8cda335693dd3f843905ee849b548da68"
+      },
+      "arm_jolt_plus_lora-f16.gguf": {
+        "size_mb": 132.1,
+        "n_tensors": 504,
+        "sha256": "bb349b52823ec1a6425b49a1536b595fb1e2a068a1e265d03a413e8a093ca55b"
+      },
+      "arm_sft_priv_lora-f16.gguf": {
+        "size_mb": 132.1,
+        "n_tensors": 504,
+        "sha256": "aae905f4f39a3ee5a9a5f9dc2af8765456e98b7b4182697ca30256a31adf956e"
+      }
+    },
+    "local_epyc_llama_server_load_smoke": {
+      "arm_prl": {
+        "load_ok": true,
+        "coherent_python": true,
+        "sample": "```python\ndef add(a, b):\n    return a + b\n```"
+      },
+      "arm_jolt_plus": {
+        "load_ok": true,
+        "coherent_python": true,
+        "sample": "```python\ndef add(a, b):\n    return a + b\n```"
+      },
+      "arm_sft_priv": {
+        "load_ok": true,
+        "coherent_python": true,
+        "sample": "```python\ndef add(a, b):\n    return a + b\n```"
+      }
+    }
+  }
+}
