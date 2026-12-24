@@ -1,0 +1,3195 @@
+{
+  "task_id": "QSA-NKV-BOUNDARY-PARITY-SWEEP-1",
+  "date_utc": "2026-12-24T22:56:17Z",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "gpu_binary": "gpu-20261213-b50185a54-v13.1 (MI210 gfx90a, -ot per_layer_token_embd=CPU)",
+  "cpu_binary": "cpu-20261213-b50185a54-v13.1 (Zen 5 EPYC 9655 48T Nodes 2+3)",
+  "n_kv_lengths": [
+    2047,
+    2048,
+    2050,
+    2051,
+    2052,
+    2053,
+    2054,
+    2055,
+    4099,
+    8195,
+    12288,
+    12291
+  ],
+  "regimes": {
+    "np1_ub512_chunked_and_decode": [
+      {
+        "n_kv": 2047,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.41748,
+        "max_logprob_diff_decode": 1.58391,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 4e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2047,
+            "prompt_n_cpu": 2047,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.41748,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.5621
+              },
+              {
+                "step": 1,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.58391,
+                "kld_cpu_gpu": 4e-05,
+                "cpu_top1_margin": 11.0555
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.66808,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 17.2734
+              },
+              {
+                "step": 3,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.07635,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.0733
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2048,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.08737,
+        "max_logprob_diff_decode": 1.52167,
+        "max_kld_step0": 7.3e-05,
+        "max_kld_decode": 1e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2048,
+            "prompt_n_cpu": 2048,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 2.08737,
+                "kld_cpu_gpu": 7.3e-05,
+                "cpu_top1_margin": 11.1859
+              },
+              {
+                "step": 1,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.52167,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 17.9048
+              },
+              {
+                "step": 2,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 0.79314,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.6247
+              },
+              {
+                "step": 3,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.90445,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.0872
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2050,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.62807,
+        "max_logprob_diff_decode": 1.77501,
+        "max_kld_step0": 1e-05,
+        "max_kld_decode": 0.0,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2050,
+            "prompt_n_cpu": 2050,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.62807,
+                "kld_cpu_gpu": 1e-05,
+                "cpu_top1_margin": 11.2853
+              },
+              {
+                "step": 1,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.39696,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.3481
+              },
+              {
+                "step": 2,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.83772,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9839
+              },
+              {
+                "step": 3,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.77501,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8141
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2051,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.92133,
+        "max_logprob_diff_decode": 0.95596,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 1e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2051,
+            "prompt_n_cpu": 2051,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.92133,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.6024
+              },
+              {
+                "step": 1,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.74081,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9737
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.95596,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8261
+              },
+              {
+                "step": 3,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.46836,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.1112
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2052,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.11019,
+        "max_logprob_diff_decode": 1.26656,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 1e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2052,
+            "prompt_n_cpu": 2052,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.11019,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9023
+              },
+              {
+                "step": 1,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.26656,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.4706
+              },
+              {
+                "step": 2,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.62951,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.9545
+              },
+              {
+                "step": 3,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.43035,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.4112
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2053,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 0.7342,
+        "max_logprob_diff_decode": 1.28205,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 2e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2053,
+            "prompt_n_cpu": 2053,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.7342,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8895
+              },
+              {
+                "step": 1,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.71722,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 12.2033
+              },
+              {
+                "step": 2,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.49324,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.5436
+              },
+              {
+                "step": 3,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.28205,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 8.6108
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2054,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 0.76449,
+        "max_logprob_diff_decode": 1.30515,
+        "max_kld_step0": 2e-06,
+        "max_kld_decode": 4.6e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2054,
+            "prompt_n_cpu": 2054,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.76449,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.8552
+              },
+              {
+                "step": 1,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.71595,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.771
+              },
+              {
+                "step": 2,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.30515,
+                "kld_cpu_gpu": 4.6e-05,
+                "cpu_top1_margin": 9.2221
+              },
+              {
+                "step": 3,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.16395,
+                "kld_cpu_gpu": 1.5e-05,
+                "cpu_top1_margin": 11.098
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2055,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.15339,
+        "max_logprob_diff_decode": 2.37236,
+        "max_kld_step0": 1e-06,
+        "max_kld_decode": 3.5e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2055,
+            "prompt_n_cpu": 2055,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.15339,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.0762
+              },
+              {
+                "step": 1,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.78558,
+                "kld_cpu_gpu": 3.5e-05,
+                "cpu_top1_margin": 9.0242
+              },
+              {
+                "step": 2,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.17467,
+                "kld_cpu_gpu": 8e-06,
+                "cpu_top1_margin": 11.2745
+              },
+              {
+                "step": 3,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 2.37236,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 14.5502
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 4099,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.42077,
+        "max_logprob_diff_decode": 0.97106,
+        "max_kld_step0": 1e-06,
+        "max_kld_decode": 0.000104,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 4099,
+            "prompt_n_cpu": 4099,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.42077,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.48
+              },
+              {
+                "step": 1,
+                "cpu_tok": 31456,
+                "gpu_tok": 31456,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.97106,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.9298
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.92428,
+                "kld_cpu_gpu": 0.000104,
+                "cpu_top1_margin": 7.751
+              },
+              {
+                "step": 3,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.61573,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8778
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 8195,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 0.71154,
+        "max_logprob_diff_decode": 1.78289,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 9e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 8195,
+            "prompt_n_cpu": 8195,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 0.71154,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.7684
+              },
+              {
+                "step": 1,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.80569,
+                "kld_cpu_gpu": 9e-06,
+                "cpu_top1_margin": 10.524
+              },
+              {
+                "step": 2,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.19969,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.6951
+              },
+              {
+                "step": 3,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.78289,
+                "kld_cpu_gpu": 6e-06,
+                "cpu_top1_margin": 12.458
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 12288,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 0.8255,
+        "max_logprob_diff_decode": 1.89706,
+        "max_kld_step0": 0.0,
+        "max_kld_decode": 3e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 12288,
+            "prompt_n_cpu": 12288,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.8255,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.6826
+              },
+              {
+                "step": 1,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.80596,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8322
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 21,
+                "max_logprob_diff": 1.89706,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 13.4903
+              },
+              {
+                "step": 3,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.48329,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.8503
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 12291,
+        "np": 1,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.57953,
+        "max_logprob_diff_decode": 1.2176,
+        "max_kld_step0": 1e-06,
+        "max_kld_decode": 2e-06,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 12291,
+            "prompt_n_cpu": 12291,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.57953,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.0225
+              },
+              {
+                "step": 1,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.82536,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.3659
+              },
+              {
+                "step": 2,
+                "cpu_tok": 21,
+                "gpu_tok": 21,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.2176,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 10.1973
+              },
+              {
+                "step": 3,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 0.94859,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.2212
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "np4_ub512_chunked_and_decode": [
+      {
+        "n_kv": 2047,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.84573,
+        "max_logprob_diff_decode": 2.70148,
+        "max_kld_step0": 0.102405,
+        "max_kld_decode": 0.041257,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2047,
+            "prompt_n_cpu": 2047,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.25583,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9334
+              },
+              {
+                "step": 1,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.83207,
+                "kld_cpu_gpu": 1e-05,
+                "cpu_top1_margin": 9.7442
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.48311,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 17.6749
+              },
+              {
+                "step": 3,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.6668,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 10.2209
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2047,
+            "prompt_n_cpu": 2047,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.13699,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.2557
+              },
+              {
+                "step": 1,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.12221,
+                "kld_cpu_gpu": 7e-06,
+                "cpu_top1_margin": 12.9051
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 23,
+                "max_logprob_diff": 1.39299,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 12.8065
+              },
+              {
+                "step": 3,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.35364,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.4456
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2047,
+            "prompt_n_cpu": 2047,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.84573,
+                "kld_cpu_gpu": 0.102405,
+                "cpu_top1_margin": 1.8981
+              },
+              {
+                "step": 1,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.34286,
+                "kld_cpu_gpu": 0.041257,
+                "cpu_top1_margin": 0.4614
+              },
+              {
+                "step": 2,
+                "cpu_tok": 64,
+                "gpu_tok": 64,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.29889,
+                "kld_cpu_gpu": 0.002743,
+                "cpu_top1_margin": 5.241
+              },
+              {
+                "step": 3,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.81996,
+                "kld_cpu_gpu": 1.8e-05,
+                "cpu_top1_margin": 10.4926
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2047,
+            "prompt_n_cpu": 2047,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.47824,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 12.5362
+              },
+              {
+                "step": 1,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.07611,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 12.8722
+              },
+              {
+                "step": 2,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 23,
+                "max_logprob_diff": 2.70148,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.844
+              },
+              {
+                "step": 3,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.96898,
+                "kld_cpu_gpu": 6e-06,
+                "cpu_top1_margin": 11.7602
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2048,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.00543,
+        "max_logprob_diff_decode": 3.14264,
+        "max_kld_step0": 0.002141,
+        "max_kld_decode": 0.000189,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2048,
+            "prompt_n_cpu": 2048,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.16255,
+                "kld_cpu_gpu": 9e-06,
+                "cpu_top1_margin": 10.6172
+              },
+              {
+                "step": 1,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.98633,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 17.4751
+              },
+              {
+                "step": 2,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.9214,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.204
+              },
+              {
+                "step": 3,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 2.18137,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.3426
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2048,
+            "prompt_n_cpu": 2048,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 2.00543,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 14.1714
+              },
+              {
+                "step": 1,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 1.59943,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.866
+              },
+              {
+                "step": 2,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.58751,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 10.3644
+              },
+              {
+                "step": 3,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 2.68856,
+                "kld_cpu_gpu": 9e-06,
+                "cpu_top1_margin": 11.3909
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2048,
+            "prompt_n_cpu": 2048,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.98436,
+                "kld_cpu_gpu": 0.002141,
+                "cpu_top1_margin": 4.3037
+              },
+              {
+                "step": 1,
+                "cpu_tok": 64,
+                "gpu_tok": 64,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.86217,
+                "kld_cpu_gpu": 0.000189,
+                "cpu_top1_margin": 6.3209
+              },
+              {
+                "step": 2,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.62614,
+                "kld_cpu_gpu": 1.1e-05,
+                "cpu_top1_margin": 11.9806
+              },
+              {
+                "step": 3,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.95448,
+                "kld_cpu_gpu": 8e-06,
+                "cpu_top1_margin": 11.9457
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2048,
+            "prompt_n_cpu": 2048,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.37709,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 12.6772
+              },
+              {
+                "step": 1,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.01505,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.085
+              },
+              {
+                "step": 2,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 3.14264,
+                "kld_cpu_gpu": 1.3e-05,
+                "cpu_top1_margin": 10.7932
+              },
+              {
+                "step": 3,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.04809,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 12.2638
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2050,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 3.12693,
+        "max_logprob_diff_decode": 3.04821,
+        "max_kld_step0": 1.7e-05,
+        "max_kld_decode": 0.000111,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2050,
+            "prompt_n_cpu": 2050,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.90117,
+                "kld_cpu_gpu": 1e-05,
+                "cpu_top1_margin": 10.684
+              },
+              {
+                "step": 1,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 2.50744,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8358
+              },
+              {
+                "step": 2,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.62736,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.7315
+              },
+              {
+                "step": 3,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.7747,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 15.5172
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2050,
+            "prompt_n_cpu": 2050,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.31295,
+                "kld_cpu_gpu": 6e-06,
+                "cpu_top1_margin": 10.4622
+              },
+              {
+                "step": 1,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 2.63619,
+                "kld_cpu_gpu": 1.8e-05,
+                "cpu_top1_margin": 12.7805
+              },
+              {
+                "step": 2,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 2.0111,
+                "kld_cpu_gpu": 0.000111,
+                "cpu_top1_margin": 9.3427
+              },
+              {
+                "step": 3,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 3.04821,
+                "kld_cpu_gpu": 1.1e-05,
+                "cpu_top1_margin": 12.9831
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2050,
+            "prompt_n_cpu": 2050,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.12228,
+                "kld_cpu_gpu": 8e-06,
+                "cpu_top1_margin": 11.8561
+              },
+              {
+                "step": 1,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.52909,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.9543
+              },
+              {
+                "step": 2,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.37586,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.6336
+              },
+              {
+                "step": 3,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.29518,
+                "kld_cpu_gpu": 1.9e-05,
+                "cpu_top1_margin": 9.569
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2050,
+            "prompt_n_cpu": 2050,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 3.12693,
+                "kld_cpu_gpu": 1.7e-05,
+                "cpu_top1_margin": 11.2521
+              },
+              {
+                "step": 1,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.26942,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 12.5325
+              },
+              {
+                "step": 2,
+                "cpu_tok": 19,
+                "gpu_tok": 19,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.98059,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.2954
+              },
+              {
+                "step": 3,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 2.094,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.5022
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2051,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.10141,
+        "max_logprob_diff_decode": 2.17219,
+        "max_kld_step0": 7e-06,
+        "max_kld_decode": 6.1e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2051,
+            "prompt_n_cpu": 2051,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 2.10141,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.4886
+              },
+              {
+                "step": 1,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.69736,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.7271
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.69219,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9999
+              },
+              {
+                "step": 3,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.42611,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.1181
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2051,
+            "prompt_n_cpu": 2051,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.60826,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 11.9626
+              },
+              {
+                "step": 1,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.39651,
+                "kld_cpu_gpu": 6.1e-05,
+                "cpu_top1_margin": 8.1731
+              },
+              {
+                "step": 2,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.80706,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.1751
+              },
+              {
+                "step": 3,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.57678,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.1221
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2051,
+            "prompt_n_cpu": 2051,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 2.0517,
+                "kld_cpu_gpu": 7e-06,
+                "cpu_top1_margin": 12.1506
+              },
+              {
+                "step": 1,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.89139,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.048
+              },
+              {
+                "step": 2,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 2.17219,
+                "kld_cpu_gpu": 1.6e-05,
+                "cpu_top1_margin": 9.5666
+              },
+              {
+                "step": 3,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.29646,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.8431
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2051,
+            "prompt_n_cpu": 2051,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.94959,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 12.5456
+              },
+              {
+                "step": 1,
+                "cpu_tok": 19,
+                "gpu_tok": 19,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.84695,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.3401
+              },
+              {
+                "step": 2,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.5617,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.6801
+              },
+              {
+                "step": 3,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.24241,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.5298
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2052,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.75109,
+        "max_logprob_diff_decode": 2.77342,
+        "max_kld_step0": 8.3e-05,
+        "max_kld_decode": 3.9e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2052,
+            "prompt_n_cpu": 2052,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.75109,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.2246
+              },
+              {
+                "step": 1,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 2.23064,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.0036
+              },
+              {
+                "step": 2,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.0681,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.7649
+              },
+              {
+                "step": 3,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.23473,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.6716
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2052,
+            "prompt_n_cpu": 2052,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.95667,
+                "kld_cpu_gpu": 8.3e-05,
+                "cpu_top1_margin": 8.3231
+              },
+              {
+                "step": 1,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.95792,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 11.9649
+              },
+              {
+                "step": 2,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.05348,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.0688
+              },
+              {
+                "step": 3,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.78846,
+                "kld_cpu_gpu": 9e-06,
+                "cpu_top1_margin": 11.2997
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2052,
+            "prompt_n_cpu": 2052,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.37473,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.9957
+              },
+              {
+                "step": 1,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.77342,
+                "kld_cpu_gpu": 3.9e-05,
+                "cpu_top1_margin": 9.5419
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.06921,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.4311
+              },
+              {
+                "step": 3,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.88747,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 10.7879
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2052,
+            "prompt_n_cpu": 2052,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 19,
+                "gpu_tok": 19,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.82085,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.4522
+              },
+              {
+                "step": 1,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.05856,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9226
+              },
+              {
+                "step": 2,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.84472,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 13.3622
+              },
+              {
+                "step": 3,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.75865,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 13.0929
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2053,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 0.86129,
+        "max_logprob_diff_decode": 2.12883,
+        "max_kld_step0": 4e-06,
+        "max_kld_decode": 3.2e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2053,
+            "prompt_n_cpu": 2053,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.55395,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 16.5779
+              },
+              {
+                "step": 1,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.44889,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.1591
+              },
+              {
+                "step": 2,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 0.96992,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.9178
+              },
+              {
+                "step": 3,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.2914,
+                "kld_cpu_gpu": 3.2e-05,
+                "cpu_top1_margin": 9.107
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2053,
+            "prompt_n_cpu": 2053,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.78785,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.4063
+              },
+              {
+                "step": 1,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.92027,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.1526
+              },
+              {
+                "step": 2,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.4831,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.4775
+              },
+              {
+                "step": 3,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.78727,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 9.9806
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2053,
+            "prompt_n_cpu": 2053,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.83445,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 9.2263
+              },
+              {
+                "step": 1,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.05512,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.5349
+              },
+              {
+                "step": 2,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.30797,
+                "kld_cpu_gpu": 3.1e-05,
+                "cpu_top1_margin": 11.1794
+              },
+              {
+                "step": 3,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.74748,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.3175
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2053,
+            "prompt_n_cpu": 2053,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.86129,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.8825
+              },
+              {
+                "step": 1,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.74974,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 13.8348
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 2.12883,
+                "kld_cpu_gpu": 1.4e-05,
+                "cpu_top1_margin": 11.9423
+              },
+              {
+                "step": 3,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.23165,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.4163
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2054,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.07305,
+        "max_logprob_diff_decode": 1.78888,
+        "max_kld_step0": 1e-06,
+        "max_kld_decode": 3.9e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2054,
+            "prompt_n_cpu": 2054,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 23,
+                "gpu_tok": 23,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.42175,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.2559
+              },
+              {
+                "step": 1,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.67812,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.5695
+              },
+              {
+                "step": 2,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.83206,
+                "kld_cpu_gpu": 3.9e-05,
+                "cpu_top1_margin": 8.7597
+              },
+              {
+                "step": 3,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.05152,
+                "kld_cpu_gpu": 8e-06,
+                "cpu_top1_margin": 10.9956
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2054,
+            "prompt_n_cpu": 2054,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.70212,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.5038
+              },
+              {
+                "step": 1,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.98609,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.2199
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.85681,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.1863
+              },
+              {
+                "step": 3,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.01111,
+                "kld_cpu_gpu": 1.8e-05,
+                "cpu_top1_margin": 9.0348
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2054,
+            "prompt_n_cpu": 2054,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 2.07305,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.4814
+              },
+              {
+                "step": 1,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.78888,
+                "kld_cpu_gpu": 3.5e-05,
+                "cpu_top1_margin": 11.1033
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.6924,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9926
+              },
+              {
+                "step": 3,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.46213,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.9501
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2054,
+            "prompt_n_cpu": 2054,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.96421,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.6622
+              },
+              {
+                "step": 1,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.73144,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.2255
+              },
+              {
+                "step": 2,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.26083,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 13.3626
+              },
+              {
+                "step": 3,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.36887,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.4373
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 2055,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.73423,
+        "max_logprob_diff_decode": 2.97997,
+        "max_kld_step0": 1.2e-05,
+        "max_kld_decode": 2.7e-05,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 2055,
+            "prompt_n_cpu": 2055,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.046,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.6015
+              },
+              {
+                "step": 1,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.72218,
+                "kld_cpu_gpu": 2.7e-05,
+                "cpu_top1_margin": 8.9912
+              },
+              {
+                "step": 2,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.06345,
+                "kld_cpu_gpu": 1.6e-05,
+                "cpu_top1_margin": 11.4215
+              },
+              {
+                "step": 3,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 2.97997,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 14.0872
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 2055,
+            "prompt_n_cpu": 2055,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.12204,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.4533
+              },
+              {
+                "step": 1,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.19166,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 9.9049
+              },
+              {
+                "step": 2,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.83774,
+                "kld_cpu_gpu": 1.2e-05,
+                "cpu_top1_margin": 9.808
+              },
+              {
+                "step": 3,
+                "cpu_tok": 22,
+                "gpu_tok": 22,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.99993,
+                "kld_cpu_gpu": 9e-06,
+                "cpu_top1_margin": 11.3119
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 2055,
+            "prompt_n_cpu": 2055,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.73423,
+                "kld_cpu_gpu": 1.2e-05,
+                "cpu_top1_margin": 10.9166
+              },
+              {
+                "step": 1,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.98715,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.3472
+              },
+              {
+                "step": 2,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 2.01719,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.2479
+              },
+              {
+                "step": 3,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 2.04409,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.4744
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 2055,
+            "prompt_n_cpu": 2055,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.73042,
+                "kld_cpu_gpu": 1e-05,
+                "cpu_top1_margin": 11.6999
+              },
+              {
+                "step": 1,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.3842,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 13.1475
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.566,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.8145
+              },
+              {
+                "step": 3,
+                "cpu_tok": 21,
+                "gpu_tok": 21,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.82292,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 9.5596
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 4099,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 1.97431,
+        "max_logprob_diff_decode": 1.47869,
+        "max_kld_step0": 2e-06,
+        "max_kld_decode": 0.000171,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 4099,
+            "prompt_n_cpu": 4099,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.97431,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 12.6665
+              },
+              {
+                "step": 1,
+                "cpu_tok": 31456,
+                "gpu_tok": 31456,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.83844,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 11.8649
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 32,
+                "max_logprob_diff": 1.25152,
+                "kld_cpu_gpu": 0.000171,
+                "cpu_top1_margin": 7.4753
+              },
+              {
+                "step": 3,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.04634,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.9598
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 4099,
+            "prompt_n_cpu": 4099,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 19,
+                "gpu_tok": 19,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 1.30518,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.6417
+              },
+              {
+                "step": 1,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.218,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.7933
+              },
+              {
+                "step": 2,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.22777,
+                "kld_cpu_gpu": 3e-05,
+                "cpu_top1_margin": 9.6382
+              },
+              {
+                "step": 3,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.87969,
+                "kld_cpu_gpu": 3.6e-05,
+                "cpu_top1_margin": 8.3498
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 4099,
+            "prompt_n_cpu": 4099,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.98526,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.5067
+              },
+              {
+                "step": 1,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.51002,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.7293
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.89581,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 10.9598
+              },
+              {
+                "step": 3,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.60843,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.7457
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 4099,
+            "prompt_n_cpu": 4099,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.89838,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.0213
+              },
+              {
+                "step": 1,
+                "cpu_tok": 19,
+                "gpu_tok": 19,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.47869,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 11.4243
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 0.93475,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 11.6992
+              },
+              {
+                "step": 3,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.94711,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.8776
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 8195,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.02258,
+        "max_logprob_diff_decode": 2.11239,
+        "max_kld_step0": 3.9e-05,
+        "max_kld_decode": 0.001375,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 8195,
+            "prompt_n_cpu": 8195,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 13,
+                "gpu_tok": 13,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.22405,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 15.4896
+              },
+              {
+                "step": 1,
+                "cpu_tok": 198,
+                "gpu_tok": 198,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.34962,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 10.1752
+              },
+              {
+                "step": 2,
+                "cpu_tok": 6269,
+                "gpu_tok": 6269,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.78308,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 11.6043
+              },
+              {
+                "step": 3,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.89788,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 11.4747
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 8195,
+            "prompt_n_cpu": 8195,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 29317,
+                "gpu_tok": 29317,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.04348,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 11.3373
+              },
+              {
+                "step": 1,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.75417,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.5954
+              },
+              {
+                "step": 2,
+                "cpu_tok": 21,
+                "gpu_tok": 21,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.62639,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.9059
+              },
+              {
+                "step": 3,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.79101,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.9697
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 8195,
+            "prompt_n_cpu": 8195,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 1411,
+                "gpu_tok": 1411,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.8687,
+                "kld_cpu_gpu": 6e-06,
+                "cpu_top1_margin": 11.5577
+              },
+              {
+                "step": 1,
+                "cpu_tok": 2357,
+                "gpu_tok": 2357,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.12259,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 12.1523
+              },
+              {
+                "step": 2,
+                "cpu_tok": 62,
+                "gpu_tok": 62,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.11239,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.6797
+              },
+              {
+                "step": 3,
+                "cpu_tok": 24,
+                "gpu_tok": 24,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.54051,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.3378
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 8195,
+            "prompt_n_cpu": 8195,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.02258,
+                "kld_cpu_gpu": 3.9e-05,
+                "cpu_top1_margin": 9.6153
+              },
+              {
+                "step": 1,
+                "cpu_tok": 24,
+                "gpu_tok": 24,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.79829,
+                "kld_cpu_gpu": 0.001375,
+                "cpu_top1_margin": 5.7537
+              },
+              {
+                "step": 2,
+                "cpu_tok": 20,
+                "gpu_tok": 20,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.10219,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.1302
+              },
+              {
+                "step": 3,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.33529,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 13.7394
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 12288,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.20791,
+        "max_logprob_diff_decode": 2.36306,
+        "max_kld_step0": 5.4e-05,
+        "max_kld_decode": 0.000302,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 12288,
+            "prompt_n_cpu": 12288,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 2.20791,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 14.6321
+              },
+              {
+                "step": 1,
+                "cpu_tok": 717,
+                "gpu_tok": 717,
+                "greedy_match": true,
+                "common_k": 26,
+                "max_logprob_diff": 1.87825,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 15.1271
+              },
+              {
+                "step": 2,
+                "cpu_tok": 1528,
+                "gpu_tok": 1528,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 2.18177,
+                "kld_cpu_gpu": 1.2e-05,
+                "cpu_top1_margin": 12.1818
+              },
+              {
+                "step": 3,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 21,
+                "max_logprob_diff": 1.14687,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 14.0456
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 12288,
+            "prompt_n_cpu": 12288,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.69041,
+                "kld_cpu_gpu": 5.4e-05,
+                "cpu_top1_margin": 6.6957
+              },
+              {
+                "step": 1,
+                "cpu_tok": 21,
+                "gpu_tok": 21,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.86676,
+                "kld_cpu_gpu": 9.6e-05,
+                "cpu_top1_margin": 7.1676
+              },
+              {
+                "step": 2,
+                "cpu_tok": 22,
+                "gpu_tok": 22,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.67308,
+                "kld_cpu_gpu": 0.000302,
+                "cpu_top1_margin": 9.2237
+              },
+              {
+                "step": 3,
+                "cpu_tok": 66,
+                "gpu_tok": 66,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.98237,
+                "kld_cpu_gpu": 1.8e-05,
+                "cpu_top1_margin": 6.8226
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 12288,
+            "prompt_n_cpu": 12288,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 220,
+                "gpu_tok": 220,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 1.89727,
+                "kld_cpu_gpu": 4e-06,
+                "cpu_top1_margin": 12.0599
+              },
+              {
+                "step": 1,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.04383,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.5882
+              },
+              {
+                "step": 2,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 24,
+                "max_logprob_diff": 2.36306,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 13.8329
+              },
+              {
+                "step": 3,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.71244,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.006
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 12288,
+            "prompt_n_cpu": 12288,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.42684,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 13.5098
+              },
+              {
+                "step": 1,
+                "cpu_tok": 31456,
+                "gpu_tok": 31456,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.01815,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 11.8853
+              },
+              {
+                "step": 2,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.93769,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.7597
+              },
+              {
+                "step": 3,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 27,
+                "max_logprob_diff": 1.54969,
+                "kld_cpu_gpu": 2e-06,
+                "cpu_top1_margin": 14.5671
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n_kv": 12291,
+        "np": 4,
+        "greedy_step0_all_match": true,
+        "greedy_all4_match": true,
+        "max_logprob_diff_step0": 2.17959,
+        "max_logprob_diff_decode": 2.30175,
+        "max_kld_step0": 8.8e-05,
+        "max_kld_decode": 0.051934,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n_gpu": 12291,
+            "prompt_n_cpu": 12291,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 9197,
+                "gpu_tok": 9197,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.23942,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.6504
+              },
+              {
+                "step": 1,
+                "cpu_tok": 28,
+                "gpu_tok": 28,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 0.42418,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.7452
+              },
+              {
+                "step": 2,
+                "cpu_tok": 21,
+                "gpu_tok": 21,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.39158,
+                "kld_cpu_gpu": 1e-05,
+                "cpu_top1_margin": 10.3968
+              },
+              {
+                "step": 3,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 25,
+                "max_logprob_diff": 0.79766,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.1319
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "prompt_n_gpu": 12291,
+            "prompt_n_cpu": 12291,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 66,
+                "gpu_tok": 66,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.7911,
+                "kld_cpu_gpu": 8.8e-05,
+                "cpu_top1_margin": 7.4556
+              },
+              {
+                "step": 1,
+                "cpu_tok": 11,
+                "gpu_tok": 11,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 0.42801,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 12.2747
+              },
+              {
+                "step": 2,
+                "cpu_tok": 5832,
+                "gpu_tok": 5832,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.0817,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.3003
+              },
+              {
+                "step": 3,
+                "cpu_tok": 76443,
+                "gpu_tok": 76443,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 0.97661,
+                "kld_cpu_gpu": 5e-06,
+                "cpu_top1_margin": 11.2387
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "prompt_n_gpu": 12291,
+            "prompt_n_cpu": 12291,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 18,
+                "gpu_tok": 18,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 0.38361,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.8634
+              },
+              {
+                "step": 1,
+                "cpu_tok": 16,
+                "gpu_tok": 16,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.2187,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 14.5353
+              },
+              {
+                "step": 2,
+                "cpu_tok": 22,
+                "gpu_tok": 22,
+                "greedy_match": true,
+                "common_k": 30,
+                "max_logprob_diff": 1.17361,
+                "kld_cpu_gpu": 0.0,
+                "cpu_top1_margin": 12.4061
+              },
+              {
+                "step": 3,
+                "cpu_tok": 25,
+                "gpu_tok": 25,
+                "greedy_match": true,
+                "common_k": 23,
+                "max_logprob_diff": 2.30175,
+                "kld_cpu_gpu": 1e-06,
+                "cpu_top1_margin": 13.3947
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "prompt_n_gpu": 12291,
+            "prompt_n_cpu": 12291,
+            "exact_text_match": true,
+            "steps": [
+              {
+                "step": 0,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 28,
+                "max_logprob_diff": 2.17959,
+                "kld_cpu_gpu": 3e-06,
+                "cpu_top1_margin": 14.3976
+              },
+              {
+                "step": 1,
+                "cpu_tok": 7679,
+                "gpu_tok": 7679,
+                "greedy_match": true,
+                "common_k": 32,
+                "max_logprob_diff": 0.44521,
+                "kld_cpu_gpu": 0.018997,
+                "cpu_top1_margin": 0.6014
+              },
+              {
+                "step": 2,
+                "cpu_tok": 15,
+                "gpu_tok": 15,
+                "greedy_match": true,
+                "common_k": 31,
+                "max_logprob_diff": 1.1494,
+                "kld_cpu_gpu": 0.051934,
+                "cpu_top1_margin": 1.786
+              },
+              {
+                "step": 3,
+                "cpu_tok": 17,
+                "gpu_tok": 17,
+                "greedy_match": true,
+                "common_k": 29,
+                "max_logprob_diff": 1.10783,
+                "kld_cpu_gpu": 0.000952,
+                "cpu_top1_margin": 6.4648
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

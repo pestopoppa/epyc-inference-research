@@ -8,8 +8,10 @@
   "ple_q8_gguf": "AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
   "ple_q8_sha256": "f1ff5ab69df9530bbb40f7a534550e861a1d7acc10c3358c06c486273bf069c6",
   "stage1_colab_kld": {
-    "iq4_nl_kld_vs_bf16": 0.02263,
-    "q8_0_ple_kld_vs_bf16": 0.01481,
+    "source_commit": "ae2bf89d3",
+    "source_file": "data/s4-colab-wave1-20261224/QWEN4-PLE-OFFLOAD-AND-Q8-AB-1.stage1_kld.json",
+    "iq4_nl_kld_vs_bf16": 0.090397,
+    "q8_0_ple_kld_vs_bf16": 0.059175,
     "kld_delta_pct": -34.54
   },
   "summary": {
