@@ -1,0 +1,15 @@
+{"task":"CPU-IQ2-VNNI-CODEGEN-SCREEN-1","date":"2026-12-24","host":"EPYC 9655 Zen5, cores 44-47","verdict":"DROP_PRELIMINARY",
+"audit":{"binary":"llama.cpp/build/bin/libggml-cpu.so (GCC)","kernels":{
+"iq2_xxs":{"insns":384,"vpdpbusd":0,"vpmaddubsw":8,"zmm":0},
+"iq2_xs":{"insns":253,"vpdpbusd":0,"vpmaddubsw":8,"zmm":0},
+"iq2_s":{"insns":166,"vpdpbusd":0,"vpmaddubsw":2,"zmm":0},
+"iq1_s":{"insns":373,"vpdpbusd":0,"vpmaddubsw":8,"zmm":0},
+"iq1_m":{"insns":369,"vpdpbusd":0,"vpmaddubsw":16,"zmm":0}},
+"finding":"arch/x86/quants.c IQ2/IQ1 dots are AVX2 maddubs+madd only; VNNI exists only for Q6_K/Q2_0/Q4_0/Q5_0/MXFP4. Handoff premise (existing AVX512-VNNI IQ2/IQ1 kernels, PR 34472 MSVC codegen) does not hold for GCC; iqk/ has no IQ2/IQ1 dots."},
+"microkernel":{"file":"scratch mk.c, gcc -O3 -march=znver5, 1 core pinned 44","parity":"EXACT (3/3 sizes, int32 identical)",
+"l1_l2_resident":{"nb":1024,"base_ms":0.00365,"vnni_ms":0.0027,"speedup":1.351845},
+"dram_sized_decoded_stream":{"nb":2000000,"base_ms":26.367915,"vnni_ms":24.981455,"speedup":1.055500},
+"iq2xxs_equiv_GBs_vnni_cache":25.032,"ddr5_4core_read_GBs":52.468050,"ddr5_per_core_share_GBs":13.117},
+"model_abba":{"possible":"partial","gguf":"/mnt/raid0/llm/models/unsloth/Qwen3.5-2B-MTP-GGUF/Qwen3.5-2B-UD-IQ2_M.gguf","run":false,
+"reason":"no VNNI IQ2 kernel patch exists to A/B; decode (grid lookup+sign) is the unchanged bottleneck; IQ1 GGUF absent"},
+"gate":"GO needs >=3% pp512 with bit-exact PPL; not measured; DROP unless a real ggml kernel with VNNI + vectorized decode shows it"}
