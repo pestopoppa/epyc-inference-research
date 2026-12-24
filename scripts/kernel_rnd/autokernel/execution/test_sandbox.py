@@ -561,7 +561,3 @@ class LiveRunnerWiringTest(unittest.TestCase):
             with self.assertRaisesRegex(S.SandboxError, "outside"):
                 microbench.SubprocessSpawner(
                     workdir_root=other, sandbox_policy=policy)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -182,7 +182,3 @@ class SourceProviderBuildTest(unittest.TestCase):
         self.assertEqual(receipt["outputs"], [])
         self.assertIn("omitted expected output", receipt["output_errors"][0])
         self.assertTrue(receipt["teardown"]["verified_empty"])
-
-
-if __name__ == "__main__":
-    unittest.main()

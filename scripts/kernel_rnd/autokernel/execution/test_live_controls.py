@@ -1121,7 +1121,3 @@ class MeasurementInstrumentPreflightTests(unittest.TestCase):
             instrument_parents_stdout=f"{instrument} {unrelated}")
         self.assertEqual(checks["measurement_instrument"]["outcome"], schemas.FAIL)
         self.assertIn("unfolded", checks["measurement_instrument"]["reasons"][0])
-
-
-if __name__ == "__main__":
-    unittest.main()

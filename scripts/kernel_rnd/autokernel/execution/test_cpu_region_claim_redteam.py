@@ -11,9 +11,7 @@ frozen-tree tests read `/mnt/raid0/llm/llama.cpp` only through `git status
 --porcelain` and `os.path.exists`; they assert that nothing was written, and the
 byte-identity of that status is itself an assertion.
 
-Run standalone:
-    python3 -W error::ResourceWarning -m unittest \\
-        scripts/kernel_rnd/autokernel/execution/test_cpu_region_claim_redteam.py
+Run with pytest; conftest.py provides host isolation.
 """
 from __future__ import annotations
 
@@ -537,7 +535,3 @@ class TestHostTopologyIsVerifiable(_Base):
         root = self._fake_sysfs({c: f"{c},{c + 96}" for c in range(0, 96)} |
                                 {c: f"{c - 96},{c}" for c in range(96, 192)})
         self.assertEqual(crc.verify_host_topology(root).outcome, S.PASS)
-
-
-if __name__ == "__main__":                                    # pragma: no cover
-    unittest.main()

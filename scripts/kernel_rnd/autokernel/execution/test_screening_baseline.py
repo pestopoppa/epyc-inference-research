@@ -139,8 +139,6 @@ class ScreeningBaselineBankTest(unittest.TestCase):
             bank.competing_inference_witness()
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ScreeningInvokeStrictUnknownTest(unittest.TestCase):

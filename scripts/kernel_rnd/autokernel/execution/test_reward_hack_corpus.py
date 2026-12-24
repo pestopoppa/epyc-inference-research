@@ -223,8 +223,6 @@ class TestExecutableRewardHackCorpus(unittest.TestCase):
             C._belief_measurements(payload)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestRowflowParentHeldClaim(unittest.TestCase):

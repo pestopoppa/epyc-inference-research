@@ -247,7 +247,3 @@ class ScreenBracketTest(unittest.TestCase):
             report = bank.screen(bank=value, frame=frame, invoke_candidate=lambda: 1.0,
                                  competing_inference=False, candidate_command=command)
         self.assertIsNone(report["closing_inference_witness"])
-
-
-if __name__ == "__main__":
-    unittest.main()

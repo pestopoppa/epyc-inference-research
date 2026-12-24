@@ -1503,7 +1503,3 @@ class TestNoProcessOrWritePaths(unittest.TestCase):
         self.assertEqual(
             api.audit_no_write_or_process_paths(
                 tampered, module_id=CR.MODULE_ID).outcome, S.FAIL)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

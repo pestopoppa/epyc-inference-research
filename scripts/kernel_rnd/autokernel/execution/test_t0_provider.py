@@ -3016,7 +3016,3 @@ class TheStateSafetyGateCannotPass(unittest.TestCase):
     def test_the_constant_says_why_and_names_the_one_real_observation(self):
         self.assertIn("rollback probe", t0.STATE_SAFETY_CANNOT_PASS)
         self.assertIn("orphan_processes", t0.STATE_SAFETY_CANNOT_PASS)
-
-
-if __name__ == "__main__":                                        # pragma: no cover
-    unittest.main()

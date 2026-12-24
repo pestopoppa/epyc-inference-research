@@ -80,7 +80,3 @@ class PhysicalSpeedOfLightTest(unittest.TestCase):
         payload["throughput_ceiling_units_s"] *= 2
         with self.assertRaisesRegex(P.PhysicalBoundError, "derived field"):
             P.PhysicalEnvelope.from_mapping(payload)
-
-
-if __name__ == "__main__":
-    unittest.main()

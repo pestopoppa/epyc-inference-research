@@ -158,7 +158,3 @@ class HostStateBrokerSeamTests(unittest.TestCase):
 
         self.assertEqual(state.package_energy_uj, ())
         self.assertTrue(any("reader died" in item for item in state.unreadable))
-
-
-if __name__ == "__main__":
-    unittest.main()

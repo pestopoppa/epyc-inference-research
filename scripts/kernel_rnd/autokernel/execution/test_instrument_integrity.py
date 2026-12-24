@@ -66,7 +66,3 @@ class TestInstrumentSourcePin(unittest.TestCase):
                     candidate_root=str(self.candidate),
                     anchor_root=str(self.anchor)).outcome, schemas.FAIL)
                 path.write_bytes(original)
-
-
-if __name__ == "__main__":
-    unittest.main()

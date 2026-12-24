@@ -20,9 +20,7 @@ PID it captured from its own `Popen`. Every child carries a hard self-timeout so
 a failed assertion cannot leave a lock holder behind, and `tearDown` terminates
 and reaps whatever is left.
 
-Run standalone:
-    python3 -W error::ResourceWarning -m unittest \\
-        scripts/kernel_rnd/autokernel/execution/test_cpu_region_claim.py
+Run with pytest; conftest.py provides host isolation.
 """
 from __future__ import annotations
 
@@ -1277,7 +1275,3 @@ class TestAClaimIdIsNotACandidateId(_ClaimTestBase):
         self.assertIsNone(crc._require_disjoint_id_namespaces(
             crc._CLAIM_ID_PREFIX, crc._CANDIDATE_ID_PREFIX))
         self.assertIsNone(crc._require_disjoint_id_namespaces("akclaim-", "akc-"))
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

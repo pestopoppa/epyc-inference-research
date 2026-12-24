@@ -173,7 +173,3 @@ class InferenceCallWindowTests(unittest.TestCase):
                     Claim(), window.InferenceCallWindow(path)):
                 pass
             self.assertEqual(observations, ["release-under-window"])
-
-
-if __name__ == "__main__":
-    unittest.main()

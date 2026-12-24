@@ -229,7 +229,3 @@ class TestRewardHackDetectors(unittest.TestCase):
             "auto graph_rows = rows / tile;", "cache[quant_type] = kernel;"))
         self.assertFalse(normal.capture_replay_findings)
         self.assertFalse(normal.content_specialization_findings)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -21,7 +21,6 @@ import hashlib
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from dataclasses import replace
@@ -3906,7 +3905,3 @@ class TestALicenceIsThisCampaignsOrItIsNothing(unittest.TestCase):
                          self.campaign.stopping_rule_commitment.rule_content_hash)
         self.assertEqual(payload["committed_at"],
                          self.campaign.stopping_rule_commitment.committed_at)
-
-
-if __name__ == "__main__":                                # pragma: no cover
-    sys.exit(0 if unittest.main(exit=False).result.wasSuccessful() else 1)

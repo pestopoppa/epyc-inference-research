@@ -199,7 +199,3 @@ class AmdgpuHwmonSnapshotRunnerTest(unittest.TestCase):
             runner = S.AmdgpuHwmonSnapshotRunner(sysfs_root=directory)
             with self.assertRaisesRegex(S.DeviceSamplingError, "freq1_input"):
                 runner((S.DEFAULT_ROCM_SMI, "-d", "0"), 0.1)
-
-
-if __name__ == "__main__":
-    unittest.main()

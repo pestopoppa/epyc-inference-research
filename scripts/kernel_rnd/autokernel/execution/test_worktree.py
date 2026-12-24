@@ -2570,7 +2570,3 @@ class InstrumentLineageOkTests(unittest.TestCase):
         ok, _rule = W.instrument_lineage_ok(
             self.CHILD, self.PRODUCTION, (self.PRODUCTION, self.UNRELATED))
         self.assertFalse(ok)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()
