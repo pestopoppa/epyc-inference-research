@@ -1,0 +1,848 @@
+{
+  "task_id": "HIP-FA-SPLITKV-MERGE-AND-LAYOUT-1",
+  "date_utc": "2026-12-24T23:37Z",
+  "verdict": "DROP",
+  "host": "Beelzebub MI210 gfx90a (HIP_VISIBLE_DEVICES=1 / GPU[0])",
+  "summary": {
+    "on_device_litmus": "PASS (16 configs: D in {128,256} x n_splits in {1,2,4,8,16,32,64,128} x 500 zero-memset replays = 8,000 replays; 0 counter_nonzero_events, 0 bad_outputs, max_abs_err 2.62e-8..7.97e-8 vs FP64)",
+    "s0_combine_baseline_us": {
+      "ns4": 3.02,
+      "ns8": 4.01,
+      "ns16": 6.1,
+      "ns32": 10.27
+    },
+    "abba_speedup_graph_H16": {
+      "ns4": 0.9987,
+      "ns8": 1.0013,
+      "ns16": 1.0092,
+      "ns32": 0.9831,
+      "ns64": 0.9398
+    },
+    "abba_speedup_graph_H24": {
+      "ns4": 0.9987,
+      "ns8": 1.0012,
+      "ns16": 1.0,
+      "ns32": 0.9451,
+      "ns64": 0.9439
+    },
+    "abba_speedup_eager_H16": {
+      "ns4": 1.0009,
+      "ns8": 1.0055,
+      "ns16": 1.0138,
+      "ns32": 0.9916,
+      "ns64": 0.946
+    },
+    "abba_speedup_eager_H24": {
+      "ns4": 1.0013,
+      "ns8": 1.0054,
+      "ns16": 1.0048,
+      "ns32": 0.9506,
+      "ns64": 0.9478
+    },
+    "layout_and_epilogue": "llm.asm separate-plane Q8_0 uses identical 272 B/cell (0 bytes saved); live gdn-sublayer already fuses epilogue & self-resetting counter; live FA combine already carries fused sigmoid gate + Q8_1 prequantization.",
+    "drop_reason": "Under HIP graph replay, single-kernel last-WG atomic merge is flat at n_splits=4..16 (-0.13%..+0.92%) and regresses -1.7%..-6.0% at n_splits=32..64 due to AGENT-scope fence/atomic tail serialization, while losing fused sigmoid+Q8_1 combine."
+  },
+  "live_measurements": {
+    "bench": "lastwg_full_gfx90a",
+    "device": "gfx90a:sramecc+:xnack-",
+    "litmus": [
+      {
+        "D": 128,
+        "n_splits": 1,
+        "replays": 500,
+        "max_abs_err": 7.72e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 2,
+        "replays": 500,
+        "max_abs_err": 6.701e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 4,
+        "replays": 500,
+        "max_abs_err": 3.789e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 8,
+        "replays": 500,
+        "max_abs_err": 3.021e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 16,
+        "replays": 500,
+        "max_abs_err": 2.836e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 32,
+        "replays": 500,
+        "max_abs_err": 4.135e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 64,
+        "replays": 500,
+        "max_abs_err": 4.506e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 128,
+        "n_splits": 128,
+        "replays": 500,
+        "max_abs_err": 6.795e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 1,
+        "replays": 500,
+        "max_abs_err": 7.968e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 2,
+        "replays": 500,
+        "max_abs_err": 5.856e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 4,
+        "replays": 500,
+        "max_abs_err": 5.172e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 8,
+        "replays": 500,
+        "max_abs_err": 3.072e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 16,
+        "replays": 500,
+        "max_abs_err": 2.616e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 32,
+        "replays": 500,
+        "max_abs_err": 4.059e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 64,
+        "replays": 500,
+        "max_abs_err": 5.905e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      },
+      {
+        "D": 256,
+        "n_splits": 128,
+        "replays": 500,
+        "max_abs_err": 7.162e-08,
+        "counter_nonzero_events": 0,
+        "bad_outputs": 0,
+        "nan": false
+      }
+    ],
+    "litmus_pass": true,
+    "timing": [
+      {
+        "D": 256,
+        "n_heads": 16,
+        "n_splits": 4,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 429.743,
+            "blocks_us": [
+              429.479,
+              429.488,
+              430.019,
+              430.02,
+              429.55,
+              429.58,
+              429.935,
+              429.905
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 429.344,
+            "blocks_us": [
+              429.615,
+              429.17,
+              429.32,
+              429.371,
+              429.31,
+              429.827,
+              429.368,
+              429.255
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 431.215,
+            "blocks_us": [
+              431.204,
+              431.196,
+              431.226,
+              431.232,
+              431.282,
+              431.258,
+              431.139,
+              431.189
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 431.798,
+            "blocks_us": [
+              431.714,
+              431.801,
+              431.86,
+              431.893,
+              431.829,
+              431.792,
+              431.777,
+              431.795
+            ]
+          }
+        },
+        "speedup_eager": 1.0009,
+        "speedup_graph": 0.9987
+      },
+      {
+        "D": 256,
+        "n_heads": 16,
+        "n_splits": 8,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 222.123,
+            "blocks_us": [
+              222.016,
+              222.013,
+              222.195,
+              222.267,
+              222.052,
+              221.991,
+              222.252,
+              222.229
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 220.909,
+            "blocks_us": [
+              221.144,
+              220.901,
+              220.905,
+              220.956,
+              220.859,
+              221.098,
+              220.913,
+              220.897
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 223.989,
+            "blocks_us": [
+              223.96,
+              223.961,
+              224.009,
+              223.982,
+              223.95,
+              224.0,
+              223.996,
+              224.015
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 223.694,
+            "blocks_us": [
+              223.658,
+              223.685,
+              223.704,
+              223.688,
+              223.688,
+              223.734,
+              223.7,
+              223.746
+            ]
+          }
+        },
+        "speedup_eager": 1.0055,
+        "speedup_graph": 1.0013
+      },
+      {
+        "D": 256,
+        "n_heads": 16,
+        "n_splits": 16,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 136.314,
+            "blocks_us": [
+              136.273,
+              136.331,
+              136.34,
+              136.342,
+              136.297,
+              136.249,
+              136.291,
+              136.334
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 134.458,
+            "blocks_us": [
+              134.552,
+              134.475,
+              134.421,
+              134.478,
+              134.442,
+              134.521,
+              134.382,
+              134.422
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 138.836,
+            "blocks_us": [
+              138.874,
+              138.867,
+              138.846,
+              138.825,
+              138.825,
+              138.778,
+              138.793,
+              138.862
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 137.575,
+            "blocks_us": [
+              137.572,
+              137.625,
+              137.568,
+              137.607,
+              137.576,
+              137.595,
+              137.573,
+              137.573
+            ]
+          }
+        },
+        "speedup_eager": 1.0138,
+        "speedup_graph": 1.0092
+      },
+      {
+        "D": 256,
+        "n_heads": 16,
+        "n_splits": 32,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 98.231,
+            "blocks_us": [
+              98.209,
+              98.249,
+              98.259,
+              98.25,
+              98.235,
+              98.204,
+              98.225,
+              98.227
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 99.062,
+            "blocks_us": [
+              99.244,
+              99.024,
+              99.057,
+              99.145,
+              99.067,
+              99.099,
+              99.029,
+              99.037
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 100.475,
+            "blocks_us": [
+              100.494,
+              100.489,
+              100.476,
+              100.508,
+              100.462,
+              100.474,
+              100.456,
+              100.454
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 102.201,
+            "blocks_us": [
+              102.236,
+              102.27,
+              102.193,
+              102.209,
+              102.16,
+              102.172,
+              102.174,
+              102.232
+            ]
+          }
+        },
+        "speedup_eager": 0.9916,
+        "speedup_graph": 0.9831
+      },
+      {
+        "D": 256,
+        "n_heads": 16,
+        "n_splits": 64,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 97.456,
+            "blocks_us": [
+              97.463,
+              97.442,
+              97.475,
+              97.449,
+              97.443,
+              97.438,
+              97.599,
+              97.479
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 103.022,
+            "blocks_us": [
+              102.699,
+              103.11,
+              103.313,
+              102.764,
+              102.924,
+              103.07,
+              102.975,
+              103.079
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 99.623,
+            "blocks_us": [
+              99.618,
+              99.638,
+              99.609,
+              99.601,
+              146.306,
+              99.628,
+              99.599,
+              99.637
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 106.003,
+            "blocks_us": [
+              106.235,
+              106.142,
+              105.522,
+              105.75,
+              106.268,
+              105.717,
+              106.2,
+              105.864
+            ]
+          }
+        },
+        "speedup_eager": 0.946,
+        "speedup_graph": 0.9398
+      },
+      {
+        "D": 256,
+        "n_heads": 24,
+        "n_splits": 4,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 432.043,
+            "blocks_us": [
+              431.766,
+              432.847,
+              432.079,
+              432.008,
+              431.682,
+              431.747,
+              432.257,
+              432.335
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 431.48,
+            "blocks_us": [
+              431.862,
+              431.401,
+              431.231,
+              431.239,
+              431.388,
+              431.844,
+              431.559,
+              431.604
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 433.81,
+            "blocks_us": [
+              436.734,
+              433.587,
+              433.622,
+              433.656,
+              433.823,
+              433.849,
+              433.869,
+              433.798
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 434.386,
+            "blocks_us": [
+              434.855,
+              434.287,
+              434.181,
+              434.21,
+              434.495,
+              434.447,
+              434.428,
+              434.345
+            ]
+          }
+        },
+        "speedup_eager": 1.0013,
+        "speedup_graph": 0.9987
+      },
+      {
+        "D": 256,
+        "n_heads": 24,
+        "n_splits": 8,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 224.825,
+            "blocks_us": [
+              224.812,
+              224.796,
+              224.884,
+              224.865,
+              224.64,
+              224.683,
+              224.837,
+              224.9
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 223.62,
+            "blocks_us": [
+              223.932,
+              223.705,
+              223.623,
+              223.568,
+              223.525,
+              223.815,
+              223.576,
+              223.618
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 226.726,
+            "blocks_us": [
+              226.825,
+              226.761,
+              226.699,
+              226.726,
+              226.736,
+              226.726,
+              226.724,
+              226.712
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 226.463,
+            "blocks_us": [
+              226.5,
+              226.467,
+              226.461,
+              226.436,
+              226.464,
+              226.455,
+              226.457,
+              226.467
+            ]
+          }
+        },
+        "speedup_eager": 1.0054,
+        "speedup_graph": 1.0012
+      },
+      {
+        "D": 256,
+        "n_heads": 24,
+        "n_splits": 16,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 157.285,
+            "blocks_us": [
+              157.287,
+              157.287,
+              157.304,
+              157.285,
+              157.217,
+              157.24,
+              157.284,
+              157.276
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 156.533,
+            "blocks_us": [
+              156.668,
+              156.526,
+              156.535,
+              156.531,
+              156.505,
+              156.537,
+              156.477,
+              156.537
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 159.48,
+            "blocks_us": [
+              159.503,
+              159.475,
+              159.497,
+              159.441,
+              159.424,
+              159.467,
+              159.497,
+              159.484
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 159.48,
+            "blocks_us": [
+              159.516,
+              159.471,
+              159.492,
+              159.474,
+              159.423,
+              159.478,
+              159.483,
+              159.532
+            ]
+          }
+        },
+        "speedup_eager": 1.0048,
+        "speedup_graph": 1.0
+      },
+      {
+        "D": 256,
+        "n_heads": 24,
+        "n_splits": 32,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 132.045,
+            "blocks_us": [
+              132.084,
+              132.053,
+              132.069,
+              132.036,
+              132.179,
+              132.036,
+              132.023,
+              132.032
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 138.913,
+            "blocks_us": [
+              139.091,
+              138.916,
+              138.909,
+              138.843,
+              138.977,
+              138.898,
+              138.867,
+              138.93
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 134.289,
+            "blocks_us": [
+              134.346,
+              134.295,
+              134.283,
+              134.319,
+              134.265,
+              134.266,
+              134.299,
+              134.282
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 142.09,
+            "blocks_us": [
+              142.034,
+              142.096,
+              141.978,
+              142.043,
+              142.126,
+              142.083,
+              142.123,
+              142.106
+            ]
+          }
+        },
+        "speedup_eager": 0.9506,
+        "speedup_graph": 0.9451
+      },
+      {
+        "D": 256,
+        "n_heads": 24,
+        "n_splits": 64,
+        "n_kv": 2048,
+        "warmup": 200,
+        "iters": 500,
+        "abba_pairs": 4,
+        "arms": {
+          "two_kernel_eager": {
+            "median_us": 129.474,
+            "blocks_us": [
+              129.466,
+              129.501,
+              129.454,
+              129.446,
+              129.482,
+              129.455,
+              129.57,
+              129.51
+            ]
+          },
+          "lastwg_eager": {
+            "median_us": 136.605,
+            "blocks_us": [
+              136.674,
+              136.455,
+              136.659,
+              136.595,
+              136.641,
+              136.524,
+              136.507,
+              136.616
+            ]
+          },
+          "two_kernel_graph": {
+            "median_us": 131.706,
+            "blocks_us": [
+              131.758,
+              131.703,
+              131.675,
+              131.699,
+              131.65,
+              131.714,
+              131.739,
+              131.709
+            ]
+          },
+          "lastwg_graph": {
+            "median_us": 139.54,
+            "blocks_us": [
+              139.549,
+              139.375,
+              139.553,
+              139.214,
+              139.699,
+              139.531,
+              139.311,
+              139.6
+            ]
+          }
+        },
+        "speedup_eager": 0.9478,
+        "speedup_graph": 0.9439
+      }
+    ]
+  }
+}
