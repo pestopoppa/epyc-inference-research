@@ -1,0 +1,8 @@
+{"task_id":"DS41F-EPOCH-INDEXER-AND-ABBA-WALL-1","date_utc":"2026-12-24","verdict":"BLOCKED_ON_COMPANION_SOURCE_AND_CPP_PATCH",
+"done_when":"0 bit-diff ABBA receipt confirms O(1) epoch-membership speedup; publishes NPS4 routed-byte/oracle W1-W8/p05 slow-tail ceiling + BF16 wait breakdown",
+"existing":{"graph":"src/models/deepseek41.cpp:994,1002 ggml_lightning_indexer (+fused node :996,:1004)","cpu_kernel":"ggml/src/ggml-cpu/ops.cpp:25969 ggml_compute_forward_lightning_indexer (VNNI Q8_0 :26026, tiled env :26081, F16 tiled :26228)","topk_fusion":"ops.cpp:26591-26650 + ggml-cpu.c:10500 GGML_CPU_LID_TOPK_FUSED (default ON unless =0 per ops.cpp:26603; comment says OFF)"},
+"missing":"No epoch / generation-stamp membership structure anywhere in deepseek41.cpp or ggml-cpu (grep: epoch, membership, gen_stamp = 0 hits)",
+"companion":"github:i-qbu/singul not pinned or present locally; epoch algorithm, reset, ordering invariants unverified (intake-4501 RI4501-A01)",
+"identity_risks":["indexer here is dense score+top-k over masked F32 rows, not a set membership op: op identity with paper's O(1) indexer UNPROVEN","gen-stamp needs wraparound + thread-safety handling (paper silent)","LID_TOPK_FUSED default-state doc/code mismatch affects ABBA baseline: pin explicitly"],
+"cpp_patch_needed":true,"bf16_gate_fusion":"must be ablated independently (4 arms: base, indexer-only, fusion-only, both); paper: fusion +53% GPU wait",
+"next_cmd":"BIN=<patched llama-bench> /mnt/raid0/llm/tmp/run_ds41f_epoch_abba.sh"}
