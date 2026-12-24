@@ -1,0 +1,5 @@
+Testing fattn_splitkv_lastwg_merge_gfx90a.cuh on live MI210 gfx90a
+n_splits= 4: two_kernel=5.14 us/iter, combine_alone=3.02 us/iter (x10 global layers = 30.2 us/tok)
+n_splits= 8: two_kernel=6.18 us/iter, combine_alone=4.01 us/iter (x10 global layers = 40.1 us/tok)
+n_splits=16: two_kernel=8.32 us/iter, combine_alone=6.10 us/iter (x10 global layers = 61.0 us/tok)
+n_splits=32: two_kernel=12.81 us/iter, combine_alone=10.27 us/iter (x10 global layers = 102.7 us/tok)
