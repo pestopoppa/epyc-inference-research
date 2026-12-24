@@ -1,0 +1,124 @@
+{
+  "schema": "epyc.p3_bulk_campaign_disposition.v1",
+  "date": "2026-12-24",
+  "scope": "Zero-inference static audit of P3 bulk-campaign entries.",
+  "source_row": "views/epyc-root-main/handoffs/active/eval-tower-program.md:272",
+  "entries_file": "views/epyc-root-main/coordination/inference-batch/entries/30-bulk-campaign.yaml",
+  "disposition_vocabulary": [
+    "RUNNABLE",
+    "BLOCKED_PRECONDITION",
+    "RETIRED",
+    "MISSING"
+  ],
+  "summary": {
+    "RUNNABLE": 3,
+    "BLOCKED_PRECONDITION": 7,
+    "RETIRED": 0,
+    "MISSING": 0,
+    "total": 10
+  },
+  "entries": [
+    {
+      "id": "DS-E1",
+      "task_id": "BULK-DS-E1-kv",
+      "entry_citation": "entries/30-bulk-campaign.yaml:18",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The throughput smoke cannot measure KV bytes per slot across the -np sweep. The KV harness remains build-gated (30-bulk-campaign.yaml:50-61, op-bundle.md:22,105-106)."
+      ],
+      "unblock": "Pin a KV-footprint harness."
+    },
+    {
+      "id": "A7",
+      "task_id": "BULK-A7-eseries",
+      "entry_citation": "entries/30-bulk-campaign.yaml:364",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The hard dependency BULK-DS-E1-kv remains blocked (30-bulk-campaign.yaml:398-399). ESC-3 resolved the per-cell invocation and an external -np loop is still required (30-bulk-campaign.yaml:404-407, op-bundle.md:106)."
+      ],
+      "unblock": "Close DS-E1 and wire the external sweep."
+    },
+    {
+      "id": "XMAS",
+      "task_id": "BULK-XMAS-telemetry",
+      "entry_citation": "entries/30-bulk-campaign.yaml:464",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The report script named in the declared cwd is absent (30-bulk-campaign.yaml:497-499). The successor accepts both flags (epyc-orchestrator/scripts/autopilot/model_gate_report.py:2789-2793). The default xmas_live_ab directory exists (model_gate_report.py:75), but an enforce-window root remains undesignated (op-bundle.md:60, 30-bulk-campaign.yaml:490-491)."
+      ],
+      "unblock": "Re-pin the report command, designate the enforce-window A/B root and attest enforce mode across workers (30-bulk-campaign.yaml:477-482)."
+    },
+    {
+      "id": "hermes",
+      "task_id": "BULK-hermes-smokes",
+      "entry_citation": "entries/30-bulk-campaign.yaml:848",
+      "disposition": "RUNNABLE",
+      "gate_notes": [
+        "Launcher exists at its declared cwd (30-bulk-campaign.yaml:888-890). Requires a quiet window and single-slot frontdoor at context length 32768, plus the listed flag, topology and autopilot checks (30-bulk-campaign.yaml:866-883)."
+      ]
+    },
+    {
+      "id": "kbrag",
+      "task_id": "BULK-kbrag-autowiki-k11",
+      "entry_citation": "entries/30-bulk-campaign.yaml:945",
+      "disposition": "RUNNABLE",
+      "gate_notes": [
+        "Launcher exists at its declared cwd (30-bulk-campaign.yaml:978-981). Requires a resident or refreshed KB-RAG index, active-safe host and stopped autopilot (30-bulk-campaign.yaml:960-973)."
+      ]
+    },
+    {
+      "id": "langgraph",
+      "task_id": "BULK-langgraph-tm7-parity",
+      "entry_citation": "entries/30-bulk-campaign.yaml:1044",
+      "disposition": "RUNNABLE",
+      "gate_notes": [
+        "Launcher and fixed task set exist at their declared cwd (30-bulk-campaign.yaml:1083-1086). Requires live frontdoor and architect_general in a quiet window with generalized interrupts disabled and the listed topology and autopilot checks (30-bulk-campaign.yaml:1058-1078)."
+      ]
+    },
+    {
+      "id": "ODLB-W3-01",
+      "task_id": "ODLB-W3-01-lightonocr",
+      "entry_citation": "entries/30-bulk-campaign.yaml:551",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The lightonocr CLI engine has only a manifest stub (30-bulk-campaign.yaml:589-592, scripts/benchmark/odl_bench/manifest_stubs.py:38-59, backends.py:309-319). The HTTP OCR path (epyc-orchestrator/src/services/pdf_router.py:864) conflicts with the one-shot constraint. The rerun lacks a concrete parser-quality hypothesis or compatible HTML/table path, plus GT-mapped source PDFs (eval-tower-program.md:272, 30-bulk-campaign.yaml:560-564,582-583, op-bundle.md:30)."
+      ],
+      "unblock": "Provide a compatible producer and rerun hypothesis or HTML/table path, plus the designated PDF/GT corpus."
+    },
+    {
+      "id": "ODLB-W3-02",
+      "task_id": "ODLB-W3-02-odl-hybrid",
+      "entry_citation": "entries/30-bulk-campaign.yaml:650",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The CLI names opendataloader_hybrid, absent from its backend resolver (30-bulk-campaign.yaml:688-692, scripts/benchmark/odl_bench/adapter.py:102, backends.py:309-319). The orchestrator backend exists (epyc-orchestrator/src/services/pdf_router.py:565). The table-heavy PDF/GT corpus needs designation and the :5002 health gate needs live confirmation (30-bulk-campaign.yaml:659-670,681-682,726-728, op-bundle.md:30)."
+      ],
+      "unblock": "Wire a compatible hybrid producer, designate the corpus and confirm sidecar health."
+    },
+    {
+      "id": "ODLB-W3-03",
+      "task_id": "ODLB-W3-03-paddleocr-vl",
+      "entry_citation": "entries/30-bulk-campaign.yaml:749",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "The command is a comment. Corpus designation, VL approval and the PDFRouter adapter gate remain (30-bulk-campaign.yaml:780-791, op-bundle.md:28-30,75). The standalone run-model route supports paddleocr_vl_1_6 (scripts/benchmark/odl_bench/adapter.py:425-429, paddleocr_vl.py:28) and GGUF/mmproj are present. The named PDFRouter adapter was absent from the inspected checkout."
+      ],
+      "unblock": "Pin the standalone route or supply the named router adapter, then secure corpus designation and VL approval."
+    },
+    {
+      "id": "K-ROPE",
+      "task_id": "BULK-K-ROPE-cells",
+      "entry_citation": "entries/30-bulk-campaign.yaml:118",
+      "disposition": "BLOCKED_PRECONDITION",
+      "blockers": [
+        "Worker Gemma4 MTP needs re-attestation (30-bulk-campaign.yaml:125-130,152-154, op-bundle.md:29). The command is a comment describing a missing long-context accuracy harness (30-bulk-campaign.yaml:160-161, op-bundle.md:22)."
+      ],
+      "unblock": "Re-attest worker_general and pin an exact-boundary and worker-cell accuracy harness."
+    }
+  ],
+  "caveats": [
+    "RUNNABLE denotes an existing command path, conditional on dispatch-time checks. Live host, flag, kernel-era, topology and service attestations were outside this audit. Confirm applicability of the manifest’s production-consolidated-v9 pin (30-bulk-campaign.yaml:868,962,1060).",
+    "All ten task IDs occur exactly once across the entry YAML files. No retirement marker was found for them at the source row or in their entries.",
+    "The 200 PDF/GT pairs provisioned for document_extraction leave the Wave-3 structural corpus gate open (op-bundle.md:30)."
+  ]
+}

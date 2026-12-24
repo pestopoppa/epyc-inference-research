@@ -1,0 +1,90 @@
+{
+  "schema": "epyc.toc_cmp_8_oolong_evaluation.v1",
+  "date": "2026-12-24",
+  "scope": "zero-inference adoption evaluation of OOLONG as a long-context suite adapter",
+  "verdict": "DEFER",
+  "verdict_rationale": "Defer a targeted naturally delegating workload pilot until the source-bound native depth bridge, depth capture contract and context-clustered sample plan are ready. OOL-1 clears source and licence for the pinned inputs.",
+  "cited_sources": {
+    "row": "views/epyc-root-main/handoffs/active/context-and-token-economy.md:210 (TOC-CMP-8); :212 (readiness pointer and OOL-1 reference)",
+    "readiness_artifact": "views/epyc-root-main/artifacts/research/rao-oolong-adoption-readiness-20261102.json:4-49",
+    "completed_datasets_handoff": "views/epyc-root-main/handoffs/completed/long-context-eval-datasets.md:14-61,110-117",
+    "oolong_adapter": "scripts/benchmark/oolong_adapter.py:44-58,270-290,355-382",
+    "vendored_licence": "scripts/benchmark/vendor/oolong/LICENSE:1-3 and VENDOR.json:2-8",
+    "ool_1": "views/epyc-root-main/handoffs/archived/2026-11-pre-reset/context-and-token-economy.md:1914-1916"
+  },
+  "questions": {
+    "source_and_licence": {
+      "answer": "OOL-1 records MIT for abertsch72/oolong and both pinned datasets. The unmodified vendored scorer is src/eval/eval_helpers.py at 0bb7eabe839218fee7fe8d007f41cfc2fd3ae24c. Its SHA-256 matches VENDOR.json.",
+      "data_sources": {
+        "oolongbench/oolong-synth": "81d2f8d9349f6ff329d695f9be494051e9f05cb9",
+        "oolongbench/oolong-real": "3ae6ab58ffcc4253ed52daeb58e02ed4cfea5784"
+      },
+      "caveat": "Dataset licence evidence is the archived OOL-1 check at line 1914."
+    },
+    "statistical_power": {
+      "design": "Pair depth-0 and depth-1 binary scores on identical questions. With 25 complete pairs per context, two-sided alpha=0.05 and 80% power, use planning variance V=2p(1-p)(1-r). Independent pairs are ceil((z_0.975+z_0.80)^2 V / delta^2). For contexts multiply the unrounded estimate by 1+24rho, divide by 25, then round up.",
+      "assumed_parameters": "p=0.5 and within-question depth-arm correlation r=0.5. rho is the ICC of paired score differences within a context.",
+      "n_required": {
+        "delta_10pp": {
+          "items_if_rho_0": 197,
+          "contexts_if_rho_0.2": 46,
+          "contexts_if_rho_0.4": 84
+        },
+        "delta_15pp": {
+          "items_if_rho_0": 88,
+          "contexts_if_rho_0.2": 21,
+          "contexts_if_rho_0.4": 37
+        },
+        "delta_20pp": {
+          "items_if_rho_0": 50,
+          "contexts_if_rho_0.2": 12,
+          "contexts_if_rho_0.4": 21
+        },
+        "delta_25pp": {
+          "items_if_rho_0": 32,
+          "contexts_if_rho_0.2": 8,
+          "contexts_if_rho_0.4": 14
+        }
+      },
+      "recommended_sizing": "At rho=0.2, budget 46 contexts (1,150 paired questions) for 10pp or 21 contexts (525 paired questions) for 15pp. The clustering design effect is 5.8 at rho=0.2 and 10.6 at rho=0.4.",
+      "sensitivity": "Refine small-context estimates and incomplete pairs with clustered simulations. Freeze context eligibility, IDs and sizing assumptions before any confirmatory run. Use pilot estimates of paired variance and ICC if available."
+    },
+    "overlap_with_existing_five_suites": {
+      "existing_suites": [
+        "LongBench v2",
+        "RULER",
+        "Needle-in-a-Haystack (parameterized)",
+        "ZeroSCROLLS",
+        "L-Eval"
+      ],
+      "source": "views/epyc-root-main/handoffs/completed/long-context-eval-datasets.md:14-61,110-117",
+      "answer": "Partial overlap. The five suites are single-step QA, retrieval, or synthetic NIAH. OOLONG adds a counting and aggregation instrument over a labelled long context, which is distinct from NIAH retrieval. It overlaps with LongBench and ZeroSCROLLS on long-context QA. It does not add the agent-driven context-growth axis, which the completed handoff says is still missing.",
+      "non_duplication": "The YaRN study (artifacts/compute/ni-yarnagg-final-20261031/README.md) already includes 120 OOLONG items. That is not recursion or depth evidence, and must not be presented as depth evidence (readiness JSON evidence row)."
+    },
+    "missing_native_depth_bridge": {
+      "answer": "Missing. run_arm in oolong_adapter.py is a thinking on/off direct-client runner, not a native depth-0/depth-1 ReDel bridge. dataset_adapters.py has no oolong registration by literal search. scripts/vidya/adapters/oolong.py restricts the write side to thinking_on/thinking_off arms, so depth arms cannot be relabelled without a native capture design.",
+      "required_before_inference": [
+        "Source-bound fixture bridge that imports the pinned context_text, build_messages and scorer, and never copies the labelled column into prompts",
+        "Frozen context and question IDs, source revision, source-row and prompt hashes in both depth arms",
+        "Synthetic native response/event fixtures proving depth-0 has no child and depth-1 is capped at 1, with unknown cells preserved rather than scored wrong",
+        "Matched context-clustered paired analysis plus the power plan above",
+        "Belief emission for the depth dimension through the existing measurement ladder",
+        "Hold model, thinking, prompt bytes, aggregate output-credit budget and scorer fixed. Record delegation independently from correctness.",
+        "Validate the planning-context canary and store depth separately from thinking arm."
+      ],
+      "readiness_status": "ADAPTER_EXISTS_DEPTH_BRIDGE_NOT_PREPARED; inference_row_publishable: false"
+    }
+  },
+  "gates_to_flip_to_GO": [
+    "Pass offline fixtures for source and prompt identity, labels-blind prompts, pair matching and native terminal events.",
+    "Freeze the native capture contract, distinct context roster and feasible clustered sample plan.",
+    "Use the naturally delegating workload A/B for the bounded adoption pilot."
+  ],
+  "drop_conditions": [
+    "The eligible context roster or budget cannot support the chosen detectable gap."
+  ],
+  "caveats": [
+    "Zero-inference evaluation only; no model requests, no measurement, no qualification.",
+    "Power numbers are planning assumptions, not measured effects."
+  ]
+}
