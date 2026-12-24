@@ -484,26 +484,33 @@ class AuthoringAssignment:
                         "target_file", "target_symbols", "template_id",
                         "change_class", "decision_policy", "expected_dispatch"}
             value = self.portfolio_binding
-            if (not isinstance(value, Mapping) or set(value) != required
-                    or not HASH.fullmatch(str(value.get("portfolio_sha256")))
-                    or not HASH.fullmatch(str(value.get("record_sha256")))
-                    or not all(isinstance(value.get(key), str) and value[key]
-                               for key in ("hypothesis_id", "statement", "falsifier",
-                                           "mechanism_id", "target_file", "template_id",
-                                           "change_class"))
-                    or not isinstance(value.get("regime"), Mapping)
-                    or not isinstance(value.get("target_symbols"), (list, tuple))
+            message = "invalid controller-owned portfolio binding"
+            if (not isinstance(value, Mapping)
+                    or set(value) != required):
+                raise DiscoveryControllerError(f"{message}: fields")
+            if not HASH.fullmatch(str(value.get("portfolio_sha256"))):
+                raise DiscoveryControllerError(f"{message}: portfolio_sha256")
+            if not HASH.fullmatch(str(value.get("record_sha256"))):
+                raise DiscoveryControllerError(f"{message}: record_sha256")
+            if not all(isinstance(value.get(key), str) and value[key]
+                       for key in ("hypothesis_id", "statement", "falsifier",
+                                   "mechanism_id", "target_file", "template_id", "change_class")):
+                raise DiscoveryControllerError(f"{message}: text fields")
+            if not isinstance(value.get("regime"), Mapping):
+                raise DiscoveryControllerError(f"{message}: regime")
+            if (not isinstance(value.get("target_symbols"), (list, tuple))
                     or not value["target_symbols"]
-                    or not all(isinstance(item, str) and item
-                               for item in value["target_symbols"])
-                    or not isinstance(value.get("decision_policy"), Mapping)
-                    or not isinstance(value.get("expected_dispatch"), (list, tuple))
+                    or not all(isinstance(item, str) and item for item in value["target_symbols"])):
+                raise DiscoveryControllerError(f"{message}: target_symbols")
+            if not isinstance(value.get("decision_policy"), Mapping):
+                raise DiscoveryControllerError(f"{message}: decision_policy")
+            if (not isinstance(value.get("expected_dispatch"), (list, tuple))
                     or not 1 <= len(value["expected_dispatch"]) <= 8
                     or not all(isinstance(row, Mapping)
                                and set(row) == {"route_id", "kernel_name", "calls", "grid",
                                                "workgroup", "lds_bytes"}
                                for row in value["expected_dispatch"])):
-                raise DiscoveryControllerError("invalid controller-owned portfolio binding")
+                raise DiscoveryControllerError(f"{message}: expected_dispatch")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -743,9 +750,13 @@ class Screener(Protocol):
 class Recovery:
     status: str
     result: SealedScreen | None = None
+    reason: str | None = None
+
     def __post_init__(self) -> None:
-        if self.status not in {"safe_to_start", "sealed_result", "ambiguous"}: raise DiscoveryControllerError("unknown recovery status")
-        if (self.status == "sealed_result") != isinstance(self.result, SealedScreen): raise DiscoveryControllerError("recovery result binding is invalid")
+        if self.status not in {"safe_to_start", "sealed_result", "ambiguous"}:
+            raise DiscoveryControllerError("unknown recovery status")
+        if (self.status == "sealed_result") != isinstance(self.result, SealedScreen):
+            raise DiscoveryControllerError("recovery result binding is invalid")
 
 
 @dataclass(frozen=True)
@@ -2127,9 +2138,14 @@ class DurableState:
         declared=value.get("state_sha256")
         if not isinstance(declared,str) or declared != _sha({k:v for k,v in value.items() if k!="state_sha256"}): raise DiscoveryControllerError("durable controller state hash mismatch")
         return value
-    def save(self, state: dict[str, Any], phase: str) -> None:
-        state["updated_at"]=_now(); state["state_sha256"]=_sha({k:v for k,v in state.items() if k!="state_sha256"}); _atomic(self.path,state)
-        self.book.append(journal.KIND_STOP_STATE,{"state":f"discovery_{phase}","controller_state_sha256":state["state_sha256"]})
+    def save(self, state: dict[str, Any], phase: str, *, reason: str | None = None) -> None:
+        state["updated_at"] = _now()
+        state["state_sha256"] = _sha({k: v for k, v in state.items() if k != "state_sha256"})
+        _atomic(self.path, state)
+        event = {"state": f"discovery_{phase}", "controller_state_sha256": state["state_sha256"]}
+        if reason is not None:
+            event["reason"] = reason
+        self.book.append(journal.KIND_STOP_STATE, event)
     def run_lock(self):
         self.root.mkdir(parents=True,exist_ok=True)
         handle=(self.root / "controller.run.lock").open("a+")
@@ -2253,27 +2269,42 @@ def _portfolio_binding(config: ControllerConfig,
                    "sign_policy", "conflict_policy", "max_distinct_candidates",
                    "terminal_rule"}
     facets = mechanism.get("facets") if isinstance(mechanism, Mapping) else None
-    if (not isinstance(files, (list, tuple)) or len(files) != 1
-            or not isinstance(symbols, (list, tuple)) or not symbols
-            or not all(isinstance(value, str) and value for value in files + symbols)
-            or not isinstance(templates, (list, tuple)) or len(templates) != 1
-            or target.get("template_intent") != templates[0]
-            or not HASH.fullmatch(str(mechanism.get("fingerprint_sha256")))
-            or not isinstance(facets, Mapping)
+    message = "eligible portfolio record is not expressible by one exact reviewed template"
+    if (not isinstance(files, (list, tuple))
+            or len(files) != 1):
+        raise DiscoveryControllerError(f"{message}: source_files")
+    if (not isinstance(symbols, (list, tuple))
+            or not symbols):
+        raise DiscoveryControllerError(f"{message}: source_symbols")
+    if not all(isinstance(value, str) and value for value in files + symbols):
+        raise DiscoveryControllerError(f"{message}: source file or symbol text")
+    if (not isinstance(templates, (list, tuple))
+            or len(templates) != 1):
+        raise DiscoveryControllerError(f"{message}: template_ids")
+    if target.get("template_intent") != templates[0]:
+        raise DiscoveryControllerError(f"{message}: template_intent")
+    if not HASH.fullmatch(str(mechanism.get("fingerprint_sha256"))):
+        raise DiscoveryControllerError(f"{message}: mechanism fingerprint")
+    if (not isinstance(facets, Mapping)
             or facets.get("change_class") not in schemas.CHANGE_CLASSES
-            or facets.get("change_class") == "parameter"
-            or not isinstance(policy.get("max_distinct_candidates"), int)
+            or facets.get("change_class") == "parameter"):
+        raise DiscoveryControllerError(f"{message}: change_class")
+    if (not isinstance(policy.get("max_distinct_candidates"), int)
             or isinstance(policy.get("max_distinct_candidates"), bool)
-            or not 1 <= policy["max_distinct_candidates"] <= 8
-            or set(policy) != policy_keys
-            or policy.get("effect_unit") != "relative_percent"
-            or policy.get("required_replications") != 2
-            or policy.get("sign_policy") != "all_positive"
-            or policy.get("conflict_policy") not in {"retire", "retain_inconclusive"}
-            or policy.get("terminal_rule") not in {"retire", "retain_inconclusive",
-                                                    "needs_review"}):
-        raise DiscoveryControllerError(
-            "eligible portfolio record is not expressible by one exact reviewed template")
+            or not 1 <= policy["max_distinct_candidates"] <= 8):
+        raise DiscoveryControllerError(f"{message}: max_distinct_candidates")
+    if set(policy) != policy_keys:
+        raise DiscoveryControllerError(f"{message}: decision_policy fields")
+    if policy.get("effect_unit") != "relative_percent":
+        raise DiscoveryControllerError(f"{message}: effect_unit")
+    if policy.get("required_replications") != 2:
+        raise DiscoveryControllerError(f"{message}: required_replications")
+    if policy.get("sign_policy") != "all_positive":
+        raise DiscoveryControllerError(f"{message}: sign_policy")
+    if policy.get("conflict_policy") not in {"retire", "retain_inconclusive"}:
+        raise DiscoveryControllerError(f"{message}: conflict_policy")
+    if policy.get("terminal_rule") not in {"retire", "retain_inconclusive", "needs_review"}:
+        raise DiscoveryControllerError(f"{message}: terminal_rule")
     binding = {
         "portfolio_sha256": config.hypothesis_portfolio_sha256,
         "record_sha256": hypothesis_portfolio.content_sha256(record),
@@ -2303,7 +2334,8 @@ def _portfolio_binding(config: ControllerConfig,
 
 
 def _select_portfolio_binding(state: Mapping[str, Any],
-                              config: ControllerConfig) -> dict[str, Any] | None:
+                              config: ControllerConfig, *,
+                              trace: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
     if config.hypothesis_portfolio is None:
         return None
     records = config.hypothesis_portfolio.hypotheses
@@ -2316,11 +2348,24 @@ def _select_portfolio_binding(state: Mapping[str, Any],
     except (KeyError, TypeError, ValueError) as exc:
         raise DiscoveryControllerError("eligible portfolio priority is malformed") from exc
     for record in eligible:
-        binding = _portfolio_binding(config, record)
-        if (binding["hypothesis_id"] in state.get("portfolio_terminals", {})
-                or binding["hypothesis_id"] in state.get("portfolio_skips", {})
-                or binding["hypothesis_id"] in state.get(
-                    "portfolio_validations", {})):
+        entry = {"hypothesis_id": record["hypothesis_id"],
+                 "rank": int(record["priority"]["rank"])}
+        if trace is not None:
+            trace.append(entry)
+        # Keep binding validation ahead of skip checks so malformed authority
+        # fails closed, including for previously handled hypotheses.
+        try:
+            binding = _portfolio_binding(config, record)
+        except DiscoveryControllerError as exc:
+            entry.update(outcome="malformed", reason=str(exc))
+            raise
+        for key, outcome in (("portfolio_terminals", "terminal"),
+                             ("portfolio_skips", "skipped"),
+                             ("portfolio_validations", "validation")):
+            if binding["hypothesis_id"] in state.get(key, {}):
+                entry["outcome"] = outcome
+                break
+        if "outcome" in entry:
             continue
         attempts = {(row.get("candidate_semantic_sha256")
                      or row.get("source_manifest_sha256"))
@@ -2331,9 +2376,25 @@ def _select_portfolio_binding(state: Mapping[str, Any],
                     and isinstance(row.get("result_sha256"), str)
                     and HASH.fullmatch(row["result_sha256"])
                     and isinstance(row.get("evidence"), Mapping)}
-        if len(attempts) < binding["decision_policy"]["max_distinct_candidates"]:
+        limit = binding["decision_policy"]["max_distinct_candidates"]
+        if len(attempts) < limit:
+            entry["outcome"] = "selected"
             return binding
+        entry.update(outcome="attempt_cap", attempts=len(attempts), max_attempts=limit)
     return None
+
+
+def _record_portfolio_selection(state: dict[str, Any], config: ControllerConfig,
+                                store: DurableState) -> dict[str, Any] | None:
+    if config.hypothesis_portfolio is None:
+        return None
+    trace: list[dict[str, Any]] = []
+    state["portfolio_selection_trace"] = trace
+    try:
+        return _select_portfolio_binding(state, config, trace=trace)
+    except DiscoveryControllerError as exc:
+        store.save(state, "portfolio_selection_refused", reason=str(exc))
+        raise
 
 
 def _validate_portfolio_candidate(item: PlannedCandidate, binding: Mapping[str, Any],
@@ -2343,23 +2404,32 @@ def _validate_portfolio_candidate(item: PlannedCandidate, binding: Mapping[str, 
         raise DiscoveryControllerError("portfolio candidate lacks typed portfolio authority")
     intent = item.experiment_intent
     manifest = item.source_manifest
-    if (item.hypothesis_id != binding["hypothesis_id"]
-            or item.statement != binding["statement"]
-            or item.falsifier != binding["falsifier"]
-            or dict(item.regime) != dict(binding["regime"])
-            or manifest.mechanism_id != binding["mechanism_id"]
-            or manifest.change_class != binding["change_class"]
-            or item.proposal.get("change_class") != binding["change_class"]
-            or tuple(manifest.declared_files) != (binding["target_file"],)
-            or set(manifest.declared_symbols.get(binding["target_file"], ())) !=
-               set(binding["target_symbols"])
-            or intent is None
-            or intent.template_id != binding["template_id"]
-            or intent.target_symbol not in binding["target_symbols"]
-            or [asdict(row) for row in intent.expected_dispatch]
-               != list(binding["expected_dispatch"])):
-        raise DiscoveryControllerError(
-            "planner candidate differs from its controller-owned portfolio assignment")
+    message = "planner candidate differs from its controller-owned portfolio assignment"
+    if item.hypothesis_id != binding["hypothesis_id"]:
+        raise DiscoveryControllerError(f"{message}: hypothesis_id")
+    if item.statement != binding["statement"]:
+        raise DiscoveryControllerError(f"{message}: statement")
+    if item.falsifier != binding["falsifier"]:
+        raise DiscoveryControllerError(f"{message}: falsifier")
+    if dict(item.regime) != dict(binding["regime"]):
+        raise DiscoveryControllerError(f"{message}: regime")
+    if manifest.mechanism_id != binding["mechanism_id"]:
+        raise DiscoveryControllerError(f"{message}: mechanism_id")
+    if (manifest.change_class != binding["change_class"]
+            or item.proposal.get("change_class") != binding["change_class"]):
+        raise DiscoveryControllerError(f"{message}: change_class")
+    if tuple(manifest.declared_files) != (binding["target_file"],):
+        raise DiscoveryControllerError(f"{message}: declared_files")
+    if set(manifest.declared_symbols.get(binding["target_file"], ())) != set(binding["target_symbols"]):
+        raise DiscoveryControllerError(f"{message}: declared_symbols")
+    if intent is None:
+        raise DiscoveryControllerError(f"{message}: experiment_intent")
+    if intent.template_id != binding["template_id"]:
+        raise DiscoveryControllerError(f"{message}: template_id")
+    if intent.target_symbol not in binding["target_symbols"]:
+        raise DiscoveryControllerError(f"{message}: target_symbol")
+    if [asdict(row) for row in intent.expected_dispatch] != list(binding["expected_dispatch"]):
+        raise DiscoveryControllerError(f"{message}: expected_dispatch")
 
 
 def _portfolio_exact_dnr_check(config: ControllerConfig, item: PlannedCandidate,
@@ -4193,11 +4263,15 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 # in the row, spend no science budget, and let the campaign
                 # advance to the next turn in-process.
                 row = dict(inflight["row"])
+                reason = (
+                    "inflight operation could not be reconciled after a restart; "
+                    "the attempt was discarded rather than retried or replayed"
+                )
+                if isinstance(recovery, Recovery) and recovery.reason:
+                    reason = f"{reason}: {recovery.reason}"
                 row.update(
                     status="inflight_discarded",
-                    reason=("inflight operation could not be reconciled after a "
-                            "restart; the attempt was discarded rather than "
-                            "retried or replayed"),
+                    reason=reason,
                     scientific_budget_spent=False)
                 state.pop("inflight", None)
                 state.pop("pending", None)
@@ -4205,7 +4279,7 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 _note_portfolio_authoring_failure(state, row)
                 state["next"] += 1
                 precompute_refused = True
-                store.save(state, "inflight_discarded")
+                store.save(state, "inflight_discarded", reason=reason)
             # `elif`, not `if`: a discarded attempt has already been recorded and the
             # inflight/pending keys popped, so the recovery path below must be SKIPPED.
             # As a bare `if` this fell through and dereferenced `recovery.status` on a
@@ -4319,7 +4393,7 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
         else:
             portfolio_binding = (pending.get("row", {}).get("portfolio_binding")
                                  if pending is not None else
-                                 _select_portfolio_binding(state, config))
+                                 _record_portfolio_selection(state, config, store))
             if (pending is None and config.hypothesis_portfolio is not None
                     and portfolio_binding is None):
                 if not config.autonomous_discovery:
@@ -4591,7 +4665,7 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 state["next"] += 1
                 if (config.hypothesis_portfolio is not None
                         and not config.autonomous_discovery
-                        and _select_portfolio_binding(state, config) is None):
+                        and _record_portfolio_selection(state, config, store) is None):
                     # Under hybrid discovery an exhausted seed is a handover,
                     # not a terminal state; the loop above engages the planner.
                     state["complete"] = True

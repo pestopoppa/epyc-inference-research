@@ -181,7 +181,7 @@ class CleanupFailureOverridesRefusal(Screen):
             raise RuntimeError("cleanup durability failed")
 
     def reconcile(self, inflight):
-        return D.Recovery("ambiguous")
+        return D.Recovery("ambiguous", reason="cleanup receipt missing")
 
 
 class ExceptionAfterStart(Screen):
@@ -653,6 +653,11 @@ class BlackBoxLaunchGate(unittest.TestCase):
                               "the unreconcilable inflight must be cleared, not kept")
             rows = state["iterations"]
             self.assertEqual([r["status"] for r in rows], ["inflight_discarded"])
+            self.assertIn("cleanup receipt missing", rows[0]["reason"])
+            book = D.DurableState(root / "out").book
+            discard = next(entry for entry in book.read_all()
+                           if entry.payload.get("state") == "discovery_inflight_discarded")
+            self.assertEqual(discard.payload["reason"], rows[0]["reason"])
             self.assertIs(rows[0]["scientific_budget_spent"], False,
                           "a discarded attempt must not spend science budget")
 

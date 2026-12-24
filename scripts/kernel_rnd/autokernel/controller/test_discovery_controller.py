@@ -114,12 +114,30 @@ class Tests(unittest.TestCase):
                                "source_manifest_sha256":"1"*64,
                                "result_sha256":"2"*64,
                                "evidence":{"source":"3"*64}})
-   second=D._select_portfolio_binding(state,config)
-   self.assertEqual(second["hypothesis_id"],"akh-lower")
-   with self.assertRaisesRegex(D.DiscoveryControllerError,"controller-owned"):
+   trace = []
+   second = D._select_portfolio_binding(state, config, trace=trace)
+   self.assertEqual(second["hypothesis_id"], "akh-lower")
+   self.assertEqual(trace, [
+       {"hypothesis_id": "akh-first", "rank": 1, "outcome": "attempt_cap",
+        "attempts": 1, "max_attempts": 1},
+       {"hypothesis_id": "akh-lower", "rank": 2, "outcome": "selected"},
+   ])
+   with self.assertRaisesRegex(D.DiscoveryControllerError,"controller-owned.*hypothesis_id"):
     D._validate_portfolio_candidate(
         self.portfolio_candidate(second,hypothesis_id="akh-invented"),second,
         config.hypothesis_portfolio)
+ def test_portfolio_selection_refusal_names_rule_even_for_terminal_record(self):
+  with tempfile.TemporaryDirectory() as t:
+   record = self.portfolio_record()
+   record["decision_policy"]["sign_policy"] = "any_positive"
+   config = self.portfolio_config(Path(t), [record])
+   state = {"iterations": [], "portfolio_terminals": {record["hypothesis_id"]: {}}}
+   trace = []
+   with self.assertRaisesRegex(D.DiscoveryControllerError, "sign_policy"):
+    D._select_portfolio_binding(state, config, trace=trace)
+   self.assertEqual(trace[0]["outcome"], "malformed")
+   self.assertIn("sign_policy", trace[0]["reason"])
+
  def test_portfolio_dispatch_rows_refuse_missing_extra_and_duplicate_precompute(self):
   with tempfile.TemporaryDirectory() as t:
    config=self.portfolio_config(Path(t),[self.portfolio_record()])
@@ -756,6 +774,7 @@ class Tests(unittest.TestCase):
         patch.object(D.codex_container_actor,"run_actor",side_effect=actor):
     result=D.run_controller(config,planner=planner,critic=never,
                             screener=never,lease=never)
+   durable = json.loads((root / "state.json").read_text())
    events=[json.loads(line)["event"]
            for line in (root/"live/planner.jsonl").read_text().splitlines()]
   self.assertEqual(actor_calls,
@@ -765,6 +784,10 @@ class Tests(unittest.TestCase):
   self.assertEqual(result["portfolio_skips"][
       "akh-v2-q5-type-specific-dequant"]["disposition"],
       "bounded_authoring_skip")
+  self.assertEqual(durable["portfolio_selection_trace"], [
+      {"hypothesis_id": "akh-v2-q5-type-specific-dequant", "rank": 1,
+       "outcome": "skipped"},
+  ])
   self.assertEqual(result["scientific_attempts"],0)
   self.assertEqual(result["terminal_reason"],"portfolio_exhausted")
   self.assertTrue(all(row["status"] == "planner_refused"

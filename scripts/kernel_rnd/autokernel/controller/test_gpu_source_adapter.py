@@ -162,7 +162,9 @@ class GpuSourceAdapterTests(unittest.TestCase):
             self.assertEqual(adapter.reconcile(inflight).status, "safe_to_start")
             root = adapter._root(lease["operation_key"])
             root.mkdir(parents=True)
-            self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
+            recovery = adapter.reconcile(inflight)
+            self.assertEqual(recovery.status, "ambiguous")
+            self.assertIn("operation intent must be a regular", recovery.reason)
         with tempfile.TemporaryDirectory() as directory:
             adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
             root = adapter._root(lease["operation_key"]); root.mkdir(parents=True)
@@ -177,6 +179,25 @@ class GpuSourceAdapterTests(unittest.TestCase):
             result = adapter._root(lease["operation_key"]) / "screen-result.json"
             result.write_text(result.read_text().replace("0.12", "0.13", 1))
             self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
+
+    def test_recovery_reports_contradictory_correctness_checkpoint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            adapter, candidate, authorization, lease, inflight, _, _ = self.setup(directory)
+            root = adapter._root(lease["operation_key"])
+            correctness = root / "proof" / "correctness"
+            correctness.mkdir(parents=True)
+            E._seal(root / "intent.json", A._intent_body(
+                operation_key=lease["operation_key"], candidate=candidate,
+                authorization=authorization, lease=lease))
+            (correctness / "receipt.json").touch()
+            (correctness / "refusal.json").touch()
+
+            recovery = adapter.reconcile(inflight)
+            self.assertEqual(recovery.status, "ambiguous")
+            self.assertIn("correctness has both receipt and refusal", recovery.reason)
+            with self.assertRaisesRegex(A.GpuSourceAdapterError,
+                                        "correctness has both receipt and refusal"):
+                adapter.screen(candidate, authorization, lease)
 
     def test_wrong_operation_candidate_or_lease_is_ambiguous(self):
         with tempfile.TemporaryDirectory() as directory:

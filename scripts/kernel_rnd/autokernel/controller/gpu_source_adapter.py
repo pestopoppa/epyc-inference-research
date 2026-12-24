@@ -44,6 +44,7 @@ class CompatibleRecovery:
 
     status: str
     result: Any | None = None
+    reason: str | None = None
 
     def __post_init__(self) -> None:
         if self.status not in {"safe_to_start", "sealed_result", "ambiguous"}:
@@ -52,9 +53,10 @@ class CompatibleRecovery:
             raise GpuSourceAdapterError("recovery result binding is invalid")
 
 
-def _recovery(status: str, result: Any | None = None) -> Any:
+def _recovery(status: str, result: Any | None = None, *,
+              reason: str | None = None) -> Any:
     recovery_type = getattr(controller, "Recovery", CompatibleRecovery)
-    return recovery_type(status=status, result=result)
+    return recovery_type(status=status, result=result, reason=reason)
 
 
 def _mapping(value: object, label: str) -> dict[str, Any]:
@@ -217,23 +219,23 @@ def _safe_wait_receipts(root: Path, identity: Mapping[str, Any]) -> tuple[dict[s
     return tuple(rows)
 
 
-def _is_resumable_wait_root(root: Path, identity: Mapping[str, Any]) -> bool:
+def _wait_root_refusal(root: Path, identity: Mapping[str, Any]) -> str | None:
     allowed = {"intent.json", "source-manifest.json", "resource-waits"}
     if any(path.name not in allowed for path in root.iterdir()):
-        return False
+        return "wait root contains unexpected entries"
     manifest = root / "source-manifest.json"
     if manifest.exists() or manifest.is_symlink():
         try:
             binding = _regular_binding(manifest, "source-manifest.json")
         except GpuSourceAdapterError:
-            return False
+            return "source manifest is not a regular file"
         if binding["sha256"] != identity.get("manifest_sha256"):
-            return False
+            return "source manifest digest differs from intent"
     _safe_wait_receipts(root, identity)
     # Intent plus the canonical prebuild manifest means the process stopped no
     # later than reservation.  With no proof, policy, or runner carrier,
     # re-entering the sealed builder/cache seam cannot repeat a GPU command.
-    return True
+    return None
 
 
 def _validated_stage_receipt(path: Path, schema: str,
@@ -255,10 +257,10 @@ def _validated_stage_receipt(path: Path, schema: str,
     return loaded
 
 
-def _is_resumable_stage_root(
+def _stage_root_refusal(
         root: Path, identity: Mapping[str, Any],
-        lease: Mapping[str, Any]) -> bool:
-    """Return true only for an ordered proof journal with terminal boundaries.
+        lease: Mapping[str, Any]) -> str | None:
+    """Explain why a proof journal cannot be resumed, or return None.
 
     Raw output without a receipt is deliberately not resumable: the adapter
     cannot know whether the corresponding GPU command completed.  Completed
@@ -272,28 +274,28 @@ def _is_resumable_stage_root(
         "reservation-release.json", "reservation-releases",
     }
     if any(path.name not in allowed_root for path in root.iterdir()):
-        return False
+        return "operation root contains unexpected entries"
     if schemas.content_hash(_lease_identity(lease)) != identity["lease_sha256"]:
-        return False
+        return "lease digest differs from intent"
     proof = root / "proof"
     if proof.is_symlink() or not proof.is_dir():
-        return False
+        return "proof directory is missing or unsafe"
     allowed_proof = {
         "correctness", "attribution-candidate", "attribution-anchor",
         "attribution-pair.json", "attribution-pair-refusal.json",
         "proof-bundle.json",
     }
     if any(path.name not in allowed_proof for path in proof.iterdir()):
-        return False
+        return "proof directory contains unexpected entries"
     try:
         correctness = proof / "correctness"
         if correctness.is_symlink() or not correctness.is_dir():
-            return False
+            return "correctness directory is missing or unsafe"
         aggregate = correctness / "receipt.json"
         refusal = correctness / "refusal.json"
         if aggregate.exists() or aggregate.is_symlink():
             if refusal.exists() or refusal.is_symlink():
-                return False
+                return "correctness has both receipt and refusal"
             _validated_stage_receipt(
                 aggregate, evidence.CORRECTNESS_SCHEMA, identity)
         elif refusal.exists() or refusal.is_symlink():
@@ -304,14 +306,14 @@ def _is_resumable_stage_root(
             # before the aggregate.  Every extant child must be terminal.
             children = tuple(correctness.iterdir())
             if not children:
-                return False
+                return "correctness has no terminal receipt"
             for child in children:
                 child_receipt = child / "receipt.json"
                 child_refusal = child / "refusal.json"
                 if child.is_symlink() or not child.is_dir() \
                         or (child_receipt.exists() == child_refusal.exists()) \
                         or (child_receipt.is_symlink() or child_refusal.is_symlink()):
-                    return False
+                    return "correctness child lacks one safe terminal receipt"
                 _validated_stage_receipt(
                     child_receipt if child_receipt.exists() else child_refusal,
                     (evidence.CORRECTNESS_SCHEMA if child_receipt.exists()
@@ -323,11 +325,11 @@ def _is_resumable_stage_root(
             if not arm_dir.exists() and not arm_dir.is_symlink():
                 continue
             if arm_dir.is_symlink() or not arm_dir.is_dir():
-                return False
+                return f"{arm} attribution directory is unsafe"
             receipt = arm_dir / "receipt.json"
             refusal = arm_dir / "refusal.json"
             if receipt.exists() == refusal.exists():
-                return False
+                return f"{arm} attribution requires exactly one receipt or refusal"
             _validated_stage_receipt(
                 receipt if receipt.exists() else refusal,
                 (evidence.ATTRIBUTION_SCHEMA if receipt.exists()
@@ -337,21 +339,21 @@ def _is_resumable_stage_root(
         pair = proof / "attribution-pair.json"
         pair_refusal = proof / "attribution-pair-refusal.json"
         if pair.exists() and pair_refusal.exists():
-            return False
+            return "attribution pair has both receipt and refusal"
         if pair.exists() or pair.is_symlink():
             if completed_arms != 2:
-                return False
+                return "attribution pair lacks two completed arms"
             _validated_stage_receipt(pair, evidence.PAIR_SCHEMA, identity)
         elif pair_refusal.exists() or pair_refusal.is_symlink():
             if completed_arms != 2:
-                return False
+                return "attribution pair refusal lacks two completed arms"
             _validated_stage_receipt(
                 pair_refusal, evidence.PAIR_REFUSAL_SCHEMA, identity)
         bundle = proof / "proof-bundle.json"
         loaded_bundle = None
         if bundle.exists() or bundle.is_symlink():
             if not pair.exists():
-                return False
+                return "proof bundle lacks an attribution pair"
             loaded_bundle = evidence.load_gpu_source_evidence_bundle(bundle)
 
         runner_plan = root / "runner-plan.json"
@@ -366,21 +368,21 @@ def _is_resumable_stage_root(
             # it can seal a runner plan or start a process.
             if (not bundle.is_file() or bundle.is_symlink()
                     or runner_root.is_symlink() or not runner_root.is_dir()):
-                return False
+                return "pre-plan runner lacks a safe proof bundle or runner directory"
             repetition = lease.get("repetition")
             decision = lease.get("load_admission")
             if repetition not in {1, 2} or not isinstance(decision, Mapping):
-                return False
+                return "pre-plan runner lease lacks repetition or load admission"
             entries = tuple(runner_root.iterdir())
             if len(entries) != 1 or entries[0].is_symlink() \
                     or not entries[0].is_dir() \
                     or entries[0].name != f"s{repetition}":
-                return False
+                return "pre-plan runner has an unexpected repetition directory"
             carriers = tuple(entries[0].iterdir())
             if (len(carriers) != 1
                     or carriers[0].name != "load-admission-decision.json"
                     or carriers[0].is_symlink() or not carriers[0].is_file()):
-                return False
+                return "pre-plan runner lacks a safe load admission carrier"
             try:
                 binding = _regular_binding(
                     carriers[0],
@@ -388,20 +390,20 @@ def _is_resumable_stage_root(
                 expected = (json.dumps(
                     dict(decision), sort_keys=True, indent=2) + "\n").encode()
             except (GpuSourceAdapterError, OSError, TypeError, ValueError):
-                return False
+                return "pre-plan load admission carrier cannot be bound"
             if (binding["size"] != len(expected)
                     or binding["sha256"] != hashlib.sha256(expected).hexdigest()):
-                return False
+                return "pre-plan load admission carrier differs from lease"
             releases = _reservation_release_epochs(
                 root, identity["operation_key"])
             if not releases or loaded_bundle is None:
-                return False
+                return "pre-plan runner lacks a release or validated bundle"
             expected_device = lease.get("device_id")
             if (not isinstance(expected_device, str)
                     or any(body.get("device_claim_released", {}).get(
                         "device_id") != expected_device
                         for body in releases.values())):
-                return False
+                return "reservation releases differ from the lease device"
             correctness_body = gpu_source_proofs.load_receipt(
                 Path(str(loaded_bundle.correctness["path"])),
                 schema=evidence.CORRECTNESS_SCHEMA)["body"]
@@ -413,7 +415,7 @@ def _is_resumable_stage_root(
                 reference = pair_body.get(arm)
                 if (not isinstance(reference, Mapping)
                         or not isinstance(reference.get("body"), Mapping)):
-                    return False
+                    return f"attribution pair lacks a bound {arm} proof"
                 proof_bodies.append(reference["body"])
             opened_claims = []
             for body in proof_bodies:
@@ -421,7 +423,7 @@ def _is_resumable_stage_root(
                     opened = device_claim.ClaimReceipt.from_dict(
                         body.get("device_claim_open"))
                 except (TypeError, ValueError):
-                    return False
+                    return "proof has an invalid open claim"
                 phase_end = body.get("device_claim_borrowed_phase_end")
                 if (opened.released_at is not None
                         or body.get("device_claim_mode") !=
@@ -429,29 +431,29 @@ def _is_resumable_stage_root(
                         or not isinstance(phase_end, Mapping)
                         or phase_end.get("outer_claim_id") != opened.claim_id
                         or phase_end.get("physical_release") is not False):
-                    return False
+                    return "proof lacks a bound borrowed phase end"
                 opened_claims.append(opened)
             canonical_open = opened_claims[0].to_dict()
             if any(opened.to_dict() != canonical_open
                    for opened in opened_claims[1:]):
-                return False
+                return "proof stages disagree on the open claim"
             for body in releases.values():
                 try:
                     epoch = device_claim.ClaimReceipt.from_dict(
                         body.get("device_claim_released"))
                 except (TypeError, ValueError):
-                    return False
+                    return "reservation has an invalid release receipt"
                 if (epoch.device_id != opened_claims[0].device_id
                         or epoch.campaign_id != opened_claims[0].campaign_id):
-                    return False
+                    return "reservation release differs from the proof device or campaign"
             release_body = releases.get(opened_claims[0].claim_id)
             if not isinstance(release_body, Mapping):
-                return False
+                return "proof claim has no reservation release"
             try:
                 released = device_claim.ClaimReceipt.from_dict(
                     release_body.get("device_claim_released"))
             except (TypeError, ValueError):
-                return False
+                return "proof claim release receipt is invalid"
             # The release must be the exact physical terminal of the claim
             # sealed into every completed proof stage.  This binds campaign,
             # device, holder PID/start ticks, boot ID, lock, acquisition and
@@ -459,46 +461,46 @@ def _is_resumable_stage_root(
             if (released.released_at is None
                     or replace(released, released_at=None).to_dict()
                     != canonical_open):
-                return False
-            return True
+                return "proof claim release does not close the exact open claim"
+            return None
         if (runner_plan.exists() or runner_plan.is_symlink()
                 or runner_root.exists() or runner_root.is_symlink()):
             if not bundle.is_file() or bundle.is_symlink():
-                return False
+                return "runner lacks a safe proof bundle"
             plan = gpu_source_proofs.load_receipt(
                 runner_plan,
                 schema="epyc.autokernel.gpu_source_runner_plan.v1")["body"]
             if (plan.get("authority") != AUTHORITY
                     or plan.get("promotion_claim") is not False
                     or plan.get("operation_key") != identity["operation_key"]):
-                return False
+                return "runner plan identity differs from intent"
             off_raw = plan.get("measurement_graphs_off_output_dir")
             on_raw = plan.get("target_runtime_graphs_on_output_dir")
             if not isinstance(off_raw, str) or not isinstance(on_raw, str):
-                return False
+                return "runner plan lacks output directories"
             runner_resolved = runner_root.resolve()
             outputs = (Path(off_raw).resolve(), Path(on_raw).resolve())
             if outputs[0] == outputs[1] or any(
                     not output.is_relative_to(runner_resolved)
                     for output in outputs):
-                return False
+                return "runner output directories overlap or escape the runner root"
             if runner_root.exists():
                 if runner_root.is_symlink() or not runner_root.is_dir():
-                    return False
+                    return "runner root is unsafe"
                 for entry in runner_root.rglob("*"):
                     if entry.is_symlink():
-                        return False
+                        return "runner tree contains a symlink"
                     if entry.is_file() and not any(
                             entry.resolve().is_relative_to(output)
                             for output in outputs):
-                        return False
+                        return "runner tree contains a file outside the planned outputs"
             stage_status: list[str] = []
             for output, graph_mode in zip(outputs, ("off", "on")):
                 if not output.exists() and not output.is_symlink():
                     stage_status.append("absent")
                     continue
                 if output.is_symlink() or not output.is_dir():
-                    return False
+                    return f"{graph_mode} runner output directory is unsafe"
                 result = output / "result.json"
                 if not result.exists() or result.is_symlink():
                     if controller.gpu_discovery.validate_resumable_output(
@@ -526,12 +528,12 @@ def _is_resumable_stage_root(
                                         "receipt"])
                             resource = process_body.get("resource_context")
                             if not isinstance(resource, Mapping):
-                                return False
+                                return "runner process receipt lacks resource context"
                             try:
                                 opened = device_claim.ClaimReceipt.from_dict(
                                     resource.get("device_claim_open"))
                             except (TypeError, ValueError):
-                                return False
+                                return "runner process receipt has an invalid open claim"
                             partial_claims.append(opened)
                             output_claims.append(opened)
                         governance_bytes, _ = (
@@ -544,7 +546,7 @@ def _is_resumable_stage_root(
                                 output_claims[-1].to_dict()
                                 or governance.get("status") not in {
                                     "borrowed_phase_ended", "released"}):
-                            return False
+                            return "runner governance does not bind the latest process claim"
                         if governance["status"] == "borrowed_phase_ended":
                             phase = governance.get(
                                 "device_claim_borrowed_phase_end")
@@ -552,13 +554,13 @@ def _is_resumable_stage_root(
                                     or phase.get("outer_claim_id") !=
                                     output_claims[-1].claim_id
                                     or phase.get("physical_release") is not False):
-                                return False
+                                return "runner governance has an invalid borrowed phase end"
                         elif not isinstance(
                                 governance.get("device_claim_released"), Mapping):
-                            return False
+                            return "runner governance lacks a release receipt"
                         stage_status.append("partial")
                         continue
-                    return False
+                    return f"{graph_mode} runner output has no resumable checkpoint"
                 body = gpu_source_proofs.load_receipt(
                     result,
                     schema="epyc.autokernel.gpu_candidate_only_screen.v2")["body"]
@@ -566,11 +568,11 @@ def _is_resumable_stage_root(
                         or body.get("promotion_claim") is not False
                         or body.get("non_promotable") is not True
                         or body.get("hip_residency_proved") is not True):
-                    return False
+                    return f"{graph_mode} runner result lacks expected proof bindings"
                 stage_status.append("complete")
             if (stage_status[1] != "absent"
                     and stage_status[0] != "complete"):
-                return False
+                return "graphs-on output precedes a complete graphs-off result"
         if ((root / "reservation-release.json").exists()
                 or (root / "reservation-releases").exists()):
             releases = _reservation_release_epochs(
@@ -578,23 +580,23 @@ def _is_resumable_stage_root(
             for opened in partial_claims:
                 release = releases.get(opened.claim_id)
                 if not isinstance(release, Mapping):
-                    return False
+                    return "runner process claim lacks a reservation release"
                 try:
                     closed = device_claim.ClaimReceipt.from_dict(
                         release.get("device_claim_released"))
                 except (TypeError, ValueError):
-                    return False
+                    return "runner process claim has an invalid release receipt"
                 if (closed.released_at is None
                         or replace(closed, released_at=None).to_dict()
                         != opened.to_dict()):
-                    return False
+                    return "runner process release does not close the exact open claim"
         elif partial_claims:
-            return False
-        return True
+            return "partial runner claims lack reservation releases"
+        return None
     except (GpuSourceAdapterError, evidence.EvidenceProducerError,
             gpu_source_proofs.ProofError, OSError, TypeError, ValueError,
-            KeyError):
-        return False
+            KeyError) as exc:
+        return f"{type(exc).__name__}: {exc}"
 
 
 def _git_snapshot_bytes(root: Path, args: Sequence[str], label: str) -> bytes:
@@ -1114,12 +1116,14 @@ class GovernedGpuSourceAdapter:
                     identity)
             except GpuSourceAdapterError as exc:
                 raise GpuSourceAdapterError(
-                    "operation already has durable state; reconcile instead of restarting") from exc
-            if (not _is_resumable_wait_root(operation_root, identity)
-                    and not _is_resumable_stage_root(
-                        operation_root, identity, lease)):
-                raise GpuSourceAdapterError(
-                    "operation already has durable state; reconcile instead of restarting")
+                    f"operation already has durable state; reconcile instead of restarting: {exc}") from exc
+            wait_refusal = _wait_root_refusal(operation_root, identity)
+            if wait_refusal is not None:
+                stage_refusal = _stage_root_refusal(operation_root, identity, lease)
+                if stage_refusal is not None:
+                    raise GpuSourceAdapterError(
+                        "operation already has durable state; reconcile instead of "
+                        f"restarting: {stage_refusal}; {wait_refusal}")
         else:
             operation_root.mkdir(mode=0o700, parents=True)
             evidence._seal(operation_root / "intent.json", intent)
@@ -1275,6 +1279,7 @@ class GovernedGpuSourceAdapter:
                     "GPU source screen changed protected production tree")
 
     def reconcile(self, inflight: Mapping[str, Any]) -> Any:
+        resume_refusal = None
         try:
             self.runner_attest()
             identity = _inflight_identity(inflight)
@@ -1282,17 +1287,19 @@ class GovernedGpuSourceAdapter:
             if not root.exists() and not root.is_symlink():
                 return _recovery("safe_to_start")
             if root.is_symlink() or not root.is_dir():
-                return _recovery("ambiguous")
+                return _recovery("ambiguous", reason="operation root is not a real directory")
             intent = _read_json(root / "intent.json", "operation intent")
             _validate_intent(intent, identity)
             result_path = root / "screen-result.json"
             if not result_path.exists() and not result_path.is_symlink():
-                if _is_resumable_wait_root(root, identity):
+                wait_refusal = _wait_root_refusal(root, identity)
+                if wait_refusal is None:
                     return _recovery("safe_to_start")
-                if _is_resumable_stage_root(
-                        root, identity,
-                        _mapping(inflight.get("lease"), "inflight lease")):
+                stage_refusal = _stage_root_refusal(
+                    root, identity, _mapping(inflight.get("lease"), "inflight lease"))
+                if stage_refusal is None:
                     return _recovery("safe_to_start")
+                resume_refusal = f"{stage_refusal}; {wait_refusal}"
                 plan = _read_json(root / "runner-plan.json", "GPU runner plan")
                 if (plan.get("operation_key") != identity["operation_key"]
                         or plan.get("authority") != AUTHORITY
@@ -1305,7 +1312,8 @@ class GovernedGpuSourceAdapter:
                     raise GpuSourceAdapterError("GPU runner plan escaped operation") from exc
                 durable_path = output / "result.json"
                 if not durable_path.is_file() or durable_path.is_symlink():
-                    return _recovery("ambiguous")
+                    return _recovery(
+                        "ambiguous", reason=f"{resume_refusal}; runner result is missing or unsafe")
                 loaded = gpu_source_proofs.require_result_file(
                     durable_path,
                     gpu_source_proofs.load_receipt(
@@ -1374,8 +1382,11 @@ class GovernedGpuSourceAdapter:
             return _recovery("sealed_result", result)
         except (GpuSourceAdapterError, evidence.EvidenceProducerError,
                 gpu_source_proofs.ProofError, OSError, TypeError, ValueError,
-                KeyError):
-            return _recovery("ambiguous")
+                KeyError) as exc:
+            reason = f"{type(exc).__name__}: {exc}"
+            if resume_refusal is not None:
+                reason = f"{resume_refusal}; {reason}"
+            return _recovery("ambiguous", reason=reason)
 
     def receipt_series(self, operation_key: str) -> tuple[controller.SealedScreen, ...]:
         """Expose validated measured replications; dashboard prose has no role."""
