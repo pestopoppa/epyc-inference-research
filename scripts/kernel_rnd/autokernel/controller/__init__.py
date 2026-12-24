@@ -63,6 +63,31 @@ mutation, build, benchmark, process, release, or production-write capability and
 remain deliberately unbound here, so campaign #1 cannot import them through the
 controller package.
 
+CURRENT MODULE MAP (C3-07; supersedes any "four-file" reading of this package)
+--------------------------------------------------------------------------------
+The package is no longer just the two memory modules above.  It also holds the
+off-path discovery/arena/GPU-evidence plane, grouped by role:
+
+  * discovery: `discovery_controller` (contains `CodexPlanner`/`ClaudeCritic`
+    and portfolio-binding ranking, so it DOES select work, unlike the memory
+    modules), `discovery_supervisor[_secure]`, `discovery_deployment[_factory]`,
+    `discovery_static_registry`, `discovery_owned_cgroup`, `discovery_telemetry`.
+  * GPU source evidence: `gpu_source_evidence`, `gpu_source_adapter`,
+    `gpu_source_proofs`, `gpu_utilization`, `gpu_residency_sampler`,
+    `gpu_hot_residency_runner`, `gpu_load_admission`, `hip_decision_grade[_worker]`.
+  * arenas/actors: `arena_*`, `geak_v1_arena`, `k_search_arena`,
+    `kernelfoundry_arena`, `xe_forge_arena`, `evoengineer_arena`,
+    `claude_codex_actor_critic`, `claude_fable5_critic_actor`,
+    `codex_container_actor`, `hip_authoring_arm`.
+  * loop/experiment support: `loop_experiments`, `loop_experiment_runner`,
+    `loop_scaffold_runner`, `experiments`, `rung_confirm`, `rung_routing`,
+    `multi_draw`, `keep_drought`, `run_budget`, `inbox`.
+  * build/anchor/admission: `build_recipe`, `build_store_lookup`,
+    `composite_build`, `anchor_integrity`, `admissibility_policy`,
+    `gate_parameters`, `workload_contract`, `surface_recipes`.
+See `ARENA_INTEGRATION.md` for the arena seam; the module list is by directory
+listing, not exhaustive prose -- `ls controller/` is authoritative.
+
 THE LEGACY CAMPAIGN DRIVER (2026-08-04 .. 2026-11-02)
 ----------------------------------------------------
 From 2026-08-04 the legacy `campaign.py` driver imported both and acquired its

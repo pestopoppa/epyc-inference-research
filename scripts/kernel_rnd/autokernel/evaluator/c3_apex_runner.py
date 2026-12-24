@@ -32,6 +32,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import yaml
 
+from .. import storage
 from . import c3_epyc_suite as c3
 from . import c3_epyc_tensor_capture as tensor_capture
 
@@ -174,11 +175,7 @@ def _exact_keys(value: Mapping[str, Any], required: set[str], label: str) -> Non
 
 
 def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return storage.hash_file(path)
 
 
 def _canonical(value: Mapping[str, Any]) -> str:

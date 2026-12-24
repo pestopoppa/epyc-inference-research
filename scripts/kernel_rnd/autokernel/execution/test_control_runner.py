@@ -1503,3 +1503,15 @@ class TestNoProcessOrWritePaths(unittest.TestCase):
         self.assertEqual(
             api.audit_no_write_or_process_paths(
                 tampered, module_id=CR.MODULE_ID).outcome, S.FAIL)
+
+
+class ReduceLiveBlocksContractTests(unittest.TestCase):
+    """C4-07: the live reducer's documented, narrower admissibility contract."""
+
+    def test_refuses_empty_and_non_paired_block_material(self):
+        for bad in ((), ("not-a-block",), [{"a": 1}]):
+            with self.assertRaises(ValueError):
+                CR.reduce_live_blocks(None, bad, None)
+
+    def test_docstring_states_parity_gap_with_paired_block_reducer(self):
+        self.assertIn("PairedBlockReducer", CR.reduce_live_blocks.__doc__)

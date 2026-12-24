@@ -154,7 +154,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Iterable, Mapping, Optional, Sequence
 
-from .. import schemas
+from .. import schemas, storage
 from ..evaluator import integrity
 from . import sandbox as process_sandbox
 
@@ -444,11 +444,7 @@ def _sha256_text(text: str) -> str:
 
 
 def _sha256_file(path: Any) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return storage.hash_file(path)
 
 
 def _exclusive_regular_sink(path: str):

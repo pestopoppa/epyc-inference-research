@@ -215,7 +215,7 @@ GPU_BENCH_LIB_PATH = REPO_ROOT / "scripts" / "benchmark" / "architect_bench_gpu_
 def _sha256_file(path: Path) -> str:
     """SHA-256 of a file's bytes. Raises rather than returning a placeholder."""
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return storage.hash_file(path)
     except OSError as exc:  # pragma: no cover - exercised via the injected-path tests
         raise SourcedConstantUnavailable(
             f"cannot hash {path}: {exc}. A recipe whose provenance cannot be hashed is "

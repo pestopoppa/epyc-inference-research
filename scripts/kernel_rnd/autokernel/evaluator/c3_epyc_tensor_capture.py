@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from .. import schemas
+from .. import schemas, storage
 from ..execution import cpu_region_claim
 from ..execution import device_sampler
 from ..resource import device_claim
@@ -96,11 +96,7 @@ def _canonical(value: Mapping[str, Any]) -> str:
 
 
 def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return storage.hash_file(path)
 
 
 def _utc_now() -> str:

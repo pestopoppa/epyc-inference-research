@@ -298,6 +298,15 @@ def reduce_live_blocks(request: api.EvaluationRequest, blocks: Sequence[Any],
     Raw per-arm samples are retained in the returned estimate.  No median-only
     campaign ``Pair`` can enter this function, so a writer cannot accidentally
     manufacture reproducibility from the accept rule's display values.
+
+    CONTRACT vs ``statistics.PairedBlockReducer.reduce`` (C4-07): this is the
+    narrower LIVE reducer.  It enforces only real-``PairedBlock`` material and the
+    calibrated per-stratum e-threshold; it does NOT re-check calibration_cell,
+    stopping_rule_unmodified, stratum_partition, order_control, block-count
+    bounds, extension_structure or the MDE window -- those need campaign inputs a
+    ``LiveEvaluationAuthority`` does not carry.  ``mde`` is the calibration
+    solve's MDE (``authority.mde``), not a declared-window MDE.  A caller needing
+    full admissibility must use ``PairedBlockReducer``.
     """
     material = tuple(blocks)
     if not material or any(not isinstance(item, ak_statistics.PairedBlock)
