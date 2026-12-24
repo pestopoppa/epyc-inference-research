@@ -1,0 +1,159 @@
+{
+  "experiment": "QUANT-ATOMICCHAT-AD-V2-KLD-1",
+  "date": "2026-12-24",
+  "session": "S4-colab",
+  "reference": {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "output_weight_dtype": "BF16",
+    "quantized_tensor_count": 0,
+    "prompt_sha256": "42110fa7d106cc9de2b54dde59dd8cf051dc975e4536ae1622ce4e78422f5295",
+    "logits_sha256": "d65bf85c01cb9bc226e7abcebb71e826af6c5cf371dfdb6e80acf239991562b8",
+    "n_ctx": 512,
+    "n_chunk": 32,
+    "n_vocab": 248320,
+    "held_out": true
+  },
+  "corpus": {
+    "id": "batch1b-python-stdlib-heldout",
+    "held_out": true,
+    "bytes": 118269,
+    "sha256": "42110fa7d106cc9de2b54dde59dd8cf051dc975e4536ae1622ce4e78422f5295",
+    "sources": [
+      {
+        "path": "/usr/lib/python3.12/heapq.py",
+        "source_sha256": "6d43277e5c76fc0f073cd388fcff852d14d068f6bb6d4886c340f8b75a1229a9",
+        "first_line": 1,
+        "last_line": 416
+      },
+      {
+        "path": "/usr/lib/python3.12/bisect.py",
+        "source_sha256": "f1cf7b85fc36b5da249813fc5ab97d9464f8cc1bc817f7146206fa2713e35999",
+        "first_line": 1,
+        "last_line": 118
+      },
+      {
+        "path": "/usr/lib/python3.12/difflib.py",
+        "source_sha256": "0c6afc23568d55b3e9ac914f9c5361e3033e778aa5b58d3cc82835fc5c638679",
+        "first_line": 1,
+        "last_line": 743
+      },
+      {
+        "path": "/usr/lib/python3.12/statistics.py",
+        "source_sha256": "b9ef01a757de37e9fbf13d32beeb9530c8271582cabec4998226dcb7e0613cd0",
+        "first_line": 1,
+        "last_line": 717
+      },
+      {
+        "path": "/usr/lib/python3.12/textwrap.py",
+        "source_sha256": "62867e40cdea6669b361f72af4d7daf0359f207c92cbeddfc7c7506397c1f31c",
+        "first_line": 1,
+        "last_line": 388
+      },
+      {
+        "path": "/usr/lib/python3.12/fractions.py",
+        "source_sha256": "cf33568f7b767f66896995a7a81cc662e8be226f2e58efb61d2028f64eb5d231",
+        "first_line": 1,
+        "last_line": 720
+      }
+    ],
+    "assembly": "Strip surrounding whitespace from each selected line range, join with two LF, no terminal LF",
+    "excluded_corpus": {
+      "url": "https://huggingface.co/datasets/AtomicChat/calib-corpora/resolve/272005d1637ee97d8aa8f3c2e4698b04372875c4/eval/neutral/eval_neutral.txt",
+      "sha256": "1b91967fa31d3c1fcf89c4212654662bbd983c7cea7f8be75405072c92da978e",
+      "overlapping_normalized_12_word_ngrams": 0
+    },
+    "tokenization": {
+      "llama_cpp": "b50185a54",
+      "model": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "count": 31993,
+      "first_16384_int32_le_sha256": "409dbf352aff023c6a0b1b18c128b0c32f874163c80856db8cbe1b7f269e83bc"
+    }
+  },
+  "baseline": {
+    "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+    "sha256": {
+      "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+      "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+      "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"
+    },
+    "total_bytes": 32897838496
+  },
+  "candidate": {
+    "repo": "AtomicChat/Qwen4-35B-A3B-GGUF",
+    "revision": "a359e56acbb271e76242c9b88b5163a1bd132b31",
+    "sha256": {
+      "Qwen4-35B-A3B-AD-Q4_K_M-v2.gguf": "17bf33d82161f7e15a0a7af4586c0d70a0398245abe1c41c107815b7e0960531"
+    },
+    "total_bytes": 37893312800
+  },
+  "scored_positions": 8160,
+  "execution_backend": {
+    "device": "CPU (CUDA_VISIBLE_DEVICES='', -ngl 0 -t 24 -fa off)",
+    "llama_cpp_commit": "b50185a54",
+    "elapsed_total_sec": 265.5,
+    "rationale": "Bit-exact deterministic backend (A2-vs-A1 mean_kld=0.000000 +/- 0.000000, same_top=100.000%). Initial Blackwell G4 sm_120 CUDA run on MI210-tuned b50185a54 exhibited non-determinism (A2-vs-A1 mean_kld=0.193164, same_top=96.176%) traced to HIP-ported custom kernels on sm_120; re-executed all 10 arms cleanly on bit-exact b50185a54 CPU backend against the same true-BF16 Qwen/Qwen4-35B-A3B@c93e56b8 reference logits (d65bf85c01cb9bc2...).",
+    "sm120_cuda_ablation_note": {
+      "cuda_default_A2_vs_A1_mean_kld": 0.193164,
+      "cuda_default_A1_vs_bf16_mean_kld": 0.19326,
+      "cpu_clean_A2_vs_A1_mean_kld": 0.0,
+      "cpu_clean_A1_vs_bf16_mean_kld": 0.090397
+    }
+  },
+  "order": [
+    "A1",
+    "B1",
+    "A2",
+    "B2"
+  ],
+  "runs": {
+    "A1": {
+      "mean_kld": 0.090397,
+      "se_kld": 0.004159,
+      "mean_ppl": 1.546812,
+      "same_top_token_pct": 94.461,
+      "elapsed_sec": 26.67
+    },
+    "B1": {
+      "mean_kld": 0.066227,
+      "se_kld": 0.003189,
+      "mean_ppl": 1.554783,
+      "same_top_token_pct": 95.172,
+      "elapsed_sec": 25.72
+    },
+    "A2": {
+      "mean_kld": 0.090397,
+      "se_kld": 0.004159,
+      "mean_ppl": 1.546812,
+      "same_top_token_pct": 94.461,
+      "elapsed_sec": 26.37
+    },
+    "B2": {
+      "mean_kld": 0.066227,
+      "se_kld": 0.003189,
+      "mean_ppl": 1.554783,
+      "same_top_token_pct": 95.172,
+      "elapsed_sec": 25.67
+    }
+  },
+  "floor": {
+    "kld": 0.0,
+    "top1": 0.0
+  },
+  "delta": {
+    "kld": -0.02417,
+    "kld_rel_pct": -26.7376,
+    "top1_pp": 0.711,
+    "ppl_delta": 0.007971,
+    "total_bytes_delta": 4995474304
+  },
+  "kld_delta_ci95": [
+    -0.03457328500777353,
+    -0.013766714992226469
+  ],
+  "decision": {
+    "verdict": "KLD_IMPROVED_PREFER_Q8_PLE_SWAP",
+    "summary": "AtomicChat AD-Q4_K_M-v2 significantly reduces KLD vs true-BF16 (-0.024170, -26.74%, CI95 [-0.034573, -0.013767], A/A floor 0.000000, same_top +0.711 pp) at +4.995 GB core HBM cost; however, QWEN4-PLE-OFFLOAD-AND-Q8-AB-1 Arm PLE-C (Q8_0 PLE shard only, +0 GB GPU HBM when CPU-offloaded) achieves an even larger KLD reduction (0.090397 -> 0.059175, -34.54%, ppl 1.5468 -> 1.5287, same_top 95.551%). Recommend holding AD-Q4_K_M-v2 swap in favor of Q8_0 PLE swap."
+  }
+}
