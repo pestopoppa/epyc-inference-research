@@ -1,0 +1,39 @@
+{
+ "schema": "epyc.cs22_alignment_integrate.receipt.v1",
+ "item": "CS22-ALIGNMENT-INTEGRATE",
+ "handoff": "handoffs/active/speech-and-multimodal.md:353",
+ "date": "2026-12-24",
+ "verdict": "BLOCKED_INPUTS_MISSING",
+ "integration_attempted": false,
+ "inference_run": false,
+ "frozen_trees_touched": false,
+ "fix_identity": {
+  "reviewed_fix_named_in_handoff": true,
+  "patch_path": null,
+  "branch": null,
+  "commit_sha": null,
+  "note": "Row 353 and its archived twin (2026-11-pre-reset:1080) name no patch, branch, SHA or path. No repo or artifact grep for CS22 alignment fix found one."
+ },
+ "context_artifacts": {
+  "parity_filing": "artifacts/compute/refactor-cs22v0-parity-filing-20261031.json",
+  "parity_result_sha256": "f8a68921ffc426fce16266b07ad5e7995fdbdd60972dced47d1dd1e444437eec",
+  "parity_reference_sha256": "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2",
+  "parity_result_path_exists_on_disk": false,
+  "parity_summary": {"clips": 224, "comparisons": 672, "errors": 0, "arms": ["whisper", "gguf", "jit"], "max_abs_diff_range": [0.859892, 0.860614], "eligible_on_original_reference": false},
+  "native_verifier": "artifacts/compute/cs22v0-native-verifier-20261101/README.md",
+  "native_verifier_finding": "equality propositions recomputed FALSE over 224 clips",
+  "cs22_artifact_dirs_without_fix": ["codex3-cs22-a1-native-20261030", "codex3-cs22t1-prep-20261031", "codex3-paw-compact-a-cs22-f32-20261031"]
+ },
+ "repos": {
+  "whisper.cpp": {"path": "/mnt/raid0/llm/whisper.cpp", "checkout": "production-speech-v1", "head": "b307379226d93d9c5ed790d7cea0626613c0ef4b", "champion": "fa5321e49faa84f2ee543f0167d22ccc5b4ee579", "experimental_branches": ["experimental/s2-sp2-follow1-cs50-cs51-20261208@0e3be1cc"], "cs22_branch": null},
+  "qwentts.cpp": {"path": "/mnt/raid0/llm/qwentts.cpp", "checkout": "production-speech-v1", "head": "2c1b5182e7e9f1acaa04405ff21747d8a7acf4d5", "champion": "b1a1ec7595a6105bbca34c67f7320fa007caed6c", "experimental_branches": ["qwentts.cpp-experimental-cs43-1-upstream-20261203@5916bf7"], "cs22_branch": null},
+  "receipt_repo": {"path": "/tmp/wt-w9-cs22-align", "head": "8ecc249f727cf353f1d37f0286c0d1f6b556c92e"}
+ },
+ "cpu_offline_integration": {"status": "NOT_ATTEMPTED", "reason": "no patch exists to apply; existing experimental branches are unrelated (threadpool, upstream rebase) and the CS22 parity subject is the turn-taking/VAD arms, not a whisper.cpp/qwentts.cpp frontend", "diff": null, "build_status": null},
+ "remaining_gates": [
+  "Locate the reviewed isolated frontend/precision patch (owner must supply branch/SHA/patch path).",
+  "Create a fresh experimental branch off a champion tip and apply it; CPU build with HIP off.",
+  "Validate against the ORIGINAL reference policy (reference sha256 4cbf549b...) on the 224-clip corpus; requires native inference.",
+  "Separately satisfy V1; no frozen edit or promotion authorized."
+ ]
+}
