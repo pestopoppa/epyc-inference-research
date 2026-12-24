@@ -22,10 +22,7 @@ The suite is organised around the ways this backend can be got wrong:
   * a threshold supplied as a literal where the constitution requires a derivation;
   * a release gate that reports PASS when its caller omits a ratified prerequisite.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/adapters/test_whisper_stt.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/adapters/test_whisper_stt.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1284,7 +1281,3 @@ class ExclusionCapVacuityTest(unittest.TestCase):
                 candidate_excluded=1000, anchor_excluded=0, n_utterances=1000,
                 aa_dispersion_fraction=W.ExclusionRateDispersion.from_fraction(0.999)
             ).outcome, S.FAIL)
-
-
-if __name__ == "__main__":
-    unittest.main()

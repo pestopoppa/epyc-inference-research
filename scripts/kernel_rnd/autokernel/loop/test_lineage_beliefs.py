@@ -114,7 +114,3 @@ class LineageBeliefReceipt(unittest.TestCase):
                 journal_root=store)
             self.assertEqual(receipt["belief_measurements"][0]["value"], 0.0)
             self.assertIsNone(receipt["journal"]["rows"][0]["journal"])
-
-
-if __name__ == "__main__":
-    unittest.main()

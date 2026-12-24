@@ -207,7 +207,3 @@ class LegacyLeverPortfolioAcceptanceTest(unittest.TestCase):
         self.assert_handoff_provenance(
             row, LEVER_MATRIX_EVIDENCE, ROOFLINE_EVIDENCE
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

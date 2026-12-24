@@ -26,7 +26,3 @@ class GDNReferenceTest(unittest.TestCase):
             _parse_output(output.rsplit("\n", 1)[0])
         with self.assertRaises(ValueError):
             _parse_output(output + "\n" + output)
-
-
-if __name__ == "__main__":
-    unittest.main()

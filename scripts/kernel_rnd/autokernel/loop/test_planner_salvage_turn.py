@@ -786,7 +786,3 @@ class OpencodeSessionContinuation(unittest.TestCase):
                         and m.get("tool_call_id") == TOOL_CALL_ID]
         self.assertEqual(len(tool_results), 1, json.dumps(messages)[-1500:])
         self.assertIn('"akm-salvaged"', out)   # the reply reaches stdout for the parser
-
-
-if __name__ == "__main__":
-    unittest.main()

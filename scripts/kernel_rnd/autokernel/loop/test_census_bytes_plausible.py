@@ -92,7 +92,3 @@ class BytesPlausible(unittest.TestCase):
         self.assertTrue(rows and all("bytes_flags" in o and "footprint" in o for o in rows))
         self.assertEqual([o["kernel_class"] for o in rows if o["bytes_flags"]], ["gv_fattn_q8kv"])
         self.assertEqual(len(rows), len(extract_verify_roofline(self.res)))   # flags never filter
-
-
-if __name__ == "__main__":
-    unittest.main()

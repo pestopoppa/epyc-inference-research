@@ -385,7 +385,3 @@ class Receipts(unittest.TestCase):
         r = qc.receipts(text)
         self.assertEqual(r[0]["leg"], "to_float")
         self.assertEqual(r[1]["status"], "malformed")
-
-
-if __name__ == "__main__":
-    unittest.main()

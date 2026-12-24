@@ -156,10 +156,6 @@ class Gate(unittest.TestCase):
         self.assertEqual(hyp.signature_assessment["verdict"], "signature_conflict")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def run_build_context(census_path, store, *, prune="advisory"):
     """The REAL run._build_context (the planner's context builder) on the legacy GPU path, heavy readers stubbed."""
     import inspect

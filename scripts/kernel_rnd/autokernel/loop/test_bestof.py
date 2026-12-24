@@ -1134,7 +1134,3 @@ class SingleAuthorPathUnchanged(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertNotIn("author_panels", outcome.to_attempt())
         self.assertEqual(outcome.author_panels, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

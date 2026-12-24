@@ -353,7 +353,3 @@ class Cli(unittest.TestCase):
             rc = fold2_gates.main(["--candidate-build", str(empty),
                                    "--out", str(self.out), "--only-correctness"])
         self.assertEqual(rc, instruments.REFUSED)
-
-
-if __name__ == "__main__":
-    unittest.main()

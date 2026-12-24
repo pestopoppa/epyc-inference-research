@@ -237,7 +237,3 @@ class VerifyRoofline(unittest.TestCase):
         self.assertTrue(lines)
         self.assertEqual(len(c["records"]), len(self.obs()))
         self.assertTrue(all(cu.op_of(r) is not None for r in c["records"].values()))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -409,7 +409,3 @@ class OpencodeWire(unittest.TestCase):
         self.assertIn("HUNGUP", self._hangups(1_500))
         # ... and the F1 value above it waits the prefill out.
         self.assertNotIn("HUNGUP", self._hangups(30_000))
-
-
-if __name__ == "__main__":
-    unittest.main()

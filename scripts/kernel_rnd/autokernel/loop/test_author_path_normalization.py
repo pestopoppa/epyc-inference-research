@@ -279,7 +279,3 @@ class AuthorPrompt(_Lane):
         self.assertIn(actors.AUTHOR_REPLY_RULE, prompt)
         self.assertIn("do not write it", actors.AUTHOR_REPLY_RULE)
         self.assertIn("no description", actors.AUTHOR_REPLY_RULE)
-
-
-if __name__ == "__main__":
-    unittest.main()

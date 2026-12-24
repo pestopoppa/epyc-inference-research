@@ -18,11 +18,7 @@ The suite is organised around the two ways the seam was broken:
 And around the one shape that must never appear: an unreadable claim reported as
 a free device.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/resource/test_claim_witness.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/resource/test_claim_witness.py
-    python3 scripts/kernel_rnd/autokernel/resource/test_claim_witness.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -382,7 +378,3 @@ class ReceiptResolutionTest(_SeamTest):
         # as a receipt that failed.
         check = CW.check_event_claim_receipt(_event(claim.claim_id), self.journal)
         self.assertEqual(check.outcome, S.COULD_NOT_CHECK)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

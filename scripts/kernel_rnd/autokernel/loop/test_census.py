@@ -113,7 +113,3 @@ class ShapeEnvelope(unittest.TestCase):
         self.assertEqual(decode[decode.index("-np") + 1], "1")
         self.assertEqual(verify[verify.index("-np") + 1], "4")
         self.assertIn("-v", verify)
-
-
-if __name__ == "__main__":
-    unittest.main()

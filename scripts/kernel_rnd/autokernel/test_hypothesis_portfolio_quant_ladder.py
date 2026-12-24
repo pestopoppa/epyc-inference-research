@@ -302,7 +302,3 @@ class QuantLadderPortfolioAcceptanceTest(unittest.TestCase):
             with self.assertRaisesRegex(P.PortfolioError,
                                         "not current-bundle eligible"):
                 self.portfolio.eligible_record(hypothesis_id)
-
-
-if __name__ == "__main__":
-    unittest.main()

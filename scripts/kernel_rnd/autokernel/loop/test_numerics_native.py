@@ -115,7 +115,3 @@ class NativeJudge(unittest.TestCase):
             p = os.path.join(d, "in.txt")
             nn.write_inputs(p)
             self.assertGreater(os.path.getsize(p), 1000)
-
-
-if __name__ == "__main__":
-    unittest.main()

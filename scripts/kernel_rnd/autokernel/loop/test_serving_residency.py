@@ -404,7 +404,3 @@ class TheEvidenceChecksAreNotVacuous(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _assert_proven(self, body["residency"])
         self.assertEqual(body["residency"]["status"], serving.RESIDENCY_UNPROVEN)
-
-
-if __name__ == "__main__":
-    unittest.main()

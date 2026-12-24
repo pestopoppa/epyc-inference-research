@@ -111,7 +111,3 @@ class Rules(unittest.TestCase):
         live = {"records": {"cpu|m|L|s|n1": lump}}
         cr.reconcile(live, {"records": {"cpu|m|L_w|s|n1": part}})
         self.assertEqual(list(live["records"]), ["cpu|m|L_w|s|n1"])
-
-
-if __name__ == "__main__":
-    unittest.main()

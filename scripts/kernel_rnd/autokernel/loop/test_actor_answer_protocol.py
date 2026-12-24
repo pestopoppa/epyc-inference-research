@@ -253,7 +253,3 @@ class ProvisionalRaise(unittest.TestCase):
             self._call(JUNK, raise_provisional=True)
         self.assertIsNone(ctx.exception.provisional_text)
         self.assertIn("without a complete reply", str(ctx.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

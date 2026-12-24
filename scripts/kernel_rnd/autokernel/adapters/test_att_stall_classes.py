@@ -66,7 +66,3 @@ class AttStallClassesTests(unittest.TestCase):
             A.class_cycle_shares(write("Line,Instruction,Hitcount,Cycles\n1,s_nop 0,1,x\n"))
         with self.assertRaisesRegex(A.AttCsvError, "zero total"):
             A.class_cycle_shares(write("Line,Instruction,Hitcount,Cycles\n1,s_nop 0,0,0\n"))
-
-
-if __name__ == "__main__":
-    unittest.main()

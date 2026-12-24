@@ -838,7 +838,3 @@ class WaitForPeerRegion(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop(ak_check.ENV_PEER_WAIT_S, None)
             self.assertEqual(ak_check.peer_wait_bound_s(), 2700.0)
-
-
-if __name__ == "__main__":
-    unittest.main()

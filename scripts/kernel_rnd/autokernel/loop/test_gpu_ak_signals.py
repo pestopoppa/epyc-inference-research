@@ -300,7 +300,3 @@ class GcnGym(unittest.TestCase):
             subprocess.run(gcn_gym.assemble_argv(s, o), check=True, capture_output=True,
                            timeout=60)
             self.assertTrue(o.stat().st_size > 0)
-
-
-if __name__ == "__main__":
-    unittest.main()

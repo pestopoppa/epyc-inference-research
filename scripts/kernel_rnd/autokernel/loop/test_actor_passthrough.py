@@ -272,7 +272,3 @@ class OpencodeWire(unittest.TestCase):
                             for r in routed), routed)
         self.assertTrue(all(r["client"] == route.CLIENT_ID for r in routed), routed)
         self.assertFalse(wire._chat_bodies(records), "the raw-port mock got a chat completion")
-
-
-if __name__ == "__main__":
-    unittest.main()

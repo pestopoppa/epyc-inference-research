@@ -240,10 +240,6 @@ class SnapshotOff(unittest.TestCase):
             self.assertIs(json.loads(path.read_text())["snapshot"], False)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AppendNotReplace(unittest.TestCase):
     """v2 default: the seat's guidance is ADDED to opencode's system prompt via
     `instructions`; no agent `prompt` replaces it (seat A/B 2026-09-24: replacing it

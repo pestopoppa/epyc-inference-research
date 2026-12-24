@@ -54,7 +54,3 @@ class WireTest(unittest.TestCase):
     def test_bad_producer_commit_refused(self):
         with self.assertRaises(ValueError):
             wire.build([self.db], producer_commit="abc", observed_at="x")
-
-
-if __name__ == "__main__":
-    unittest.main()

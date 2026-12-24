@@ -723,7 +723,3 @@ class Run10eBackfill(unittest.TestCase):
         self.assertEqual(gated, [True])
         self.assertIn("resuming akm-q4k-x4t-avx512 at critic2 "
                       f"(from {plan['checkpoint_id']})", steps)
-
-
-if __name__ == "__main__":
-    unittest.main()

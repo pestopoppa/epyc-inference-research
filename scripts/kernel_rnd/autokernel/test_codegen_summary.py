@@ -422,7 +422,3 @@ amdhsa.target:   amdgcn-amd-amdhsa--gfx90a
             self.assertEqual(ref, again)
             payload = (Path(tmp) / ref["ref"]).read_bytes()
             self.assertEqual(hashlib.sha256(payload).hexdigest(), ref["sha256"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -355,7 +355,3 @@ class C5SeedCorpusTest(unittest.TestCase):
                 evidence.unlink()
                 with self.assertRaisesRegex(C.SeedCorpusError, "cannot open repository evidence"):
                     C.load(registry)
-
-
-if __name__ == "__main__":
-    unittest.main()

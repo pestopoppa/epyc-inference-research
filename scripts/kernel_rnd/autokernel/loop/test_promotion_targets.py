@@ -558,6 +558,3 @@ class TheRunWiringSeams(unittest.TestCase):
         source = (Path(__file__).resolve().parent / "run.py").read_text()
         self.assertNotIn("inbox_dir.glob", source)
         self.assertIn("inbox.read_inbox(args.store", source)
-
-if __name__ == "__main__":
-    unittest.main()

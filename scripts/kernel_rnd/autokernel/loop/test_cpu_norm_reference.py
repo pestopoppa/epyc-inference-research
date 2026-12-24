@@ -223,7 +223,3 @@ class CaseCoverage(unittest.TestCase):
         self.assertTrue(any(c.mode.startswith("fused") for c in wide))
         self.assertTrue(any(c.rows == 1 and c.ne[0] <= 4096 for c in cases))  # tiny-solo
         self.assertEqual(len({c.name for c in cases}), len(cases))
-
-
-if __name__ == "__main__":
-    unittest.main()

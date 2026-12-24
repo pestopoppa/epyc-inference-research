@@ -165,7 +165,3 @@ class PositiveControls(unittest.TestCase):
         for bad in (dict(good, witnesses=None), dict(good, witnesses={}),
                     dict(good, tier=None), dict(good, tier="T1")):
             self.assertFalse(row_ok(bad))
-
-
-if __name__ == "__main__":
-    unittest.main()

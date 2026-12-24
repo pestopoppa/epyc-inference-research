@@ -63,10 +63,6 @@ class ProgramJournalReachesPlanner(unittest.TestCase):
         self.assertTrue(actor_context._must_read("program_strategy", "## Learnings 2026-11-21 (x)"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CensusJournalReachesPlanner(unittest.TestCase):
     """The ak_runend census hook writes outside git; program_text() must carry it to the planner in both modes."""
 
@@ -84,7 +80,6 @@ class CensusJournalReachesPlanner(unittest.TestCase):
 
     def test_missing_journal_leaves_program_unchanged(self):
         self.assertEqual(loop.program_text(Path("/nonexistent/journal.md")), PROGRAM)
-
 
 
 class SurfacesBlockReachesPlanner(unittest.TestCase):

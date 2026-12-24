@@ -503,7 +503,3 @@ class TheLostHypothesisResumesAtAuthoring(_Lane):
         candidate = resume.Candidate("row#0", "row", "t", row["status"],
                                      "akm-q4k-x4t-avx512", checkpoint)
         self.assertIsNone(resume.ineligible_reason(candidate, rules_fingerprint="x"))
-
-
-if __name__ == "__main__":
-    unittest.main()

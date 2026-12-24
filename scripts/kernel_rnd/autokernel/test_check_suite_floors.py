@@ -180,7 +180,3 @@ class FirstErrorBlock(unittest.TestCase):
 
     def test_it_falls_back_to_the_tail_without_an_error_block(self):
         self.assertEqual(floors.first_error_block("x" * 3000), "x" * 2000)
-
-
-if __name__ == "__main__":
-    unittest.main()

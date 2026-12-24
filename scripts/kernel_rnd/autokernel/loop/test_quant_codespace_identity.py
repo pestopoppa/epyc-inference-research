@@ -305,7 +305,3 @@ class Q6KRequantClass(unittest.TestCase):
         ref = qt.decode(blk).ravel().astype(np.float64)
         res, *_ = self._judge("mul_mat:CPU", -2.0 * ref * 127.0 + np.where(ref >= 0, 1e6, -1e6))
         self.assertEqual(res["verdict"], "fail")
-
-
-if __name__ == "__main__":
-    unittest.main()

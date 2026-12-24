@@ -569,7 +569,3 @@ class HypothesisPortfolioTest(unittest.TestCase):
             path.write_bytes(b'{"schema":"first","schema":"second"}')
             with self.assertRaisesRegex(P.PortfolioError, "duplicate key"):
                 P.load(path)
-
-
-if __name__ == "__main__":
-    unittest.main()

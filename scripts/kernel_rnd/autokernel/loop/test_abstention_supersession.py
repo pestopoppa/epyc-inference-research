@@ -43,7 +43,3 @@ class AbstentionSupersession(unittest.TestCase):
     def test_context_without_any_supersession_is_unchanged(self):
         rows = [_row("a1", "abstained", "2026-10-01"), _row("a2", "abstained", "2026-10-02", mech="z")]
         self.assertNotIn("SUPERSEDED", actors.render_context({"prior_experiments": rows}))
-
-
-if __name__ == "__main__":
-    unittest.main()

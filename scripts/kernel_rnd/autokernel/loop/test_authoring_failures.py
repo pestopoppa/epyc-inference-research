@@ -770,7 +770,3 @@ class TheNewStatusesAreKnown(unittest.TestCase):
     def test_the_resume_chain_allows_the_harness_retries(self):
         self.assertEqual(resume.depth_limit({"author_attempts_budget": 3}),
                          resume.MAX_RESUME_DEPTH + 3 * loop.AUTHOR_HARNESS_FAILURE_CAP)
-
-
-if __name__ == "__main__":
-    unittest.main()

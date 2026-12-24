@@ -469,10 +469,6 @@ class BenchRefusals(unittest.TestCase):
         self.assertGreaterEqual(bench.MIN_PAIRS, 5)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ProviderTransientsEndAnIterationNotTheRun(unittest.TestCase):
     """A codex 401 took down 284 attempts in 23 minutes. Reproduced here, once.
 

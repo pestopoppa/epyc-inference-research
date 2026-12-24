@@ -348,7 +348,3 @@ class ScopeReductionTest(unittest.TestCase):
         observed = P.run_scope_reduction(
             root / raw_receipt["profile_path"], receipt).as_dict()
         self.assertEqual(observed, expected)
-
-
-if __name__ == "__main__":
-    unittest.main()

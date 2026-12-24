@@ -1552,7 +1552,3 @@ class TestModuleAudit(unittest.TestCase):
         self.assertEqual(
             controls.audit_no_write_or_process_paths("def (:\n").outcome,
             schemas.COULD_NOT_CHECK)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

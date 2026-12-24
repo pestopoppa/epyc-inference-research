@@ -502,7 +502,3 @@ class ServerEntry(unittest.TestCase):
                     return {tool.name for tool in await client.list_tools()}
 
             self.assertEqual(asyncio.run(_names()), {"profile_top", "symbol_annotate"})
-
-
-if __name__ == "__main__":
-    unittest.main()

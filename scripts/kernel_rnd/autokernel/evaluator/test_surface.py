@@ -2276,7 +2276,3 @@ class TruncationIsDisclosedTest(unittest.TestCase):
         self.assertIn("9 changes", detail)
         self.assertIn("4 more", detail)
         self.assertFalse(result.may_drop_cells)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

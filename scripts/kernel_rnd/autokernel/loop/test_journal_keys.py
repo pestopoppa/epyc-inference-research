@@ -223,7 +223,3 @@ class UnconditionalSuppression(unittest.TestCase):
         gemm = {"op_family": "dense-q8-gemv", "device": "gpu", "shape_class": {"m": 5120, "n": 2048, "k": 6144}}
         self.assertEqual(jk.suppress(gemm), "akm-i8gemm-perchannel-prefill")
         self.assertIsNone(jk.suppress({**gemm, "shape_class": {"m": 5120, "n": 64, "k": 6144}}))
-
-
-if __name__ == "__main__":
-    unittest.main()

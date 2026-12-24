@@ -635,7 +635,3 @@ class Summarize(unittest.TestCase):
         self.assertEqual(rc, 0)
         printed = json.loads(buf.getvalue())
         self.assertEqual(printed["roles"]["author"]["calls"], 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

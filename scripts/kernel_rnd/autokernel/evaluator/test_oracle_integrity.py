@@ -97,7 +97,3 @@ class TestCheckerIsolationGate(unittest.TestCase):
         check = O.evaluate_checker_rows(
             (row(error_message="failure"),), expected_suite_version=VERSION)
         self.assertEqual(check.outcome, schemas.PASS)
-
-
-if __name__ == "__main__":
-    unittest.main()

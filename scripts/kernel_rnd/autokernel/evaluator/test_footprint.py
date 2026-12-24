@@ -114,7 +114,3 @@ class ProducerContractTests(unittest.TestCase):
         self.assertEqual(affected.touched_files, ("src/a.c",))
         self.assertEqual(affected.objects, ("build/a.c.o",))
         self.assertEqual(affected.backends, ("llama_cpu",))
-
-
-if __name__ == "__main__":
-    unittest.main()

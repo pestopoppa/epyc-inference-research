@@ -109,7 +109,6 @@ class TheSeedsAreFaithful(unittest.TestCase):
                           "a seeded negative must cite where it came from")
 
 
-
 class NoSeededLeverContradictsASeededNegative(unittest.TestCase):
     """The supersession check, as a test.
 
@@ -216,10 +215,6 @@ class TheProfileMustDescribeTheMeasuredSurface(unittest.TestCase):
         profile_call = source.split("hotspots.profile(", 1)[1][:160]
         self.assertIn("pp=pp", profile_call)
         self.assertIn("tg=tg", profile_call)
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class SupersededCandidatesReachThePlannerFirst(unittest.TestCase):

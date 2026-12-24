@@ -254,7 +254,3 @@ class IterateRecordsTheStop(unittest.TestCase):
         self.assertEqual(outcome.status, "stopped_mid_formation")
         self.assertEqual(outcome.hypothesis, self.HYP)
         planner.author.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -248,7 +248,3 @@ class ProfileReportTest(unittest.TestCase):
                 "similarity": "low",
                 "catalogue_comparison": "x",
             }])
-
-
-if __name__ == "__main__":
-    unittest.main()

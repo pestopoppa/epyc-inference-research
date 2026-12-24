@@ -600,10 +600,6 @@ class CliKnobs(unittest.TestCase):
                          ["--actor-planner-budget-s=2700"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # --- OAB-17 R2: AK_ORCHESTRATOR_SCOUTS parsing ------------------------------------
 
 def test_scouts_env_accepts_off_words_and_integral_floats_and_refuses_junk():

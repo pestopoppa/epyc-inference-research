@@ -70,7 +70,3 @@ class OracleCaseTests(unittest.TestCase):
                     self.assertEqual(os.path.basename(root), cs.op)
                     found += 1
         self.assertGreaterEqual(found, 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

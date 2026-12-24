@@ -448,7 +448,3 @@ class TheRecordStatesTheArm(unittest.TestCase):
         self.assertNotEqual(rows[0]["recipe_hash"], rows[1]["recipe_hash"])
         self.assertNotEqual(rows[0]["recipe_env"], rows[1]["recipe_env"])
         self.assertNotEqual(rows[0]["recipe"], rows[1]["recipe"])
-
-
-if __name__ == "__main__":
-    unittest.main()

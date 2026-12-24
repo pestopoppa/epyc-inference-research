@@ -3103,7 +3103,3 @@ class TestC408ProductionTreeContainmentAgreement(unittest.TestCase):
                     else:
                         microbench.assert_scratch_root_is_not_production(path)
                         worktree.SandboxPath.in_sandbox(path)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

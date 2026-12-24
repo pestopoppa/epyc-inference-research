@@ -475,7 +475,3 @@ class QuantReferenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             fixture._parse_and_compare("\n".join(output.splitlines()[:-1]),
                                        "Q8_0", "MUL_MAT_ID")
-
-
-if __name__ == "__main__":
-    unittest.main()

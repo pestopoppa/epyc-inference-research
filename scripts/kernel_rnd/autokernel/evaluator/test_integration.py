@@ -1368,7 +1368,3 @@ def _degraded_verdict() -> api.Verdict:
             value=0.90, e_value=1e6, threshold=100.0, mde=0.02, noise_floor=0.009,
             paired_blocks=10, stratum=api.STRATUM_SELECTION,
             raw_samples=((100.0, 190.0),), raw_samples_ref="ak-raw://control-3"))
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main(verbosity=2)

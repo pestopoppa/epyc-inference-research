@@ -584,7 +584,3 @@ class GhostReplayTests(unittest.TestCase):
         plan, _perturbation, _real, _noop, _event = self.bundle()
         with self.assertRaisesRegex(H.HawkeyeMeasurementError, "complete"):
             dataclasses.replace(plan, intercepted_symbols=("hipLaunchKernel",))
-
-
-if __name__ == "__main__":
-    unittest.main()

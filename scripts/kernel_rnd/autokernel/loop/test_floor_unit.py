@@ -351,7 +351,3 @@ class TheGatesPassTheUnitTruthfully(unittest.TestCase):
     def test_the_recalibration_states_the_unit_it_measured(self):
         source = self._source("recal_serving_floor.py")
         self.assertIn("unit=serving.CALIBRATION_UNIT", source)
-
-
-if __name__ == "__main__":
-    unittest.main()

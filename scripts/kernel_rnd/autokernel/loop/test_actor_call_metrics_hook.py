@@ -406,7 +406,3 @@ class StopAndTimeoutPaths(_Lane):
         self.assertEqual(row["returncode"], -1)
         self.assertTrue(row["timed_out"])
         self.assertIsNone(row["schema_valid"])
-
-
-if __name__ == "__main__":
-    unittest.main()

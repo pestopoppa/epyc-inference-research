@@ -280,7 +280,3 @@ class FloorsIgnoreActors(unittest.TestCase):
                 self.assertFalse({p for p in params if "epoch" in p or "actor" in p
                                   or "critic" in p or "planner" in p or "author" in p},
                                  params)
-
-
-if __name__ == "__main__":
-    unittest.main()

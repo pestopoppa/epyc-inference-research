@@ -69,6 +69,3 @@ class AdmissionTest(unittest.TestCase):
         def fail(**kw):
             raise RuntimeError('native failed')
         self.assertEqual(self.evaluate(fail).payload['decision'], 'UNKNOWN')
-
-if __name__ == '__main__':
-    unittest.main()

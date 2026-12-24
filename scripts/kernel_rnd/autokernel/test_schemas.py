@@ -17,9 +17,7 @@ The suite is organised around the failures the contracts exist to prevent
   * `SCHEMA_REGISTRY` dispatch resolves each schema string to the validator that
     accepts its own record and rejects every other.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/test_schemas.py
-    python3 scripts/kernel_rnd/autokernel/test_schemas.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1952,7 +1950,3 @@ class CheckWorstOfTest(unittest.TestCase):
         exhausted = (c for c in [S.Check(S.PASS)])
         list(exhausted)
         self.assertEqual(S.Check.worst_of(exhausted).outcome, S.COULD_NOT_CHECK)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

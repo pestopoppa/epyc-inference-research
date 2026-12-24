@@ -365,7 +365,3 @@ class SourceCase(unittest.TestCase):
         with self.assertRaises(W.GitCommandFailed):
             S.apply_source_candidate(manifest, proposal=self.proposal(), actor=self.actor)
         self.assertEqual(self.actor.head_commit(), before)
-
-
-if __name__ == "__main__":
-    unittest.main()

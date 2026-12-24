@@ -143,7 +143,3 @@ class TestExactSurfaceBaselineSelection(unittest.TestCase):
                     schema=B.PROVIDER_MANIFEST_SCHEMA, provider="rocblas",
                     package_version="rocm-6.2.0",
                     library_binary_sha256=digest("library"), reference=reference)
-
-
-if __name__ == "__main__":
-    unittest.main()

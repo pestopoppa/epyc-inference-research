@@ -268,7 +268,3 @@ class ThroughTheStore(RegistryEnv):
         self.assertIsNone(S.reopen_scope(by_id[C10], served))
         self.assertIsNone(S.reopen_scope(by_id[C9_DSPINE], served))
         self.assertIsNone(S.reopen_scope(by_id["akm-hist-q8-prefetch"], served))
-
-
-if __name__ == "__main__":
-    unittest.main()

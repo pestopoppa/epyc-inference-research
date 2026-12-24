@@ -79,6 +79,3 @@ class CellRunnerHook(unittest.TestCase):
 
 
 del ProfileReportTest  # noqa
-
-if __name__ == "__main__":
-    unittest.main()

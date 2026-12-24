@@ -117,7 +117,3 @@ class RuleGates(unittest.TestCase):
         self.assertEqual(loop._RULE_GATES, resume.RULE_GATES)
         self.assertEqual(loop.classify_patch_rejection(
             "x", source="gate:oracle_suite_empty")["class"], "scope")
-
-
-if __name__ == "__main__":
-    unittest.main()

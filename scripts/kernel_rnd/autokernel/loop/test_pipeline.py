@@ -840,10 +840,6 @@ class WorkerProvisioningIsPlannedBeforeItIsExecuted(unittest.TestCase):
         self.assertIn("tg128", message)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DistinctAttemptsMustNotCollapse(unittest.TestCase):
     """`record` silently dropped attempts that shared a status, mechanism and reason.
 

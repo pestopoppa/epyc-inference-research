@@ -408,7 +408,3 @@ class OpencodeMockBodyMedium(unittest.TestCase):
         for body in bodies:
             self.assertNotIn("chat_template_kwargs", body)
         self.assertTrue(any(b.get("max_tokens") == 32000 for b in bodies))
-
-
-if __name__ == "__main__":
-    unittest.main()

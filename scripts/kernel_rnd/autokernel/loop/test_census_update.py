@@ -281,8 +281,6 @@ class Parity(unittest.TestCase):
         self.assertIn("`o` 85% [recalled, not re-verified]", md)
         self.assertIn("| k4 | 18-38 | 1 |", md)
 
-if __name__ == "__main__":
-    unittest.main()
 
 class UnitRule(unittest.TestCase):
     def test_compute_bound_in_gbps_rejected(self):
@@ -891,4 +889,3 @@ class ServedBaseline(Base):
         self.assertLess(order.index("27b-df2-mi210"), order.index("a3b-mtp-mi210"))  # even an unpriced served surface ranks first
         dense = [s for s in c["surfaces"] if s["op"] == "verify dense Q8 GEMV/GEMM (q8mf6, V5I)"]
         self.assertEqual(dense[0]["census_rows"], ["27b-q8_0|ffn_down_v5i|s|n8"])  # not_served rows measure no served surface
-

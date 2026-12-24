@@ -1580,7 +1580,3 @@ class TestC405EffectResolutionRespectsHypothesis(unittest.TestCase):
             effect(hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY, margin=0.0)
         with self.assertRaises(ValueError):
             effect(hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY, margin=-0.01)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1073,7 +1073,3 @@ class Run9cBackfill(unittest.TestCase):
             (claim,) = ledger.rows()
         self.assertEqual((claim["state"], claim["checkpoint_id"]),
                          ("resumed", plan["attempt_id"] + "#0"))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -33,7 +33,3 @@ class AsmMultiFileTests(unittest.TestCase):
         for label, (manifest, target) in cases.items():
             with self.subTest(label):
                 self.assertFalse(sbp._declared_files_admissible(manifest, target))
-
-
-if __name__ == "__main__":
-    unittest.main()

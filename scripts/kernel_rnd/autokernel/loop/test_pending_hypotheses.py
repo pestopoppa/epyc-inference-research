@@ -508,10 +508,6 @@ class ReinstateADroppedHypothesis(Fixture):
                                   epoch="d" * 64)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # ------------------------------------------------------------ measurement epoch binding
 
 MEASURED = "m" * 64

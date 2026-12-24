@@ -239,7 +239,3 @@ class EstimatedSpeedupOnPrescriptions(ProfileReportTest):
 
 
 del ProfileReportTest   # do not re-run the inherited suite from this module
-
-
-if __name__ == "__main__":
-    unittest.main()

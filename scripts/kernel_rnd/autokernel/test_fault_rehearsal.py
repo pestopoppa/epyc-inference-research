@@ -214,7 +214,3 @@ class TestRealProcessSmoke(unittest.TestCase):
             violations = fr.validate_receipt(receipt)
             self.assertTrue(any("status must derive" in item for item in violations))
             self.assertTrue(any("receipt_sha256" in item for item in violations))
-
-
-if __name__ == "__main__":
-    unittest.main()

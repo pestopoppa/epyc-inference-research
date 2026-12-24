@@ -43,10 +43,6 @@ class LineageCaptureTests(unittest.TestCase):
                 capture(Path(directory), **kwargs)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CaptureAtKeepTests(unittest.TestCase):
     def _repo(self, root):
         import subprocess

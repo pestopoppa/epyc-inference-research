@@ -88,7 +88,3 @@ class DeploymentExpiryTest(unittest.TestCase):
             DE.sweep(DE.KERNELS_STORE + "/builds")
         with self.assertRaises(ValueError):
             DE.sweep("/mnt/raid0/llm")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1075,10 +1075,6 @@ class ScratchInventory(unittest.TestCase):
                                  "os-open-create", "worktree-add"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class NewWriterScratchBoundaries(Base):
     def test_checked_cookie_excludes_only_proven_older_unreadable_processes(self):
         from . import procguard

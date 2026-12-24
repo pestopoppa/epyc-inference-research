@@ -232,7 +232,6 @@ class AbandonedCandidatesGetTheirOwnRow(unittest.TestCase):
                 hypothesis_rounds=1, record_abandoned=broken)
 
 
-
 class PoolAttachesLineageAndTheRefusedDiffsReservation(unittest.TestCase):
 
     def test_abandoned_rows_are_not_iterations_and_own_their_reservation(self):
@@ -284,7 +283,3 @@ class RunWiresTheRecorder(unittest.TestCase):
         self.assertTrue(any(kw.arg == "record_abandoned"
                             and getattr(kw.value, "id", None) == "record_abandoned_pooled"
                             for call in drives for kw in call.keywords))
-
-
-if __name__ == "__main__":
-    unittest.main()

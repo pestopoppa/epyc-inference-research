@@ -141,7 +141,3 @@ class GatesChecks(RegistryEnv):
         self.assertTrue(ok.passed)
         passed, verdicts = gates.run_all(lambda: ok, lambda: refused)
         self.assertFalse(passed)
-
-
-if __name__ == "__main__":
-    unittest.main()

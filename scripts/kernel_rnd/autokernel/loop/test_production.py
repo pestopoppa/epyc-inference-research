@@ -2050,7 +2050,3 @@ class WriteBaselineTakesTheServingKind(unittest.TestCase):
         self.assertEqual(self._main("--argv-json", self.argv, "--metric", "tg",
                                     "--probe-tool", "t", "--probe-version", "1"), 2)
         self.assertFalse(self.store.exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

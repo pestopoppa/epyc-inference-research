@@ -86,7 +86,3 @@ class PerQuantRooflineTest(unittest.TestCase):
     def test_observation_above_roof_exposes_bad_denominator(self):
         with self.assertRaisesRegex(F.SubstrateFactError, "exceeds the achievable"):
             self.observation(measured_tps=1500.0)
-
-
-if __name__ == "__main__":
-    unittest.main()

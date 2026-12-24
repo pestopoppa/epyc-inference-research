@@ -148,7 +148,3 @@ class ProducerReceiptTests(unittest.TestCase):
     def test_poison_function_matches_the_c_producer(self):
         # the C side uses (i * 167 + 91) & 0xFF; first bytes pinned here
         self.assertEqual([gb.poison_byte(i) for i in range(4)], [91, 2, 169, 80])
-
-
-if __name__ == "__main__":
-    unittest.main()

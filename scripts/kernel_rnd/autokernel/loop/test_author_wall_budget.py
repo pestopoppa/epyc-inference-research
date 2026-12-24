@@ -515,7 +515,3 @@ class SinglePathUnchanged(tb.Fixture):
                                budget=bestof.author_budget(1))
         # The single author's seat is built without the switch: timeouts retried.
         self.assertTrue(actors.AgentPlanner(workspace=Path(".")).retry_timeouts)
-
-
-if __name__ == "__main__":
-    unittest.main()

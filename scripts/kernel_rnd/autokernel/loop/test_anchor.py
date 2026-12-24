@@ -887,7 +887,3 @@ class TheComparisonIsPersistedOnEveryMeasuredVerdict(unittest.TestCase):
                                RUN_21_EXCURSION_PCT, places=3)
         self.assertEqual(row["anchor_digest"], DIGEST)
         self.assertEqual(row["fresh_digest"], DIGEST)
-
-
-if __name__ == "__main__":
-    unittest.main()

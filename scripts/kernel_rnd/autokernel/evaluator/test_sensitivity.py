@@ -221,10 +221,6 @@ class TestSensitivityReducer(unittest.TestCase):
             S._shape_from_params("type=f32,flag=0")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestConv2dPaddingOnlyGeometry(unittest.TestCase):
     P = ("ne_input=[%s],ne_kernel=[%s],type_kernel=f32,stride0=%d,stride1=%d,"
          "padding0=%d,padding1=%d,dilation0=%d,dilation1=%d,cwhn=0")

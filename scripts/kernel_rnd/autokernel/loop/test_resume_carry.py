@@ -754,7 +754,3 @@ class RunWiresTheCarry(unittest.TestCase):
     def test_the_family_is_the_measurement_identity_not_the_full_epoch(self):
         (family,) = self.calls("carry_family")
         self.assertEqual(self.keywords(family)["host_state"].id, "measurement_inputs")
-
-
-if __name__ == "__main__":
-    unittest.main()

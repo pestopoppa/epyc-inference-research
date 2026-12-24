@@ -363,7 +363,3 @@ class C3EpycSuiteTest(unittest.TestCase):
         requirements = C.external_artifact_requirements()
         self.assertTrue(requirements)
         self.assertTrue(all(not item.presence_asserted for item in requirements))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -156,7 +156,3 @@ class GitHeadReader(unittest.TestCase):
                                side_effect=AssertionError("no subprocess")):
             head = actors._git_head(Path(actors.__file__).resolve().parent)
         self.assertRegex(head, r"^[0-9a-f]{40}$")
-
-
-if __name__ == "__main__":
-    unittest.main()

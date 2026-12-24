@@ -176,7 +176,3 @@ class TurnBudgetTest(unittest.TestCase):
             floor=dataclasses.replace(original.floor, relative_speedup=0.04))
         with self.assertRaises(P.TurnBudgetRuleMutated):
             self.evaluate(self.archive(), active_rule=changed, commitment=commitment)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -29,7 +29,3 @@ class C3EpycCaptureProviderTest(unittest.TestCase):
                     "recipe_sha256": hashlib.sha256(recipe.read_bytes()).hexdigest()}
             with self.assertRaisesRegex(P.ProviderRefusal, "manifest hash"):
                 P.load_provider(plan)
-
-
-if __name__ == "__main__":
-    unittest.main()

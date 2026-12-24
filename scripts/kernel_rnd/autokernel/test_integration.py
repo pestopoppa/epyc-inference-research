@@ -35,11 +35,7 @@ is started, stopped, or signalled — the only claim acquired is acquired and
 released by this process, in a temp directory, on a made-up device id. Every
 path it writes is under a `tempfile.mkdtemp()` tree it removes again.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/test_integration.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/test_integration.py
-    python3 scripts/kernel_rnd/autokernel/test_integration.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -794,7 +790,3 @@ class AutoKernelSubstrateEndToEndTest(unittest.TestCase):
         views = J.rebuild_views(reread)
         self.assertEqual(views.cardinalities(), self.views.cardinalities())
         self.assertEqual(J.check_view_consistency(reread, views).outcome, S.PASS)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

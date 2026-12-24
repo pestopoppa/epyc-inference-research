@@ -594,7 +594,6 @@ class VariableModeThroughThePlanner(unittest.TestCase):
         assert_snapshot_only(self, seen["env"], seen["config"], seen["ws"])
 
 
-
 class OrchestratorVariableMode(unittest.TestCase):
     """INF-78 OAB-7: the bundle rides `ChatRequest.context_bundle` to the orchestrator,
     whose REPL holds it as the variable `context`; the prompt carries the index."""
@@ -983,7 +982,3 @@ class AttemptDigestCatalogTests(unittest.TestCase):
         self.assertEqual(len(seen["attempt_files"]), 20)
         self.assertIn("akm-attempt-19", seen["prompt"])
         self.assertIn("File: attempts/020.json.", seen["prompt"])
-
-
-if __name__ == "__main__":
-    unittest.main()

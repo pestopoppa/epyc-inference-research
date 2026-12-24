@@ -456,7 +456,3 @@ class CliKnobs(unittest.TestCase):
                          actor_lane_guard="on")
         self.assertEqual(run._actor_knobs(args), {"trim_instructions": True,
                                                   "trim_tools": False, "lane_guard": True})
-
-
-if __name__ == "__main__":
-    unittest.main()

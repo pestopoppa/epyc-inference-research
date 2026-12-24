@@ -61,7 +61,3 @@ class KeepLessonTest(unittest.TestCase):
         out = keep_lesson.submit_keep(self.journal, _kept(), producer=boom)
         self.assertFalse(out["recorded"])
         self.assertTrue(out["reason"].startswith("producer_refused"))
-
-
-if __name__ == "__main__":
-    unittest.main()

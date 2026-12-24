@@ -123,7 +123,3 @@ class OldRecordsStillRead(unittest.TestCase):
                                        {"interval": {"level": 0.95, "low_pct": 1.0,
                                                      "high_pct": 3.0}})
         self.assertEqual(reading.ci["high_pct"], 3.0)
-
-
-if __name__ == "__main__":
-    unittest.main()

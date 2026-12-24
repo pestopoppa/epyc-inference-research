@@ -28,7 +28,3 @@ class KernelProbePipelineStatusTest(unittest.TestCase):
             if "set +o pipefail" in text:
                 failures.append(f"{script.name}: disables pipefail")
         self.assertEqual(failures, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

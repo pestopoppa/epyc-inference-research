@@ -19,12 +19,7 @@ name-pattern-matches any pre-existing process on this shared host. Every child
 carries a hard self-timeout so a failed assertion cannot leave a process holding
 a lock, and `tearDown` terminates and reaps whatever is left.
 
-Run standalone (no pytest needed):
-    python3 scripts/kernel_rnd/autokernel/resource/test_device_claim.py
-Or:
-    python3 -m unittest scripts/kernel_rnd/autokernel/resource/test_device_claim.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/resource/test_device_claim.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1427,7 +1422,3 @@ class TestGrantHeldLock(_ClaimTestBase):
                 "109: POSIX  ADVISORY  WRITE 55 00:2c:66645245 0 EOF\n"
                 "lock:\t1: FLOCK  ADVISORY  WRITE 12 00:2c:66645245 0 EOF\n")
         self.assertEqual(dc._flock_write_pids(text, key), {4182855, 12})
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

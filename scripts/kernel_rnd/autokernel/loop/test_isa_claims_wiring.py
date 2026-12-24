@@ -202,7 +202,3 @@ class WrapGate(unittest.TestCase):
         passed, vs = isa_claims.wrap_gate(lambda h, p: self.OK, boom)(hyp(), [])
         self.assertTrue(passed)
         self.assertIn("UNCHECKED", vs[-1].reason)
-
-
-if __name__ == "__main__":
-    unittest.main()

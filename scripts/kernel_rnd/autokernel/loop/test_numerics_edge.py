@@ -299,7 +299,3 @@ class Wiring(unittest.TestCase):
         bad = [dict(r, max_abs=1e30) for r in self.anchor]
         self.assertTrue(ng.NUMERICS_GATES_DEFAULT)
         self.assertFalse(self.run_gate(ne.receipt_text(bad), flag=None).passed)
-
-
-if __name__ == "__main__":
-    unittest.main()

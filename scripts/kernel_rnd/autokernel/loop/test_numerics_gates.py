@@ -80,7 +80,3 @@ class NumericsGateTests(unittest.TestCase):
         (b,) = ng.parse_receipts(ng.RECEIPT_PREFIX + json.dumps(ng.make_receipt(ng.CONTROL_NAN_DROP)))
         self.assertFalse(all(v.passed for v in ng.verdict_from_receipt(b)))
         self.assertFalse(ng.verdict_from_receipt(None)[0].passed)
-
-
-if __name__ == "__main__":
-    unittest.main()

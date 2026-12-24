@@ -148,5 +148,3 @@ class NativeTest(unittest.TestCase):
         produce(self.j, **self.args)
         with self.assertRaises(FileExistsError):
             produce(self.j, **self.args)
-
-if __name__ == '__main__': unittest.main()

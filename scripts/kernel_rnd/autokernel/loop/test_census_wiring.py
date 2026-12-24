@@ -146,7 +146,3 @@ class RunWritesTheKeys(unittest.TestCase):
             self.assertIn("family_rank", out)
             self.assertTrue(all("family" in s for s in out["surfaces"]))
             self.assertEqual(out["coverage"]["status"], "ok")
-
-
-if __name__ == "__main__":
-    unittest.main()

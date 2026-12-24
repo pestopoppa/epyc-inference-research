@@ -202,10 +202,6 @@ class Tripwire(unittest.TestCase):
                 'SELECT count(*) FROM same_code_measurements').fetchone()[0], 0)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 def test_snapshot_keeps_native_bench_unknowns_and_python_types():
     import math
     native = {"effect": float("nan"), "noise_floor_pct": float("inf"),

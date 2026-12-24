@@ -82,7 +82,3 @@ class TestExpertCeiling(unittest.TestCase):
             H.score_expert_ceiling(
                 baseline_samples=(100.0, 101.0), expert_samples=(120.0,) * 3,
                 candidate_samples=None, minimum_repeats=3)
-
-
-if __name__ == "__main__":
-    unittest.main()

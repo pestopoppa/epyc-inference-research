@@ -512,7 +512,3 @@ class Run9dEndToEnd(unittest.TestCase):
                 registry.reserve(self.identity(self.lane_a), resumed=True)
         finally:
             registry.close()
-
-
-if __name__ == "__main__":
-    unittest.main()

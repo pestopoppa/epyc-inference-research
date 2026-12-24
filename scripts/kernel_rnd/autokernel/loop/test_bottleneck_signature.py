@@ -165,7 +165,3 @@ class CensusSignature(unittest.TestCase):
         s = self.c["records"][self.k]["signature"]
         self.assertEqual(s["class"], "issue_bound")
         self.assertTrue(s["stale_vs_timing"])
-
-
-if __name__ == "__main__":
-    unittest.main()

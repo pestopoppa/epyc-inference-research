@@ -47,7 +47,3 @@ class PerfPeriodHookControl(unittest.TestCase):
         self.assertIn(period_row, prompt)
         self.assertEqual(self._scan(prompt.replace(period_row,
                                                     period_row + "\n" + account_row, 1)), 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

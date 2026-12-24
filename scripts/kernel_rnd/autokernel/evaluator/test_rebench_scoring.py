@@ -79,7 +79,3 @@ class TestBudgetCurve(unittest.TestCase):
         self.assertIsNone(points[0].best_score)
         with self.assertRaisesRegex(ValueError, "strictly increasing"):
             R.time_budget_curve((), budgets_hours=(8.0, 2.0))
-
-
-if __name__ == "__main__":
-    unittest.main()

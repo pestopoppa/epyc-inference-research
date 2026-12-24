@@ -49,7 +49,3 @@ class SelfDraftingRecipe(unittest.TestCase):
         a = _recipe(spec_decode={"type": "draft-mtp"})
         b = _recipe(spec_decode={"type": "draft-mtp", "drafter": "/d.gguf"})
         self.assertNotEqual(a.recipe_hash, b.recipe_hash)
-
-
-if __name__ == "__main__":
-    unittest.main()

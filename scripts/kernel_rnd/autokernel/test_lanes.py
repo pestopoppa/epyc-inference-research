@@ -106,7 +106,3 @@ class TransferCalibrationTest(unittest.TestCase):
         self.assertEqual([row.op for row in plan], ["MUL_MAT"] * 3)
         self.assertEqual([row.wave for row in plan], [0, 0, 1])
         self.assertTrue(all(row.full_verification_required for row in plan))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -23,10 +23,7 @@ The suite is organised around the failures the journal exists to prevent
   * **The consistency assertion.** A journal holding candidates whose rebuilt view
     is empty raises; a deliberate rebase with a stated reason does not.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/test_journal.py
-    python3 -W error::ResourceWarning -m unittest scripts/kernel_rnd/autokernel/test_journal.py
-    python3 scripts/kernel_rnd/autokernel/test_journal.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1565,7 +1562,3 @@ class TestNativeValidatorDispatch(unittest.TestCase):
         digest = hashlib.sha256(
             json.dumps(results, sort_keys=True, default=str).encode()).hexdigest()
         self.assertEqual(digest, self._GOLDEN)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

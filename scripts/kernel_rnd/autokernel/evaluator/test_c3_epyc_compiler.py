@@ -293,7 +293,3 @@ class C3EpycCompilerTest(unittest.TestCase):
         with redirect_stdout(output):
             self.assertEqual(P.main(["plan"]), 0)
         self.assertEqual(json.loads(output.getvalue()), self.plan)
-
-
-if __name__ == "__main__":
-    unittest.main()

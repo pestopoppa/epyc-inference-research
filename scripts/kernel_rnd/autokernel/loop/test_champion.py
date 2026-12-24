@@ -435,7 +435,3 @@ class KeepsLandOnTheChampionBranch(_Incident):
                 mock.Mock(effect=0.001, surface="pp512", pairs=5),
                 champion_tree=self.repo, branch=CANONICAL)
         self.assertEqual(_sh(self.repo, "rev-parse", f"refs/heads/{CANONICAL}"), other)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -118,7 +118,3 @@ class ServedN(unittest.TestCase):
         from autokernel.loop import census_extract
         self.assertTrue(census_extract.SERVED_N <= set(cc.MEASURED_N))
         self.assertIn(16, census_extract.SERVED_N)
-
-
-if __name__ == "__main__":
-    unittest.main()

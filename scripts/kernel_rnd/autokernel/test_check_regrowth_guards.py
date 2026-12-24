@@ -569,7 +569,3 @@ class TotalBudget(unittest.TestCase):
             path.write_text(path.read_text().replace("unsigned-approval", "RATIFY-OK"))
             git("commit", "-q", "--no-verify", "--amend", "-am", "x\n\nOperator-Ratified: yes")
             self.assertEqual(guards.raise_check_from_git(path)[0], [])
-
-
-if __name__ == "__main__":
-    unittest.main()

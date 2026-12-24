@@ -234,7 +234,3 @@ class TheRungIsOnEveryRecord(unittest.TestCase):
             bundle = json.loads(
                 (store / production.FILENAME).read_text(encoding="utf-8"))
         self.assertEqual(bundle["model"], "Qwen3.8-27B-Q8_0.gguf")
-
-
-if __name__ == "__main__":
-    unittest.main()

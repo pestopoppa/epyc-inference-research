@@ -513,7 +513,3 @@ class C3ApexRunnerTest(unittest.TestCase):
             python_executable=Path(sys.executable), run=fake, environ={})
         identity.assert_pinned(SOURCE_COMMIT)
         self.assertEqual(len(calls), 8)
-
-
-if __name__ == "__main__":
-    unittest.main()

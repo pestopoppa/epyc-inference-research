@@ -401,7 +401,3 @@ class C5RocmOraclePlanTest(unittest.TestCase):
             Path(stage["destination"]).write_text("candidate changed driver\n", encoding="utf-8")
             with self.assertRaisesRegex(C.OracleRefusal, "stage receipt differs"):
                 self.reduce(self.raw_traces(plan), plan, stage)
-
-
-if __name__ == "__main__":
-    unittest.main()

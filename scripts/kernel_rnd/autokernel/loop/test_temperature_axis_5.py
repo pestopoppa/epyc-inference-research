@@ -128,7 +128,3 @@ class AgainstTheCommittedReplay(unittest.TestCase):
         self.assertEqual(sorted({r["T"] for r in out["rows"]}), [0.0, 0.2, 1.0])
         for r in out["rows"]:
             self.assertTrue(1.0 <= r["V0"] <= 5.0 and r["V0"] <= r["V2"] + 1e-9, r)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -148,7 +148,3 @@ class SourceCandidateAuthorityTest(unittest.TestCase):
             evidence(
                 source_candidate=False,
                 source_prerequisites=bindings(source=self.source, bundle=self.bundle))
-
-
-if __name__ == "__main__":
-    unittest.main()

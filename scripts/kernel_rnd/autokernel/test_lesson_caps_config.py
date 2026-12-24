@@ -48,7 +48,3 @@ class CapsConfigTest(unittest.TestCase):
             os.environ.pop(cfg.RECEIPT_ENV, None)
         self.assertIsNone(seen[0])
         self.assertIn('AK-PM-12:27b-q8-dense-n16', seen[1])
-
-
-if __name__ == '__main__':
-    unittest.main()

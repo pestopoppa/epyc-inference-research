@@ -416,10 +416,6 @@ class TheUtilizationLegMustBeWired(unittest.TestCase):
                              "fabricating 0s busy / 100% idle")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TheLoopBeatsWithinAnIteration(unittest.TestCase):
     """An iteration can outlive the freshness envelope.
 

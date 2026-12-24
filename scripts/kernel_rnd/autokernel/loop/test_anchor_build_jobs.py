@@ -47,7 +47,3 @@ class AnchorBuildJobs(unittest.TestCase):
         self.assertEqual(ast.unparse(call.func), "local_compiles")
         jobs = next(keyword.value for keyword in call.keywords if keyword.arg == "jobs")
         self.assertEqual(ast.unparse(jobs), "anchor_build_jobs(recipe, build_jobs)")
-
-
-if __name__ == "__main__":
-    unittest.main()

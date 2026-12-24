@@ -204,7 +204,3 @@ class TheCampaignWritesWhatTheLoopReads(unittest.TestCase):
             # And the campaign artifact itself still lands beside it.
             self.assertTrue((store / "calibration" / "aa-dec-b4.m" /
                              "aa-campaign.json").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()

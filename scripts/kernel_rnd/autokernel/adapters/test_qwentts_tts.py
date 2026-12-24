@@ -23,10 +23,7 @@ The suite is organised around this backend's three asymmetries and its two scars
   * round-trip WER measured 0.0 % on the CPU anchor, i.e. saturated, and is gameable
     by a cached waveform or a flat robotic monotone.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/adapters/test_qwentts_tts.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/adapters/test_qwentts_tts.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1221,7 +1218,3 @@ class HiddenDeviceVocabularyTest(unittest.TestCase):
         self.assertEqual(Q.audit_device_vocabulary_delegation(source).outcome, S.PASS)
         # …including its own FAIL reason, which names a device in prose.
         self.assertIn("a CPU cell's log carries", source)
-
-
-if __name__ == "__main__":
-    unittest.main()

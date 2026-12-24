@@ -237,7 +237,3 @@ class Prewarm(_Cached):
                 lambda: (_ for _ in ()).throw(AssertionError("perf must not run again")))
         run2.assert_not_called()
         self.assertEqual(stdout, report_text)
-
-
-if __name__ == "__main__":
-    unittest.main()

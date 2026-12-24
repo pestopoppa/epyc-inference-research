@@ -57,7 +57,3 @@ class NoUndefinedRuntimeNames(unittest.TestCase):
             for line, name in runtime_undefined_names(path.read_text()):
                 offenders.append(f"{path.relative_to(PACKAGE)}:{line}: {name}")
         self.assertEqual(offenders, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

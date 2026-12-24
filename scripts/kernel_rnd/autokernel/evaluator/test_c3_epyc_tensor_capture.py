@@ -452,7 +452,3 @@ print(json.dumps({"schema": "epyc.autokernel.c3_epyc_tensor_capture_completion.v
             tensors=(T.TensorSpec("hidden", "input", "bf16", (1400, 4096)),),
             output_root=large_output, runtime_environment=self.runtime)
         self.assertEqual(plan.dispatch_branch, "n_gt_1350")
-
-
-if __name__ == "__main__":
-    unittest.main()

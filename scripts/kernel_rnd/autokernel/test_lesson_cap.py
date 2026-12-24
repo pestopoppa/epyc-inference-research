@@ -87,7 +87,3 @@ class LessonCapTest(unittest.TestCase):
             lesson_cap.receipt_provenance('r', 'gfx90a', TASK), TASK))
         self.assertFalse(lesson_cap.verify_cap_provenance(
             lesson_cap.receipt_provenance(self.receipt, 'gfx942', TASK), TASK))
-
-
-if __name__ == '__main__':
-    unittest.main()

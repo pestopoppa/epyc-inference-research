@@ -441,7 +441,3 @@ class TheContextBundleNeverPoolsAStaleMagnitude(unittest.TestCase):
             if ": measured " in line and line.startswith("- `"):
                 mechanism = line.split("`")[1]
                 self.assertGreaterEqual(comparable.get(mechanism, 0), 3, line)
-
-
-if __name__ == "__main__":
-    unittest.main()

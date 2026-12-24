@@ -150,7 +150,3 @@ class ContextAdapterTest(unittest.TestCase):
                 "authority": "diagnostic_only"}) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(H.LdsSolverError, "only passing"):
                 H.load_topology_context(path)
-
-
-if __name__ == "__main__":
-    unittest.main()

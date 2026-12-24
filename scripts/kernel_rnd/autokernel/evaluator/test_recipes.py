@@ -1682,7 +1682,3 @@ class WorstOutcomeIsTheOneLatticeTest(unittest.TestCase):
                 self.assertEqual(
                     R.worst_outcome(findings),
                     S.Check.worst_of(f.check for f in findings).outcome)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

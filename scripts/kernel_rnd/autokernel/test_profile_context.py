@@ -80,7 +80,3 @@ class ProfileContextTest(unittest.TestCase):
         path, digest = self.write(payload)
         with self.assertRaisesRegex(C.ProfileContextError, "sum above one"):
             C.load_profile_context(path, expected_sha256=digest)
-
-
-if __name__ == "__main__":
-    unittest.main()

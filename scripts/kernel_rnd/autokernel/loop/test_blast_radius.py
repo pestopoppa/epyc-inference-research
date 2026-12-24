@@ -56,7 +56,3 @@ class ScreenKeepTests(unittest.TestCase):
     def test_an_empty_workload_set_is_refused(self):
         with self.assertRaises(ValueError):
             BR.screen_keep(self.fp, [], keep_id="keep-1", census_freshness_keys={}, created_at="t")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2238,7 +2238,3 @@ class TestEvidenceBinding(unittest.TestCase):
         gate = I.check_evidence_binding(self.fx.bound_request(inputs), inputs)
         self.assertEqual(gate.check.outcome, S.FAIL)
         self.assertIn(I.F_CANDIDATE_ID_MISMATCH, " ".join(gate.check.reasons))
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

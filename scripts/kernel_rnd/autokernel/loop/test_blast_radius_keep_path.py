@@ -173,7 +173,3 @@ class P1dControlsThroughKeepPath(_Store):
                                   manifest_path=str(self.manifest), footprint=empty,
                                   censuses=cs)
         self.assertFalse(KS.record_path(self.root, "keep-empty").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

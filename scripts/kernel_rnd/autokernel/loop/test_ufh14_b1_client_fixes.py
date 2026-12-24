@@ -58,7 +58,3 @@ class ClientFixes(unittest.TestCase):
         self.assertEqual(sorted(slept), [3.0, 6.0])
         with self.assertRaises(ValueError):
             actors.launch_staggered([0], lambda i: (_ for _ in ()).throw(ValueError()))
-
-
-if __name__ == "__main__":
-    unittest.main()

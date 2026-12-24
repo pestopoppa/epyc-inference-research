@@ -618,7 +618,3 @@ class TestTheDelegationIsRealAndNotAReimplementation(unittest.TestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(chain.ChainSeamError):
                     chain._req_str_arg(bad, "branch_name")
-
-
-if __name__ == "__main__":                                          # pragma: no cover
-    unittest.main()

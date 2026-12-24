@@ -28,10 +28,7 @@ The suite is organised around the failures the storage plane exists to prevent
   * COULD_NOT_CHECK is a third outcome — asserted to be neither PASS nor FAIL,
     and never truthy.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/test_storage.py
-    python3 -W error::ResourceWarning -m unittest scripts/kernel_rnd/autokernel/test_storage.py
-    python3 scripts/kernel_rnd/autokernel/test_storage.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1819,7 +1816,3 @@ class RedTeamEvidenceRootRaceTest(_TmpTest):
         second = ST.ensure_campaign_evidence_root("ak-camp2", repo_root=self.tmp)
         with open(second.readme_path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "# written by the other session\n")
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

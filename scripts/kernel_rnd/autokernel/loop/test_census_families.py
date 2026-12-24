@@ -97,7 +97,3 @@ class Families(unittest.TestCase):
         self.assertEqual(sum(x["n_surfaces"] for x in rows), len(surf))
         self.assertTrue(any(x["family"] == "flash-attn-verify" and x["score"] for x in rows))
         self.assertTrue(any(m["path"] == "a3b-mtp-mi210" for x in rows for m in x["members"]))  # A3B stays ranked
-
-
-if __name__ == "__main__":
-    unittest.main()

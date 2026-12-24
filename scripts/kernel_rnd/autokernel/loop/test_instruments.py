@@ -677,7 +677,3 @@ class NoScratchPathsSurvived(unittest.TestCase):
             body = _code_only(offender)
             self.assertIn("sys.path.insert", body)
             self.assertIn("/mnt/raid0/llm/tmp/", body)
-
-
-if __name__ == "__main__":
-    unittest.main()

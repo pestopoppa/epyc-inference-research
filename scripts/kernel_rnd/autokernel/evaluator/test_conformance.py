@@ -1810,7 +1810,3 @@ class TestObligationCoverage(unittest.TestCase):
     def test_the_suite_names_the_protocol_it_is_conformance_to(self):
         self.assertEqual(api.PROTOCOL_VERSIONED_ID, "P-AK-SEARCH-1/v1")
         self.assertEqual(PROTOCOL_PATH, "measurement/protocols/kernel-research.md")
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main(verbosity=2)

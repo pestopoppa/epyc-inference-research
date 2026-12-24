@@ -40,7 +40,3 @@ class CriticCallRecordTest(unittest.TestCase):
     def test_absent_when_no_critic_failed(self):
         row = loop.Outcome("planner_transient", None, ["x"]).to_attempt()
         self.assertNotIn("critic_call", row)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -199,7 +199,3 @@ class StoreAndStaging(unittest.TestCase):
         count = integrity.parse_unified_diff(bare.patch_text).total_changed
         self.assertEqual(count, integrity.parse_unified_diff(with_art.patch_text).total_changed)
         self.assertEqual(with_art.patch_bytes, PATCH)
-
-
-if __name__ == "__main__":
-    unittest.main()

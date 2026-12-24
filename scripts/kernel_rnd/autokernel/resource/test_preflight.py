@@ -24,9 +24,7 @@ The suite is organised around the failures the module exists to prevent:
     '^(llama-server|sd-server)$'` (INC-20260731) is classified as a guard's
     exclusion list, not as inference.
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/resource/test_preflight.py
-    python3 scripts/kernel_rnd/autokernel/resource/test_preflight.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -1239,7 +1237,3 @@ class RealKernelLockEncodingTest(unittest.TestCase):
         self.assertEqual(
             P.claim_witness_preflight(scope, sources, owned=nobody).verdict, P.FAIL,
             msg="a live holder became invisible by deleting the file we inspect")
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

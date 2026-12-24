@@ -761,10 +761,6 @@ class TheActorMustNotSpendTheLoopsCompute(unittest.TestCase):
         self.assertIn("the loop owns the build", captured["prompt"].lower())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Backends(unittest.TestCase):
     """The per-role model split is the operator's choice; these pin its wiring.
 
@@ -993,7 +989,6 @@ class Backends(unittest.TestCase):
         argv = ran.call_args.args[0]
         self.assertEqual(argv, b.argv("PROMPT", workspace))
         self.assertEqual(ran.call_args.kwargs["cwd"], str(workspace))
-
 
 
 class OpencodeFlagStyle(unittest.TestCase):
@@ -2137,4 +2132,3 @@ class OrchestratorBackendKind(unittest.TestCase):
         (row,) = self._metrics()
         self.assertIsNone(row["orchestrator"]["scouts"])
         self.assertNotIn("scout_calls", actor_metrics.summarize(self.root)["roles"]["planner"])
-

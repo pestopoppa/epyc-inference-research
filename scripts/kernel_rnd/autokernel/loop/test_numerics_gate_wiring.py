@@ -82,7 +82,3 @@ class Wiring(unittest.TestCase):
         verdict = self.run_gate(extra, flag="1")
         self.assertEqual((verdict.passed, verdict.gate), (False, "correctness"))
         self.assertIn(guard_bands.GATE, verdict.reason)
-
-
-if __name__ == "__main__":
-    unittest.main()

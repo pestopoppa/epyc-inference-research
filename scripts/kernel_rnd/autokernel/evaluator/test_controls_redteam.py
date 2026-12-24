@@ -451,7 +451,3 @@ class TestUnavailabilityIsNotAGateDefect(unittest.TestCase):
         self.assertEqual([d.control_id for d in result.gate_defects],
                          [controls.CONTROL_HISTORICAL_WIN_REPLAY])
         self.assertTrue(result.halts_campaign)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

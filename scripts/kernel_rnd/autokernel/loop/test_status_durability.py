@@ -164,7 +164,3 @@ class WriteJsonDurability(unittest.TestCase):
                 self.assertEqual(json.loads(returned.read_text(encoding="utf-8")),
                                  expected)
                 self.assertEqual(list(root.glob(".durability-*")), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

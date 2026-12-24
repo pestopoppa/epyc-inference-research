@@ -120,7 +120,3 @@ class NoOpBuildTests(unittest.TestCase):
 
     def test_scheduler_classes_the_status_as_invalid_not_valid(self):
         self.assertEqual(serial_scheduling._iteration_class("no_op_build"), "invalid")
-
-
-if __name__ == "__main__":
-    unittest.main()

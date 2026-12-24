@@ -345,7 +345,3 @@ class OpencodeCriticWire(unittest.TestCase):
                 self.assertEqual(outcome.outside_files, ["notes.txt"])
                 self.assertEqual(outcome.kernel_text, "int k(void) { return 1; }\n")
                 self.assertEqual(outcome.config["permission"]["edit"], "deny")
-
-
-if __name__ == "__main__":
-    unittest.main()

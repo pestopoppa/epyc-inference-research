@@ -57,7 +57,3 @@ class Adapter(unittest.TestCase):
             self.assertEqual(sorted(got), ["W3"])
             self.assertEqual(BR.load_censuses(td, {"W3": "0" * 64}), {})
             self.assertEqual(BR.load_censuses(Path(td) / "absent", {"W3": k}), {})
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -236,7 +236,3 @@ class TheLoopActuallyUsesIt(unittest.TestCase):
         source = self._source()
         block = source.split("floor_reading = serving.load_floor", 1)[1][:400]
         self.assertNotIn("except", block)
-
-
-if __name__ == "__main__":
-    unittest.main()

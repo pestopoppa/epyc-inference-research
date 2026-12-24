@@ -414,7 +414,3 @@ class OneDerivation(unittest.TestCase):
         self.assertIsNone(experiments.verify_epoch_alias(record))
         swapped = dataclasses.replace(resolved, actors=(("critic", "x"), ("planner", "y")))
         self.assertEqual(_launch(swapped)[1], measured)
-
-
-if __name__ == "__main__":
-    unittest.main()

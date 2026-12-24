@@ -15,8 +15,7 @@ vocabulary can be got wrong:
   * an audit that can be satisfied by handing it a different string, or that forbids
     its own consumers' legitimate literals (`libggml-cpu.so`, the lane key `cpu`).
 
-Run standalone (no pytest needed):
-    python3 -m unittest scripts/kernel_rnd/autokernel/evaluator/test_devices.py
+Run under pytest only: conftest.py isolates the host; there is no standalone runner.
 """
 from __future__ import annotations
 
@@ -583,7 +582,3 @@ GPU[0] : sclk clock level: 2: (1700Mhz)"""
             D.parse_rocm_smi_snapshot(
                 clocks_text=self.CLOCKS, power_text="Power Consumption",
                 temperature_text=self.TEMP, under_measurement_load=True)
-
-
-if __name__ == "__main__":
-    unittest.main()

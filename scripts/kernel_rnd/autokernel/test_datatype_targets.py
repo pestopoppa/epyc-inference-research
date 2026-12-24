@@ -36,7 +36,3 @@ class DatatypeTargetsTest(unittest.TestCase):
             D.select(("fp3",))
         with self.assertRaisesRegex(D.DatatypeTargetError, "unique"):
             D.select((D.FP8_TARGET_ID, D.FP8_TARGET_ID))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -372,7 +372,3 @@ class CrossCuttingMachineEnforcement(unittest.TestCase):
         for policy_id in self.REQUIRED_POLICY_IDS:
             self.assertIn(policy_id, combined)
         self.assertIn("refuse", combined.lower())
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

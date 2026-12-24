@@ -223,7 +223,3 @@ class StoreCounters(unittest.TestCase):
             self.assertEqual(stored.pop("belief_capture")["schema"],
                              "epyc.autokernel.experiment_belief_capture.v1")
             self.assertEqual(stored, {"status": "kept", "mechanism_id": "m", "reason": "r"})
-
-
-if __name__ == "__main__":
-    unittest.main()

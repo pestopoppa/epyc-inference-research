@@ -639,7 +639,3 @@ class CalibrationCancellation(unittest.TestCase):
                     instrument=serving.MATCHED_INSTRUMENT, pairs=1,
                     should_stop=lambda: stop[0])
         self.assertEqual(launches, ["launch"])
-
-
-if __name__ == "__main__":
-    unittest.main()
