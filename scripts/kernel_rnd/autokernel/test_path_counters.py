@@ -4,7 +4,7 @@ from __future__ import annotations
 import subprocess
 from types import SimpleNamespace
 
-from scripts.kernel_rnd.autokernel import path_counters as pc
+from autokernel import path_counters as pc
 
 
 def _line(**kw) -> str:
@@ -66,7 +66,7 @@ def test_sidecar_keeps_raw_windows_and_flags_a_mixed_comparison():
 
 
 def test_compare_record_carries_sidecar_without_changing_the_effect(monkeypatch):
-    from scripts.kernel_rnd.autokernel.loop import bench
+    from autokernel.loop import bench
 
     graphed = pc.parse_stderr(_line())
     values = iter([100.0, 101.0] * 8)

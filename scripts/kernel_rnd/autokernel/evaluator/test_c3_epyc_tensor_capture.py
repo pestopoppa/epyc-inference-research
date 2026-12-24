@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from scripts.kernel_rnd.autokernel.evaluator import c3_epyc_tensor_capture as T
+from autokernel.evaluator import c3_epyc_tensor_capture as T
 
 
 def sha(path: Path) -> str:
@@ -271,14 +271,16 @@ print(json.dumps({"schema": "epyc.autokernel.c3_epyc_tensor_capture_completion.v
             with self.assertRaisesRegex(T.TensorCaptureRefusal, "exited nonzero: 17"):
                 T.execute_capture(
                     self.plan, authorize_inference=True, cpu_claim=claims[0],
-                    gpu_claim=claims[1], device_lock_root=self.lock_root, run=failed)
+                    gpu_claim=claims[1], device_lock_root=self.lock_root,
+                    run=failed, environ={})
         def timed_out(argv, **kwargs):
             raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
         with self.held_claims() as claims:
             with self.assertRaisesRegex(T.TensorCaptureRefusal, "process failed"):
                 T.execute_capture(
                     self.plan, authorize_inference=True, cpu_claim=claims[0],
-                    gpu_claim=claims[1], device_lock_root=self.lock_root, run=timed_out)
+                    gpu_claim=claims[1], device_lock_root=self.lock_root,
+                    run=timed_out, environ={})
         drift = T.prepare_capture_plan(
             campaign_id="different-campaign", case_id=self.plan.case_id,
             workload_id=self.plan.workload_id, stage=self.plan.stage,
@@ -292,7 +294,8 @@ print(json.dumps({"schema": "epyc.autokernel.c3_epyc_tensor_capture_completion.v
             with self.assertRaisesRegex(T.TensorCaptureRefusal, "claim identity differs"):
                 T.execute_capture(
                     drift, authorize_inference=True, cpu_claim=claims[0],
-                    gpu_claim=claims[1], device_lock_root=self.lock_root, run=failed)
+                    gpu_claim=claims[1], device_lock_root=self.lock_root,
+                    run=failed, environ={})
 
     def test_manifest_compiler_and_cli_default_are_inference_free(self):
         plan_doc = self.plan.to_dict()
@@ -337,7 +340,7 @@ print(json.dumps({"schema": "epyc.autokernel.c3_epyc_tensor_capture_completion.v
                 T.execute_capture(
                     self.plan, authorize_inference=True, cpu_claim=claims[0],
                     gpu_claim=claims[1], device_lock_root=self.lock_root,
-                    run=no_residency)
+                    run=no_residency, environ={})
 
     def test_inventory_runtime_frozen_paths_and_private_cli_namespace_refuse(self):
         request = self.plan.to_dict()
@@ -410,7 +413,7 @@ print(json.dumps({"schema": "epyc.autokernel.c3_epyc_tensor_capture_completion.v
         evidence = {}
         receipt = T.execute_capture(
             self.plan, authorize_inference=True, cpu_claim=cpu, gpu_claim=gpu,
-            device_lock_root=self.lock_root, run=fake_run, execution_evidence=evidence)
+            device_lock_root=self.lock_root, run=fake_run, environ={}, execution_evidence=evidence)
         released_gpu, released_cpu = gpu.release().to_dict(), cpu.release().to_dict()
         sample = {"offset_s": 0.1, "sclk_mhz": 1000.0, "mclk_mhz": 800.0,
                   "power_w": 100.0, "temperature_c": 55.0,

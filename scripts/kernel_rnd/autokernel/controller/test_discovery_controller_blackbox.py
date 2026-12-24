@@ -560,9 +560,12 @@ class BlackBoxLaunchGate(unittest.TestCase):
                         "estimated_diff_size": 2}},
                 "source_manifest_path": "source-patch.json"}
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp); (root / "source-patch.json").write_text(json.dumps(manifest)); (root / "plan.json").write_text(json.dumps(plan))
+            root = Path(temp)
+            (root / "source-patch.json").write_text(json.dumps(manifest))
+            (root / "plan.json").write_text(json.dumps(plan))
             self.assertEqual(D._load_plan(root / "plan.json", root, assignment=assignment).source_manifest.candidate_id, assignment.candidate_id)
-            manifest["candidate_id"] = "akc-invented"; (root / "source-patch.json").write_text(json.dumps(manifest))
+            manifest["candidate_id"] = "akc-invented"
+            (root / "source-patch.json").write_text(json.dumps(manifest))
             with self.assertRaises(D.DiscoveryControllerError):
                 D._load_plan(root / "plan.json", root, assignment=assignment)
 
@@ -913,10 +916,9 @@ class BlackBoxLaunchGate(unittest.TestCase):
             self.assertEqual(critic.calls, 0)
 
     def test_pooled_classifier_never_combines_distinct_source_manifests(self):
-        with tempfile.TemporaryDirectory() as temp, \
+        with tempfile.TemporaryDirectory(), \
                 patch.object(D.source_candidate, "SourcePatchManifest", Manifest), \
                 patch.object(D, "_write_projection"):
-            root = Path(temp)
             first = D.PlannedCandidate(
                 "akh-shared-question", "one question with two different patches",
                 "no throughput improvement", {"backend": "gpu", "phase": "decode"},
