@@ -1,0 +1,120 @@
+{
+  "task_id": "MOE-TOKEN-ALPHA-CPU-SCREEN-1",
+  "date_utc": "2026-12-24",
+  "owner": "S2 (antigravity-cpu-v12)",
+  "verdict": "DROP",
+  "verdict_reason": "GO gate (>=1.10x tg at KLD <=0.005) decisively failed: r6_alpha is 1.053x (<1.10x) with Mean KLD >>0.005 (Median KLD 0.0344); r4_alpha hits 1.138x but Median KLD 0.1004 / Same-top1 80.47% (>20x over KLD gate). Token-alpha clearly beats unscaled pruning (-38%/-57% median KLD, +2.6/+8.5 pp top-1), so plumbing & parity branch are archived for S1/MOE-CASE-ALPHA-1 reference, while production decode stays stock k=8.",
+  "branch": "s2-v14-moe-token-alpha-20261224",
+  "commit_sha": "dfd5c8319",
+  "base_sha": "b50185a54",
+  "hardware_pinning": "HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95 (-t 48 -ngl 0 -fa 1)",
+  "model": "Qwen4-35B-A3B-Q8_0 (3-shard ggml-org, qwen4exp, k_train=8)",
+  "unit_parity": {
+    "test_moe_token_alpha_parity": "PASS (r=4,6 max_abs_err ~1e-7 <= 1e-5 vs FP64 ref; r==k_train bit-exact alpha=1.0f)",
+    "test_backend_ops_mul_mat_id_cpu": "1087/1087 PASS"
+  },
+  "tg128_48t_abba": [
+    {
+      "arm": "r8_base",
+      "r": 8,
+      "k_train": 0,
+      "run1_ts": 39.3377,
+      "run2_ts": 41.9397,
+      "mean_ts": 40.6387,
+      "speedup_vs_r8": 1.0
+    },
+    {
+      "arm": "r6_alpha",
+      "r": 6,
+      "k_train": 8,
+      "run1_ts": 41.7458,
+      "run2_ts": 43.8227,
+      "mean_ts": 42.7843,
+      "speedup_vs_r8": 1.0528
+    },
+    {
+      "arm": "r6_noalpha",
+      "r": 6,
+      "k_train": 0,
+      "run1_ts": 43.7069,
+      "run2_ts": 44.0092,
+      "mean_ts": 43.858,
+      "speedup_vs_r8": 1.0792
+    },
+    {
+      "arm": "r4_alpha",
+      "r": 4,
+      "k_train": 8,
+      "run1_ts": 46.5044,
+      "run2_ts": 45.9561,
+      "mean_ts": 46.2302,
+      "speedup_vs_r8": 1.1376
+    },
+    {
+      "arm": "r4_noalpha",
+      "r": 4,
+      "k_train": 0,
+      "run1_ts": 46.3314,
+      "run2_ts": 46.2208,
+      "mean_ts": 46.2761,
+      "speedup_vs_r8": 1.1387
+    }
+  ],
+  "kld_32chunks_wikitext2": [
+    {
+      "arm": "r8_aa",
+      "mean_kld": -0.0,
+      "mean_kld_se": 0.0,
+      "median_kld": -0.0,
+      "p95_kld": 2.3e-05,
+      "p99_kld": 3.7e-05,
+      "same_top1_pct": 99.988,
+      "same_top1_se_pct": 0.012,
+      "ppl": null
+    },
+    {
+      "arm": "r6_alpha",
+      "mean_kld": 0.106817,
+      "mean_kld_se": 0.002856,
+      "median_kld": 0.03441,
+      "p95_kld": 0.426017,
+      "p99_kld": 1.127276,
+      "same_top1_pct": 87.377,
+      "same_top1_se_pct": 0.368,
+      "ppl": null
+    },
+    {
+      "arm": "r6_noalpha",
+      "mean_kld": 0.166031,
+      "mean_kld_se": 0.004475,
+      "median_kld": 0.055501,
+      "p95_kld": 0.635198,
+      "p99_kld": 1.74911,
+      "same_top1_pct": 84.779,
+      "same_top1_se_pct": 0.398,
+      "ppl": null
+    },
+    {
+      "arm": "r4_alpha",
+      "mean_kld": 0.269158,
+      "mean_kld_se": 0.006336,
+      "median_kld": 0.100361,
+      "p95_kld": 1.064305,
+      "p99_kld": 2.533669,
+      "same_top1_pct": 80.466,
+      "same_top1_se_pct": 0.439,
+      "ppl": null
+    },
+    {
+      "arm": "r4_noalpha",
+      "mean_kld": 0.532948,
+      "mean_kld_se": 0.010383,
+      "median_kld": 0.234471,
+      "p95_kld": 2.073664,
+      "p99_kld": 4.457078,
+      "same_top1_pct": 71.998,
+      "same_top1_se_pct": 0.497,
+      "ppl": null
+    }
+  ]
+}
