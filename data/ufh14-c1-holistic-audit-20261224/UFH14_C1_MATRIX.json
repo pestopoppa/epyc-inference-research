@@ -1,0 +1,311 @@
+{
+ "schema_version": 1,
+ "task": "UFH14-C1",
+ "orchestrator_head": "ab2f9aa3d",
+ "orchestrator_repo": "/mnt/raid0/llm/epyc-orchestrator",
+ "roles": {
+  "frontdoor": {
+   "port": 8070,
+   "model": "Qwen4-35B-A3B",
+   "hw": "MI210 GPU0",
+   "cites": [
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 1241,
+     "commit": "24a674e11"
+    },
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 7413,
+     "commit": "24a674e11"
+    },
+    {
+     "file": "src/api/routes/chat_pipeline/routing.py",
+     "line": 305,
+     "commit": "c07f12604"
+    }
+   ]
+  },
+  "coder_escalation": {
+   "port": 8083,
+   "model": "Qwen3.8-Flash-Next",
+   "hw": "MI210 GPU1",
+   "cites": [
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 7494,
+     "commit": "24a674e11"
+    },
+    {
+     "file": "src/backends/context_limits.py",
+     "line": 285,
+     "commit": "24a674e11"
+    }
+   ]
+  },
+  "architect_general": {
+   "port": 8074,
+   "model": "DS41F-1214",
+   "hw": "CPU 48T",
+   "cites": [
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 7705,
+     "commit": "24a674e11"
+    },
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 8074,
+     "commit": "24a674e11"
+    }
+   ]
+  },
+  "worker_fast": {
+   "port": 8084,
+   "model": "LFM2.5-1.2B",
+   "hw": "CPU",
+   "cites": [
+    {
+     "file": "src/api/admission.py",
+     "line": 91,
+     "commit": "547af5f70"
+    },
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 88,
+     "commit": "24a674e11"
+    }
+   ]
+  },
+  "embedder": {
+   "port": 8090,
+   "model": "EmbeddingGemma-2",
+   "hw": "CPU 2T",
+   "cites": [
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 178,
+     "commit": "24a674e11"
+    },
+    {
+     "file": "src/api/admission.py",
+     "line": 88,
+     "commit": "547af5f70"
+    }
+   ]
+  }
+ },
+ "dimensions": {
+  "routing": {
+   "cite": {
+    "file": "src/api/routes/chat_pipeline/routing.py",
+    "line": 305,
+    "commit": "c07f12604"
+   },
+   "status": "role-scoped; frontdoor only multi-endpoint; passthrough 422 by design"
+  },
+  "admission": {
+   "cite": {
+    "file": "src/api/admission.py",
+    "line": 91,
+    "commit": "547af5f70"
+   },
+   "status": "per-backend semaphores from stack_priors; embedders (8090-8095) ungated (A:88)"
+  },
+  "compaction": {
+   "cite": {
+    "file": "src/context_compression.py",
+    "line": 93,
+    "commit": "8018851b2"
+   },
+   "status": "B1 D1-D5 task-prompt pin/reinject are opt-in actor helpers (EIR f993d403b); A4a post-compaction ~32k re-prefill OPEN"
+  },
+  "caching": {
+   "cite": {
+    "file": "src/backends/context_limits.py",
+    "line": 285,
+    "commit": "24a674e11"
+   },
+   "status": "cache_ram/ctx_checkpoints per-role in registry; prefix_stable_order default off (B4c A/B pending)"
+  },
+  "telemetry": {
+   "cite": {
+    "file": "src/backends/serving_calls.py",
+    "line": 532,
+    "commit": "50be57970"
+   },
+   "status": "finish_reason persisted via finish_reason.py/parse_events.py; LB2 100% unknown_stop and LB6 19 records remain OPEN"
+  },
+  "per_model_parameters": {
+   "cite": {
+    "file": "orchestration/model_registry.yaml",
+    "line": 7418,
+    "commit": "24a674e11"
+   },
+   "status": "cache_ram 32768/65536 per role; B4 offline validator EIR f7e06f4ce; B1c/B1d need live inference"
+  }
+ },
+ "fixes": [
+  {
+   "id": "UFH14-A5",
+   "phase": "A",
+   "status": "RETIRED (27B-only verdict, 2026-12-21)",
+   "cites": []
+  },
+  {
+   "id": "UFH14-B1e",
+   "phase": "B",
+   "status": "landed default-off",
+   "cites": [
+    {
+     "file": "src/features.py",
+     "line": 558,
+     "commit": "2b50095e6"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-B1g",
+   "phase": "B",
+   "status": "repl_answer_force landed default-off; enable decision open",
+   "cites": [
+    {
+     "file": "src/features.py",
+     "line": 354,
+     "commit": "638559683"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-B4c",
+   "phase": "B",
+   "status": "prefix_stable_order default off; A/B open",
+   "cites": [
+    {
+     "file": "src/features.py",
+     "line": 316,
+     "commit": "24a674e11"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-B4",
+   "phase": "B",
+   "status": "registry policy + offline validator; live proof open",
+   "cites": [
+    {
+     "file": "src/backends/context_limits.py",
+     "line": 285,
+     "commit": "1c3f8e777"
+    },
+    {
+     "file": "orchestration/model_registry.yaml",
+     "line": 7418,
+     "commit": "24a674e11"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-TOOLS-1",
+   "phase": "B",
+   "status": "counter/cap landed, flag default off",
+   "cites": [
+    {
+     "file": "src/features.py",
+     "line": 425,
+     "commit": "3b85be78a"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-LB2",
+   "phase": "B",
+   "status": "finish_reason persisted; classification open",
+   "cites": [
+    {
+     "file": "src/structured_output/parse_events.py",
+     "line": 97,
+     "commit": "625ed0ce2"
+    },
+    {
+     "file": "src/api/routes/chat_pipeline/finish_reason.py",
+     "line": 22,
+     "commit": "1eb8d58ca"
+    }
+   ]
+  },
+  {
+   "id": "UFH14-LB6",
+   "phase": "B",
+   "status": "serving_calls hook live; restoration proof open",
+   "cites": [
+    {
+     "file": "src/backends/serving_calls.py",
+     "line": 532,
+     "commit": "50be57970"
+    }
+   ]
+  }
+ ],
+ "delete_lens": [
+  {
+   "fix": "UFH14-B1 D1-D5 codex/opencode compaction overrides",
+   "reason": "actor-seat client quirks; keep opt-in, not role defaults"
+  },
+  {
+   "fix": "DS41F cache_ram==0 / ctx_checkpoints==0 / cache_prompt=false",
+   "reason": "unpatched-DS41F safety invariant; must not leak to GPU roles"
+  },
+  {
+   "fix": "repl_answer_force / provisional_answer",
+   "reason": "REPL-role only; never for worker_fast or embedder"
+  },
+  {
+   "fix": "--no-cache-idle-slots (B4j)",
+   "reason": "PFX-SEL-1 field for :8083 only"
+  },
+  {
+   "fix": "per-role request timeouts (B1d)",
+   "reason": "full-context prefill differs per role"
+  }
+ ],
+ "passthrough_422": {
+  "decision": "keep_422_by_design",
+  "date": "2026-11-02",
+  "source": "decisions-batch2-4-20261102.json",
+  "preserved": true,
+  "cite": {
+   "file": "src/api/routes/chat.py",
+   "line": 299,
+   "commit": "24a674e11"
+  }
+ },
+ "follow_ups": [
+  {
+   "rank": 1,
+   "task": "UFH14-LB2/LB6 stop-reason + serving_calls restoration",
+   "handoff": "harness-program.md"
+  },
+  {
+   "rank": 2,
+   "task": "UFH14-B4k/B4b/B4c prefix-cache A/Bs on :8083",
+   "handoff": "harness-program.md"
+  },
+  {
+   "rank": 3,
+   "task": "UFH14-A4a post-compaction re-prefill diff",
+   "handoff": "harness-program.md"
+  },
+  {
+   "rank": 4,
+   "task": "UFH14-B1g/B1h enable decisions",
+   "handoff": "harness-program.md"
+  },
+  {
+   "rank": 5,
+   "task": "UFH14-TOOLS-1 per-role allowlist population",
+   "handoff": "harness-program.md"
+  }
+ ],
+ "caveat": "Commit SHAs are last-touching or cited handoff SHAs, not independently re-bisected; matrix is offline static audit (no inference)."
+}
