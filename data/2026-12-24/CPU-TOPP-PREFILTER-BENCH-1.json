@@ -1,0 +1,631 @@
+{
+  "task": "CPU-TOPP-PREFILTER-BENCH-1",
+  "verdict": "DROP",
+  "threshold_ms_per_token": 0.3,
+  "decision_basis": "Best equal-weight mean PR delta across the two top_k=40 CPU serving paths, with exact candidate-set and probability parity required. No traffic weights inferred.",
+  "best_served_mean_ms_per_token_saved": 0.0006868406250000111,
+  "best_single_distribution_served_ms_per_token_saved": 0.009684863000000016,
+  "all_parity_checks_pass": false,
+  "parity_failures": [
+    {
+      "distribution": "flat",
+      "comparison": "stock_vs_opt83_top_p",
+      "equal_sets": 0,
+      "rows": 32,
+      "reference_candidate_total": 7517843,
+      "max_abs_error_on_common_ids": 4.247340257e-10,
+      "pass": false
+    },
+    {
+      "distribution": "flat",
+      "comparison": "opt83_vs_pr_top_p",
+      "equal_sets": 0,
+      "rows": 32,
+      "reference_candidate_total": 7517188,
+      "max_abs_error_on_common_ids": 4.247340257e-10,
+      "pass": false
+    },
+    {
+      "distribution": "flat",
+      "comparison": "stock_vs_opt83_top_p_then_min_p",
+      "equal_sets": 0,
+      "rows": 32,
+      "reference_candidate_total": 7517843,
+      "max_abs_error_on_common_ids": 4.247340257e-10,
+      "pass": false
+    },
+    {
+      "distribution": "flat",
+      "comparison": "opt83_vs_pr_top_p_then_min_p",
+      "equal_sets": 0,
+      "rows": 32,
+      "reference_candidate_total": 7517188,
+      "max_abs_error_on_common_ids": 4.247340257e-10,
+      "pass": false
+    },
+    {
+      "distribution": "flat",
+      "comparison": "current_vs_pr_served_fast",
+      "equal_sets": 29,
+      "rows": 32,
+      "reference_candidate_total": 1216,
+      "max_abs_error_on_common_ids": 9.313225746e-09,
+      "pass": false
+    },
+    {
+      "distribution": "flat",
+      "comparison": "current_vs_pr_served_materialized",
+      "equal_sets": 29,
+      "rows": 32,
+      "reference_candidate_total": 1216,
+      "max_abs_error_on_common_ids": 9.313225746e-09,
+      "pass": false
+    }
+  ],
+  "mean_ms_per_token_saved": {
+    "pr_vs_stock_full_vocab": 9.511665209125,
+    "pr_vs_opt83_full_vocab": 8.297870035375,
+    "pr_on_opt149_served_chain": -0.0003095102499999988,
+    "pr_on_materialized_served_chain": 0.0006868406250000111,
+    "pr_min_p_only_vs_opt249": 0.131142453375
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9655 (Zen 5)",
+    "logical_cpu": 42,
+    "smt_sibling": 138,
+    "nice": 19,
+    "compiler": "g++ 15.2.0",
+    "build": "nice -n 19 taskset -c 40-43 g++ -std=c++17 -O3 -march=native -I/mnt/raid0/llm/llama.cpp/{src,include,ggml/include,common} cpu_topp_prefilter_bench.cpp -o /tmp/c3b-topp-bench",
+    "run_prefix": "nice -n 19 taskset -c 42",
+    "modes": [
+      "stock",
+      "opt83",
+      "verify"
+    ],
+    "measurement_revision": "Timing binary used the original environment-cached OPT-83 dispatch. The checked-in harness selects the same branches with a local flag for direct three-way parity verification."
+  },
+  "method": {
+    "vocab": 248320,
+    "model_shape": "Qwen4-35B-A3B",
+    "model_vocab_verification": "248320 entries in tokenizer.ggml.tokens in the local Q4_K_M first GGUF shard.",
+    "iterations_per_distribution_per_arm": 2000,
+    "distinct_seeded_rows_per_distribution": 32,
+    "warmup_iterations_per_arm": 32,
+    "generator_seed": 34538,
+    "top_k_fallback_counter": "Counts full candidate materializations in top-k modes. The materialized modes force this for every iteration.",
+    "top_p": 0.95,
+    "min_p": 0.05,
+    "min_keep": 0,
+    "probability_abs_tolerance_exclusive": 1e-06,
+    "probabilities_compared": "Per-ID top-p p values before downstream renormalization. Min-p preserves those values. For min-p alone, normalize retained candidates with the same scalar softmax.",
+    "scope": "Synthetic raw logits through candidate fill, selection/filtering and downstream temperature. Excludes model work, penalties, grammar, final distribution draw and backend offload. Materialized top-k models selection once pre-k work needs the full array. Sharp uses positive temperature 0.1.",
+    "baseline_sort": "Local v13.1 uses full-vocab softmax and static 128-bin sorting. It tries a 256-entry partial sort before requesting full ordering when needed."
+  },
+  "audit": {
+    "llama_cpp_head": "b50185a545b9a21511a828424ae4be5f69121d56",
+    "orchestrator_head": "ab2f9aa3d4b846f13a7042b91bd273bdfcd53091",
+    "upstream_pr": {
+      "url": "https://github.com/ggml-org/llama.cpp/pull/34538",
+      "source_head": "adac4d81b5ecfda14bc9c05d4d2329e911164f7a",
+      "present_in_local_log_search": false,
+      "algorithm": "For unsorted n > 1024, filter below max-30 when p <= 1-1e-5 and the number kept fits min(n/4,32768), subject to min_keep. Otherwise use the full denominator. Dynamic 256-bin histogram orders a 256-candidate prefix and expands as needed. PR min-p uses a SIMD threshold scan."
+    },
+    "server": {
+      "defaults": {
+        "top_k": 40,
+        "top_p": 0.95,
+        "min_p": 0.05,
+        "temperature": 0.8
+      },
+      "sources": [
+        "common/common.h:231",
+        "common/common.h:262",
+        "common/sampling.cpp:489",
+        "tools/server/server-schema.cpp:216",
+        "tools/server/server-schema.cpp:615"
+      ],
+      "default_order": [
+        "penalties",
+        "dry",
+        "top_n_sigma",
+        "top_k",
+        "typical_p",
+        "top_p",
+        "min_p",
+        "xtc",
+        "temperature",
+        "dist"
+      ],
+      "unbounded_routes": "Direct server CLI or request can set top_k=0, or reorder/omit top_k with samplers. Top-p then sees V when no earlier active reducer exists. With top_p=1 or removed, min-p can see V. The two gpt-oss convenience presets also set k=0, p=1, min-p=.01, and select gpt-oss models.",
+      "call_sites": "The only top-p and min-p constructor sites in common/sampling.cpp are the configured sampler loop (ll. 492, 498). Mirostat branches construct neither. Backend-offloaded sampling can bypass CPU work."
+    },
+    "orchestrator": {
+      "managed_backend": "Text and chat, streaming and nonstreaming, share resolve_sampler_params and _apply_deterministic_sampling. Explicit top_k/top_p beat role defaults, then 40/.95. min_p comes from role defaults or is omitted. Temperature resolves request > acceleration > role > 0, and a negative result is omitted. repeat_penalty falls back to 1.1.",
+      "managed_sources": [
+        "src/backends/llama_server.py:151",
+        "src/backends/llama_server.py:1456",
+        "src/llm_primitives/inference.py:289",
+        "src/registry/registry_loader.py:510",
+        "src/api/routes/openai_compat.py:1139",
+        "src/api/models/openai.py:116"
+      ],
+      "unbounded_routes": "Managed OpenAI requests require top_k >= 1. Internal InferenceRequest forwards explicit zero, generation_defaults can supply zero, CLI builder can emit --top-k 0 and serving alternates accept sampler knobs. Raw passthrough forwards top_k and sampler order verbatim.",
+      "other_callers": "Direct scout (.2), chat vision and VL describe (0), decision backend pin (caller temperature), and web research (.1) omit k/p/min-p and inherit the selected server defaults. Harness transport forwards its caller body. Aggregation explicitly uses k=1 and temperature=0. Legacy CLI generation sets optional k/p and inherits min-p.",
+      "other_sources": [
+        "src/api/routes/passthrough.py:757",
+        "src/inference/model_server.py:421",
+        "src/registry/serving_alternates.py:57",
+        "src/api/routes/chat_pipeline/scout_stage.py:815",
+        "src/api/routes/chat_vision.py:402",
+        "src/vision/analyzers/vl_describe.py:231",
+        "src/typed_decisions/decision_backend_pin.py:681",
+        "src/tools/web/research.py:735",
+        "src/harness_loop/transport.py:101",
+        "src/aggregation/llm_backend.py:87"
+      ],
+      "registry_observation": "Checked-in registry had no Qwen4-35B-A3B entry and no explicit top_k: 0 or --top-k 0. It has some top_k: 20 role defaults. This is a static audit, with no production traffic attribution."
+    },
+    "optimizations": {
+      "opt83": "src/llama-sampler.cpp:464 llama_sampler_softmax_impl calls llama_opt83_softmax_avx512 in src/llama-sampler-avx512-softmax.h under AVX512F+DQ. It accumulates in float64, falling back for fewer than 16 candidates or invalid logits. Unset LLAMA_SAMPLER_AVX512_SOFTMAX enables it in this checkout. llama_sampler_top_p_apply (1569) calls softmax, llama_sampler_min_p_apply (1761) uses a logit cutoff with OPT-249 on unsorted input.",
+      "opt149": "common/sampling.cpp:250,586 and common/sampling-fast-topk.h. Unset LLAMA_SAMPLER_FAST_TOPK enables it. Requires k in 1..64, leading top_k modulo proven no-ops, no grammar/budget/bias/Mirostat, raw logits with no selected backend token, and distinct logits through the k boundary. Legacy repeat_penalty=1.1 can disqualify it. Materialized top-k uses current OPT-249 before std::partial_sort fallback."
+    }
+  },
+  "distributions": [
+    {
+      "distribution": "peaked",
+      "temperature": 0.6,
+      "timings": {
+        "a_stock_scalar_full_vocab": {
+          "ms_per_token": 2.071280986,
+          "top_k_fallbacks": 0
+        },
+        "b_opt83_full_vocab": {
+          "ms_per_token": 0.7336839705,
+          "top_k_fallbacks": 0
+        },
+        "c_pr34538_full_vocab": {
+          "ms_per_token": 0.3434826575,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40": {
+          "ms_per_token": 0.0330534795,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40_with_pr": {
+          "ms_per_token": 0.0336359695,
+          "top_k_fallbacks": 0
+        },
+        "top_k_40_materialized_opt249": {
+          "ms_per_token": 0.1287616075,
+          "top_k_fallbacks": 2000
+        },
+        "top_k_40_materialized_opt249_with_pr": {
+          "ms_per_token": 0.1349275215,
+          "top_k_fallbacks": 2000
+        },
+        "min_p_only_current_opt249": {
+          "ms_per_token": 0.10616997,
+          "top_k_fallbacks": 0
+        },
+        "min_p_only_pr": {
+          "ms_per_token": 0.185184348,
+          "top_k_fallbacks": 0
+        }
+      },
+      "ms_per_token_saved": {
+        "pr_vs_stock_full_vocab": 1.7277983285,
+        "pr_vs_opt83_full_vocab": 0.390201313,
+        "pr_on_opt149_served_chain": -0.000582489999999998,
+        "pr_on_materialized_served_chain": -0.0061659139999999946,
+        "pr_min_p_only_vs_opt249": -0.079014378
+      },
+      "parity": {
+        "stock_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 3055,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 3055,
+          "max_abs_error_on_common_ids": 2.235174179e-08,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 3055,
+          "max_abs_error_on_common_ids": 2.235174179e-08,
+          "pass": true
+        },
+        "stock_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2651,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2651,
+          "max_abs_error_on_common_ids": 2.235174179e-08,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2651,
+          "max_abs_error_on_common_ids": 2.235174179e-08,
+          "pass": true
+        },
+        "current_vs_pr_min_p_only": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2703,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_served_fast": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 1158,
+          "max_abs_error_on_common_ids": 4.470348358e-08,
+          "pass": true
+        },
+        "current_vs_pr_served_materialized": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 1158,
+          "max_abs_error_on_common_ids": 4.470348358e-08,
+          "pass": true
+        }
+      }
+    },
+    {
+      "distribution": "flat",
+      "temperature": 1,
+      "timings": {
+        "a_stock_scalar_full_vocab": {
+          "ms_per_token": 19.73810811,
+          "top_k_fallbacks": 0
+        },
+        "b_opt83_full_vocab": {
+          "ms_per_token": 17.90625741,
+          "top_k_fallbacks": 0
+        },
+        "c_pr34538_full_vocab": {
+          "ms_per_token": 13.43095632,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40": {
+          "ms_per_token": 0.0331716325,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40_with_pr": {
+          "ms_per_token": 0.032953736,
+          "top_k_fallbacks": 0
+        },
+        "top_k_40_materialized_opt249": {
+          "ms_per_token": 0.1358156835,
+          "top_k_fallbacks": 2000
+        },
+        "top_k_40_materialized_opt249_with_pr": {
+          "ms_per_token": 0.13947695,
+          "top_k_fallbacks": 2000
+        },
+        "min_p_only_current_opt249": {
+          "ms_per_token": 0.9430343235,
+          "top_k_fallbacks": 0
+        },
+        "min_p_only_pr": {
+          "ms_per_token": 0.2656962455,
+          "top_k_fallbacks": 0
+        }
+      },
+      "ms_per_token_saved": {
+        "pr_vs_stock_full_vocab": 6.307151789999999,
+        "pr_vs_opt83_full_vocab": 4.4753010899999985,
+        "pr_on_opt149_served_chain": 0.00021789650000000188,
+        "pr_on_materialized_served_chain": -0.003661266499999982,
+        "pr_min_p_only_vs_opt249": 0.677338078
+      },
+      "parity": {
+        "stock_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 7517843,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p": {
+          "equal_sets": 0,
+          "rows": 32,
+          "reference_candidate_total": 7517843,
+          "max_abs_error_on_common_ids": 4.247340257e-10,
+          "pass": false
+        },
+        "opt83_vs_pr_top_p": {
+          "equal_sets": 0,
+          "rows": 32,
+          "reference_candidate_total": 7517188,
+          "max_abs_error_on_common_ids": 4.247340257e-10,
+          "pass": false
+        },
+        "stock_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 7517843,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p_then_min_p": {
+          "equal_sets": 0,
+          "rows": 32,
+          "reference_candidate_total": 7517843,
+          "max_abs_error_on_common_ids": 4.247340257e-10,
+          "pass": false
+        },
+        "opt83_vs_pr_top_p_then_min_p": {
+          "equal_sets": 0,
+          "rows": 32,
+          "reference_candidate_total": 7517188,
+          "max_abs_error_on_common_ids": 4.247340257e-10,
+          "pass": false
+        },
+        "current_vs_pr_min_p_only": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 7946240,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_served_fast": {
+          "equal_sets": 29,
+          "rows": 32,
+          "reference_candidate_total": 1216,
+          "max_abs_error_on_common_ids": 9.313225746e-09,
+          "pass": false
+        },
+        "current_vs_pr_served_materialized": {
+          "equal_sets": 29,
+          "rows": 32,
+          "reference_candidate_total": 1216,
+          "max_abs_error_on_common_ids": 9.313225746e-09,
+          "pass": false
+        }
+      }
+    },
+    {
+      "distribution": "multimodal_code",
+      "temperature": 0.8,
+      "timings": {
+        "a_stock_scalar_full_vocab": {
+          "ms_per_token": 28.31337381,
+          "top_k_fallbacks": 0
+        },
+        "b_opt83_full_vocab": {
+          "ms_per_token": 27.88075124,
+          "top_k_fallbacks": 0
+        },
+        "c_pr34538_full_vocab": {
+          "ms_per_token": 0.20066867,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40": {
+          "ms_per_token": 0.0337013635,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40_with_pr": {
+          "ms_per_token": 0.032904932,
+          "top_k_fallbacks": 0
+        },
+        "top_k_40_materialized_opt249": {
+          "ms_per_token": 0.132200498,
+          "top_k_fallbacks": 2000
+        },
+        "top_k_40_materialized_opt249_with_pr": {
+          "ms_per_token": 0.129310818,
+          "top_k_fallbacks": 2000
+        },
+        "min_p_only_current_opt249": {
+          "ms_per_token": 0.1062985875,
+          "top_k_fallbacks": 0
+        },
+        "min_p_only_pr": {
+          "ms_per_token": 0.1441548495,
+          "top_k_fallbacks": 0
+        }
+      },
+      "ms_per_token_saved": {
+        "pr_vs_stock_full_vocab": 28.112705140000003,
+        "pr_vs_opt83_full_vocab": 27.68008257,
+        "pr_on_opt149_served_chain": 0.0007964315,
+        "pr_on_materialized_served_chain": 0.0028896800000000056,
+        "pr_min_p_only_vs_opt249": -0.03785626199999999
+      },
+      "parity": {
+        "stock_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 10372,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 10372,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 10372,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        },
+        "stock_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2196,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2196,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2196,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        },
+        "current_vs_pr_min_p_only": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 2196,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_served_fast": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 1096,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        },
+        "current_vs_pr_served_materialized": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 1096,
+          "max_abs_error_on_common_ids": 5.960464478e-08,
+          "pass": true
+        }
+      }
+    },
+    {
+      "distribution": "sharp",
+      "temperature": 0.1,
+      "timings": {
+        "a_stock_scalar_full_vocab": {
+          "ms_per_token": 2.047369053,
+          "top_k_fallbacks": 0
+        },
+        "b_opt83_full_vocab": {
+          "ms_per_token": 0.7942586435,
+          "top_k_fallbacks": 0
+        },
+        "c_pr34538_full_vocab": {
+          "ms_per_token": 0.148363475,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40": {
+          "ms_per_token": 0.037358105,
+          "top_k_fallbacks": 0
+        },
+        "d_opt149_top_k_40_with_pr": {
+          "ms_per_token": 0.039027984,
+          "top_k_fallbacks": 0
+        },
+        "top_k_40_materialized_opt249": {
+          "ms_per_token": 0.160785217,
+          "top_k_fallbacks": 2000
+        },
+        "top_k_40_materialized_opt249_with_pr": {
+          "ms_per_token": 0.151100354,
+          "top_k_fallbacks": 2000
+        },
+        "min_p_only_current_opt249": {
+          "ms_per_token": 0.1062139605,
+          "top_k_fallbacks": 0
+        },
+        "min_p_only_pr": {
+          "ms_per_token": 0.142111585,
+          "top_k_fallbacks": 0
+        }
+      },
+      "ms_per_token_saved": {
+        "pr_vs_stock_full_vocab": 1.8990055780000001,
+        "pr_vs_opt83_full_vocab": 0.6458951685,
+        "pr_on_opt149_served_chain": -0.0016698789999999991,
+        "pr_on_materialized_served_chain": 0.009684863000000016,
+        "pr_min_p_only_vs_opt249": -0.03589762450000002
+      },
+      "parity": {
+        "stock_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "stock_vs_opt83_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "opt83_vs_pr_top_p_then_min_p": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_min_p_only": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_served_fast": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        },
+        "current_vs_pr_served_materialized": {
+          "equal_sets": 32,
+          "rows": 32,
+          "reference_candidate_total": 32,
+          "max_abs_error_on_common_ids": 0,
+          "pass": true
+        }
+      }
+    }
+  ]
+}
