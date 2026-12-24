@@ -193,13 +193,7 @@ def normalize_model_id(model: str | None) -> str:
     return Path(text).name.lower().removesuffix(".gguf")
 
 
-def infer_model_family(model: str | None) -> str:
-    """Coarse family label used to surface operator 2026-11-09 same-family caveats."""
-    low = normalize_model_id(model)
-    for family in ("qwen", "gemma", "deepseek", "llama", "claude", "gpt", "mistral", "glm"):
-        if family in low:
-            return family
-    return "unknown"
+infer_model_family = bs.infer_model_family
 
 
 def extract_conversation_id(question_id: str) -> str:
@@ -1759,6 +1753,10 @@ def compare_candidates(
             "scheduled_all_score": {
                 k: v for k, v in folded.items() if k != "per_question_scores"
             },
+            "judge_family": judge_pin.judge_family,
+            "judge_model": judge_pin.judge_model,
+            "judge_url": entry.judged_payload.get("judge_url"),
+            "judge_arm_affinity": bs.judge_arm_affinity(judge_pin.judge_family, judge_pin.reader_family),
             "_per_question_scores": folded["per_question_scores"],
             "notes": list(entry.notes),
         }
@@ -1875,6 +1873,10 @@ def compare_candidates(
 
         cand_common = intersection_scores.get(cid)
         if cand_common is not None and inc_common is not None:
+            delta_entry["judge_by_arm"] = {
+                arm: {k: candidate_reports[arm][k] for k in bs.JUDGE_COMPARISON_FIELDS}
+                for arm in (inc_id, cid)
+            }
             cand_pq = intersection_pq[cid]
             wins_all = losses_all = ties_all = 0
             wins_c5 = losses_c5 = ties_c5 = 0

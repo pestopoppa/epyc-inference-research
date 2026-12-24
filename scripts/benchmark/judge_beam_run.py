@@ -11,20 +11,23 @@ This is the one step in the pipeline that calls a model: the served judge, never
 the model under test. Each nugget is one judge call made with
 ``beam_scoring.build_nugget_judge_prompt``, which passes the probing question
 (CME-3), and each reply is parsed by ``beam_scoring.parse_nugget_verdict``. The
-transport is the orchestrator's
+role-based transport is the orchestrator's
 ``debug_scorer.request_llm_judge_text``, reached through this repo's
 ``debug_scorer`` delegation shim. It provides the same endpoint resolution and
 the same fail-closed error taxonomy as every other llm_judge item. The boolean
 ``llm_judge`` path refuses ``per_nugget`` items, so it cannot binarise the scale.
+For a direct local judge, ``--model-url`` and ``--model-name`` bind the
+OpenAI-compatible endpoint and the request's model name.
 
 Failure is recorded, never folded. A question whose judge call is unavailable, or
 whose reply does not parse, is listed under ``unjudged`` with its reason and never
 scored 0.0. ``score_beam_run.py`` refuses a payload whose ``unjudged`` list is not
 empty. Verdicts are persisted per question to ``<out>.partial.jsonl``. A rerun
-keeps the judged questions from that file and retries every unjudged one.
+keeps questions judged with the same prompt and judge identity and retries
+every unjudged one.
 
-The judge identity (``--judge-model``) is required: a BEAM headline with no judge
-recorded cannot be compared to anything.
+Use ``--judge-model`` to record the full judge identity when the served model
+name is an alias.
 """
 
 from __future__ import annotations
@@ -47,7 +50,11 @@ from beam_scoring import (  # noqa: E402
     JUDGE_PROMPT_VERSION,
     NuggetVerdictError,
     QUESTION_IN_JUDGE_PROMPT,
+    build_nugget_judge_prompt,
+    infer_model_family,
+    judge_arm_affinity,
     judge_question,
+    probing_question,
 )
 
 JUDGED_SCHEMA = "epyc.beam_judged_run.v1"
@@ -140,16 +147,19 @@ def cloud_preflight(cj, spec, *, run_fn=None) -> None:
 def estimate_judge_calls(payload: Mapping[str, Any], prompt_index: Mapping[str, dict],
                          done: Mapping[str, Any]) -> dict:
     """Judge calls still to make and their average prompt size, computed BEFORE any call."""
-    from beam_scoring import build_nugget_judge_prompt
     calls = chars = 0
     for qid, row in (payload.get("results", {}).get("beam") or {}).items():
         prompt = prompt_index.get(qid)
         if qid in done or prompt is None or not isinstance(row.get("response"), str) or not row["response"].strip():
             continue
         cfg = prompt["scoring_config"]
+        try:
+            question = probing_question(cfg)
+        except BEAMFoldError:
+            continue
         for item in cfg.get("nuggets") or []:
             calls += 1
-            chars += len(build_nugget_judge_prompt(cfg.get("probing_question", ""), item, row["response"]))
+            chars += len(build_nugget_judge_prompt(question, item, row["response"]))
     avg = chars / calls if calls else 0.0
     return {"judge_calls": calls, "avg_prompt_chars": round(avg), "total_prompt_chars": chars,
             "approx_input_tokens": round(chars / 4),  # ~4 chars/token: an estimate, not a count
@@ -160,11 +170,62 @@ class JudgeUnavailable(RuntimeError):
     """The served judge could not return a verdict for one nugget."""
 
 
-def served_judge(scoring_config: Mapping[str, Any], overrides: Mapping[str, Any]) -> Judge:
-    """A ``judge(prompt) -> text`` bound to the orchestrator llm_judge transport."""
-    import debug_scorer  # the delegation shim -> orchestrator B7 scorer
+def _served_config(scoring_config: Mapping[str, Any], overrides: Mapping[str, Any]) -> dict:
+    config = dict(scoring_config)
+    for source in (scoring_config, overrides):
+        config.update({k: v for k, v in source.items() if v is not None})
+        if source.get("model_url"):
+            config["judge_url"] = source["model_url"]
+    return config
 
-    config = {**dict(scoring_config), **{k: v for k, v in overrides.items() if v is not None}}
+
+def _served_target(config: dict) -> tuple[str, str | None]:
+    import debug_scorer
+
+    url = debug_scorer._resolve_llm_judge_base_url(config)
+    if debug_scorer._llm_judge_uses_orchestrator(config):
+        return url, debug_scorer._llm_judge_force_role(config)
+    return url.removesuffix("/v1/chat/completions").removesuffix("/v1"), None
+
+
+def served_judge(scoring_config: Mapping[str, Any], overrides: Mapping[str, Any]) -> Judge:
+    """Bind the named model directly, or use the orchestrator's role-based transport."""
+    import debug_scorer
+
+    config = _served_config(scoring_config, overrides)
+    model = config.get("model_name")
+    if model and not debug_scorer._llm_judge_uses_orchestrator(config):
+        import httpx
+
+        base_url, _ = _served_target(config)
+        url = f"{base_url}/v1/chat/completions"
+
+        def direct_judge(prompt: str) -> str:
+            body = {
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": NUGGET_MAX_TOKENS,
+                "temperature": 0.0,
+            }
+            if debug_scorer.CONSTRAIN_JUDGE_OUTPUT:
+                body["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {"name": "llm_judge_verdict", "schema": NUGGET_OUTPUT_SCHEMA},
+                }
+            spec_n_max = debug_scorer._bitwise_spec_n_max()
+            if spec_n_max is not None:
+                body[debug_scorer._SPEC_SERVER_KEY] = spec_n_max
+            try:
+                response = httpx.post(url, json=body, timeout=config.get("timeout", 30))
+                response.raise_for_status()
+                content = response.json()["choices"][0]["message"]["content"]
+                if not isinstance(content, str) or not content.strip():
+                    raise ValueError("judge returned empty or invalid content")
+            except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+                raise JudgeUnavailable(f"{url}: {type(exc).__name__}") from exc
+            return content.strip()
+
+        return direct_judge
 
     def judge(prompt: str) -> str:
         try:
@@ -177,7 +238,7 @@ def served_judge(scoring_config: Mapping[str, Any], overrides: Mapping[str, Any]
     return judge
 
 
-def _load_partial(path: Path) -> dict[str, dict]:
+def _load_partial(path: Path, judge_identity: Mapping[str, Any] | None = None) -> dict[str, dict]:
     """Previously JUDGED questions only. An ``unjudged`` row (judge down, bad verdict,
     empty response) is a failure to retry, never a result to carry forward. Carrying
     it forward would make a rerun after the judge recovers exit 3 forever."""
@@ -192,6 +253,8 @@ def _load_partial(path: Path) -> dict[str, dict]:
             if "nugget_verdicts" in row:
                 if row.get("judge_prompt_version") != JUDGE_PROMPT_VERSION:
                     raise BEAMFoldError("partial judged row has missing or incompatible judge_prompt_version")
+                if judge_identity is not None and row.get("judge_identity") != judge_identity:
+                    raise BEAMFoldError("partial judged row has missing or incompatible judge identity")
                 done[row["question_id"]] = row
     return done
 
@@ -203,6 +266,7 @@ def judge_run(
     judge_for: Callable[[Mapping[str, Any]], Judge],
     partial_path: Path | None = None,
     workers: int = 1,
+    judge_identity: Mapping[str, Any] | None = None,
 ) -> dict:
     """Judge every stored BEAM response. Returns ``{"records", "unjudged"}``.
 
@@ -215,7 +279,7 @@ def judge_run(
     results = payload.get("results", {}).get("beam")
     if not isinstance(results, Mapping) or not results:
         raise BEAMFoldError("result file carries no results['beam'] rows")
-    done = _load_partial(partial_path) if partial_path else {}
+    done = _load_partial(partial_path, judge_identity) if partial_path else {}
     lock = threading.Lock()
 
     def one(question_id: str) -> dict:
@@ -230,6 +294,11 @@ def judge_run(
             try:
                 outcome = judge_question(prompt, row["response"], judge)
                 outcome["judge_prompt_version"] = JUDGE_PROMPT_VERSION
+                if judge_identity is not None:
+                    outcome["judge_identity"] = dict(judge_identity)
+            except BEAMFoldError as exc:
+                outcome = {"question_id": question_id, "reason": "invalid_scoring_config",
+                           "detail": str(exc)}
             except JudgeUnavailable as exc:
                 outcome = {"question_id": question_id, "reason": "judge_unavailable",
                            "detail": str(exc)[:240]}
@@ -290,7 +359,8 @@ def finish_reason_summary(payload: Mapping[str, Any]) -> dict:
 
 def build_judged_payload(payload: Mapping[str, Any], judged: Mapping[str, Any], *,
                          split: str, judge_model: str, judge_backend: str = "served",
-                         cloud_judge: str | None = None) -> dict:
+                         cloud_judge: str | None = None, judge_url: str | None = None,
+                         judge_family: str | None = None) -> dict:
     if any(row.get("judge_prompt_version") != JUDGE_PROMPT_VERSION for row in judged["records"]):
         raise BEAMFoldError("cannot label judged rows with missing or incompatible judge_prompt_version")
     identity: dict[str, Any] = {"judge_backend": judge_backend}
@@ -304,6 +374,8 @@ def build_judged_payload(payload: Mapping[str, Any], judged: Mapping[str, Any], 
         totals["total_cost_usd"] = round(totals["total_cost_usd"], 6)
         identity.update({"cloud_judge": cloud_judge, "judge_response_models": sorted(models),
                          "judge_usage_totals": totals})
+    judge_family = judge_family or infer_model_family(judge_model)
+    arm_family = infer_model_family(payload.get("model_path") or payload.get("model_role"))
     return {
         **identity,
         "schema": JUDGED_SCHEMA,
@@ -311,7 +383,12 @@ def build_judged_payload(payload: Mapping[str, Any], judged: Mapping[str, Any], 
         "model_role": payload.get("model_role"),
         "config_name": payload.get("config_name"),
         "split": split,
+        "judge_family": judge_family,
         "judge_model": judge_model,
+        "judge_url": judge_url,
+        "judge_arm_affinity": {
+            arm: judge_arm_affinity(judge_family, arm_family) for arm in recorded_arms(payload)
+        },
         "judge_prompt_version": JUDGE_PROMPT_VERSION,
         "question_in_judge_prompt": QUESTION_IN_JUDGE_PROMPT,
         "result_questions": len(payload.get("results", {}).get("beam", {})),
@@ -328,8 +405,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("result", type=Path, help="run_benchmark result JSON with results['beam']")
     parser.add_argument("--out-json", type=Path, required=True)
     parser.add_argument("--judge-model", default=None,
-                        help="Identity of the judge that answers (model + quant). Required for "
-                             "--judge-backend served; defaults to the cloud judge's pinned model for cloud")
+                        help="Judge identity (model + quant) for the receipt")
+    parser.add_argument("--model-name", default=None,
+                        help="Model name or alias sent to a direct local judge "
+                             "(defaults to --judge-model)")
     parser.add_argument("--judge-backend", choices=("served", "cloud"), default="served",
                         help="served = llama-server via the orchestrator transport (default); "
                              "cloud = orchestration/cloud_judges.yaml claude_cli (subscription CLI, no API key)")
@@ -341,12 +420,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="questions judged concurrently (cloud backend; default 2)")
     parser.add_argument("--split", default="100K")
     parser.add_argument("--data-dir", type=Path, default=None)
-    parser.add_argument("--judge-url", default=None, help="Direct llama-server judge base URL")
+    parser.add_argument("--judge-url", "--model-url", default=None, help="Direct local judge URL")
     parser.add_argument("--judge-role", default=None, help="Orchestrator force_role for the judge")
     parser.add_argument("--timeout", type=float, default=None)
     args = parser.parse_args(argv)
+    judge_url = None
+    judge_family = None
     cj = spec = None
     if args.judge_backend == "cloud":
+        if args.judge_url or args.model_name:
+            parser.error("--model-url and --model-name apply to a direct local judge")
         cj = load_cloud_judges()
         registry = cj.load_registry()
         if args.cloud_judge not in registry:
@@ -362,8 +445,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if args.judge_model_id:
             parser.error("--judge-model-id applies to --judge-backend cloud only")
+        args.judge_model = args.judge_model or args.model_name
         if not args.judge_model:
-            parser.error("--judge-model is required for --judge-backend served")
+            parser.error("--judge-model or --model-name is required for --judge-backend served")
 
     from long_context_adapters import BEAMAdapter
 
@@ -375,11 +459,31 @@ def main(argv: list[str] | None = None) -> int:
     if not prompt_index:
         raise SystemExit(f"no BEAM {args.split} data loaded: "
                          f"{adapter.accounting_summary()['degraded_sources']}")
-    overrides = {"judge_url": args.judge_url, "judge_role": args.judge_role,
-                 "timeout": args.timeout}
     partial = args.out_json.with_name(args.out_json.name + ".partial.jsonl")
-    # Validate resume provenance before creating directories or opening writers.
+    # Validate partial format before resolving the next judge target.
     done = _load_partial(partial)
+    overrides = {"judge_url": args.judge_url, "judge_role": args.judge_role,
+                 "model_name": args.model_name, "timeout": args.timeout}
+    identity = {"judge_backend": args.judge_backend, "judge_model": args.judge_model}
+    if cj is None:
+        targets = set()
+        for prompt in prompt_index.values():
+            config = _served_config(prompt["scoring_config"], overrides)
+            url, role = _served_target(config)
+            targets.add((url, role, None if role else config.get("model_name") or args.judge_model))
+        if len(targets) != 1:
+            raise BEAMFoldError("BEAM judging requires one served judge target")
+        judge_url, judge_role, model_name = targets.pop()
+        if args.model_name and judge_role:
+            parser.error("--model-name requires a direct judge URL")
+        overrides["model_name"] = model_name
+        identity.update(judge_url=judge_url, judge_role=judge_role, model_name=model_name)
+    else:
+        judge_family = infer_model_family(args.judge_model_id)
+        identity.update(cloud_judge=args.cloud_judge, judge_model_id=args.judge_model_id)
+    # Validate resume provenance before creating directories or opening writers.
+    if any(row.get("judge_identity") != identity for row in done.values()):
+        raise BEAMFoldError("partial judged row has missing or incompatible judge identity")
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     workers = 1
     if cj is not None:
@@ -397,12 +501,16 @@ def main(argv: list[str] | None = None) -> int:
         judge_for = lambda cfg: CloudJudge(cj, spec, args.judge_model_id)  # noqa: E731
     else:
         judge_for = lambda cfg: served_judge(cfg, overrides)  # noqa: E731
-    judged = judge_run(payload, prompt_index, judge_for=judge_for, partial_path=partial, workers=workers)
+    judged = judge_run(payload, prompt_index, judge_for=judge_for, partial_path=partial,
+                      workers=workers, judge_identity=identity)
     out = build_judged_payload(payload, judged, split=args.split, judge_model=args.judge_model,
                                judge_backend=args.judge_backend,
-                               cloud_judge=args.cloud_judge if cj else None)
+                               cloud_judge=args.cloud_judge if cj else None,
+                               judge_url=judge_url, judge_family=judge_family)
     if cj:
         out["judge_model_id"] = args.judge_model_id
+    elif identity["model_name"]:
+        out["judge_model_id"] = identity["model_name"]
     args.out_json.write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps({"judged": len(out["records"]), "unjudged": len(out["unjudged"]),
                       "out": str(args.out_json)}))

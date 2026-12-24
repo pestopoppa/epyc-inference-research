@@ -42,6 +42,7 @@ from typing import Any, Mapping
 
 import belief_capture
 from beam_scoring import (
+    JUDGE_COMPARISON_FIELDS,
     FOLD_VERSION,
     BEAMFoldError,
     fold_beam,
@@ -139,7 +140,7 @@ def score_judged_payload(payload: Mapping[str, Any],
         "run_id": payload.get("run_id"),
         "model_role": payload.get("model_role"),
         "split": payload.get("split"),
-        "judge_model": payload.get("judge_model"),
+        **{k: payload.get(k) for k in JUDGE_COMPARISON_FIELDS},
         # Prompt identity belongs to the original judge event, never the scorer's
         # current default. Missing historic provenance stays unknown on replay.
         "judge_prompt_version": payload.get("judge_prompt_version"),
@@ -212,8 +213,8 @@ def main() -> int:
         receipt_src = args.receipt_json or (args.judged.parent / "beam_run_receipt.json")
         if receipt_src.is_file():
             receipt_obj = json.loads(receipt_src.read_text(encoding="utf-8"))
-            if scored["summary"].get("judge_model"):
-                receipt_obj["judge_model"] = scored["summary"]["judge_model"]
+            if payload.get("judge_model"):
+                receipt_obj.update({k: payload[k] for k in JUDGE_COMPARISON_FIELDS if k in payload})
             if scored["summary"].get("fold"):
                 receipt_obj["eval_fold"] = scored["summary"]["fold"]
             (args.out_json.parent / "beam_run_receipt.json").write_text(

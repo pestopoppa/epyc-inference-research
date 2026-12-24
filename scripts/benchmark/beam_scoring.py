@@ -156,15 +156,47 @@ class NuggetVerdictError(ValueError):
     """
 
 
+JUDGE_IDENTITY_FIELDS = ("judge_family", "judge_model", "judge_url")
+JUDGE_COMPARISON_FIELDS = (*JUDGE_IDENTITY_FIELDS, "judge_arm_affinity")
+
+
+def infer_model_family(model: str | None) -> str:
+    """Coarse model family for judge/arm affinity reporting."""
+    name = str(model or "").split("|", 1)[0].strip().rsplit("/", 1)[-1].lower()
+    for family in ("qwen", "gemma", "deepseek", "llama", "claude", "gpt", "mistral", "glm"):
+        if family in name:
+            return family
+    return "unknown"
+
+
+def judge_arm_affinity(judge_family: str, arm_family: str) -> dict:
+    """Record family overlap and the CJ-18b CAPA row pending aligned typed verdicts."""
+    return {
+        "judge_family": judge_family,
+        "arm_family": arm_family,
+        "same_family_overlap": judge_family == arm_family if "unknown" not in (
+            judge_family, arm_family) else None,
+        "judge_arm_capa": {"n": 0, "ec": None, "capa": None, "acc_a": None, "acc_b": None,
+                           "status": "no_paired_typed_verdicts"},
+    }
+
+
 # ── judge contract ───────────────────────────────────────────────────────────
 
 
 def build_nugget_judge_prompt(question: str, rubric_item: str, response: str) -> str:
     """BEAM's unified nugget prompt, with the probing question actually passed."""
-    return (_JUDGE_PROMPT_TEMPLATE
-            .replace("<question>", str(question))
-            .replace("<rubric_item>", str(rubric_item))
-            .replace("<llm_response>", str(response)[:12000]))
+    values = {"<question>": question, "<rubric_item>": rubric_item,
+              "<llm_response>": response[:12000]}
+    return re.sub(r"<question>|<rubric_item>|<llm_response>",
+                  lambda match: values[match[0]], _JUDGE_PROMPT_TEMPLATE)
+
+
+def probing_question(config: Mapping[str, Any]) -> str:
+    question = config.get("probing_question")
+    if not isinstance(question, str) or not question.strip():
+        raise BEAMFoldError("scoring_config carries no probing_question")
+    return question
 
 
 def coerce_nugget_verdict(value: Any) -> float:
@@ -225,7 +257,7 @@ def judge_question(prompt_dict: Mapping[str, Any], response: str,
     nuggets = list(config.get("nuggets") or [])
     if not nuggets:
         raise BEAMFoldError(f"{prompt_dict.get('id')}: scoring_config carries no nuggets")
-    question = config.get("probing_question", "")
+    question = probing_question(config)
     verdicts = [parse_nugget_verdict(judge(build_nugget_judge_prompt(question, item, response)))
                 for item in nuggets]
     return {

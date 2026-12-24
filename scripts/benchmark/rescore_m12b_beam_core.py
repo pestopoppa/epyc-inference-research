@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from beam_scoring import JUDGE_COMPARISON_FIELDS, infer_model_family, judge_arm_affinity
 from score_beam_run import (  # noqa: E402
     DISCRIMINATING_CORE_ABILITIES,
     SEPARATE_REPORT_ABILITIES,
@@ -128,12 +129,18 @@ def load_arm(runs_dir: Path, arm: str, run_id: str) -> dict:
                   "in_core": ability in DISCRIMINATING_CORE_ABILITIES}
         for ability, cell in summary["per_ability"].items()
     }
+    judge_family = summary["judge_family"] or infer_model_family(summary["judge_model"])
+    arm_family = infer_model_family(reader.get("model_path") or summary["model_role"])
     return {
         "report": {
             "run_id": run_id,
             "inputs": {"judged": judged_ref, "scored": saved_ref, "reader_results": reader_ref},
             "model_role": summary["model_role"],
+            "judge_family": judge_family,
             "judge_model": summary["judge_model"],
+            "judge_url": summary["judge_url"],
+            "judge_arm_affinity": (summary["judge_arm_affinity"] or {}).get(arm)
+            or judge_arm_affinity(judge_family, arm_family),
             "judge_prompt_version": summary["judge_prompt_version"],
             "n_questions": summary["n_questions"],
             "truncated_rows": len(truncated),
@@ -228,7 +235,13 @@ def build_receipt(runs_dir: Path) -> dict:
         "separate_abilities_list": list(SEPARATE_REPORT_ABILITIES),
         "arms": {a: arms[a]["report"] for a in arms},
         "paired_core_comparisons": {
-            f"{x}_vs_{y}": paired_comparison(arms[x]["scores"], arms[y]["scores"])
+            f"{x}_vs_{y}": {
+                **paired_comparison(arms[x]["scores"], arms[y]["scores"]),
+                "judge_by_arm": {
+                    arm: {k: arms[arm]["report"][k] for k in JUDGE_COMPARISON_FIELDS}
+                    for arm in (x, y)
+                },
+            }
             for x, y in COMPARISONS},
         "comparison_notes": "p-values are not corrected for the three comparisons. One reader, "
                             "one judge, one pass; judge-human agreement is not measured here.",

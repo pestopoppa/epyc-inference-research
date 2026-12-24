@@ -160,6 +160,7 @@ elif [[ "$PHASE" == "judge" ]]; then
       : "${JUDGE_PORT:?}" "${JUDGE_PID:?pid of the private judge server}"
       prove_port "$JUDGE_PORT" "$JUDGE_PID"
       JARGS=(--judge-model "$JUDGE_MODEL" --judge-url "http://127.0.0.1:${JUDGE_PORT}")
+      [[ -z "${JUDGE_MODEL_NAME:-}" ]] || JARGS+=(--model-name "$JUDGE_MODEL_NAME")
       proof() { prove_port "$JUDGE_PORT" "$JUDGE_PID"; } ;;
     cloud)
       # --judge-model left to default (<registry name>:<resolved model>) unless JUDGE_MODEL_ID pins another allow-listed id
@@ -171,13 +172,10 @@ elif [[ "$PHASE" == "judge" ]]; then
   first="${ARMS[0]}"
   [[ -s "$OUT_DIR/arm_${first}.result.path" ]] || { echo "no reader result recorded; run PHASE=reader first" >&2; exit 5; }
   cd "$here"
-  TARGS=()
   if [[ "${HSPROF1_BELIEF:-1}" == "1" ]]; then
     # VB-HSPROF1-WRITE: resolve the belief writer before spending any judge call
     "$PY" -c 'import belief_capture; belief_capture.preflight("hs_prof1_profile_arms")' \
       || { echo "BLOCKED: belief capture unresolvable (set EPYC_ROOT, or HSPROF1_BELIEF=0 to skip it explicitly)" >&2; exit 5; }
-    TARGS+=(--belief-measurements)
-    [[ -z "${READER_RECIPE:-}" ]] || TARGS+=(--reader-recipe "$READER_RECIPE")
   else
     log "HSPROF1_BELIEF=0: belief capture SKIPPED by request (no belief rows for this table)"
   fi
@@ -204,7 +202,27 @@ PYEOF
     [[ ! -f "$OUT_DIR/receipt_${arm}.json" ]] || SARGS+=(--receipt-json "$OUT_DIR/receipt_${arm}.json")
     "$PY" score_beam_run.py "$OUT_DIR/judged_${arm}.json" "${SARGS[@]}"
   done
-  "$PY" hs_prof1_profile_arms.py table --out-dir "$OUT_DIR" --out "$OUT_DIR/table.json" "${TARGS[@]}"
+  "$PY" - "$OUT_DIR" "${HSPROF1_BELIEF:-1}" "${READER_RECIPE:-}" <<'PYEOF'
+import json
+import sys
+from pathlib import Path
+
+from beam_scoring import JUDGE_COMPARISON_FIELDS
+from hs_prof1_profile_arms import ARMS, table, write_table_beliefs
+
+out_dir = Path(sys.argv[1])
+report = table(out_dir)
+report["judge_by_arm"] = {}
+for arm in ARMS:
+    summary = json.loads((out_dir / f"scored_{arm}.json").read_text())["summary"]
+    report["judge_by_arm"][arm] = {field: summary[field] for field in JUDGE_COMPARISON_FIELDS}
+table_path = out_dir / "table.json"
+table_path.write_text(json.dumps(report, indent=1))
+print(json.dumps(report["per_ability"], indent=1))
+if sys.argv[2] == "1":
+    recipe = Path(sys.argv[3]) if sys.argv[3] else None
+    sys.exit(write_table_beliefs(out_dir, table_path, recipe=recipe))
+PYEOF
   log "judge phase done: $OUT_DIR/table.json"
 else
   echo "PHASE must be reader, judge or preflight" >&2; exit 2
