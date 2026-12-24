@@ -326,7 +326,3 @@ class TestDeterministicReducers(unittest.TestCase):
             L.reduce_receipt(
                 spec, planner_observations=planner_observations(spec),
                 scaffold_observations=rows, capture_mode="fixture")
-
-
-if __name__ == "__main__":
-    unittest.main()

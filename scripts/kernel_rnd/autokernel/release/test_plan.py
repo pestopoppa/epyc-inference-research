@@ -25,10 +25,7 @@ things NOT shrinking:
 NO inference, NO benchmark, NO build, NO process, NO production path is touched. The
 only writes are into a `tempfile.TemporaryDirectory` this suite creates and removes.
 
-Run:
-    python3 -m unittest scripts/kernel_rnd/autokernel/release/test_plan.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/release/test_plan.py
+Run with pytest.
 """
 from __future__ import annotations
 
@@ -1519,7 +1516,3 @@ class TestMalformedPriorsAreRecordedNotFatal(unittest.TestCase):
                        "frontdoor": {"deployment_status": "retired"}}})
         self.assertEqual((facts, unplannable), ((), ()))
         self.assertEqual({r.role for r in out_of_scope}, {"8072", "frontdoor"})
-
-
-if __name__ == "__main__":
-    unittest.main()

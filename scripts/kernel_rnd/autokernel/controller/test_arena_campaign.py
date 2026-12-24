@@ -662,7 +662,3 @@ class ArenaCampaignTest(unittest.TestCase):
         C.write_receipt(output, receipt)
         self.assertEqual(json.loads(output.read_text(encoding="utf-8")), receipt)
         self.assertEqual(list(output.parent.glob(".audit.json.tmp-*")), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

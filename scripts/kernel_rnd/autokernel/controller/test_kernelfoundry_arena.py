@@ -209,7 +209,3 @@ class KernelFoundryArenaTest(unittest.TestCase):
         self.assertGreaterEqual(extra["qd_transition_count"], 2)
         self.assertGreaterEqual(extra["qd_unique_directions"], 1)
         self.assertEqual(receipt["model"]["call_count"], 4)
-
-
-if __name__ == "__main__":
-    unittest.main()

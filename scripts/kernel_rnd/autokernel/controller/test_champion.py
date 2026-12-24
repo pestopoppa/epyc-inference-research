@@ -648,7 +648,3 @@ class StaticBoundaryTests(unittest.TestCase):
                               "execution", "worktree", "release", "adapters"):
                 self.assertFalse(any(forbidden in item for item in imported),
                                  (name, forbidden, imported))
-
-
-if __name__ == "__main__":
-    unittest.main()

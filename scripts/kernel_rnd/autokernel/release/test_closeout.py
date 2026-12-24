@@ -386,7 +386,3 @@ class CloseoutBoundaryTests(unittest.TestCase):
                              or (isinstance(node.func, ast.Attribute)
                                  and node.func.attr == "OperatorFreezeRequest"))]
         self.assertEqual(constructors, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

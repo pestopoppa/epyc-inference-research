@@ -272,7 +272,3 @@ class WitnessBoundaryTests(unittest.TestCase):
                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
         self.assertFalse(calls & {"system", "popen", "kill", "chmod", "unlink", "rmtree",
                                   "rename", "symlink"})
-
-
-if __name__ == "__main__":
-    unittest.main()

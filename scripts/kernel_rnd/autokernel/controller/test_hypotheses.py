@@ -26,10 +26,7 @@ asserted here rather than described in a docstring:
 NO inference, NO benchmark, NO build, NO model call, NO process. Every file this suite
 writes lives under a per-test temporary directory.
 
-Run:
-    python3 -m unittest scripts/kernel_rnd/autokernel/controller/test_hypotheses.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/controller/test_hypotheses.py
+Run with pytest.
 """
 from __future__ import annotations
 
@@ -2951,7 +2948,3 @@ def audit_falsifier_required_before_claim(source: Optional[str] = None) -> S.Che
     if reasons:
         return S.Check(S.FAIL, tuple(reasons))
     return S.Check(S.PASS)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

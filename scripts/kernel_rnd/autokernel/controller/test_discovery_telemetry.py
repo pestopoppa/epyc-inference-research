@@ -312,7 +312,3 @@ class DiscoveryTelemetryTest(unittest.TestCase):
                         "refusal_reason_sha256": "d" * 64,
                     })
             self.assertFalse((Path(td) / "live").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

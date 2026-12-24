@@ -78,7 +78,3 @@ class ArenaRoundTripReceiptTest(unittest.TestCase):
             R.write_receipt(path, first)
             self.assertEqual(json.loads(path.read_text()), first)
             self.assertFalse(any(path.parent.glob(".receipt.json.tmp-*")))
-
-
-if __name__ == "__main__":
-    unittest.main()

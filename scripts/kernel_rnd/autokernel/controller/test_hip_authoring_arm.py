@@ -206,7 +206,3 @@ class HipAuthoringArmTests(unittest.TestCase):
         self.assertEqual(result, "ok")
         self.assertIn(H.signal.SIGTERM, states[0])
         self.assertIn(H.signal.SIGINT, states[0])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -90,7 +90,3 @@ class Summarise(unittest.TestCase):
 
     def test_no_screens_reports_none_rather_than_zero(self):
         self.assertIsNone(gu.summarise([])["idle_fraction_while_claimed"])
-
-
-if __name__ == "__main__":
-    unittest.main()

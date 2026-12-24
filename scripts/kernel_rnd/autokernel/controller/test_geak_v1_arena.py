@@ -180,7 +180,3 @@ class GeakArenaTest(unittest.TestCase):
             G.GeakArenaDataset(
                 prompt="optimize", evaluator=evaluator,
                 runtime_root=self.root / "outside")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -133,7 +133,3 @@ class ChampionSeedInvariantTests(unittest.TestCase):
                         self._config(tmp / "tree", digests=wrong), store, state)
             self.assertNotIn("champion_seeded_at", state,
                              "a refused seed must not mark the invariant satisfied")
-
-
-if __name__ == "__main__":
-    unittest.main()

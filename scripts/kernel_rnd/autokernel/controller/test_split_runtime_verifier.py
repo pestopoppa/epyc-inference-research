@@ -276,7 +276,3 @@ class SplitRuntimeVerifierTests(unittest.TestCase):
         identity = V.readelf_identity(binary)
         self.assertIn("libllama-bench-impl.so", identity.needed)
         self.assertIsNone(identity.soname)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -43,7 +43,3 @@ class ArenaEvaluatorChildTest(unittest.TestCase):
         document["cases"][0]["execution_time_ms"] = 2.0
         with self.assertRaisesRegex(C.EvaluatorChildError, "self-hash"):
             C.reconstruct_baseline_cases(document, SimpleNamespace)
-
-
-if __name__ == "__main__":
-    unittest.main()

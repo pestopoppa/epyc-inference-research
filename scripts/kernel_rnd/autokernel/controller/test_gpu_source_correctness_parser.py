@@ -119,7 +119,3 @@ class GpuSourceCorrectnessParserTests(unittest.TestCase):
                 E.CorrectnessParseRefusal, "active backend frame"):
             E._parse_correctness(
                 raw, plan(backend="ROCm0", op="RMS_NORM", cases=1))
-
-
-if __name__ == "__main__":
-    unittest.main()

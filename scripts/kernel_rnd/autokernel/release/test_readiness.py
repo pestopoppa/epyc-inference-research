@@ -25,10 +25,7 @@ Every e-process here is run over synthetic per-block effects by
 `evaluator/statistics.py` itself, so the fixtures exercise the real reducer
 rather than a hand-built stand-in for one.
 
-Run:
-    python3 -m unittest scripts/kernel_rnd/autokernel/release/test_readiness.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/release/test_readiness.py
+Run with pytest.
 """
 from __future__ import annotations
 
@@ -3273,7 +3270,3 @@ class AnchorComparatorHasThreeOutcomesTest(unittest.TestCase):
                                       hypothesis=st.HYPOTHESIS_IMPROVEMENT, margin=0.0,
                                       anchor_=self._named(tool="llama-bench")))
         self.assertIn("anchor identity", str(caught.exception))
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

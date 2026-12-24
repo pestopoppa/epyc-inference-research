@@ -63,7 +63,3 @@ class CompositeBuildTest(unittest.TestCase):
     def test_real_c14_store_realises_recipe(self):
         ident = json.load(open(C14_STORE_IDENTITY))
         self.assertEqual(cb.drift(ident["configure_argv"], br.GFX90A_ROCM62_C14), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

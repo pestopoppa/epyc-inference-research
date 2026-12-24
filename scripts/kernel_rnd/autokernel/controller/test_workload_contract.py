@@ -409,7 +409,3 @@ class SplitShardCensusTests(unittest.TestCase):
             p = Path(raw) / "plain.gguf"
             self._shard(p, [(Q4_K, 1 << 20)])
             self.assertEqual(wc.read_split_census(p).dominant_quant, "Q4_K")
-
-
-if __name__ == "__main__":
-    unittest.main()

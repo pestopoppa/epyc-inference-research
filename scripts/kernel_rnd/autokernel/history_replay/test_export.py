@@ -182,7 +182,3 @@ class ExportTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 conn.execute("delete from experiments")
             conn.close()
-
-
-if __name__ == "__main__":
-    unittest.main()

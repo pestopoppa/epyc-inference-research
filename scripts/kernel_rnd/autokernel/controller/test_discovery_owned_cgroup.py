@@ -189,7 +189,3 @@ class Verdict(Base):
         rc, result = self.run_wrapper("exit 1")
         self.assertEqual(rc, W.RC_FAIL)
         self.assertFalse(result["pass"])
-
-
-if __name__ == "__main__":
-    unittest.main()

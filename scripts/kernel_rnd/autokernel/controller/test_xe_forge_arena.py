@@ -370,7 +370,3 @@ class XeForgeArenaTest(unittest.TestCase):
             upstream.pipeline_module.XeForgePipeline = old_pipeline
         del pipeline, executor
         gc.collect()
-
-
-if __name__ == "__main__":
-    unittest.main()

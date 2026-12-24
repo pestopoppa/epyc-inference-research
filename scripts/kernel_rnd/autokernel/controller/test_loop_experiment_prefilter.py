@@ -393,7 +393,3 @@ class StructuralPrefilterTest(PrefilterFixture):
                 "--prefilter-contract", str(self.filter_path),
                 "--output", str(output),
             ])
-
-
-if __name__ == "__main__":
-    unittest.main()

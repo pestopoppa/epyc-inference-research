@@ -97,7 +97,3 @@ class Diff(unittest.TestCase):
         changes = gp.diff(_gate(terminal_rule=True), _gate(terminal_rule=False))
         self.assertEqual(changes[0]["direction"], "changed")
         self.assertNotIn("ratio", changes[0])
-
-
-if __name__ == "__main__":
-    unittest.main()

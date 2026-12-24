@@ -1508,7 +1508,3 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 **opened, "released_at": "2026-08-14T00:00:01Z"}}
             with self.assertRaisesRegex(E.EvidenceProducerError, "physical"):
                 E._validate_claim_boundary(forged, plan=evidence_plan)
-
-
-if __name__ == "__main__":
-    unittest.main()

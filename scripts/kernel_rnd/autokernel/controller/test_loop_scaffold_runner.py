@@ -432,7 +432,3 @@ class ExecutionTest(Fixture):
         trusted["launcher_sha256"] = "0" * 64
         with self.assertRaisesRegex(R.ScaffoldRunnerError, "module identity"):
             R.ActorPin(**trusted)
-
-
-if __name__ == "__main__":
-    unittest.main()

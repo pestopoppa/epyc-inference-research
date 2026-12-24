@@ -194,7 +194,3 @@ class KSearchArenaTest(unittest.TestCase):
             task.make_solution_from_generated_code(
                 cleaned_code="code", raw_code="code", round_num=1,
                 model_name="fixture", target_gpu="MI210", language="triton")
-
-
-if __name__ == "__main__":
-    unittest.main()

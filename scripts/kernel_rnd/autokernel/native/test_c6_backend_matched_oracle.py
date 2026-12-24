@@ -54,7 +54,3 @@ class TestBackendMatchedQ4KOracle(unittest.TestCase):
     def test_shape_mismatch_refused(self):
         with self.assertRaises(ValueError):
             O.q4_k_mmvq_reference(self.weights, self.acts, 31, 256, 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

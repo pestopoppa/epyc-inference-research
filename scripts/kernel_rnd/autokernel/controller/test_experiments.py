@@ -647,10 +647,6 @@ class EpochScopedRanking(unittest.TestCase):
                 bare.recall(epoch=fx.CURRENT_EPOCH, ranking_authorized=True), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class MemorySurvivesADeployment(unittest.TestCase):
     """The defect this store exists to close.
 

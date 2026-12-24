@@ -220,10 +220,6 @@ class FactoryUsesTheRecipe(unittest.TestCase):
         self.assertNotIn('("GGML_HIP", "ON"), ("AMDGPU_TARGETS", "gfx90a")', source)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestGfx90aRocm62V10Recipe(unittest.TestCase):
     """G6: the recipe for selected GPU serving targets, read back from v10."""
 

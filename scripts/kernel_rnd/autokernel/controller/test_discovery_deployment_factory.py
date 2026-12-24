@@ -1626,7 +1626,3 @@ class ChampionC10InstrumentTests(unittest.TestCase):
                 mock.patch.object(F, "_INSTRUMENT_DIFF_PATHS_SHA256", "0" * 64):
             with self.assertRaisesRegex(F.DeploymentFactoryError, "reviewed delta"):
                 F._instrument_review_receipt(self._config(Path(tmp)))
-
-
-if __name__ == "__main__":
-    unittest.main()

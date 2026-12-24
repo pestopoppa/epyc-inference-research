@@ -116,7 +116,3 @@ class PlannerPrompt(unittest.TestCase):
         # v1 contract keys untouched
         self.assertEqual(captured["authoring_contract"]["source_manifest_schema"]["constants"]["schema"],
                          S.SCHEMA_SOURCE_PATCH)
-
-
-if __name__ == "__main__":
-    unittest.main()

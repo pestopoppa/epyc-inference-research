@@ -179,7 +179,3 @@ class LiveMaterialCompilerTest(unittest.TestCase):
             self.compiler(receipt=bad).compile(
                 freeze_request=self.freeze, state=self.state,
                 snapshot=self.snapshot, champion_event=self.champion_event)
-
-
-if __name__ == "__main__":
-    unittest.main()

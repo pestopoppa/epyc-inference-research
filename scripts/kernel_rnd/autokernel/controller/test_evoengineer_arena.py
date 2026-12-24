@@ -344,7 +344,3 @@ class EvoEngineerArenaTest(unittest.TestCase):
         self.assertEqual(controller.run_state_dict.tot_sample_nums, 40)
         self.assertEqual(len(model.prompts), 40)
         self.assertEqual(len(evaluator.calls), 41)
-
-
-if __name__ == "__main__":
-    unittest.main()

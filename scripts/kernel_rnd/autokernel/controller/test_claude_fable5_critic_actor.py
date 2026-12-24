@@ -462,7 +462,3 @@ class ClaudeFable5CriticActorTests(unittest.TestCase):
                     environment={"HOME": temporary}, auth_root=auth,
                     expected_launcher_sha256="0" * 64,
                 )
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -145,7 +145,3 @@ class TheReaderContract(unittest.TestCase):
                 self.assertEqual(inbox.read_inbox(root, note=notes.append),
                                  ["beta", "chi"])
                 self.assertEqual(len(notes), 1, notes)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -171,7 +171,3 @@ class ArenaUpstreamCommonTest(unittest.TestCase):
                     response_format={"type": "json_object"})
             (argv,) = seen_argv
             self.assertNotIn("--output-schema", argv)
-
-
-if __name__ == "__main__":
-    unittest.main()

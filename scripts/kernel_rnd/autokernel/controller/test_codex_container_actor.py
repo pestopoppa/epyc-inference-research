@@ -111,7 +111,3 @@ class CodexContainerActorTest(unittest.TestCase):
                 with self.assertRaises(C.ActorDeadline):
                     C.run_actor(wrapper=wrapper, workspace=Path(tmp), model=C.SUPPORTED_MODELS[0],
                                 effort="high", prompt="p", environment={"CODEX_HOME": tmp})
-
-
-if __name__ == "__main__":
-    unittest.main()

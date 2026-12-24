@@ -341,7 +341,3 @@ else:
             R.run_scaffold_manifest(
                 {"manifest": "unbound"}, output_root="/disposable/output")
         self.assertIn("loop_scaffold_runner", R.SCAFFOLD_GAP)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -76,7 +76,3 @@ class QuantizedPrecisionBoundTest(unittest.TestCase):
         self.assertTrue(self.verdict("q8_1", 1.2e-3).correct)
         self.assertEqual(self.policy("q8_1").input_dtype, "q8_block")
         self.assertFalse(self.verdict("q8_1", 0.5).correct)
-
-
-if __name__ == "__main__":
-    unittest.main()

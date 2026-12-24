@@ -304,7 +304,3 @@ class GpuLoadAdmissionTests(unittest.TestCase):
                 expected_policy_sha256=policy.policy_sha256,
                 expected_policy_file_sha256=policy.file_sha256,
                 expected_effective_context_sha256=H("9"))
-
-
-if __name__ == "__main__":
-    unittest.main()

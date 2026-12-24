@@ -2320,7 +2320,3 @@ class AdapterStageResumeRedGate(unittest.TestCase):
 
     def test_adapter_resume_after_anchor_attribution_is_exactly_once(self):
         self._exercise("anchor_attribution")
-
-
-if __name__ == "__main__":
-    unittest.main()

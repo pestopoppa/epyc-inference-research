@@ -354,7 +354,3 @@ class DeploymentConfigTests(unittest.TestCase):
                     mock.patch.object(D.subprocess, "run", side_effect=lambda *a, **k: SimpleNamespace(returncode=0, stdout=next(replies))):
                 with self.assertRaises(D.DeploymentConfigError):
                     D._verify_production(production, D.FROZEN_PRODUCTION_BRANCH, D.FROZEN_PRODUCTION_HEAD)
-
-
-if __name__ == "__main__":
-    unittest.main()

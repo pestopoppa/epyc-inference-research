@@ -96,7 +96,3 @@ class ReleaseLocalPreflightTests(unittest.TestCase):
             "open", "write", "write_text", "write_bytes", "unlink", "remove",
             "rename", "Popen", "run", "system", "kill", "send_signal",
         }))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2,10 +2,7 @@
 """test_t3_waiver_authority_redteam.py — adversarial pass over what a §10.4 waiver is
 allowed to DO once it has been read.
 
-Run standalone:
-
-    python3 -W error::ResourceWarning -m unittest \
-        scripts.kernel_rnd.autokernel.release.test_t3_waiver_authority_redteam
+Run with pytest.
 
 WHY THIS IS A SEPARATE FILE
 ---------------------------
@@ -474,7 +471,3 @@ class TestTheClaimsThatSurvivedTheAttack(unittest.TestCase):
         """Anti-vacuity for every cell id above: the ones this file asserts are
         REFUSED must not simply be absent from the vocabulary."""
         self.assertIn("llama_cpu.prefill", [c.cell_id for c in matrix_cells()])
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

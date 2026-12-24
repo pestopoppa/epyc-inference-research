@@ -513,7 +513,3 @@ class TestClassificationCarriers(unittest.TestCase):
         self.assertEqual(out.c6_correctness_ref, {"path": "/c6"})
         self.assertEqual(
             out.c6_correctness_receipt_sha256, digest("c6"))
-
-
-if __name__ == "__main__":
-    unittest.main()

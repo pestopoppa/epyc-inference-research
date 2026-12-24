@@ -150,7 +150,3 @@ class TheDigestIsStableAcrossReads(unittest.TestCase):
         first = anchor_integrity.build_digest(FIXTURE_A)
         self.assertEqual(first, anchor_integrity.build_digest(FIXTURE_A))
         self.assertEqual(len(first), 64)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -202,7 +202,3 @@ class ReplayFixtureTests(unittest.TestCase):
             },
         )
         self.assertFalse(gate["hardware_execution"])
-
-
-if __name__ == "__main__":
-    unittest.main()

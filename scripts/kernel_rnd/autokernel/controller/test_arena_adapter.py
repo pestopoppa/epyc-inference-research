@@ -218,7 +218,3 @@ class ArenaAdapterTest(unittest.TestCase):
         self.assertEqual(A.write_preflight_receipt(output, receipt), output.resolve())
         self.assertEqual(json.loads(output.read_text()), receipt)
         self.assertEqual(list(output.parent.glob(".receipt.json.tmp-*")), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

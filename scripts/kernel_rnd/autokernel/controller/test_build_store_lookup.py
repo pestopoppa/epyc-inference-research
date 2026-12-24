@@ -66,7 +66,3 @@ class Roundtrip(unittest.TestCase):
     def test_publish_without_binaries_is_none(self):
         (self.t / "empty").mkdir()
         self.assertIsNone(s.publish(self.t / "store", self.key, build_dir=self.t / "empty", result={}))
-
-
-if __name__ == "__main__":
-    unittest.main()

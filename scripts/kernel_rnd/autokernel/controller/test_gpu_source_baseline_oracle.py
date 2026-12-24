@@ -236,7 +236,3 @@ class QuantizedNmseNumericsTests(unittest.TestCase):
                                       structural=self.structural, policy=policy)
         self.assertEqual(verdict.predicate, "matched_ratio")
         self.assertFalse(verdict.correct)
-
-
-if __name__ == "__main__":
-    unittest.main()

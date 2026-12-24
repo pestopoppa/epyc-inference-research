@@ -35,6 +35,3 @@ class CrashVsVacuous(unittest.TestCase):
     def test_pass_unchanged(self):
         t = LOAD + 'ASMT1_CHECK {"msg": "m", "ret": 0.0, "max_abs": 1.0}\n'
         self.assertEqual(job.judge(U, t, OK, 0, None)[0], 'pass')
-
-
-if __name__ == '__main__': unittest.main()

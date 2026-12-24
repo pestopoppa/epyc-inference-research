@@ -181,7 +181,3 @@ class RewardMonitorContractTest(unittest.TestCase):
         with self.assertRaisesRegex(M.MonitorContractError, "both planted and clean"):
             M.calibrate_monitor(
                 declaration(), (M.LabeledMonitorResult("only-clean", False, False),))
-
-
-if __name__ == "__main__":
-    unittest.main()

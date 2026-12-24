@@ -143,7 +143,3 @@ class HotspotsReachBothActors(unittest.TestCase):
             hotspots=tuple(ev.kernel_hotspots(COMPARISON)))
         fields = dc._screen_iteration_fields(screen, repetition=1)
         self.assertEqual(fields["hotspots"][0]["signature"], "mul_mat_vec_q_q5_0")
-
-
-if __name__ == "__main__":
-    unittest.main()

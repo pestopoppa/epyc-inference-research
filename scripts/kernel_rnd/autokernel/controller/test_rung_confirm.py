@@ -104,7 +104,3 @@ class ConfigureRefusesAMisconfiguredGate(unittest.TestCase):
                 _configure(Path(tmp),
                            production_model=Path(tmp) / "absent.gguf")
             self.assertIn("declared production model", str(caught.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

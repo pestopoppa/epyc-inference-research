@@ -818,7 +818,3 @@ class RocprofV3FactoryAcceptance(unittest.TestCase):
                     synthetic_candidate,
                     profiler_trace_schema_id=E.ROCPROF_V3_TRACE_ID,
                     expected_rows=plan.expected_anchor_profiler_dispatch_rows)
-
-
-if __name__ == "__main__":
-    unittest.main()

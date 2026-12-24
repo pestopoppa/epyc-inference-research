@@ -61,7 +61,3 @@ class PreexistingTmuxServerTest(unittest.TestCase):
         finally:
             tmux("kill-server")  # only the private socket this test created
             shutil.rmtree(tmp, ignore_errors=True)
-
-
-if __name__ == "__main__":
-    unittest.main()

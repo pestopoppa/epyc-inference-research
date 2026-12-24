@@ -32,10 +32,7 @@ each one is paired with a case that must still get through.
 NO inference, NO benchmark, NO build, NO model call, NO process, NO file I/O — the fold
 is a pure function of records held in memory.
 
-Run:
-    python3 -m unittest scripts/kernel_rnd/autokernel/controller/test_do_not_repeat.py
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/controller/test_do_not_repeat.py
+Run with pytest.
 """
 from __future__ import annotations
 
@@ -1802,7 +1799,3 @@ class TestNoneIsNotAnEmptyRecord(unittest.TestCase):
         self.assertEqual(len(D.fold_journal()), 0)
         self.assertEqual(
             D.disposition(G15_REGIME, D.fold_journal()).outcome, S.PASS)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

@@ -402,7 +402,3 @@ class ControllerSandboxContractTest(unittest.TestCase):
             activation["network_profile"], sandbox.NETWORK_OUTBOUND_CLIENT)
         self.assertFalse(activation["broker_fd_inherited"])
         self.assertTrue(teardown["teardown"]["verified_empty"])
-
-
-if __name__ == "__main__":
-    unittest.main()

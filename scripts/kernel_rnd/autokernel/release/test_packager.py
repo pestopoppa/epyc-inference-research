@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 """test_packager.py — the AK6 release packager (design §11.2, §11.3, §11.5, AK7).
 
-Run standalone (no pytest needed):
-
-    python3 -m unittest scripts.kernel_rnd.autokernel.release.test_packager -v
-    python3 -W error::ResourceWarning -m unittest \
-        scripts.kernel_rnd.autokernel.release.test_packager
+Run with pytest.
 
 WHAT THIS SUITE IS FOR
 ----------------------
@@ -2414,7 +2410,3 @@ class TestVersionStalenessCountsTags(unittest.TestCase):
                                "production-consolidated-v8"),
             existing_tags=("production-consolidated-v7", "production-speech-v3"))
         self.assertEqual(version.next_branch, "production-consolidated-v9")
-
-
-if __name__ == "__main__":
-    unittest.main()

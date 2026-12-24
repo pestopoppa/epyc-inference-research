@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 """test_t3.py — the T3 kernel-freeze gate and the release bundle (design §10).
 
-Run standalone (no pytest needed):
-
-    python3 -m unittest scripts.kernel_rnd.autokernel.release.test_t3 -v
-    python3 -W error::ResourceWarning -m unittest \
-        scripts.kernel_rnd.autokernel.release.test_t3
+Run with pytest.
 
 WHAT THIS SUITE IS FOR
 ----------------------
@@ -4512,7 +4508,3 @@ class TestArchivedLibraryAttribution(unittest.TestCase):
         entry = archive().to_dict()["entries"][0]
         self.assertEqual(entry["libraries"][0]["backends"],
                          ["llama_cpu", "llama_gpu"])
-
-
-if __name__ == "__main__":
-    unittest.main()

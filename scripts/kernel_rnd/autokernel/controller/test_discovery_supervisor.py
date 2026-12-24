@@ -632,7 +632,3 @@ class DetachedCanaryTests(unittest.TestCase):
         self.assertTrue(all(
             not Path(row["payload"]["cgroup"]["path"]).exists()
             for row in child_rows))
-
-
-if __name__ == "__main__":
-    unittest.main()

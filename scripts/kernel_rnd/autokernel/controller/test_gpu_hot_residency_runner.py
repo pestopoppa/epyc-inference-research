@@ -161,7 +161,3 @@ class HotResidencyRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "unsealed"):
             self.runner.start(decision("cold_overlap"))
         self.assertEqual(self.events, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

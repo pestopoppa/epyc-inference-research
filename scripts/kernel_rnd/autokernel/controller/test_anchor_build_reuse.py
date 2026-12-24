@@ -172,7 +172,3 @@ class Reuse(unittest.TestCase):
             registry._publish_anchor_build(missing, snapshot=snapshot,
                                            anchor_build_key="k" * 64,
                                            defines=DEFINES, result=_Result())
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -119,7 +119,3 @@ class SeedChampionTests(unittest.TestCase):
         other = blocked.payload
         self.assertEqual(other["blocking_conditions"], ["NO_GREEN_COMPOSITION"],
                          "record_no_champion must remain blocked — the seed does not replace it")
-
-
-if __name__ == "__main__":
-    unittest.main()

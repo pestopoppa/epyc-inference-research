@@ -430,7 +430,3 @@ class HipDecisionGradeTests(unittest.TestCase):
         self.assertTrue(passed["decision"]["candidate_beats_exact_provider"])
         self.assertIn("hip_exact_provider_speedup", {
             row["measurement_id"] for row in passed["belief_measurements"]})
-
-
-if __name__ == "__main__":
-    unittest.main()

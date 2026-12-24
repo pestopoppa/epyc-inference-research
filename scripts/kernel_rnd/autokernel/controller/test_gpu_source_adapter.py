@@ -762,7 +762,3 @@ class GpuSourceAdapterTests(unittest.TestCase):
         if "component_series_keys" in value:
             self.assertIsInstance(value["component_series_keys"], list)
         schemas.content_hash(value)
-
-
-if __name__ == "__main__":
-    unittest.main()

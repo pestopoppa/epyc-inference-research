@@ -74,7 +74,3 @@ class CriticRevisionBudgetTests(unittest.TestCase):
         D._note_portfolio_authoring_failure(state, _row("authoring_refused"))
         self.assertEqual(state["portfolio_critic_revisions"][HYP], 1)
         self.assertEqual(state["portfolio_authoring_failures"][HYP], 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

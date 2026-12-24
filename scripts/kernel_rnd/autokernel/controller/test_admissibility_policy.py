@@ -125,7 +125,3 @@ class ControllerSeamTests(unittest.TestCase):
         with self.assertRaisesRegex(C.DiscoveryControllerError, "does not bind"):
             C.enforce_admissibility_before_model_judgment(
                 ok, context=unbound, require_manifest=True)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

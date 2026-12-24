@@ -340,7 +340,3 @@ class V8DeterministicCorrectnessCapabilityAcceptance(unittest.TestCase):
                 self.assertRaisesRegex(
                     F.DeploymentFactoryError, "module bytes changed"):
             attest()
-
-
-if __name__ == "__main__":
-    unittest.main()

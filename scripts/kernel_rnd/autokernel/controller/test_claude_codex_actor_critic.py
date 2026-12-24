@@ -527,7 +527,3 @@ class ActorCriticControllerTest(unittest.TestCase):
         receipt = json.loads(rendered)
         self.assertEqual(receipt["controller_id"], A.CONTROLLER_ID)
         self.assertEqual(receipt["stop_reason"], "critic_accept")
-
-
-if __name__ == "__main__":
-    unittest.main()

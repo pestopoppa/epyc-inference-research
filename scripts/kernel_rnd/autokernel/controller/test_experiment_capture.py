@@ -142,7 +142,3 @@ class Capture(unittest.TestCase):
         self.assertEqual(subject["measurement"], {})
         self.assertEqual(subject["row"]["refusal_reason"], "MUL_MAT failed on ROCm0")
         self.assertIsNone(cap.verify(payload["belief_capture"], columns, payload))
-
-
-if __name__ == "__main__":
-    unittest.main()

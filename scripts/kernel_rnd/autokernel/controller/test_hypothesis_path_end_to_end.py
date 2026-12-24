@@ -32,9 +32,7 @@ and a loop that cannot make that distinction stops being able to learn.
 NO inference, NO benchmark, NO build, NO model call, NO process spawn. Every file this
 suite writes is under a `tempfile.TemporaryDirectory` it removes.
 
-Run:
-    python3 -W error::ResourceWarning -m unittest \
-        scripts/kernel_rnd/autokernel/controller/test_hypothesis_path_end_to_end.py
+Run with pytest.
 """
 from __future__ import annotations
 
@@ -734,7 +732,3 @@ class MatchesByHypothesisNeverInventsAClearAnswer(_PathCase):
         ))
         mapping = D.matches_by_hypothesis(self.tracker, D.CompiledLedger())
         self.assertEqual(sorted(mapping), ["akh-specific", "akh-vague"])
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

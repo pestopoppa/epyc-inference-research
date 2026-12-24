@@ -79,7 +79,3 @@ class AuthoringRefusalFeedbackTests(unittest.TestCase):
                        "planner_contract_refused", "candidate_semantic_repeat_refused",
                        "portfolio_dnr_refused", "planner_refused"):
             self.assertIn(status, D.AUTHORING_REFUSAL_STATUSES, status)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -3,10 +3,7 @@
 closure (per-phase ratification, the adapter readiness seam, the packager verb
 vocabulary, and backend attribution on archived libraries).
 
-Run standalone:
-
-    python3 -W error::ResourceWarning -m unittest \
-        scripts.kernel_rnd.autokernel.release.test_t3_protocol_binding_redteam
+Run with pytest.
 
 WHY THIS IS A SEPARATE FILE
 ---------------------------
@@ -533,7 +530,3 @@ class TestTheReadinessAuditProvesTheVerdictIsAdjudicated(unittest.TestCase):
                                                  "    return None\n"):
             self.assertEqual(t3.audit_backend_readiness_is_consulted(source).outcome,
                              schemas.COULD_NOT_CHECK, source)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    unittest.main()

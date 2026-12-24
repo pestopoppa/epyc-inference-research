@@ -165,7 +165,3 @@ class TestExternalNumbers(unittest.TestCase):
         payload["roofline_denominator"]["basis"] = "measured_achievable"
         self.assertTrue(any("does not match" in error
                             for error in schemas.validate_external_number(payload)))
-
-
-if __name__ == "__main__":
-    unittest.main()

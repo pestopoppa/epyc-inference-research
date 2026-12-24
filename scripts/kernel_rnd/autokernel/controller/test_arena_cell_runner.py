@@ -1849,7 +1849,3 @@ class ArenaCellRunnerTest(unittest.TestCase):
                 os.killpg(process.pid, 9)
             except ProcessLookupError:
                 pass
-
-
-if __name__ == "__main__":
-    unittest.main()

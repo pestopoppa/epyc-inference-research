@@ -981,7 +981,3 @@ class BlackBoxLaunchGate(unittest.TestCase):
                 D.SealedScreen(
                     "result.json", H, 0.01, classification, H, H, H
                 )
-
-
-if __name__ == "__main__":
-    unittest.main()
