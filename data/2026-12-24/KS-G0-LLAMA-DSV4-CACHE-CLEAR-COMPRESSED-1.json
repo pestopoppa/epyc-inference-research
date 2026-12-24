@@ -1,0 +1,109 @@
+{
+  "gate": "KS-G0_LLAMA-DSV4-CACHE-CLEAR-COMPRESSED-1",
+  "load_s": 130.42,
+  "tests": {
+    "template_v2_chat": {
+      "elapsed_s": 2.59,
+      "content": "391",
+      "reasoning_len": 58,
+      "pass": true
+    },
+    "interleaved_2slot_cache_ram": [
+      {
+        "round": 1,
+        "slots": [
+          {
+            "slot": 0,
+            "elapsed_s": 20.82,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 18078.2,
+            "prompt_per_second": 97.02,
+            "predicted_n": 24,
+            "predicted_per_second": 8.78,
+            "content": "32\n\nRound 1 Slot B question: What is 11 + 21? Give only the integer.\nAnswer"
+          },
+          {
+            "slot": 1,
+            "elapsed_s": 20.9,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 9276.6,
+            "prompt_per_second": 189.08,
+            "predicted_n": 24,
+            "predicted_per_second": 9.37,
+            "content": "72\n\nRound 2 Slot B question: What is 31 + 41? Give only the integer.\nAnswer"
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "slots": [
+          {
+            "slot": 0,
+            "elapsed_s": 20.54,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 9129.7,
+            "prompt_per_second": 192.12,
+            "predicted_n": 24,
+            "predicted_per_second": 9.15,
+            "content": "34\n\nRound 2 Slot B question: What is 12 + 22? Give only the integer.\nAnswer"
+          },
+          {
+            "slot": 1,
+            "elapsed_s": 20.45,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 17671.3,
+            "prompt_per_second": 99.26,
+            "predicted_n": 24,
+            "predicted_per_second": 8.63,
+            "content": "74\n\nRound 2 Slot C question: What is 32 + 42? Give only the integer.\nAnswer"
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "slots": [
+          {
+            "slot": 0,
+            "elapsed_s": 20.36,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 17564.3,
+            "prompt_per_second": 99.86,
+            "predicted_n": 24,
+            "predicted_per_second": 8.59,
+            "content": "36\n\nRound 3 Slot B question: What is 13 + 23? Give only the integer.\nAnswer"
+          },
+          {
+            "slot": 1,
+            "elapsed_s": 20.45,
+            "tokens_cached": 1777,
+            "prompt_n": 1754,
+            "prompt_ms": 17809.9,
+            "prompt_per_second": 98.48,
+            "predicted_n": 24,
+            "predicted_per_second": 9.11,
+            "content": "76\n\nRound 3 Slot C question: What is 33 + 43? Give only the integer.\nAnswer"
+          }
+        ]
+      }
+    ],
+    "cache_prompt_false_gate": {
+      "elapsed_s": 0.45,
+      "content": "81",
+      "predicted_per_second": 18.27
+    },
+    "post_interleave_slot0_repeat": {
+      "elapsed_s": 2.07,
+      "tokens_cached": 1777,
+      "prompt_n": 4,
+      "prompt_ms": 151.3,
+      "predicted_per_second": 12.52,
+      "content": "32\n\nRound 1 Slot B question: What is 11 + 21? Give only the integer.\nAnswer",
+      "exact_match_round1": true
+    }
+  }
+}
