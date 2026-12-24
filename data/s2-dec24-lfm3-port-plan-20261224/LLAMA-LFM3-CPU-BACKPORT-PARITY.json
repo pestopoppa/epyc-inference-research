@@ -1,0 +1,19 @@
+{
+  "task_id": "LLAMA-LFM3-ARCH-FORWARD-PORT-PLAN-1",
+  "leg": "S2 CPU backport + upstream 6db905fd7 greedy & PPL parity smoke (MI210 leg handed to S1)",
+  "date_utc": "2026-12-24",
+  "branch": "s2-v14-lfm3-backport-20261224",
+  "commit_sha": "51b745d5f",
+  "base_sha": "b50185a54",
+  "upstream_ref_sha": "6db905fd7",
+  "model": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q8_0.gguf",
+  "greedy_text_parity_vs_upstream": "IDENTICAL",
+  "upstream_ppl_4chunks": "Final estimate: PPL = 14.0176",
+  "backport_ppl_4chunks": "Final estimate: PPL = 13.9743",
+  "cpu_4t_smoke_speed": {
+    "prompt_tps": 104.5,
+    "gen_tps": 22.0
+  },
+  "custom_kernels_required": 0,
+  "status": "CPU_SMOKE_PASS_AWAITS_S1_MI210_SMOKE"
+}
