@@ -1,0 +1,264 @@
+{
+  "id": "AMD-UP-0",
+  "date": "2026-12-24",
+  "scope": "offline evidence; no GPU execution, no network, no upstream posting",
+  "handoff": "handoffs/active/amd-upstream-contribution.md (INF-88)",
+  "builds_on": [
+    "docs/reports/amd-upstream/contribution-ledger.md",
+    "docs/reports/amd-upstream/candidate-register.md",
+    "docs/reports/amd-upstream/cpu-candidates.md",
+    "docs/reports/amd-upstream/gpu-candidates.md",
+    "data/amd-up4-20261204/"
+  ],
+  "source_refs": [
+    {
+      "branch": "production-consolidated-v13.1",
+      "sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+      "subject": "fix(hip-exl3,fattn,dflash): v13.1 EXL3 M=33..63 guard + 4-wave BK32 + moe_small32 + mixed Q8/Q4 FA_ROWS_INPLACE + adaptive DFlash2 np4 cap",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-consolidated-20261221",
+      "sha": "398afd226df67d1f053778b48bea883b3489bdf6",
+      "subject": "feat(v14-consolidated): fold DS41F dual-schema, TD-SERVER-PRETEMP, 3-PR pre-tokenizer regex uplift",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-davetha-mmq-20261221",
+      "sha": "fecf7b799fe15ae3f7f7dc988865366fc3e3ba73",
+      "subject": "feat(hip-v14): default-off GGML_HIP_MMQ_CDNA_NO_STREAMK & GGML_HIP_MMQ_IQ4_NL levers",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-glimmer15-20261221",
+      "sha": "4ad48b4e19760f64ef8e5ef383ca1c8115db6814",
+      "subject": "feat(v14-glimmer15): Phase A forward-port #26841/#35153/#35170 + EOM parser",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-lever-registry-sprawl-20261221",
+      "sha": "aa4f5884ea2525543585fd8f8487f71c94125603",
+      "subject": "chore(v14-hygiene): register 307 post-7c367be77 levers (339 total)",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-loyal-tq1-fwht-20261222",
+      "sha": "c7d0fd0872c1371c39f199b3bd2d2afbce19d3b9",
+      "subject": "feat(quant,fwht,hip): port LoyalAI explicit-post Hadamard metadata/graph & gfx90a TQ1_0 matvec/dequant",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    },
+    {
+      "branch": "experimental/v14-spec-ns-rollback-20261222",
+      "sha": "7f5552681f4f78739d57c2b455dbd553e28ccaf1",
+      "subject": "test(spec): SPEC-NS-ROLLBACK-AND-PADBLOCK-DET-1 offline W=8 sweep",
+      "repo": "/mnt/raid0/llm/llama.cpp"
+    }
+  ],
+  "toolchain": {
+    "rocm": "6.2.0-66",
+    "hip": "6.2.41133-dd7f95766",
+    "clang": "AMD clang 18.0.0git roc-6.2.0",
+    "note": "handoff wording 'ROCm 6.2.4' is not what this host reports; quote exact strings"
+  },
+  "hardware": {
+    "stated_for_reconciliation": "2x MI210 64 GiB + EPYC 9655 96T",
+    "locally_attested_by_this_work": "none (no device query run)",
+    "prior_ledger_note": "2026-12-08 ledger saw one MI210 via rocm-smi from the agent container",
+    "unmeasured_hardware": [
+      "MI300X",
+      "MI350X",
+      "MI350P"
+    ],
+    "unmeasured_claims": "no performance, correctness or portability claim is made for unmeasured hardware"
+  },
+  "handoff_overlap": {
+    "AMD-UP-1": "done; reuse cpu-candidates.md",
+    "AMD-UP-2": "done; reuse gpu-candidates.md",
+    "AMD-UP-3": "see LIBRARY_RUNTIME_SCOUT.md",
+    "AMD-UP-4": "see PROVENANCE_AND_LICENSE_REVIEW.md; G1 receipts in data/amd-up4-20261204",
+    "AMD-UP-5/6": "out of scope"
+  },
+  "stale_reconciliation": [
+    "README still names production v10 / 'AMD AI Lab' public name (internal-only); see 2026-12-08 ledger section 4",
+    "hardware: single-MI210 notes in older ledger vs stated 2x MI210 64 GiB; unreconciled without a live device query",
+    "ROCm 6.2.4 (handoff) vs 6.2.0 (host)"
+  ],
+  "candidates": [
+    {
+      "id": "G1",
+      "target": "llama.cpp",
+      "device": "gpu",
+      "candidate": "Q8_0 SET_ROWS 32-lane sub-warp kernel (set-rows.cu hunk)",
+      "source_shas": [
+        "97873eae1"
+      ],
+      "disposition": "selected-seq1-not-draft-ready",
+      "provenance": "own code; amd_up4_provenance_audit.json PASS",
+      "license": "MIT (llama.cpp); no Apache-2.0 introduced",
+      "evidence": "data/amd-up4-20261204/amd_up4_rocm624_abba_receipt.json: bit_exact on 16 ABBA runs, n_rows<=64 faster 24/24, n_rows=512 up to +50.4% slower",
+      "blocking_gate": "gate W32 to low-block-count shapes (gated diff exists); ROCm>=6.3 clean upstream build; operator DCO approval",
+      "measured_on_hardware": [
+        "MI210 gfx90a"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "G2",
+      "target": "llama.cpp",
+      "device": "gpu",
+      "candidate": "multi-WG float4 ARGMAX",
+      "source_shas": [
+        "d3c836d57",
+        "932491382"
+      ],
+      "disposition": "needs-evidence",
+      "provenance": "own code",
+      "license": "MIT",
+      "evidence": "none (commit-message prose only)",
+      "blocking_gate": "rebase on upstream argmax work; large-row tests; paired A/B",
+      "measured_on_hardware": [
+        "MI210 gfx90a"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "G3",
+      "target": "llama.cpp",
+      "device": "gpu",
+      "candidate": "M=1 wave64 GEMV (mmvf.cu hunk of a8ca0cc48)",
+      "source_shas": [
+        "a8ca0cc48"
+      ],
+      "disposition": "needs-evidence",
+      "provenance": "own code",
+      "license": "MIT",
+      "evidence": "none (commit-message prose only)",
+      "blocking_gate": "overlap with upstream mmvf work; hand re-port; paired A/B",
+      "measured_on_hardware": [
+        "MI210 gfx90a"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "C1",
+      "target": "llama.cpp",
+      "device": "cpu",
+      "candidate": "AVX-512 quantize_row_q8_K",
+      "source_shas": [
+        "56fe8ef0a",
+        "93f975c87"
+      ],
+      "disposition": "needs-evidence",
+      "provenance": "attribution review open: carrier commits touch IQK files; must be clean re-implementation",
+      "license": "pending attribution review",
+      "evidence": "none (commit-message microbench only)",
+      "blocking_gate": "remove GCC fp-contract attribute; bit-exact test; fresh A/B",
+      "measured_on_hardware": [
+        "EPYC 9655"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "C2",
+      "target": "llama.cpp",
+      "device": "cpu",
+      "candidate": "radix ARGSORT for MoE router rows",
+      "source_shas": [
+        "9cb1c3d61"
+      ],
+      "disposition": "needs-evidence",
+      "provenance": "own code",
+      "license": "MIT",
+      "evidence": "none isolated (bundle receipt only)",
+      "blocking_gate": "isolated microbench; tie-order check",
+      "measured_on_hardware": [
+        "EPYC 9655"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "C3",
+      "target": "llama.cpp",
+      "device": "cpu",
+      "candidate": "parallel radix TOP_K",
+      "source_shas": [
+        "7a9293152"
+      ],
+      "disposition": "needs-evidence",
+      "provenance": "own code",
+      "license": "MIT",
+      "evidence": "weak (n=2/arm, empty-input parity hashes)",
+      "blocking_gate": "clean A/B with real parity",
+      "measured_on_hardware": [
+        "EPYC 9655"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "C4",
+      "target": "llama.cpp",
+      "device": "cpu",
+      "candidate": "AVX-512 ggml_vec_tanh_f32 (reserve)",
+      "source_shas": [
+        "87abdb232"
+      ],
+      "disposition": "discover-reserve",
+      "provenance": "own code",
+      "license": "MIT",
+      "evidence": "none",
+      "blocking_gate": "any isolated evidence",
+      "measured_on_hardware": [],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    },
+    {
+      "id": "A1",
+      "target": "AITER",
+      "device": "gpu",
+      "candidate": "gfx90a support / semantic-mapping issue (questions only)",
+      "source_shas": [
+        "3d9acf320 (embeds AITER .co binaries; not a contribution)"
+      ],
+      "disposition": "draft-questions-only",
+      "provenance": "not reviewed",
+      "license": "UNVERIFIED (AITER license not reviewed offline)",
+      "evidence": "scratch-only INF-06 row, no durable blob",
+      "blocking_gate": "durable re-measure; pinned AITER SHA; duplicate-issue search",
+      "measured_on_hardware": [
+        "MI210 gfx90a"
+      ],
+      "unmeasured_hardware": [
+        "MI300X",
+        "MI350X",
+        "MI350P"
+      ]
+    }
+  ]
+}
