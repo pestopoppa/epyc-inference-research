@@ -213,7 +213,7 @@ def program_text(journal: Path | None = None) -> str:
     """program.md, then the generated top-bandwidth-surfaces section WHOLE (its own slot: never subject to the tail cap),
     then the generated census journal section (last BW_CENSUS_JOURNAL_MAX_LINES lines). Deterministic; a missing or
     unreadable journal yields program.md unchanged."""
-    from autokernel.loop.census_update import JOURNAL_HEAD, SURF_BEGIN, SURF_END, SURF_HEAD
+    from .census_update import JOURNAL_HEAD, SURF_BEGIN, SURF_END, SURF_HEAD
     text = PROGRAM.read_text(encoding="utf-8")
     try:
         j = (journal or BW_CENSUS_JOURNAL).read_text(encoding="utf-8")

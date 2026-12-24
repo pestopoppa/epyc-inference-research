@@ -41,11 +41,11 @@ from pathlib import Path
 from typing import Literal, Mapping
 import json
 import math
-import os
 import re
 import struct
-import subprocess
-import tempfile
+
+
+from ._cpu_reference_runner import run_cpp_probe_suite
 
 
 MARKER = "AK_CPU_NORM_REFERENCE_V1"
@@ -274,55 +274,6 @@ def compare(case: NormCase, output: str, seed: int = SEED, *,
 def probe_argv(binary: Path, case: NormCase, seed: int = SEED) -> list[str]:
     return [str(binary), case.mode, *map(str, case.ne), f"{_f32_bits(case.eps):08x}",
             str(THREADS), str(case.reps), str(seed)]
-
-
-def run_cpp_probe_suite(build_dir: Path, source_root: Path, *, probe: Path,
-                        temp_prefix: str, binary_name: str, label: str,
-                        cases, argv_for, evaluate, result_cls,
-                        launch_env: Mapping[str, str] | None = None,
-                        topology_prefix: tuple[str, ...] = ()):
-    """Compile a C++ reference probe against `build_dir` once and evaluate every case."""
-    build_dir, source_root = Path(build_dir), Path(source_root)
-    lib_dir = build_dir / "bin"
-    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
-              lib_dir / "libggml-cpu.so", source_root / "ggml/include/ggml.h", probe)
-    missing = [str(path) for path in needed if not path.is_file()]
-    if missing:
-        return None, result_cls("unavailable", "candidate ggml library/header or probe missing",
-                                ", ".join(missing))
-    env = dict(os.environ if launch_env is None else launch_env)
-    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
-                                             if env.get("LD_LIBRARY_PATH") else "")
-    metrics = []
-    try:
-        with tempfile.TemporaryDirectory(prefix=temp_prefix) as temp:
-            binary = Path(temp) / binary_name
-            command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
-                       str(probe), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
-                       "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
-            # The loop's toolchain env compiles; only the RUN uses the candidate launch env.
-            built = subprocess.run(command, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ))
-            if built.returncode:
-                return None, result_cls("unavailable", f"{label} probe compile failed",
-                                        built.stderr[-2000:])
-            for case in cases:
-                run = subprocess.run([*topology_prefix, *argv_for(binary, case)],
-                                     capture_output=True, text=True, timeout=120, env=env)
-                if run.returncode:
-                    return None, result_cls("unavailable", f"{case.name} probe did not complete",
-                                            f"exit={run.returncode}; {run.stderr[-1800:]}")
-                try:
-                    result = evaluate(case, run.stdout)
-                except (ValueError, KeyError, OverflowError, StopIteration) as exc:
-                    return None, result_cls("unavailable", f"{case.name} probe output invalid",
-                                            str(exc))
-                if result.status != "pass":
-                    return None, result
-                metrics.append(result.detail)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return None, result_cls("unavailable", f"{label} probe infrastructure fault", str(exc))
-    return metrics, None
 
 
 def check_rms_norm_suite(build_dir: Path, source_root: Path, *,

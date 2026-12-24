@@ -16,7 +16,7 @@ import re
 import subprocess
 from typing import Any, Callable, Iterable, Mapping
 
-from autokernel.controller import workload_contract
+from ..controller import workload_contract
 from .tool_output import strip_ansi
 
 SCHEMA = "epyc.autokernel.workload_census.v1"

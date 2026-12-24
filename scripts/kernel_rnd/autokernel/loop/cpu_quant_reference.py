@@ -13,11 +13,12 @@ from pathlib import Path
 from typing import Literal, Mapping
 import json
 import math
-import os
 import re
 import struct
 import subprocess
 import tempfile
+
+from ._cpu_reference_runner import compile_probe, libraries, missing_inputs, probe_env, sources
 
 
 MARKER = "AK_CPU_QUANT_REFERENCE_V1"
@@ -302,27 +303,15 @@ def check_cpu_quant_suite(build_dir: Path, source_root: Path, *,
     effective_expert_mode = "single" if require_dot_hit else expert_mode
     build_dir, source_root = Path(build_dir), Path(source_root)
     lib_dir = build_dir / "bin"
-    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
-              lib_dir / "libggml-cpu.so", source_root / "ggml/include/ggml.h", PROBE)
-    missing = [str(path) for path in needed if not path.is_file()]
+    missing = missing_inputs(*libraries(lib_dir), *sources(source_root, PROBE))
     if missing:
         return QuantResult("unavailable", "candidate ggml library/header or probe missing",
                            ", ".join(missing))
-    env = dict(os.environ if launch_env is None else launch_env)
-    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
-                                         if env.get("LD_LIBRARY_PATH") else "")
+    env = probe_env(lib_dir, launch_env)
     try:
         with tempfile.TemporaryDirectory(prefix="ak-cpu-quant-ref-") as temp:
             binary = Path(temp) / "quant-reference-probe"
-            command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
-                       str(PROBE), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
-                       "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
-            # Compile with the loop's own toolchain environment. The candidate launch env
-            # is an allowlist with no PATH, so gcc could not find cc1plus there (DS41 run
-            # 10i: every widened-route reference was `unavailable`). Only the probe RUN
-            # below must use the candidate's launch env.
-            built = subprocess.run(command, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ))
+            built = compile_probe(source_root, lib_dir, PROBE, binary)
             if built.returncode:
                 return QuantResult("unavailable", "CPU quant probe compile failed",
                                    built.stderr[-2000:])

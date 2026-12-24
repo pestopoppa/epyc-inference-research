@@ -29,9 +29,9 @@ import fcntl
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from autokernel import journal as journal_module
-from autokernel.loop import scoped_evidence as evidence
-from autokernel.loop.journal_feed_owner import (
+from .. import journal as journal_module
+from . import scoped_evidence as evidence
+from .journal_feed_owner import (
     BoundedReadAckOwner,
     DrainLimits,
     JournalFeedOwner,

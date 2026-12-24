@@ -51,13 +51,14 @@ from dataclasses import dataclass
 from datetime import datetime
 import json
 import math
-import os
 from pathlib import Path
 import re
 import statistics
 import subprocess
 import tempfile
 from typing import Callable, Literal, Mapping, Sequence
+
+from ._cpu_reference_runner import compile_probe, libraries, missing_inputs, probe_env, sources
 from .tool_output import strip_ansi
 
 MARKER = "AK_CPU_FA_REFERENCE_V1"
@@ -453,11 +454,7 @@ def compare_runs(case: FaCase, label: str, anchor: ProbeRun, candidate: ProbeRun
 
 
 def _arm_env(recipe, build_dir: Path) -> dict[str, str]:
-    env = dict(getattr(recipe, "launch_env", None) or os.environ)
-    lib_dir = str(Path(build_dir) / "bin")
-    env["LD_LIBRARY_PATH"] = lib_dir + (":" + env["LD_LIBRARY_PATH"]
-                                        if env.get("LD_LIBRARY_PATH") else "")
-    return env
+    return probe_env(Path(build_dir) / "bin", getattr(recipe, "launch_env", None) or None)
 
 
 def recipe_threads(recipe) -> int:
@@ -479,10 +476,9 @@ def check_anchor_identity(anchor_build: Path, candidate_build: Path, source_root
         runner = native_record.runner(runner)
     anchor_build, candidate_build = Path(anchor_build), Path(candidate_build)
     source_root = Path(source_root)
-    needed = [build / "bin" / name for build in (anchor_build, candidate_build)
-              for name in ("libggml.so", "libggml-base.so", "libggml-cpu.so")]
-    needed += [source_root / "ggml/include/ggml.h", PROBE]
-    missing = [str(path) for path in needed if not path.is_file()]
+    missing = missing_inputs(*libraries(anchor_build / "bin"),
+                             *libraries(candidate_build / "bin"),
+                             *sources(source_root, PROBE))
     if missing:
         return FaResult("unavailable", "FA probe: a ggml library, header or the probe is "
                         "missing", ", ".join(missing))
@@ -499,12 +495,9 @@ def check_anchor_identity(anchor_build: Path, candidate_build: Path, source_root
             for role, build in (("anchor", anchor_build), ("candidate", candidate_build)):
                 lib_dir = build / "bin"
                 binary = Path(temp) / f"fa-reference-probe-{role}"
-                command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
-                           str(PROBE), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
-                           "-lggml-cpu", "-lggml-base", "-lggml", "-ldl", "-o", str(binary)]
                 # Headers come from the candidate tree: the route admits ops.cpp only.
-                built = runner(command, capture_output=True, text=True, timeout=180,
-                               env=dict(os.environ))
+                built = compile_probe(source_root, lib_dir, PROBE, binary,
+                                      extra_libs=("-ldl",), timeout=180, runner=runner)
                 if built.returncode:
                     return FaResult("unavailable", f"FA probe compile failed ({role})",
                                     built.stderr[-2000:])

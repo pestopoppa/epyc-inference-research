@@ -34,7 +34,8 @@ import math
 import re
 import struct
 
-from .cpu_norm_reference import _f32_bits, _fnv1a, _mix, run_cpp_probe_suite
+from ._cpu_reference_runner import run_cpp_probe_suite
+from .cpu_norm_reference import _f32_bits, _fnv1a, _mix
 
 
 MARKER = "AK_CPU_FUSION_REFERENCE_V1"

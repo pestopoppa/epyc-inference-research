@@ -774,7 +774,6 @@ ALLOWLIST: dict[str, tuple[int, str]] = {
     "archive.py:keep:TemporaryDirectory": (1, _SELF_CLEANING + " (private git index)"),
     "archive.py:keep:write_text": (1, "commit message inside the self-cleaning private-index dir"),
     "cpu_quant_reference.py:check_cpu_quant_suite:TemporaryDirectory": (1, _SELF_CLEANING + " (probe build)"),
-    "cpu_fusion_reference.py:check_norm_mulmat_suite:TemporaryDirectory": (1, _SELF_CLEANING + " (probe build)"),
     "cross_target.py:append:open-write": (1, "evidence: cross-target lineage ledger (flock append beside the lane binding)"),
     "cross_target.py:enqueue_gate:mkdir": (1, "input: <lane store>/inbox, the planner's existing hypothesis channel"),
     "cross_target.py:enqueue_gate:write_text": (1, "input: one queued gate-this-keep hypothesis in the lane inbox (retired when the champion carries the keep)"),
@@ -801,7 +800,7 @@ ALLOWLIST: dict[str, tuple[int, str]] = {
     "lane_targets.py:cross_check:write_text": (1, "evidence: cross-target check record per keep"),
     "lane_targets.py:resolve:open-write": (1, "per-lane flock file beside the lane binding"),
     "runtime_identity.py:Ledger.__init__:mkdir": (1, "evidence: <store> for the runtime-treatment identity ledger"),
-    "cpu_norm_reference.py:check_rms_norm_suite:TemporaryDirectory": (1, _SELF_CLEANING + " (probe build)"),
+    "_cpu_reference_runner.py:run_cpp_probe_suite:TemporaryDirectory": (1, _SELF_CLEANING + " (probe build)"),
     "gdn_reference.py:check_cpu_gdn:TemporaryDirectory": (1, _SELF_CLEANING + " (probe build)"),
     "hotspots.py:profile:TemporaryDirectory": (1, _SELF_CLEANING + " (rocprof trace)"),
     "integrity.py:candidate_tree:mkstemp": (1, "temp git index unlinked in finally; lands in the run scope's tmp"),
@@ -1277,7 +1276,7 @@ class NewWriterScratchBoundaries(Base):
             with mock.patch.object(gates, "compiles", side_effect=synthetic_compile), \
                     mock.patch.object(gates, "_build_identity", side_effect=synthetic_artifact), \
                     mock.patch.object(anchor_integrity, "object_digest", return_value="synthetic-object-identity"):
-                with reg.scope("run", name="ppl") as owner:
+                with reg.scope("run", name="ppl"):
                     tools = ns["ppl_contract_tools_build"](slot, head)
                     self.assertEqual(ns["ppl_contract_tools_build"](slot, head), tools)
                     bisect = ns["ppl_contract_bisect_build"](earlier)

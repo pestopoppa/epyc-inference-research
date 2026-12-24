@@ -5,7 +5,8 @@ Production entry chain: ``serial_run`` (finite serial batches, owns serial-state
 loop-continuation.json) launches this module as its child, passing the resolved campaign
 roster. Run directly only for a single batch; legacy GPU example:
 
-    python3 -m scripts.kernel_rnd.autokernel.loop.run \\
+    cd scripts/kernel_rnd
+    python3 -u -m autokernel.loop.run \\
         --worktree <tree> --anchor-build <anchor build dir> --model <gguf> \\
         --store <loop-memory store> --iterations 10
 

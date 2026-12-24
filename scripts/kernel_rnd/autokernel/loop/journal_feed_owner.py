@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from autokernel import journal as journal_module
+from .. import journal as journal_module
 
 
 class FeedOwnerError(RuntimeError):

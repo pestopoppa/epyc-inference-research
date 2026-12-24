@@ -13,9 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Mapping
 import math
-import os
 import subprocess
 import tempfile
+
+from ._cpu_reference_runner import compile_probe, libraries, missing_inputs, probe_env, sources
 
 
 D, H, T, K = 64, 2, 4, 2
@@ -83,28 +84,16 @@ def check_cpu_gdn(build_dir: Path, source_root: Path, *,
     build_dir = Path(build_dir)
     source_root = Path(source_root)
     lib_dir = build_dir / "bin"
-    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
-              lib_dir / "libggml-cpu.so")
-    missing = [str(path) for path in needed if not path.is_file()]
+    missing = missing_inputs(*libraries(lib_dir))
     if missing:
         return GDNResult("unavailable", "candidate ggml libraries missing", ", ".join(missing))
-    include_dir = source_root / "ggml" / "include"
-    if not (include_dir / "ggml.h").is_file() or not PROBE.is_file():
+    if not all(path.is_file() for path in sources(source_root, PROBE)):
         return GDNResult("unavailable", "GDN probe source or ggml headers missing")
-    env = dict(os.environ if launch_env is None else launch_env)
-    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
-                                             if env.get("LD_LIBRARY_PATH") else "")
+    env = probe_env(lib_dir, launch_env)
     try:
         with tempfile.TemporaryDirectory(prefix="ak-gdn-ref-") as temp:
             binary = Path(temp) / "gdn-reference-probe"
-            compile_argv = ["c++", "-std=c++17", "-O2", "-I", str(include_dir),
-                            str(PROBE), "-L", str(lib_dir),
-                            "-Wl,-rpath," + str(lib_dir),
-                            "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
-            # Toolchain env for the compile; the launch env has no PATH (see
-            # cpu_quant_reference). Only the probe run uses the candidate's launch env.
-            built = subprocess.run(compile_argv, capture_output=True, text=True,
-                                   timeout=120, env=dict(os.environ))
+            built = compile_probe(source_root, lib_dir, PROBE, binary)
             if built.returncode:
                 return GDNResult("unavailable", "GDN probe compile failed", built.stderr[-2000:])
             run = subprocess.run([*topology_prefix, str(binary)], capture_output=True,
