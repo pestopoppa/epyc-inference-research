@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
-import json
 import math
 import re
 from typing import Any, Iterable
 
 from . import authoring_contract
+from ._durable import canonical_sha256 as _digest
 
 
 CONTRACT_SCHEMA = "epyc.autokernel.loop_engineering_experiment.v1"
@@ -40,14 +40,6 @@ _SHA_RE = re.compile(r"[0-9a-f]{64}")
 
 class LoopExperimentError(ValueError):
     """The experiment is confounded, mutable, incomplete, or authority-seeking."""
-
-
-def _canonical(payload: object) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-
-def _digest(payload: object) -> str:
-    return hashlib.sha256(_canonical(payload)).hexdigest()
 
 
 def _text(value: object, label: str) -> str:

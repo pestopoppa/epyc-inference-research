@@ -13,10 +13,8 @@ from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
 from typing import Any, Mapping, Sequence
@@ -24,6 +22,9 @@ from typing import Any, Mapping, Sequence
 from . import loop_experiment_prefilter as prefilter
 from . import loop_experiment_runner as runner
 from . import loop_experiments as experiments
+from ._durable import atomic_json
+from ._durable import canonical_sha256 as _digest
+from ..storage import hash_file as _file_sha
 
 
 PRODUCER_ID = "autokernel.controller.loop_experiment_beliefs/v1"
@@ -64,22 +65,6 @@ _METRICS = (
 
 class BeliefProjectionError(ValueError):
     """The reduction cannot support an exact prospective belief projection."""
-
-
-def _canonical(value: object) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-
-def _digest(value: object) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _file_sha(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _sha(value: object, label: str) -> str:
@@ -314,18 +299,7 @@ def _load_json(path: Path, label: str) -> dict[str, Any]:
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     if not path.is_absolute() or path.exists() or path.is_symlink():
         raise BeliefProjectionError("output must be a new absolute file")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    try:
-        with temporary.open("xb") as handle:
-            handle.write(json.dumps(
-                dict(payload), indent=2, sort_keys=True).encode("utf-8") + b"\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+    atomic_json(path, dict(payload))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -33,6 +33,10 @@ from typing import Any, Callable, Mapping, Sequence
 
 from . import authoring_contract
 from . import loop_experiments as experiments
+from ._durable import atomic_json
+from ._durable import atomic_write as _atomic_write
+from ._durable import canonical_sha256 as _digest
+from ..storage import hash_file as _file_sha
 
 
 MANIFEST_SCHEMA = "epyc.autokernel.loop_experiment_execution_manifest.v1"
@@ -83,24 +87,8 @@ class LoopRunnerError(RuntimeError):
     """Execution would be unbound, unsafe, incomplete, or authority-seeking."""
 
 
-def _canonical(payload: object) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-
-def _digest(payload: object) -> str:
-    return hashlib.sha256(_canonical(payload)).hexdigest()
-
-
 def _bytes_sha(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
-
-
-def _file_sha(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _text(value: object, label: str) -> str:
@@ -116,23 +104,8 @@ def _sha(value: object, label: str) -> str:
     return value
 
 
-def _atomic_write(path: Path, content: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    try:
-        with temporary.open("xb") as handle:
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
-
-
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
-    _atomic_write(path, json.dumps(
-        dict(payload), indent=2, sort_keys=True).encode("utf-8") + b"\n")
+    atomic_json(path, dict(payload))
 
 
 def _tree_state(root: Path) -> dict[str, str]:

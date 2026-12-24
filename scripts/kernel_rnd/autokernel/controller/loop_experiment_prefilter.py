@@ -18,16 +18,19 @@ their filter.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
 from typing import Any, Mapping, Sequence
 
 from . import loop_experiment_runner as runner
 from . import loop_experiments as experiments
+from ._durable import atomic_json
+from ._durable import atomic_write
+from ._durable import canonical_bytes as _canonical
+from ._durable import canonical_sha256 as _digest
+from ..storage import hash_file as _file_sha
 
 
 PREFILTER_SCHEMA = "epyc.autokernel.planner_structural_prefilter_contract.v1"
@@ -43,22 +46,6 @@ class PrefilterError(ValueError):
     """Reduction input is mutable, incomplete, under-specified, or unbound."""
 
 
-def _canonical(payload: object) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-
-def _digest(payload: object) -> str:
-    return hashlib.sha256(_canonical(payload)).hexdigest()
-
-
-def _file_sha(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _sha(value: object, label: str) -> str:
     if not isinstance(value, str) or not _SHA_RE.fullmatch(value):
         raise PrefilterError(f"{label} must be a lowercase SHA-256")
@@ -68,35 +55,13 @@ def _sha(value: object, label: str) -> str:
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     if not path.is_absolute() or path.exists() or path.is_symlink():
         raise PrefilterError("output must be a new absolute file")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    try:
-        with temporary.open("xb") as handle:
-            handle.write(json.dumps(
-                dict(payload), indent=2, sort_keys=True).encode("utf-8") + b"\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+    atomic_json(path, dict(payload))
 
 
 def _atomic_canonical(path: Path, payload: Mapping[str, Any]) -> None:
-    """Write bytes whose SHA is the mapping's canonical digest."""
     if not path.is_absolute() or path.exists() or path.is_symlink():
         raise PrefilterError("output must be a new absolute file")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    try:
-        with temporary.open("xb") as handle:
-            handle.write(_canonical(dict(payload)))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+    atomic_write(path, _canonical(dict(payload)))
 
 
 def _producer_pin() -> dict[str, str]:

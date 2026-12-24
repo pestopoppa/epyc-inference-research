@@ -522,7 +522,10 @@ class ArenaCellRunnerTest(unittest.TestCase):
             maximum_wall_hours=32.0)
         with mock.patch.object(
             C, "_implementation_audit",
-            return_value={"executable": True, "missing_artifacts": []},
+            return_value={
+                "executable": True, "missing_artifacts": [],
+                "source_identity": {"observed_commit": "b" * 40},
+            },
         ):
             receipt = runner(request)
         self.assertEqual(
@@ -532,6 +535,7 @@ class ArenaCellRunnerTest(unittest.TestCase):
             self.assertEqual(len(run["measurement_windows"]), 2)
             belief = run["belief_receipt"]
             self.assertEqual(belief["status"], "pass")
+            self.assertEqual(belief["source"]["arm_source_commit"], "b" * 40)
             self.assertEqual(len(belief["belief_measurements"]), 2)
             self.assertEqual(
                 belief["belief_measurements"][0]["extra"]["controller_id"],

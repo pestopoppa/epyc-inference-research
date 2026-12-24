@@ -162,8 +162,10 @@ class ArmImplementation:
                 raise ArenaCampaignError(
                     f"{self.arm_id}: a ready controller requires an argv")
             if self.arm_id != BASELINE_ARM_ID:
-                for field in ("source_root", "source_commit", "entrypoint_path",
-                              "entrypoint_sha256"):
+                fields = ("source_root", "entrypoint_path", "entrypoint_sha256")
+                if self.source_root != IN_TREE_SOURCE_ROOT:
+                    fields += ("source_commit",)
+                for field in fields:
                     if getattr(self, field) is None:
                         raise ArenaCampaignError(
                             f"{self.arm_id}: a ready controller requires {field}")
@@ -437,6 +439,14 @@ def load_spec(path: str | Path) -> CampaignSpec:
     ) for row in arm_rows if isinstance(row, Mapping))
     if len(arms) != len(arm_rows):
         raise ArenaCampaignError("every arm row must be an object")
+    for arm in arms:
+        if (arm.availability == "ready" and arm.source_root == IN_TREE_SOURCE_ROOT
+                and arm.source_commit is None):
+            entrypoint = (REPOSITORY_ROOT / (arm.entrypoint_path or "")).resolve()
+            if (not entrypoint.is_relative_to(REPOSITORY_ROOT)
+                    or not entrypoint.is_file()
+                    or _sha256_file(entrypoint) != arm.entrypoint_sha256):
+                raise ArenaCampaignError(f"{arm.arm_id}: controller entrypoint digest mismatch")
     return CampaignSpec(
         config_path=str(source),
         config_sha256=_sha256_file(source),
@@ -620,7 +630,9 @@ def _implementation_audit(arm: ArmImplementation) -> dict[str, Any]:
                 else:
                     observed_commit = commit_run.stdout.strip()
                     observed_dirty = bool(status_run.stdout.strip())
-                    if in_tree:
+                    if in_tree and arm.source_commit is None:
+                        pin_relation = "entrypoint_digest"
+                    elif in_tree:
                         ancestor_run = subprocess.run(
                             ("git", "-C", str(source), "merge-base", "--is-ancestor",
                              str(arm.source_commit), observed_commit),

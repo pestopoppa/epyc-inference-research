@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 import json
 import subprocess
@@ -273,15 +274,6 @@ class ArenaCampaignTest(unittest.TestCase):
         self.assertEqual(actor.model_ids, AC.PINNED_MODEL_IDS)
         self.assertEqual(actor.required_clis, AC.REQUIRED_CLIS)
         self.assertEqual(actor.missing_artifacts, ())
-        pinned = subprocess.run(
-            ("git", "-C", str(C.REPOSITORY_ROOT), "show",
-             f"{actor.source_commit}:{actor.entrypoint_path}"),
-            capture_output=True, check=True)
-        self.assertEqual(hashlib.sha256(pinned.stdout).hexdigest(),
-                         actor.entrypoint_sha256)
-        subprocess.run(
-            ("git", "-C", str(C.REPOSITORY_ROOT), "merge-base", "--is-ancestor",
-             actor.source_commit, "HEAD"), check=True)
         k_search = next(arm for arm in spec.arms if arm.arm_id == KS.CONTROLLER_ID)
         self.assertEqual(k_search.availability, "ready")
         self.assertEqual(k_search.adapter_kind, "k_search_world_model_arena_v1")
@@ -359,48 +351,49 @@ class ArenaCampaignTest(unittest.TestCase):
             evoengineer.upstream_license_sha256,
             EVO.EXPECTED_SOURCE_SHA256["LICENSE"])
         self.assertEqual(evoengineer.missing_artifacts, ())
-        refreshed = (evoengineer, kernelfoundry, k_search, xe_forge, geak)
-        for arm in refreshed:
-            pinned = subprocess.run(
-                ("git", "-C", str(C.REPOSITORY_ROOT), "show",
-                 f"{arm.source_commit}:{arm.entrypoint_path}"),
-                capture_output=True, check=True)
-            self.assertEqual(
-                hashlib.sha256(pinned.stdout).hexdigest(),
-                arm.entrypoint_sha256)
+        for arm in (actor, evoengineer, kernelfoundry, k_search, xe_forge, geak):
+            self.assertIsNone(arm.source_commit)
             self.assertEqual(
                 sha(C.REPOSITORY_ROOT / arm.entrypoint_path),
                 arm.entrypoint_sha256)
-            subprocess.run(
-                ("git", "-C", str(C.REPOSITORY_ROOT), "merge-base",
-                 "--is-ancestor", arm.source_commit, "HEAD"), check=True)
 
-    def test_repository_evoengineer_fresh_current_source_is_admitted(self):
+    def test_load_spec_rejects_mismatched_in_tree_entrypoint_digest(self):
+        manifest = json.loads(CONFIG.read_text(encoding="utf-8"))
+        manifest["arms"][1]["entrypoint_sha256"] = "0" * 64
+        config = self.source.parent / "mismatched-campaign.json"
+        config.write_text(json.dumps(manifest), encoding="utf-8")
+
+        with self.assertRaisesRegex(C.ArenaCampaignError, "entrypoint digest mismatch"):
+            C.load_spec(config)
+
+    def test_in_tree_source_admission_uses_head_and_entrypoint_digest(self):
         spec = C.load_spec(CONFIG)
-        evoengineer = next(
-            arm for arm in spec.arms if arm.arm_id == EVO.CONTROLLER_ID)
-        original_which = C.shutil.which
-
-        def required_tools_present(name):
-            if name == "codex":
-                return sys.executable
-            return original_which(name)
+        actor = next(arm for arm in spec.arms if arm.arm_id == AC.CONTROLLER_ID)
+        actor = replace(actor, entrypoint_sha256=sha(self.entrypoint))
 
         with (
-            mock.patch.object(
-                C.shutil, "which", side_effect=required_tools_present),
-            mock.patch.object(
-                C, "_upstream_source_audit",
-                return_value=({"fixture": "pinned upstream"}, [])),
+            mock.patch.object(C, "REPOSITORY_ROOT", self.source),
+            mock.patch.object(C.shutil, "which", return_value=sys.executable),
+            mock.patch.object(C.subprocess, "run", wraps=subprocess.run) as git,
         ):
-            row = C._implementation_audit(evoengineer)
+            row = C._implementation_audit(actor)
+            tampered = C._implementation_audit(
+                replace(actor, entrypoint_sha256="0" * 64))
+            self.entrypoint.write_text("# dirty", encoding="utf-8")
+            dirty = C._implementation_audit(actor)
+
         self.assertTrue(row["executable"], row["missing_artifacts"])
         identity = row["source_identity"]
         self.assertTrue(identity["clean"])
-        self.assertEqual(identity["pin_relation"], "ancestor")
+        self.assertIsNone(identity["expected_commit"])
+        self.assertEqual(identity["observed_commit"], self.source_commit)
+        self.assertEqual(identity["pin_relation"], "entrypoint_digest")
+        self.assertFalse(tampered["executable"])
+        self.assertIn("controller entrypoint expected", " ".join(tampered["missing_artifacts"]))
+        self.assertFalse(dirty["executable"])
+        self.assertIn("controller source checkout is not clean", dirty["missing_artifacts"])
         self.assertEqual(
-            identity["observed_entrypoint_sha256"],
-            identity["pinned_entrypoint_sha256"])
+            {call.args[0][3] for call in git.call_args_list}, {"rev-parse", "status"})
 
     def test_controller_coverage_is_two_only_when_both_clis_are_present(self):
         actor = C.ArmImplementation(

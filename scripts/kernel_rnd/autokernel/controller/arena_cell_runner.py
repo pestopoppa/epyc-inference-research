@@ -912,7 +912,8 @@ class GovernedArenaCellRunner:
         self._assert_static_identities()
         completed_task_audit = arena_campaign._task_audit(self.arena_root, request.task)
         completed_arm_audit = arena_campaign._implementation_audit(request.arm)
-        if not completed_task_audit["ready"] or not completed_arm_audit["executable"]:
+        if (not completed_task_audit["ready"] or not completed_arm_audit["executable"]
+                or completed_arm_audit.get("source_identity") != arm_audit.get("source_identity")):
             raise ArenaCellRunnerError(
                 "task or controller source identity changed during checkpoint execution")
         if worker_result.get("schema") != CHECKPOINT_SCHEMA:
@@ -960,7 +961,10 @@ class GovernedArenaCellRunner:
                 preflight_sha256=self.preflight["receipt_sha256"],
                 source={
                     "arm_source_root": request.arm.source_root,
-                    "arm_source_commit": request.arm.source_commit,
+                    "arm_source_commit": (
+                        (arm_audit.get("source_identity") or {}).get("observed_commit")
+                        or request.arm.source_commit
+                    ),
                     "entrypoint_path": request.arm.entrypoint_path,
                     "entrypoint_sha256": request.arm.entrypoint_sha256,
                     "model_ids": list(request.arm.model_ids),

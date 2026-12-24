@@ -34,8 +34,11 @@ from typing import Any, Mapping, Sequence
 
 from . import arena_adapter
 from . import hip_authoring_arm as hip
+from ._durable import atomic_json
+from ._durable import canonical_sha256 as _canonical_sha256
 from ..evaluator import devices, statistics
 from ..execution import reward_hack_scan, sandbox
+from ..storage import hash_file as _sha256
 
 
 SCHEMA = "epyc.autokernel.hip_decision_grade.v1"
@@ -66,20 +69,6 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _canonical_sha256(payload: object) -> str:
-    return hashlib.sha256(json.dumps(
-        payload, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")).hexdigest()
-
-
 def _read_counter_csv(path: Path) -> bytes:
     flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -103,9 +92,13 @@ def _read_counter_csv(path: Path) -> bytes:
                 raise ValueError("counter profile raw CSV exceeds the bounded read size")
         after = os.fstat(descriptor)
         linked_after = os.stat(path, follow_symlinks=False)
-        identity = lambda value: (
-            value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
-            value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+        def identity(value: os.stat_result) -> tuple[int, ...]:
+            return (
+                value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+                value.st_size, value.st_mtime_ns, value.st_ctime_ns,
+            )
+
         if (identity(before) != identity(after)
                 or identity(after) != identity(linked_after)
                 or size != after.st_size):
@@ -346,14 +339,7 @@ def _self_hash(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    with temporary.open("x", encoding="utf-8") as handle:
-        json.dump(dict(payload), handle, indent=2, sort_keys=True)
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    atomic_json(path, dict(payload))
 
 
 def _write_f32(path: Path, values: Sequence[float]) -> None:

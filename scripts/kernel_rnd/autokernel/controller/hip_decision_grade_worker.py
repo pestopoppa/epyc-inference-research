@@ -20,22 +20,15 @@ import time
 from typing import Any, Sequence
 
 
-def _atomic_json(path: Path, payload: object) -> None:
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    with temporary.open("x", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, sort_keys=True)
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+if __package__:
+    from ._durable import atomic_json as _atomic_json, canonical_sha256
+else:
+    from _durable import atomic_json as _atomic_json, canonical_sha256
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def _prepare_python_sink(work: Path) -> None:
@@ -129,8 +122,7 @@ def _cache_identity(root: Path) -> dict[str, Any]:
     for path in sorted(root.rglob("*")):
         if path.is_file() and not path.is_symlink():
             files[path.relative_to(root).as_posix()] = _sha256(path)
-    encoded = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
-    return {"files": files, "tree_sha256": hashlib.sha256(encoded).hexdigest()}
+    return {"files": files, "tree_sha256": canonical_sha256(files)}
 
 
 def timing(source: Path, work: Path, specification: dict[str, Any]) -> dict[str, Any]:

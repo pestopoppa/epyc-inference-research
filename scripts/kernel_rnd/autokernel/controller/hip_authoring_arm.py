@@ -19,7 +19,6 @@ import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
 import json
 import math
 import os
@@ -32,8 +31,11 @@ import sys
 from typing import Any, Callable, Mapping, Sequence
 
 from . import arena_adapter
+from ._durable import atomic_json
+from ._durable import canonical_sha256 as _canonical_sha256
 from ..execution import device_sampler
 from ..resource import device_claim
+from ..storage import hash_file as _sha256_file
 
 
 SCHEMA = "epyc.autokernel.hip_authoring_roundtrip.v1"
@@ -63,19 +65,6 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _canonical_sha256(payload: object) -> str:
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-
-
 def _self_hash(payload: Mapping[str, Any]) -> dict[str, Any]:
     result = dict(payload)
     result["receipt_sha256"] = _canonical_sha256(result)
@@ -83,23 +72,7 @@ def _self_hash(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    try:
-        with temporary.open("x", encoding="utf-8") as handle:
-            json.dump(dict(payload), handle, indent=2, sort_keys=True)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+    atomic_json(path, dict(payload), fsync_dir=True)
     return path
 
 

@@ -79,7 +79,6 @@
         "."
       ],
       "source_root": "repository://.",
-      "source_commit": "537163d5696ab646a0d8ef4b543d78da1199332c",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/claude_codex_actor_critic.py",
       "entrypoint_sha256": "675434e64b6fca6bc9867f124466892e35ad8e0f1aaf377ea67c1808b551e722",
       "model_ids": [
@@ -116,7 +115,6 @@
         "/mnt/raid0/llm/autokernel/vendor/arena-controllers/evoengineer"
       ],
       "source_root": "repository://.",
-      "source_commit": "9f55e94caacebfe23f26a97c5307f7a742a7c69c",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/evoengineer_arena.py",
       "entrypoint_sha256": "d625647934be61aef5eb49cb1e3ce6689dd38825f02ac226e8631d1417189ed6",
       "model_ids": [
@@ -161,7 +159,6 @@
         "/mnt/raid0/llm/autokernel/vendor/arena-controllers/kernelfoundry"
       ],
       "source_root": "repository://.",
-      "source_commit": "381bc55e5eadb58763d86e0043da0884b26eea3a",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/kernelfoundry_arena.py",
       "entrypoint_sha256": "98a89b745eb32a9f067020615878ead2820672cdd27b387d951a80c5c0e4ec98",
       "model_ids": [
@@ -204,7 +201,6 @@
         "/mnt/raid0/llm/autokernel/vendor/arena-controllers/k-search"
       ],
       "source_root": "repository://.",
-      "source_commit": "381bc55e5eadb58763d86e0043da0884b26eea3a",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/k_search_arena.py",
       "entrypoint_sha256": "abf5a2a5d0e6efd18ac6e5563f9a24012ce47cb5cd290fc20e356159683acbde",
       "model_ids": [
@@ -247,7 +243,6 @@
         "/mnt/raid0/llm/autokernel/vendor/arena-controllers/xe-forge"
       ],
       "source_root": "repository://.",
-      "source_commit": "381bc55e5eadb58763d86e0043da0884b26eea3a",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/xe_forge_arena.py",
       "entrypoint_sha256": "7ecaf2139872ed0c3ca0561bf509393ce49ea862876472460874b725fc9971ca",
       "model_ids": [
@@ -292,7 +287,6 @@
         "/mnt/raid0/llm/autokernel/vendor/arena-controllers/geak-v1"
       ],
       "source_root": "repository://.",
-      "source_commit": "381bc55e5eadb58763d86e0043da0884b26eea3a",
       "entrypoint_path": "scripts/kernel_rnd/autokernel/controller/geak_v1_arena.py",
       "entrypoint_sha256": "a7ad925b293110d12e7ff9a64fa09e2aebcd3bebacf11a2c26ce09ef8f847df9",
       "model_ids": [
