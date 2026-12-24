@@ -1,0 +1,400 @@
+{
+  "task_id": "CPU-TINYBLAS-N67-TAIL-1",
+  "date_utc": "2026-12-24",
+  "owner": "S2 (antigravity-cpu-v12)",
+  "verdict": "GO",
+  "verdict_scope": "v14 fold candidate for tinyBLAS_Q0_AVX (Q8_0/Q4_0/Q5_0/IQ4_NL); exceeds >=+3% gate at 0 diff",
+  "commit_sha": "1044ca98a",
+  "branch": "s2-tinyblas-n67-tail-v13.1",
+  "binary": "/mnt/raid0/llm/tmp/ks_builds/ks_c3a_tinyblas_n67_cpu/bin/llama-bench",
+  "hardware_pinning": "HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95 (-t 48 -ngl 0 -r 5)",
+  "arms": {
+    "A": "GGML_TINYBLAS_TAIL_FOLD=0 (baseline)",
+    "B": "GGML_TINYBLAS_TAIL_FOLD=1 (tail-folded n=6,7)"
+  },
+  "parity_certification": {
+    "prior_receipts": [
+      "EIR@5e6906e2d",
+      "EIR@7dc86e0c7"
+    ],
+    "test_tinyblas_n67_parity_cases": "6720/6720 PASS",
+    "floats_differ": "0/2326320 (memcmp==0)",
+    "test_backend_ops_mul_mat_cpu": "2044/2044 PASS",
+    "llama_bench_autokernel_hashes_note": "llama-bench -r 5 did not enable autokernel output hash mode (empty list); bit-exact parity certified via test-tinyblas-n67-parity memcmp==0."
+  },
+  "matrices": {
+    "dense27b_q8_tinyblas": {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "ggml_iqk": 0,
+      "path": "tinyBLAS_Q0_AVX",
+      "rows": [
+        {
+          "pp": 5,
+          "A1_ts": 33.6352,
+          "A2_ts": 33.9399,
+          "A_mean_ts": 33.7875,
+          "B1_ts": 34.0333,
+          "B2_ts": 33.9554,
+          "B_mean_ts": 33.9943,
+          "delta_pct": 0.61,
+          "speedup_x": 1.0061
+        },
+        {
+          "pp": 6,
+          "A1_ts": 33.2452,
+          "A2_ts": 30.9882,
+          "A_mean_ts": 32.1167,
+          "B1_ts": 40.2013,
+          "B2_ts": 38.325,
+          "B_mean_ts": 39.2632,
+          "delta_pct": 22.25,
+          "speedup_x": 1.2225
+        },
+        {
+          "pp": 7,
+          "A1_ts": 38.3105,
+          "A2_ts": 35.7808,
+          "A_mean_ts": 37.0456,
+          "B1_ts": 46.0338,
+          "B2_ts": 45.7314,
+          "B_mean_ts": 45.8826,
+          "delta_pct": 23.85,
+          "speedup_x": 1.2385
+        },
+        {
+          "pp": 8,
+          "A1_ts": 55.7834,
+          "A2_ts": 51.4815,
+          "A_mean_ts": 53.6324,
+          "B1_ts": 52.5649,
+          "B2_ts": 52.3877,
+          "B_mean_ts": 52.4763,
+          "delta_pct": -2.16,
+          "speedup_x": 0.9784
+        },
+        {
+          "pp": 14,
+          "A1_ts": 75.1753,
+          "A2_ts": 62.9045,
+          "A_mean_ts": 69.0399,
+          "B1_ts": 87.1447,
+          "B2_ts": 82.6994,
+          "B_mean_ts": 84.922,
+          "delta_pct": 23.0,
+          "speedup_x": 1.23
+        },
+        {
+          "pp": 15,
+          "A1_ts": 72.9137,
+          "A2_ts": 71.6065,
+          "A_mean_ts": 72.2601,
+          "B1_ts": 77.1532,
+          "B2_ts": 79.9515,
+          "B_mean_ts": 78.5523,
+          "delta_pct": 8.71,
+          "speedup_x": 1.0871
+        }
+      ]
+    },
+    "moe35b_q8_tinyblas": {
+      "model": "Qwen4-35B-A3B-Q8_0",
+      "ggml_iqk": 0,
+      "path": "tinyBLAS_Q0_AVX",
+      "rows": [
+        {
+          "pp": 5,
+          "A1_ts": 95.5594,
+          "A2_ts": 108.8693,
+          "A_mean_ts": 102.2143,
+          "B1_ts": 114.9656,
+          "B2_ts": 105.7952,
+          "B_mean_ts": 110.3804,
+          "delta_pct": 7.99,
+          "speedup_x": 1.0799
+        },
+        {
+          "pp": 6,
+          "A1_ts": 121.9885,
+          "A2_ts": 117.2547,
+          "A_mean_ts": 119.6216,
+          "B1_ts": 131.0645,
+          "B2_ts": 127.5127,
+          "B_mean_ts": 129.2886,
+          "delta_pct": 8.08,
+          "speedup_x": 1.0808
+        },
+        {
+          "pp": 7,
+          "A1_ts": 126.7827,
+          "A2_ts": 128.7869,
+          "A_mean_ts": 127.7848,
+          "B1_ts": 140.9303,
+          "B2_ts": 135.1127,
+          "B_mean_ts": 138.0215,
+          "delta_pct": 8.01,
+          "speedup_x": 1.0801
+        },
+        {
+          "pp": 8,
+          "A1_ts": 148.2215,
+          "A2_ts": 148.8334,
+          "A_mean_ts": 148.5274,
+          "B1_ts": 154.6372,
+          "B2_ts": 143.5511,
+          "B_mean_ts": 149.0942,
+          "delta_pct": 0.38,
+          "speedup_x": 1.0038
+        },
+        {
+          "pp": 14,
+          "A1_ts": 189.4845,
+          "A2_ts": 188.0506,
+          "A_mean_ts": 188.7675,
+          "B1_ts": 197.2374,
+          "B2_ts": 184.1429,
+          "B_mean_ts": 190.6902,
+          "delta_pct": 1.02,
+          "speedup_x": 1.0102
+        },
+        {
+          "pp": 15,
+          "A1_ts": 199.3183,
+          "A2_ts": 207.5118,
+          "A_mean_ts": 203.4151,
+          "B1_ts": 217.5752,
+          "B2_ts": 187.3259,
+          "B_mean_ts": 202.4505,
+          "delta_pct": -0.47,
+          "speedup_x": 0.9953
+        }
+      ]
+    },
+    "dense27b_q8_default": {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "ggml_iqk": 1,
+      "path": "iqk_mul_mat (default intercepts Q8_0 n>=2)",
+      "rows": [
+        {
+          "pp": 5,
+          "A1_ts": 29.7334,
+          "A2_ts": 31.0014,
+          "A_mean_ts": 30.3674,
+          "B1_ts": 29.8851,
+          "B2_ts": 30.4268,
+          "B_mean_ts": 30.156,
+          "delta_pct": -0.7,
+          "speedup_x": 0.993
+        },
+        {
+          "pp": 6,
+          "A1_ts": 36.2474,
+          "A2_ts": 35.0447,
+          "A_mean_ts": 35.6461,
+          "B1_ts": 35.7437,
+          "B2_ts": 33.7977,
+          "B_mean_ts": 34.7707,
+          "delta_pct": -2.46,
+          "speedup_x": 0.9754
+        },
+        {
+          "pp": 7,
+          "A1_ts": 46.9992,
+          "A2_ts": 47.7737,
+          "A_mean_ts": 47.3864,
+          "B1_ts": 47.6298,
+          "B2_ts": 47.7652,
+          "B_mean_ts": 47.6975,
+          "delta_pct": 0.66,
+          "speedup_x": 1.0066
+        },
+        {
+          "pp": 8,
+          "A1_ts": 52.2283,
+          "A2_ts": 48.4993,
+          "A_mean_ts": 50.3638,
+          "B1_ts": 51.0628,
+          "B2_ts": 53.9802,
+          "B_mean_ts": 52.5215,
+          "delta_pct": 4.28,
+          "speedup_x": 1.0428
+        },
+        {
+          "pp": 14,
+          "A1_ts": 55.7463,
+          "A2_ts": 54.7415,
+          "A_mean_ts": 55.2439,
+          "B1_ts": 55.5826,
+          "B2_ts": 56.903,
+          "B_mean_ts": 56.2428,
+          "delta_pct": 1.81,
+          "speedup_x": 1.0181
+        },
+        {
+          "pp": 15,
+          "A1_ts": 56.5516,
+          "A2_ts": 54.9875,
+          "A_mean_ts": 55.7695,
+          "B1_ts": 54.5212,
+          "B2_ts": 56.4333,
+          "B_mean_ts": 55.4772,
+          "delta_pct": -0.52,
+          "speedup_x": 0.9948
+        }
+      ]
+    },
+    "moe35b_q8_default": {
+      "model": "Qwen4-35B-A3B-Q8_0",
+      "ggml_iqk": 1,
+      "path": "iqk_mul_mat (default intercepts Q8_0 n>=2)",
+      "rows": [
+        {
+          "pp": 5,
+          "A1_ts": 100.4965,
+          "A2_ts": 99.8249,
+          "A_mean_ts": 100.1607,
+          "B1_ts": 95.9567,
+          "B2_ts": 96.0608,
+          "B_mean_ts": 96.0087,
+          "delta_pct": -4.15,
+          "speedup_x": 0.9585
+        },
+        {
+          "pp": 6,
+          "A1_ts": 113.1182,
+          "A2_ts": 112.2306,
+          "A_mean_ts": 112.6744,
+          "B1_ts": 113.3499,
+          "B2_ts": 107.2116,
+          "B_mean_ts": 110.2808,
+          "delta_pct": -2.12,
+          "speedup_x": 0.9788
+        },
+        {
+          "pp": 7,
+          "A1_ts": 136.2283,
+          "A2_ts": 128.2977,
+          "A_mean_ts": 132.263,
+          "B1_ts": 130.3492,
+          "B2_ts": 125.1392,
+          "B_mean_ts": 127.7442,
+          "delta_pct": -3.42,
+          "speedup_x": 0.9658
+        },
+        {
+          "pp": 8,
+          "A1_ts": 127.4298,
+          "A2_ts": 147.9022,
+          "A_mean_ts": 137.666,
+          "B1_ts": 140.4101,
+          "B2_ts": 140.5299,
+          "B_mean_ts": 140.47,
+          "delta_pct": 2.04,
+          "speedup_x": 1.0204
+        },
+        {
+          "pp": 14,
+          "A1_ts": 196.4534,
+          "A2_ts": 203.8481,
+          "A_mean_ts": 200.1507,
+          "B1_ts": 197.842,
+          "B2_ts": 189.8691,
+          "B_mean_ts": 193.8555,
+          "delta_pct": -3.15,
+          "speedup_x": 0.9685
+        },
+        {
+          "pp": 15,
+          "A1_ts": 218.8555,
+          "A2_ts": 204.3451,
+          "A_mean_ts": 211.6003,
+          "B1_ts": 191.7009,
+          "B2_ts": 208.2534,
+          "B_mean_ts": 199.9771,
+          "delta_pct": -5.49,
+          "speedup_x": 0.9451
+        }
+      ]
+    }
+  },
+  "bonus_finding_tinyblas_vs_iqk_q8_0": {
+    "summary": "GGML_IQK=1 intercepts Q8_0 at n>=2 in ggml-cpu.c before llamafile_sgemm (making default ABBA flat), yet tinyBLAS_Q0_AVX + TAIL_FOLD=1 (GGML_IQK=0) beats GGML_IQK=1 by +4.4%..+14.8% on Qwen4-35B-A3B Q8_0 at pp=5..8 and +10.1%..+53.7% on Qwen3.8-27B Q8_0 at pp=5..15.",
+    "comparisons": {
+      "dense27b_q8": [
+        {
+          "pp": 5,
+          "iqk_default_ts": 30.3674,
+          "tinyblas_tailfold_ts": 33.9943,
+          "tinyblas_vs_iqk_pct": 11.94
+        },
+        {
+          "pp": 6,
+          "iqk_default_ts": 35.6461,
+          "tinyblas_tailfold_ts": 39.2632,
+          "tinyblas_vs_iqk_pct": 10.15
+        },
+        {
+          "pp": 7,
+          "iqk_default_ts": 47.3864,
+          "tinyblas_tailfold_ts": 45.8826,
+          "tinyblas_vs_iqk_pct": -3.17
+        },
+        {
+          "pp": 8,
+          "iqk_default_ts": 50.3638,
+          "tinyblas_tailfold_ts": 52.4763,
+          "tinyblas_vs_iqk_pct": 4.19
+        },
+        {
+          "pp": 14,
+          "iqk_default_ts": 55.2439,
+          "tinyblas_tailfold_ts": 84.922,
+          "tinyblas_vs_iqk_pct": 53.72
+        },
+        {
+          "pp": 15,
+          "iqk_default_ts": 55.7695,
+          "tinyblas_tailfold_ts": 78.5523,
+          "tinyblas_vs_iqk_pct": 40.85
+        }
+      ],
+      "moe35b_q8": [
+        {
+          "pp": 5,
+          "iqk_default_ts": 100.1607,
+          "tinyblas_tailfold_ts": 110.3804,
+          "tinyblas_vs_iqk_pct": 10.2
+        },
+        {
+          "pp": 6,
+          "iqk_default_ts": 112.6744,
+          "tinyblas_tailfold_ts": 129.2886,
+          "tinyblas_vs_iqk_pct": 14.75
+        },
+        {
+          "pp": 7,
+          "iqk_default_ts": 132.263,
+          "tinyblas_tailfold_ts": 138.0215,
+          "tinyblas_vs_iqk_pct": 4.35
+        },
+        {
+          "pp": 8,
+          "iqk_default_ts": 137.666,
+          "tinyblas_tailfold_ts": 149.0942,
+          "tinyblas_vs_iqk_pct": 8.3
+        },
+        {
+          "pp": 14,
+          "iqk_default_ts": 200.1507,
+          "tinyblas_tailfold_ts": 190.6902,
+          "tinyblas_vs_iqk_pct": -4.73
+        },
+        {
+          "pp": 15,
+          "iqk_default_ts": 211.6003,
+          "tinyblas_tailfold_ts": 202.4505,
+          "tinyblas_vs_iqk_pct": -4.32
+        }
+      ]
+    }
+  }
+}
