@@ -1,0 +1,41 @@
+{
+  "verdict": "STAGE1_BLOCKED_MODEL_LOADER_BLK64",
+  "test_tq1_fwht_parity": 0,
+  "test_tq1_fwht_parity_backend": "CPU",
+  "gfx90a_mi210_golden_parity": "Remains a local validation on gfx90a MI210.",
+  "archive": "/content/llama_loyal_tq1_patched.tar.gz",
+  "corpus": "/content/heldout_kld_corpus.txt",
+  "run_directory": "/content/loyal_out/loyal-tq1-u9er0iug",
+  "model": {
+    "repo": "LoyalAI/loyal-6gb",
+    "revision": "5a1e0aadca6e25468146e0ef18e1f191102de693",
+    "artifact": "loyal-6gb.gguf",
+    "bytes": 6163839520,
+    "sha256": "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079",
+    "expected_sha256": "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079",
+    "sha256_verified": true,
+    "runtime_llama_cpp_base_commit": "1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c"
+  },
+  "perplexity": {},
+  "error": {
+    "phase": "ppl_and_kld_screen",
+    "type": "CalledProcessError",
+    "message": "Command '[PosixPath('/content/loyal_out/loyal-tq1-u9er0iug/build/bin/llama-perplexity'), '-m', PosixPath('/content/loyal_out/loyal-model/loyal-6gb.gguf'), '-f', PosixPath('/content/heldout_kld_corpus.txt'), '-c', '512', '-b', '512', '--perf', '--fit', 'off', '--device', 'CUDA0', '-ngl', '99', '--chunks', '16']' returned non-zero exit status 1."
+  },
+  "task_id": "QUANT-LOYAL-TQ1-FWHT-PORT-1",
+  "stage": "stage1_colab_cuda_screen",
+  "date": "2026-12-24",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "source_branch": "experimental/v14-loyal-tq1-fwht-20261222@c7d0fd087",
+  "fwht_parity_metrics": {
+    "status": "PASSED",
+    "fwht1024_ggml_vs_host_rel_err": 0.0,
+    "packed_tq1_0_vs_dequant_f32": 0.008019,
+    "bf16_expanded_vs_dequant_f32": 0.00142,
+    "tq1_0_vs_true_Wx_quant_err": 0.8425,
+    "neg_ctl_H_D_x": 1.727,
+    "neg_ctl_no_transform": 1.597
+  },
+  "perplexity_cuda_stderr_root_cause": "llama_model_load: error loading model: check_tensor_dims: tensor 'blk.64.attn_norm.weight' not found",
+  "action_needed": "test-tq1-fwht-parity PASSED (0.000e+00 FWHT rel_err) and all 4 CUDA targets built cleanly, but c7d0fd087 fails loading LoyalAI/loyal-6gb@5a1e0aad (SHA-256 verified fd6c4ab8...) with check_tensor_dims: tensor 'blk.64.attn_norm.weight' not found (compare against LoyalAI's runtime_llama_cpp_base_commit 1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c for blk.64/MTP handling)."
+}
