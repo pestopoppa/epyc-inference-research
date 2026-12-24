@@ -311,6 +311,167 @@ def config_for(profile, init_dir=None, synthetic_config: dict | None = None, blo
     return c
 
 
+def build_draftport_config(base, *, target_hidden_size: int, donor_model: str = "", target_model: str = "",
+                           fc_bias: bool = True):
+    """Experimental DraftPort geometry: donor-width drafter fed by target-width taps, affine fc (with bias).
+    `base` is a native DF2Config (donor geometry); native profile checks in config_for stay untouched."""
+    import dataclasses
+    if int(target_hidden_size) <= 0:
+        raise cc.GateError(f"target_hidden_size must be positive, got {target_hidden_size}")
+    return dataclasses.replace(base, target_hidden_size=int(target_hidden_size), fc_bias=bool(fc_bias),
+                               draftport_donor_model=str(donor_model), draftport_target_model=str(target_model))
+
+
+def build_draftport_drafter(base_config, tok_embd, lm_head, *, target_hidden_size: int, donor_model: str = "",
+                            target_model: str = "", random_init_seed: int = 0):
+    """Random-init DraftPort drafter (fc [donor_hidden, n_taps*target_hidden] + fc.bias [donor_hidden])."""
+    c = build_draftport_config(base_config, target_hidden_size=target_hidden_size, donor_model=donor_model,
+                               target_model=target_model)
+    return build_drafter(c, None, tok_embd, lm_head, random_init_seed=random_init_seed)
+
+
+# %% ------------------------------------------------------------------------------------------ DraftPort fit
+def proportional_layer_map(source_layers, source_num_layers: int, target_num_layers: int) -> list[int]:
+    """Map source tap layers proportionally onto a target of different depth; clamped, strictly monotone when
+    the target is deep enough (collisions are pushed forward, then back, inside [0, target_num_layers-1])."""
+    if source_num_layers <= 0 or target_num_layers <= 0:
+        raise ValueError("layer counts must be positive")
+    hi = target_num_layers - 1
+    out: list[int] = []
+    for lyr in source_layers:
+        m = int(round(float(lyr) * target_num_layers / source_num_layers))
+        m = min(max(m, 0), hi)
+        if out and m <= out[-1]:
+            m = min(out[-1] + 1, hi)
+        out.append(m)
+    for i in range(len(out) - 2, -1, -1):      # tail clamp collisions: push earlier layers back
+        if out[i] >= out[i + 1]:
+            out[i] = max(out[i + 1] - 1, 0)
+    return out
+
+
+class DraftPortRidgeAccumulator:
+    """Streaming float64 sufficient statistics for the centered affine ridge fit (intake-4508 Eq. 6-8):
+    (C_xx + alpha*n*I) W = C_xy via Cholesky; b = mean_y - mean_x @ W. Never forms an inverse."""
+
+    def __init__(self, in_dim: int, out_dim: int):
+        import numpy as np
+        self.in_dim, self.out_dim, self.n = int(in_dim), int(out_dim), 0
+        self.sum_x = np.zeros(in_dim)
+        self.sum_y = np.zeros(out_dim)
+        self.xtx = np.zeros((in_dim, in_dim))
+        self.xty = np.zeros((in_dim, out_dim))
+        self.yty_trace = 0.0
+
+    def update(self, X, Y) -> None:
+        import numpy as np
+        X, Y = np.asarray(X, dtype=np.float64), np.asarray(Y, dtype=np.float64)
+        if X.ndim != 2 or Y.ndim != 2 or X.shape[0] != Y.shape[0] or X.shape[1] != self.in_dim \
+                or Y.shape[1] != self.out_dim:
+            raise ValueError(f"bad shapes X{X.shape} Y{Y.shape} for ({self.in_dim},{self.out_dim})")
+        self.n += X.shape[0]
+        self.sum_x += X.sum(0)
+        self.sum_y += Y.sum(0)
+        self.xtx += X.T @ X
+        self.xty += X.T @ Y
+        self.yty_trace += float((Y * Y).sum())
+
+    def _centered(self):
+        n = self.n
+        mx, my = self.sum_x / n, self.sum_y / n
+        return mx, my, self.xtx - n * np_outer(mx, mx), self.xty - n * np_outer(mx, my)
+
+    def solve(self, alpha: float) -> dict:
+        import numpy as np
+        if self.n < 1:
+            raise ValueError("no samples accumulated")
+        n = self.n
+        mx, my, cxx, cxy = self._centered()
+        A = cxx + float(alpha) * n * np.eye(self.in_dim)
+        Lc = np.linalg.cholesky(A)
+        W = _chol_solve(Lc, cxy)                        # [in, out]
+        b = my - mx @ W
+        # linear-system Cholesky residual + fit residual on accumulated data from sufficient statistics
+        cxy_norm = float(np.linalg.norm(cxy))
+        sys_res = float(np.linalg.norm(A @ W - cxy) / cxy_norm) if cxy_norm > 0 else 0.0
+        syy = self.yty_trace - n * float(my @ my)       # centered total sum of squares
+        sse = syy - 2.0 * float((W * cxy).sum()) + float(((W.T @ cxx) * W.T).sum())
+        sse = max(sse, 0.0)
+        return {"weight": W.T.copy(), "bias": b, "alpha": float(alpha),
+                "residual_rel": float(np.sqrt(sse / syy)) if syy > 0 else 0.0,
+                "system_residual_rel": sys_res,
+                "bias_l2": float(np.linalg.norm(b)), "n_tokens": n, "in_dim": self.in_dim, "out_dim": self.out_dim}
+
+
+def np_outer(a, b):
+    import numpy as np
+    return np.outer(a, b)
+
+
+def _chol_solve(Lc, B):
+    """Solve (L L^T) X = B by two triangular solves (no inverse)."""
+    import numpy as np
+    try:
+        from scipy.linalg import solve_triangular
+        Y = solve_triangular(Lc, B, lower=True)
+        return solve_triangular(Lc.T, Y, lower=False)
+    except ImportError:
+        n = Lc.shape[0]
+        Y = np.zeros_like(B)
+        for i in range(n):
+            Y[i] = (B[i] - Lc[i, :i] @ Y[:i]) / Lc[i, i]
+        Xo = np.zeros_like(B)
+        for i in range(n - 1, -1, -1):
+            Xo[i] = (Y[i] - Lc[i + 1:, i] @ Xo[i + 1:]) / Lc[i, i]
+        return Xo
+
+
+def select_draftport_ridge_alpha(acc_train, X_val, Y_val,
+                                 alphas=(1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)) -> dict:
+    """Held-out alpha sweep: val_mse / val_r2 / val_cos_mean per alpha; best = lowest val_mse."""
+    import numpy as np
+    Xv, Yv = np.asarray(X_val, dtype=np.float64), np.asarray(Y_val, dtype=np.float64)
+    sweep, best = [], None
+    for a in alphas:
+        fit = acc_train.solve(a)
+        P = Xv @ fit["weight"].T + fit["bias"]
+        err = P - Yv
+        mse = float((err ** 2).mean())
+        sst = float(((Yv - Yv.mean(0)) ** 2).sum())
+        r2 = 1.0 - float((err ** 2).sum()) / sst if sst > 0 else 0.0
+        den = np.linalg.norm(P, axis=1) * np.linalg.norm(Yv, axis=1)
+        cos = float(np.mean(np.where(den > 0, (P * Yv).sum(1) / np.where(den > 0, den, 1.0), 0.0)))
+        row = {"alpha": float(a), "val_mse": mse, "val_r2": r2, "val_cos_mean": cos}
+        sweep.append(row)
+        if best is None or mse < best[0]["val_mse"]:
+            best = (row, fit)
+    return {"best_alpha": best[0]["alpha"], "best": best[0], "sweep": sweep,
+            "weight": best[1]["weight"], "bias": best[1]["bias"], "fit": best[1]}
+
+
+def validate_target_regenerated_calibration(rows, target_model_id: str, require_disjoint_splits: bool = True) -> dict:
+    """SpecForge hygiene (intake-4545): every row regenerated by the target; fit/val/eval prompt ids disjoint."""
+    splits: dict[str, set] = {}
+    temps: dict = {}
+    for i, r in enumerate(rows):
+        if r.get("regenerated_by") != target_model_id:
+            raise ValueError(f"row {i} ({r.get('prompt_id')!r}): off-policy regenerated_by="
+                             f"{r.get('regenerated_by')!r} != {target_model_id!r}")
+        if r.get("temperature") is None:
+            raise ValueError(f"row {i} ({r.get('prompt_id')!r}): missing temperature provenance")
+        splits.setdefault(str(r.get("split", "fit")), set()).add(r.get("prompt_id"))
+        temps[r["temperature"]] = temps.get(r["temperature"], 0) + 1
+    if require_disjoint_splits:
+        names = sorted(splits)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                ov = splits[a] & splits[b]
+                if ov:
+                    raise ValueError(f"prompt-id overlap between splits {a}/{b}: {sorted(ov, key=str)[:5]}")
+    return {"n_rows": len(rows), "target_model_id": target_model_id, "temperatures": dict(temps),
+            "splits": {k: len(v) for k, v in splits.items()}, "disjoint": True}
+
+
 # %% ------------------------------------------------------------------------------------------ data
 def read_data_manifest(path) -> dict:
     """data_manifest.json -> {"train": [shard dirs], "val": [shard dirs], ...}; a bare shard root also works."""
@@ -773,7 +934,8 @@ class DF2ColabTrainer:
         if ref is None and not self.synthetic:
             ref = self._tokenizer_src(reference)
         info |= verify_exported_gguf(path, bs, n_layers=self.config.num_hidden_layers, reference=ref,
-                                     require_tokenizer=ref is not None)
+                                     require_tokenizer=ref is not None,
+                                     draftport=bool(getattr(self.config, "fc_bias", False)))
         info["hf_dir"] = str(hf_dir)
         cc.write_atomic(Path(f"{path}.export.json"), json.dumps(info, indent=1, default=str).encode())
         return str(path)
@@ -828,6 +990,13 @@ def _gguf_kvs(model, profile, block_size: int, file_type: int, init_dir=None) ->
           ("dflash.conv_kernel_size", U32, c.conv_kernel_size), ("dflash.conv_group_size", U32, c.conv_group_size),
           ("dflash.selector_rank", U32, c.selector_rank), ("dflash.selector_top_k", U32, c.selector_top_k),
           ("dflash.target_layers", ARR, [int(x) + 1 for x in c.target_layer_ids], I32)]
+    if getattr(c, "fc_bias", False):
+        kv += [("dflash.draftport.enabled", BOOL, True), ("dflash.draftport.fc_bias", BOOL, True),
+               ("dflash.draftport.target_hidden_size", U32, int(c.target_hidden_size or c.hidden_size)),
+               ("dflash.draftport.donor_hidden_size", U32, int(c.hidden_size)),
+               ("dflash.draftport.fc_in_dim", U32, int(c.fc_in_dim)),
+               ("dflash.draftport.donor_model", STR, str(c.draftport_donor_model)),
+               ("dflash.draftport.target_model", STR, str(c.draftport_target_model))]
     if t.get("target_feature"):
         kv.append(("dflash.target_feature", STR, str(t["target_feature"])))
     if c.sliding_window:
@@ -878,14 +1047,16 @@ def drafter_gguf_tensors(model, quant: str = "BF16") -> list[tuple]:
     inv_l = {v: k for k, v in gguf_to_hf.PER_LAYER.items()}
     out = []
     for hf, t in model.state_dict().items():
-        if hf in inv_g:
+        if hf == "model.fc.bias" and getattr(model.config, "fc_bias", False):
+            name = "fc.bias"            # DraftPort experimental contract only; native stays fail-closed
+        elif hf in inv_g:
             name = inv_g[hf]
         else:
             m = re.fullmatch(r"model\.layers\.(\d+)\.(.+)", hf)
             if not m or m.group(2) not in inv_l:
                 raise cc.GateError(f"no GGUF name for {hf}")
             name = f"blk.{m.group(1)}.{inv_l[m.group(2)]}"
-        if gguf_to_hf.hf_name(name) != hf:
+        if name != "fc.bias" and gguf_to_hf.hf_name(name) != hf:
             raise cc.GateError(f"name map is not invertible for {hf} <-> {name}")
         a = t.detach().float().cpu().contiguous().numpy()
         if a.ndim == 1 or name.endswith("_conv_base"):
@@ -1044,7 +1215,7 @@ def _read_kv_keys(path) -> set[str]:
 
 
 def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None,
-                         require_tokenizer: bool = False) -> dict:
+                         require_tokenizer: bool = False, draftport: bool = False) -> dict:
     """cc.read_gguf_metadata + cc.require_block16 + verify_drafter_gguf.check + 6+15L tensor-set check."""
     meta = cc.read_gguf_metadata(path)
     if meta.get("general.architecture") != "dflash":
@@ -1061,11 +1232,15 @@ def verify_exported_gguf(path, block_size: int, *, n_layers: int, reference=None
     df2_dir()
     import gguf_to_hf
     want = set(gguf_to_hf.GLOBAL) | {f"blk.{i}.{n}" for i in range(n_layers) for n in gguf_to_hf.PER_LAYER}
+    if draftport:
+        want = want | {"fc.bias"}   # experimental affine-encoder contract; native callers stay strict
     names = _read_tensor_names(path)
     if set(names) != want or len(names) != len(want):
         raise cc.GateError(f"{path}: tensor set differs: +{sorted(set(names) - want)[:4]} -{sorted(want - set(names))[:4]}")
     errs = None
     try:
+        if draftport:
+            raise ImportError("native verify_drafter_gguf does not know the DraftPort contract")
         import gguf  # noqa: F401
         import verify_drafter_gguf
         errs = verify_drafter_gguf.check(str(path), block_size, str(reference) if reference else None)

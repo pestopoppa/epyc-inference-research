@@ -35,7 +35,7 @@ class DF2Config:
     rms_norm_eps: float = 1e-6
     rope_theta: float = 1e7
     sliding_window: int = 2048
-    target_hidden_size: int = 5120
+    target_hidden_size: int | None = 5120   # None -> hidden_size (native-width fc input)
     target_layer_ids: list = field(default_factory=lambda: [5, 19, 33, 47, 61])  # HF ids; GGUF taps are +1
     block_size: int = 8
     mask_token_id: int = 248070
@@ -45,6 +45,14 @@ class DF2Config:
     selector_rank: int = 256
     selector_top_k: int = 16
     vocab_size: int = 248320
+    # Experimental DraftPort affine-encoder contract (defaults == native behaviour)
+    fc_bias: bool = False
+    draftport_donor_model: str = ""
+    draftport_target_model: str = ""
+
+    @property
+    def fc_in_dim(self) -> int:
+        return len(self.target_layer_ids) * int(self.target_hidden_size or self.hidden_size)
 
     @classmethod
     def from_hf(cls, cfg: dict) -> "DF2Config":
@@ -184,8 +192,7 @@ class DF2Drafter(nn.Module):
         super().__init__()
         self.config = c
         self.model = nn.Module()
-        n_in = len(c.target_layer_ids) * c.target_hidden_size
-        self.model.fc = nn.Linear(n_in, c.hidden_size, bias=False)
+        self.model.fc = nn.Linear(c.fc_in_dim, c.hidden_size, bias=bool(c.fc_bias))
         self.model.hidden_norm = RMSNorm(c.hidden_size, c.rms_norm_eps)
         self.model.layers = nn.ModuleList([DF2Layer(c) for _ in range(c.num_hidden_layers)])
         self.model.norm = RMSNorm(c.hidden_size, c.rms_norm_eps)
