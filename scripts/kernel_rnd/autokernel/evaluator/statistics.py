@@ -75,9 +75,10 @@ from __future__ import annotations
 import hashlib
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from fractions import Fraction
+from functools import lru_cache
 from typing import Any, Optional, Sequence
 
 from .. import schemas
@@ -870,21 +871,8 @@ class EProcessConstruction:
             raise ConstructionNotImplemented("mde_search_tolerance must be a float in (0, 1)")
 
     def to_dict(self) -> dict:
-        return {
-            "construction_id": self.construction_id, "statistic": self.statistic,
-            "betting_form": self.betting_form, "lambda_cap": self.lambda_cap,
-            "lambda_init": self.lambda_init, "lambda_fixed": self.lambda_fixed,
-            "mde_power_target": self.mde_power_target, "mde_resamples": self.mde_resamples,
-            "mde_max_doublings": self.mde_max_doublings,
-            "mde_search_tolerance": self.mde_search_tolerance,
-            "crossing_rate_resamples": self.crossing_rate_resamples,
-            "band_resamples": self.band_resamples,
-            "neutral_permutation_reps": self.neutral_permutation_reps,
-            "lcb_bootstrap_iterations": self.lcb_bootstrap_iterations,
-            "percentile_method": PERCENTILE_METHOD,
-            "module": STATISTICS_MODULE_ID,
-            "description": self.description,
-        }
+        return {**asdict(self), "percentile_method": PERCENTILE_METHOD,
+                "module": STATISTICS_MODULE_ID}
 
     def content_hash(self) -> str:
         """The construction's identity — what "fixed at the bundle hash" means here."""
@@ -1263,8 +1251,7 @@ class BoundedExtension:
                 "second look that the declared rule does not license")
 
     def to_dict(self) -> dict:
-        return {"max_rounds": self.max_rounds, "blocks_per_round": self.blocks_per_round,
-                "order": self.order, "pooled": self.pooled}
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -1282,7 +1269,7 @@ class FutilityRule:
                 "in a stopping rule is a post-hoc rule change waiting to happen.")
 
     def to_dict(self) -> dict:
-        return {"kind": self.kind}
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -1390,11 +1377,9 @@ class StoppingRule:
         return min(planned, self.max_blocks_per_candidate)
 
     def to_dict(self) -> dict:
-        return {"rule_id": self.rule_id, "final_table": self.final_table,
-                "decisions": [[o, d] for o, d in self.decisions],
-                "extension": self.extension.to_dict(),
-                "max_blocks_per_candidate": self.max_blocks_per_candidate,
-                "futility": None if self.futility is None else self.futility.to_dict()}
+        payload = asdict(self)
+        payload["decisions"] = [[outcome, decision] for outcome, decision in self.decisions]
+        return payload
 
     def content_hash(self) -> str:
         return schemas.content_hash(self.to_dict())
@@ -2067,11 +2052,25 @@ def solve_mde(aa_oriented: Sequence[float], *, block_count: int, rule: StoppingR
     log_threshold = math.log(float(threshold))
     seed = derive_seed(campaign_seed, "mde", construction.construction_id, block_count,
                        rule.content_hash())
-    rng = random.Random(seed)
-    windows = [rng.choices(values, k=window_length)
-               for _ in range(construction.mde_resamples)]
+    if construction.betting_form == _BETTING_FIXED:
+        first_step = best_step = math.log1p(float(construction.lambda_fixed))
+    else:
+        first_step = math.log1p(construction.lambda_init)
+        best_step = math.log1p(construction.lambda_cap)
+    # Accumulate in replay order so rounding cannot understate the ceiling.
+    max_log_wealth = first_step
+    for _ in range(1, window_length):
+        max_log_wealth += best_step
+
+    windows = []
+    if not max_log_wealth < log_threshold:
+        rng = random.Random(seed)
+        windows = [rng.choices(values, k=window_length)
+                   for _ in range(construction.mde_resamples)]
 
     def power(shift: float) -> float:
+        if not windows:
+            return 0.0
         hits = 0
         for window in windows:
             shifted = [v + shift for v in window]
@@ -2124,6 +2123,15 @@ def solve_mde(aa_oriented: Sequence[float], *, block_count: int, rule: StoppingR
         search_tolerance=construction.mde_search_tolerance, bracket_low=low, bracket_high=high,
         method="common_random_number_resampling",
         construction_id=construction.construction_id, found=True)
+
+
+@lru_cache(maxsize=256, typed=True)
+def _campaign_mde(aa_oriented: tuple, *, block_count: int, rule: StoppingRule,
+                  construction: EProcessConstruction, hypothesis: str, margin: float,
+                  threshold: float, campaign_seed: str) -> MinimumDetectableEffect:
+    return solve_mde(aa_oriented, block_count=block_count, rule=rule,
+                     construction=construction, hypothesis=hypothesis, margin=margin,
+                     threshold=threshold, campaign_seed=campaign_seed)
 
 
 # =============================================================================
@@ -3276,7 +3284,6 @@ class PairedBlockReducer:
         if not isinstance(campaign, CampaignStatistics):
             raise MaterialError("PairedBlockReducer takes a CampaignStatistics")
         self._campaign = campaign
-        self._mde_cache: dict = {}
 
     @property
     def construction_id(self) -> str:
@@ -3289,18 +3296,13 @@ class PairedBlockReducer:
     def mde_for(self, block_count: int, *, stratum: str,
                 metric_direction: str) -> MinimumDetectableEffect:
         """The MDE at `block_count`, from the calibrated dispersion. Memoized."""
-        key = (block_count, stratum, metric_direction)
-        cached = self._mde_cache.get(key)
-        if cached is not None:
-            return cached
         campaign = self._campaign
-        mde = solve_mde(
+        campaign.stopping_rule.max_total_blocks(block_count)
+        return _campaign_mde(
             campaign.aa_oriented(metric_direction), block_count=block_count,
             rule=campaign.stopping_rule, construction=campaign.construction,
             hypothesis=campaign.hypothesis, margin=campaign.margin,
             threshold=campaign.threshold_for(stratum), campaign_seed=campaign.campaign_seed)
-        self._mde_cache[key] = mde
-        return mde
 
     def reduce(self, request: api.EvaluationRequest, blocks: Sequence[PairedBlock], *,
                raw_samples_ref: Optional[str] = None,

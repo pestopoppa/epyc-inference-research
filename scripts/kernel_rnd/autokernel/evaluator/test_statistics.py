@@ -46,7 +46,9 @@ import math
 import random
 import sys
 import unittest
+from dataclasses import fields
 from pathlib import Path
+from unittest.mock import patch
 
 # Import through the PACKAGE so `api.schemas` is the same module object the
 # journal validates with (README, "Import convention").
@@ -573,6 +575,24 @@ class TestEProcess(unittest.TestCase):
 # The pre-committed stopping rule
 # =============================================================================
 
+def test_committed_statistics_payloads_cover_fields_and_preserve_hashes():
+    expected = {
+        "sign_martingale_predictable_lambda/v1":
+            "136a38e71ebd0dae2fe9a597d866361b493d80898fcc77dbc80f14ea381d9f1a",
+        "sign_martingale_fixed_lambda/v1":
+            "739c3a66b2e1bbee8e23909920c8afbb0c3a57ca5e9b9e0933640213d23e4df9",
+    }
+    assert {key: value.content_hash() for key, value in st.CONSTRUCTIONS.items()} == expected
+    rule = make_rule()
+    with_futility = make_rule(futility=st.FutilityRule())
+    assert rule.content_hash() == "63c0d1bef13120d09960821d0a32bd02c0f7f0495f74daac4a78d8072046e420"
+    assert with_futility.content_hash() == (
+        "3a4e271d32a92aad96ecd63692b2409eb3ef5097d18c8b551469a86c25fe9e0d")
+    for value in (*st.CONSTRUCTIONS.values(), rule, with_futility,
+                  with_futility.extension, with_futility.futility):
+        assert {field.name for field in fields(value)} <= value.to_dict().keys()
+
+
 class TestStoppingRule(unittest.TestCase):
 
     def test_unbounded_extension_is_unrepresentable(self):
@@ -1015,8 +1035,8 @@ class TestMDE(unittest.TestCase):
         request = make_request(calibration=self.cal, controls=self.controls)
         _s1, blocks_a = run_candidate(self.campaign, effect=0.15, seed=21)
         reduction_a = self.reducer.reduce(request, blocks_a)
-        # A second candidate with a completely different effect, reduced by a
-        # FRESH reducer so no cache can be responsible for the equality.
+        # A second candidate has a completely different effect but shares the
+        # same campaign calibration.
         fresh = st.PairedBlockReducer(self.campaign)
         blocks_b = tuple(
             st.PairedBlock(block_index=b.block_index, unit_id=b.unit_id,
@@ -1029,6 +1049,41 @@ class TestMDE(unittest.TestCase):
         reduction_b = fresh.reduce(request, blocks_b)
         self.assertNotAlmostEqual(reduction_a.median_effect, reduction_b.median_effect)
         self.assertEqual(reduction_a.mde.value, reduction_b.mde.value)
+
+    def test_reducers_share_mde_work_for_the_same_calibration_inputs(self):
+        st._campaign_mde.cache_clear()
+        self.addCleanup(st._campaign_mde.cache_clear)
+        fresh = st.PairedBlockReducer(self.campaign)
+        with patch.object(st, "solve_mde", wraps=st.solve_mde) as solve:
+            selection = self.reducer.mde_for(5, stratum=api.STRATUM_SELECTION,
+                                              metric_direction=HIGHER)
+            self.assertIs(selection, fresh.mde_for(5, stratum=api.STRATUM_SELECTION,
+                                                   metric_direction=HIGHER))
+            solve.assert_called_once()
+            fresh.mde_for(5, stratum=api.STRATUM_CONFIRMATION, metric_direction=HIGHER)
+            fresh.mde_for(5, stratum=api.STRATUM_SELECTION, metric_direction=LOWER)
+            fresh.mde_for(6, stratum=api.STRATUM_SELECTION, metric_direction=HIGHER)
+            self.assertEqual(solve.call_count, 4)
+
+    def test_unreachable_mde_preserves_the_record_without_replay(self):
+        with patch.object(st, "_replay", side_effect=AssertionError("unexpected replay")):
+            result = st.solve_mde(
+                self.campaign.aa_oriented(HIGHER), block_count=8, rule=self.rule,
+                construction=self.campaign.construction, hypothesis=st.HYPOTHESIS_IMPROVEMENT,
+                margin=0, threshold=400, campaign_seed=CAMPAIGN_SEED)
+        self.assertEqual(result.to_dict(), {
+            "value": 4812857216.42318, "block_count": 8, "window_length": 13,
+            "power_target": 0.8, "achieved_power": 0.0, "resamples": 1000,
+            "search_tolerance": 0.001, "bracket_low": 0.0, "bracket_high": 4812857216.42318,
+            "method": "common_random_number_resampling",
+            "construction_id": "sign_martingale_predictable_lambda/v1", "found": False,
+            "reason": "no shift up to 4.81286e+09 reached power 0.8 at block_count=8 "
+                      "within 40 doublings",
+        })
+
+    def test_campaign_calibration_preserves_the_existing_output(self):
+        self.assertEqual(S.content_hash(self.solve.to_dict()),
+                         "1a97a806f88b6ac1abc9dce8243945e6018c36124b39d3dbfa75c94a2db7b1a7")
 
     def test_mde_shrinks_as_blocks_grow(self):
         oriented = self.campaign.aa_oriented(HIGHER)
