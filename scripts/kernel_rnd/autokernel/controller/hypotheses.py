@@ -62,11 +62,9 @@ untouched and `QuestionRewritten` keeps meaning what it meant.
 
 The gate itself is `ClaimAuthorization`: a frozen token whose `__post_init__` re-derives
 the falsifier state from the falsifier it carries and REFUSES to exist for (i) or (ii).
-`claim_for_hypothesis()` is the only route from a hypothesis to a resource claim and it
-accepts nothing else, so there is no path along which state (i) or (ii) reaches a claim
-— not by constructing a token, not by calling the acquirer directly from this module
-(`test_hypotheses.audit_falsifier_required_before_claim()` proves the second from this
-module's AST).
+`claim_for_hypothesis()` gates claims made through this tracked-hypothesis API.
+It accepts only a valid authorization. The live loop, arena, and HIP paths can
+acquire resource claims directly.
 
 THE MEMORY PLANE IS CONSULTED BEFORE COMPUTE, NOT AFTER (2026-08-04)
 ---------------------------------------------------------------------
@@ -1246,7 +1244,10 @@ class ClaimAuthorization:
 
 
 def claim_for_hypothesis(authorization: ClaimAuthorization, acquire, /, **kwargs):
-    """The ONLY route from a hypothesis to a resource claim.
+    """Acquire a claim through the tracked-hypothesis API.
+
+    This gate served the legacy campaign's `--hypothesis` path. The live loop,
+    arena, and HIP paths can acquire resource claims directly.
 
     `acquire` is the caller's claim acquirer — `device_claim.acquire_device_claim`, a
     CPU region claim, or a fake in a test. This module does not import an acquirer to

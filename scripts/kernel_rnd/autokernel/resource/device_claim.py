@@ -103,7 +103,6 @@ impersonation hole this design was written to close.
 """
 from __future__ import annotations
 
-import errno
 import fcntl
 import json
 import os
@@ -113,11 +112,21 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from ..schemas import COULD_NOT_CHECK, FAIL, PASS, Check, canonical_json
+
+from ._lockfile import (
+    clear_payload as _clear_payload,
+    new_id as _new_id,
+    parse_iso,
+    try_flock_ex as _try_flock_ex,
+    unlock_and_close as _unlock_and_close,
+    utc_now_iso as _utc_now_iso,
+    write_payload as _write_payload,
+)
 
 __all__ = [
     "DEVICE_CLAIM_SCHEMA",
@@ -299,27 +308,8 @@ def revocation_path(device_id: str, lock_root: Optional[os.PathLike | str] = Non
     )
 
 
-def _new_id(prefix: str) -> str:
-    return f"{prefix}{uuid.uuid4().hex[:16]}"
-
-
-def _utc_now_iso(now: Optional[float] = None) -> str:
-    moment = datetime.now(timezone.utc) if now is None else datetime.fromtimestamp(
-        now, tz=timezone.utc
-    )
-    return moment.isoformat()
-
-
 def _parse_iso(value: Any, field_name: str) -> datetime:
-    if not isinstance(value, str):
-        raise DeviceClaimUnreadable(f"{field_name}: expected an ISO-8601 string, got {value!r}")
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError as exc:
-        raise DeviceClaimUnreadable(f"{field_name}: {value!r} is not ISO-8601") from exc
-    if parsed.tzinfo is None:
-        raise DeviceClaimUnreadable(f"{field_name}: {value!r} has no timezone offset")
-    return parsed
+    return parse_iso(value, field_name, error=DeviceClaimUnreadable, expected="an ISO-8601 string")
 
 
 # =============================================================================
@@ -669,18 +659,6 @@ def _receipt_from_payload(payload: Mapping[str, Any], lock_path: Path,
 # Payload I/O — always performed while holding the flock
 # =============================================================================
 
-def _write_payload(fd: int, payload: Mapping[str, Any]) -> None:
-    data = (canonical_json(payload) + "\n").encode("utf-8")
-    os.ftruncate(fd, 0)
-    os.pwrite(fd, data, 0)
-    os.fsync(fd)
-
-
-def _clear_payload(fd: int) -> None:
-    os.ftruncate(fd, 0)
-    os.fsync(fd)
-
-
 def _read_payload_fd(fd: int) -> Optional[dict]:
     """Parse the payload from an open fd. None if the file is empty (free)."""
     raw = os.pread(fd, _MAX_PAYLOAD_BYTES + 1, 0)
@@ -754,17 +732,6 @@ def _read_payload_path(path: Path, *, attempts: int = 5,
 # flock helpers
 # =============================================================================
 
-def _try_flock_ex(fd: int) -> bool:
-    """Non-blocking LOCK_EX. True on success, False if another OFD holds it."""
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return True
-    except OSError as exc:
-        if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN):
-            return False
-        raise
-
-
 def _open_lock_fd(path: Path) -> int:
     """Open (creating on demand) the lock file.
 
@@ -780,13 +747,6 @@ def _open_lock_fd(path: Path) -> int:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     return os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o666)
-
-
-def _unlock_and_close(fd: int) -> None:
-    try:
-        fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
 
 
 # =============================================================================
