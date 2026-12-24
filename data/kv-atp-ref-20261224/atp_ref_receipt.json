@@ -1,0 +1,235 @@
+{
+ "schema": "kv-atp-ref-receipt/v1",
+ "trace_sha256": "becf990b048735905a92be948825fb95c87e09ea63bff767ce370f6e08d200d5",
+ "dims": {
+  "L": 8,
+  "H": 4,
+  "T": 256
+ },
+ "cap": 0.5,
+ "protocol": {
+  "blind_context": true,
+  "events": [
+   "compress",
+   "query"
+  ],
+  "query_leakage": 0
+ },
+ "iso_cap": {
+  "atp": {
+   "nominal_cap_entries": 4096,
+   "effective_retained_entries": 2628,
+   "full_entries": 8192,
+   "nominal_ratio": 0.5,
+   "effective_ratio": 0.32080078125,
+   "per_layer_retained": [
+    512,
+    512,
+    264,
+    264,
+    260,
+    272,
+    272,
+    272
+   ],
+   "max_layer_over_cap": 0
+  },
+  "value_norm": {
+   "nominal_cap_entries": 4096,
+   "effective_retained_entries": 4096,
+   "full_entries": 8192,
+   "nominal_ratio": 0.5,
+   "effective_ratio": 0.5,
+   "per_layer_retained": [
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512
+   ],
+   "max_layer_over_cap": 0
+  },
+  "adakv_topb": {
+   "nominal_cap_entries": 4096,
+   "effective_retained_entries": 4096,
+   "full_entries": 8192,
+   "nominal_ratio": 0.5,
+   "effective_ratio": 0.5,
+   "per_layer_retained": [
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512
+   ],
+   "max_layer_over_cap": 0
+  },
+  "uniform": {
+   "nominal_cap_entries": 4096,
+   "effective_retained_entries": 4096,
+   "full_entries": 8192,
+   "nominal_ratio": 0.5,
+   "effective_ratio": 0.5,
+   "per_layer_retained": [
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512,
+    512
+   ],
+   "max_layer_over_cap": 0
+  }
+ },
+ "matched_retention": {
+  "reference": "atp",
+  "per_layer_target": [
+   512,
+   512,
+   264,
+   264,
+   260,
+   272,
+   272,
+   272
+  ],
+  "value_norm": {
+   "nominal_cap_entries": 2628,
+   "effective_retained_entries": 2628,
+   "full_entries": 8192,
+   "nominal_ratio": 0.32080078125,
+   "effective_ratio": 0.32080078125,
+   "per_layer_retained": [
+    512,
+    512,
+    264,
+    264,
+    260,
+    272,
+    272,
+    272
+   ],
+   "max_layer_over_cap": 0
+  },
+  "adakv_topb": {
+   "nominal_cap_entries": 2628,
+   "effective_retained_entries": 2628,
+   "full_entries": 8192,
+   "nominal_ratio": 0.32080078125,
+   "effective_ratio": 0.32080078125,
+   "per_layer_retained": [
+    512,
+    512,
+    264,
+    264,
+    260,
+    272,
+    272,
+    272
+   ],
+   "max_layer_over_cap": 0
+  },
+  "uniform": {
+   "nominal_cap_entries": 2628,
+   "effective_retained_entries": 2628,
+   "full_entries": 8192,
+   "nominal_ratio": 0.32080078125,
+   "effective_ratio": 0.32080078125,
+   "per_layer_retained": [
+    512,
+    512,
+    264,
+    264,
+    260,
+    272,
+    272,
+    272
+   ],
+   "max_layer_over_cap": 0
+  },
+  "atp": {
+   "nominal_cap_entries": 2628,
+   "effective_retained_entries": 2628,
+   "full_entries": 8192,
+   "nominal_ratio": 0.32080078125,
+   "effective_ratio": 0.32080078125,
+   "per_layer_retained": [
+    512,
+    512,
+    264,
+    264,
+    260,
+    272,
+    272,
+    272
+   ],
+   "max_layer_over_cap": 0
+  }
+ },
+ "atp_layers": [
+  {
+   "layer": 0,
+   "tau": null,
+   "S": null,
+   "C": null,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 1,
+   "tau": null,
+   "S": null,
+   "C": null,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 2,
+   "tau": 0.6584015819882452,
+   "S": 1.0,
+   "C": 0.48799774001679275,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 3,
+   "tau": 0.6596156612490194,
+   "S": 1.0,
+   "C": 0.4862633410728294,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 4,
+   "tau": 0.6605399805808154,
+   "S": 1.0,
+   "C": 0.4849428848845494,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 5,
+   "tau": 0.6597965721188438,
+   "S": 1.0,
+   "C": 0.48600489697308036,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 6,
+   "tau": 0.6596259595728788,
+   "S": 1.0,
+   "C": 0.4862486291816017,
+   "fallback_window_clamp": false
+  },
+  {
+   "layer": 7,
+   "tau": 0.6598198546647531,
+   "S": 1.0,
+   "C": 0.48597163619320993,
+   "fallback_window_clamp": false
+  }
+ ]
+}
