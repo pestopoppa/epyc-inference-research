@@ -1,0 +1,810 @@
+{
+  "task_id": "QWEN4-PLE-OFFLOAD-AND-Q8-AB-1",
+  "date_utc": "2026-12-24T22:55Z",
+  "host": "Beelzebub (MI210 gfx90a GPU[1]=HIP:0 + EPYC 9655 Node 0 0-15)",
+  "binary": "gpu-20261213-b50185a54-v13.1",
+  "model": "ggml-org/Qwen4-35B-A3B-Q4_K_M",
+  "draft_model": "df2-ft1-w4-scaleup-H-Q8_0.gguf",
+  "ple_q8_gguf": "AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+  "ple_q8_sha256": "f1ff5ab69df9530bbb40f7a534550e861a1d7acc10c3358c06c486273bf069c6",
+  "stage1_colab_kld": {
+    "iq4_nl_kld_vs_bf16": 0.02263,
+    "q8_0_ple_kld_vs_bf16": 0.01481,
+    "kld_delta_pct": -34.54
+  },
+  "summary": {
+    "target_only_abba_5prompt": {
+      "gpu_iq4_nl_tps": 145.25,
+      "gpu_iq4_nl_vram_gib": 32.504,
+      "gpu_iq4_nl_rss_gib": 0.833,
+      "cpu_iq4_nl_tps": 140.97,
+      "cpu_iq4_nl_vram_gib": 21.821,
+      "cpu_iq4_nl_rss_gib": 11.589,
+      "cpu_iq4_delta_pct": -2.95,
+      "cpu_q8_0_tps": 141.0,
+      "cpu_q8_0_vram_gib": 21.821,
+      "cpu_q8_0_rss_gib": 21.126,
+      "cpu_q8_delta_vs_gpu_pct": -2.93,
+      "cpu_q8_delta_vs_cpu_iq4_pct": 0.02,
+      "vram_saved_gib": 10.683,
+      "aa_drift_max_pct": 0.38
+    },
+    "dflash2_vram_gib": {
+      "gpu_iq4_nl": 36.668,
+      "cpu_iq4_nl": 25.984,
+      "cpu_q8_0": 25.984,
+      "vram_saved_gib": 10.684
+    },
+    "dflash2_np4_abba": {
+      "cpu_iq4_nl_agg_tps": 173.71,
+      "cpu_q8_0_agg_tps": 178.32,
+      "delta_pct": 2.66
+    },
+    "dflash2_6prompt_single_slot": {
+      "gpu_iq4_nl_mean_tps": 229.1,
+      "cpu_iq4_nl_mean_tps": 213.65,
+      "cpu_q8_0_mean_tps": 200.05
+    },
+    "verdict": "PASS_CLOSED_OPERATOR_CHOICE_OFFLOAD_SAVES_10_68_GIB_Q8_PLE_ZERO_OVERHEAD_MINUS_34_54_PCT_KLD"
+  },
+  "target_only_abba": {
+    "gpu_iq4_1": {
+      "load_s": 2.51,
+      "cold_ms": 580.4,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 32.504
+      },
+      "rss_gib": 0.833,
+      "agg_tps": 145.34,
+      "sum_eval_ms": 4403.61,
+      "mean_acc": null,
+      "shas": [
+        "f73f14e38accaad4",
+        "9db6b7f880b7e2bd",
+        "8635a6bf92f9f517",
+        "2316bc4d85ea612a",
+        "7d5240e2cb0db7c3"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 868.51,
+          "tps": 147.38,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "f73f14e38accaad4"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 932.0,
+          "tps": 137.34,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "9db6b7f880b7e2bd"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 872.97,
+          "tps": 146.63,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "8635a6bf92f9f517"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 864.28,
+          "tps": 148.1,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "2316bc4d85ea612a"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 865.85,
+          "tps": 147.83,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "7d5240e2cb0db7c3"
+        }
+      ]
+    },
+    "cpu_iq4_1": {
+      "load_s": 4.17,
+      "cold_ms": 592.0,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 21.821
+      },
+      "rss_gib": 11.589,
+      "agg_tps": 140.82,
+      "sum_eval_ms": 4544.77,
+      "mean_acc": null,
+      "shas": [
+        "117b599c1e1c6d84",
+        "6624f98423d494b8",
+        "0846ec298d021a49",
+        "2316bc4d85ea612a",
+        "270ec509ac756f49"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 891.24,
+          "tps": 143.62,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "117b599c1e1c6d84"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 898.44,
+          "tps": 142.47,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "6624f98423d494b8"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 894.18,
+          "tps": 143.15,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "0846ec298d021a49"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 895.24,
+          "tps": 142.98,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "2316bc4d85ea612a"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 965.67,
+          "tps": 132.55,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "270ec509ac756f49"
+        }
+      ]
+    },
+    "cpu_q8_1": {
+      "load_s": 7.73,
+      "cold_ms": 602.3,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 21.821
+      },
+      "rss_gib": 21.126,
+      "agg_tps": 141.27,
+      "sum_eval_ms": 4530.26,
+      "mean_acc": null,
+      "shas": [
+        "d52784d1f5ee7394",
+        "806a222aa7bb5c82",
+        "66724788e8d862c0",
+        "b222f90a51b62333",
+        "176cc234cdf05840"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 886.76,
+          "tps": 144.35,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "d52784d1f5ee7394"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 893.92,
+          "tps": 143.19,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "806a222aa7bb5c82"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 958.82,
+          "tps": 133.5,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "66724788e8d862c0"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 896.72,
+          "tps": 142.74,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "b222f90a51b62333"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 894.04,
+          "tps": 143.17,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "176cc234cdf05840"
+        }
+      ]
+    },
+    "cpu_q8_2": {
+      "load_s": 7.84,
+      "cold_ms": 602.5,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 21.821
+      },
+      "rss_gib": 21.126,
+      "agg_tps": 140.73,
+      "sum_eval_ms": 4547.73,
+      "mean_acc": null,
+      "shas": [
+        "d52784d1f5ee7394",
+        "806a222aa7bb5c82",
+        "66724788e8d862c0",
+        "b222f90a51b62333",
+        "176cc234cdf05840"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 956.94,
+          "tps": 133.76,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "d52784d1f5ee7394"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 899.5,
+          "tps": 142.3,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "806a222aa7bb5c82"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 895.3,
+          "tps": 142.97,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "66724788e8d862c0"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 900.16,
+          "tps": 142.2,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "b222f90a51b62333"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 895.83,
+          "tps": 142.88,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "176cc234cdf05840"
+        }
+      ]
+    },
+    "cpu_iq4_2": {
+      "load_s": 5.19,
+      "cold_ms": 595.4,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 21.821
+      },
+      "rss_gib": 11.589,
+      "agg_tps": 141.12,
+      "sum_eval_ms": 4534.99,
+      "mean_acc": null,
+      "shas": [
+        "117b599c1e1c6d84",
+        "6624f98423d494b8",
+        "0846ec298d021a49",
+        "2316bc4d85ea612a",
+        "270ec509ac756f49"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 890.02,
+          "tps": 143.82,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "117b599c1e1c6d84"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 956.55,
+          "tps": 133.81,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "6624f98423d494b8"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 896.62,
+          "tps": 142.76,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "0846ec298d021a49"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 895.6,
+          "tps": 142.92,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "2316bc4d85ea612a"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 896.2,
+          "tps": 142.83,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "270ec509ac756f49"
+        }
+      ]
+    },
+    "gpu_iq4_2": {
+      "load_s": 4.01,
+      "cold_ms": 581.5,
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 32.504
+      },
+      "rss_gib": 0.833,
+      "agg_tps": 145.15,
+      "sum_eval_ms": 4409.29,
+      "mean_acc": null,
+      "shas": [
+        "f73f14e38accaad4",
+        "9db6b7f880b7e2bd",
+        "8635a6bf92f9f517",
+        "2316bc4d85ea612a",
+        "7d5240e2cb0db7c3"
+      ],
+      "rows": [
+        {
+          "p": 0,
+          "n_pred": 128,
+          "eval_ms": 867.45,
+          "tps": 147.56,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "f73f14e38accaad4"
+        },
+        {
+          "p": 1,
+          "n_pred": 128,
+          "eval_ms": 872.19,
+          "tps": 146.76,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "9db6b7f880b7e2bd"
+        },
+        {
+          "p": 2,
+          "n_pred": 128,
+          "eval_ms": 868.66,
+          "tps": 147.35,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "8635a6bf92f9f517"
+        },
+        {
+          "p": 3,
+          "n_pred": 128,
+          "eval_ms": 931.37,
+          "tps": 137.43,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "2316bc4d85ea612a"
+        },
+        {
+          "p": 4,
+          "n_pred": 128,
+          "eval_ms": 869.62,
+          "tps": 147.19,
+          "draft_n": null,
+          "draft_acc": null,
+          "acc": null,
+          "sha": "7d5240e2cb0db7c3"
+        }
+      ]
+    }
+  },
+  "dflash2_np4_and_depth_abba": {
+    "gate": "KS-G2_QWEN4-PLE-OFFLOAD-AND-Q8-AB-1",
+    "ple_q8_sha256": "f1ff5ab69df9530bbb40f7a534550e861a1d7acc10c3358c06c486273bf069c6",
+    "arms": {
+      "iq4nl_ple_ctrl1": {
+        "load_s": 5.21,
+        "vram_used_gib": 0.012,
+        "host_rss_gib": 14.312,
+        "d2k_med_tps": 163.4,
+        "d2k_tps": [
+          163.4,
+          162.13,
+          164.22
+        ],
+        "d2k_acc_mean": 0.3342,
+        "d16k_mean_tps": 131.49,
+        "d16k_acc_mean": 0.2552,
+        "np4_agg_decode_tps": 165.32,
+        "np4_wall_agg_tps": 80.45
+      },
+      "q8_0_ple_cand1": {
+        "load_s": 6.14,
+        "vram_used_gib": 0.012,
+        "host_rss_gib": 23.848,
+        "d2k_med_tps": 146.61,
+        "d2k_tps": [
+          150.15,
+          139.41,
+          146.61
+        ],
+        "d2k_acc_mean": 0.3072,
+        "d16k_mean_tps": 134.64,
+        "d16k_acc_mean": 0.2651,
+        "np4_agg_decode_tps": 173.3,
+        "np4_wall_agg_tps": 81.46
+      },
+      "q8_0_ple_cand2": {
+        "load_s": 8.16,
+        "vram_used_gib": 0.012,
+        "host_rss_gib": 23.849,
+        "d2k_med_tps": 137.0,
+        "d2k_tps": [
+          126.93,
+          138.84,
+          137.0
+        ],
+        "d2k_acc_mean": 0.2611,
+        "d16k_mean_tps": 118.64,
+        "d16k_acc_mean": 0.2303,
+        "np4_agg_decode_tps": 183.35,
+        "np4_wall_agg_tps": 82.31
+      },
+      "iq4nl_ple_ctrl2": {
+        "load_s": 5.65,
+        "vram_used_gib": 0.012,
+        "host_rss_gib": 14.312,
+        "d2k_med_tps": 170.54,
+        "d2k_tps": [
+          120.49,
+          174.21,
+          170.54
+        ],
+        "d2k_acc_mean": 0.3171,
+        "d16k_mean_tps": 135.07,
+        "d16k_acc_mean": 0.2833,
+        "np4_agg_decode_tps": 182.1,
+        "np4_wall_agg_tps": 84.98
+      }
+    },
+    "abba_summary": {
+      "vram_delta_gib": 0.0,
+      "host_rss_delta_gib": 9.536,
+      "d2k_ctrl_tps": 166.97,
+      "d2k_cand_tps": 141.81,
+      "d2k_delta_pct": -15.07,
+      "np4_ctrl_tps": 173.71,
+      "np4_cand_tps": 178.32,
+      "np4_delta_pct": 2.66,
+      "stage1_kld_gain_pct": -34.54
+    }
+  },
+  "dflash2_6prompt_3arm": {
+    "q4_df_v13_gpu_iq4": {
+      "tok_len": 3066,
+      "tok_sha": "693168043f197144",
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 36.668
+      },
+      "rss_gib": 0.965,
+      "runs": [
+        {
+          "p": 0,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 817.83,
+          "tps": 156.51,
+          "draft_n": 256,
+          "draft_acc": 89,
+          "acc": 0.3477,
+          "sha": "579cf9ee1f140eff",
+          "prefix": "def compute_checksum(nodes):\n    \"\"\"\n    Compute checksum across distribute"
+        },
+        {
+          "p": 1,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 353.58,
+          "tps": 362.01,
+          "draft_n": 138,
+          "draft_acc": 107,
+          "acc": 0.7754,
+          "sha": "117b599c1e1c6d84",
+          "prefix": "class LRUCache:\n    def __init__(self, capacity: int):\n        pass\n\n    de"
+        },
+        {
+          "p": 2,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 891.25,
+          "tps": 143.62,
+          "draft_n": 337,
+          "draft_acc": 76,
+          "acc": 0.2255,
+          "sha": "9db6b7f880b7e2bd",
+          "prefix": "\n\nTCP slow start is a congestion control mechanism used in the Transmission"
+        },
+        {
+          "p": 3,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 416.82,
+          "tps": 307.09,
+          "draft_n": 164,
+          "draft_acc": 103,
+          "acc": 0.628,
+          "sha": "0846ec298d021a49",
+          "prefix": "#include <iostream>\n#include <vector>\n#include <queue>\n#include <limits>\nus"
+        },
+        {
+          "p": 4,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 526.27,
+          "tps": 243.22,
+          "draft_n": 208,
+          "draft_acc": 97,
+          "acc": 0.4663,
+          "sha": "7ab6767cd25a64b8",
+          "prefix": " Let P(n) be the statement that a full binary tree with n leaves has 2n - 1"
+        },
+        {
+          "p": 5,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 702.78,
+          "tps": 182.13,
+          "draft_n": 279,
+          "draft_acc": 86,
+          "acc": 0.3082,
+          "sha": "6b7fe2d6e4a06143",
+          "prefix": "update_json() {\n  local file=\"$1\"\n  local tmp\n  tmp=$(mktemp \"${file}.XXXXX"
+        }
+      ]
+    },
+    "q4_df_v13_cpu_iq4": {
+      "tok_len": 3066,
+      "tok_sha": "693168043f197144",
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 25.984
+      },
+      "rss_gib": 11.72,
+      "runs": [
+        {
+          "p": 0,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 694.1,
+          "tps": 184.41,
+          "draft_n": 245,
+          "draft_acc": 92,
+          "acc": 0.3755,
+          "sha": "e40bbbf9ab52d9b2",
+          "prefix": "def compute_d2k_checksum(nodes):\n    \"\"\"\n    Compute the d2k checksum acros"
+        },
+        {
+          "p": 1,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 535.26,
+          "tps": 239.14,
+          "draft_n": 198,
+          "draft_acc": 97,
+          "acc": 0.4899,
+          "sha": "baf21dd794572ce5",
+          "prefix": "class LRUCache:\n    def __init__(self, capacity: int):\n        pass\n    def"
+        },
+        {
+          "p": 2,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 823.63,
+          "tps": 155.41,
+          "draft_n": 322,
+          "draft_acc": 80,
+          "acc": 0.2484,
+          "sha": "6624f98423d494b8",
+          "prefix": "\n\nTCP slow start is a congestion control mechanism used in the Transmission"
+        },
+        {
+          "p": 3,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 467.59,
+          "tps": 273.74,
+          "draft_n": 178,
+          "draft_acc": 101,
+          "acc": 0.5674,
+          "sha": "d18d3f8b3d4addbd",
+          "prefix": "#include <vector>\n#include <queue>\n#include <limits>\nusing namespace std;\n\n"
+        },
+        {
+          "p": 4,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 519.35,
+          "tps": 246.46,
+          "draft_n": 198,
+          "draft_acc": 98,
+          "acc": 0.4949,
+          "sha": "3e1e72ac9b68ab6f",
+          "prefix": " Let P(n) be the statement that a full binary tree with n leaves has 2n - 1"
+        },
+        {
+          "p": 5,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 700.5,
+          "tps": 182.73,
+          "draft_n": 268,
+          "draft_acc": 88,
+          "acc": 0.3284,
+          "sha": "4d11c0d93bf95fdf",
+          "prefix": "update_json() {\n    local file=\"$1\"\n    local tmp\n    tmp=$(mktemp \"${file}"
+        }
+      ]
+    },
+    "q4_df_v13_cpu_q8ple": {
+      "tok_len": 3066,
+      "tok_sha": "693168043f197144",
+      "vram_gib": {
+        "GPU[0]": 0.012,
+        "GPU[1]": 25.984
+      },
+      "rss_gib": 21.257,
+      "runs": [
+        {
+          "p": 0,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 1008.06,
+          "tps": 126.98,
+          "draft_n": 337,
+          "draft_acc": 77,
+          "acc": 0.2285,
+          "sha": "336f0b74e80a45f8",
+          "prefix": "def compute_checksum(nodes):\n    \"\"\"\n    Compute checksum across N nodes.\n "
+        },
+        {
+          "p": 1,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 426.97,
+          "tps": 299.79,
+          "draft_n": 144,
+          "draft_acc": 104,
+          "acc": 0.7222,
+          "sha": "2b5f25a0ce2a89de",
+          "prefix": "class LRUCache:\n    def __init__(self, capacity):\n        pass\n    def get("
+        },
+        {
+          "p": 2,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 963.1,
+          "tps": 132.9,
+          "draft_n": 331,
+          "draft_acc": 77,
+          "acc": 0.2326,
+          "sha": "0c81de63ccb3ae3d",
+          "prefix": "\n\nTCP slow start is a congestion control mechanism used in the Transmission"
+        },
+        {
+          "p": 3,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 472.9,
+          "tps": 270.67,
+          "draft_n": 176,
+          "draft_acc": 101,
+          "acc": 0.5739,
+          "sha": "66724788e8d862c0",
+          "prefix": "#include <iostream>\n#include <vector>\n#include <queue>\n#include <limits>\n\nu"
+        },
+        {
+          "p": 4,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 595.09,
+          "tps": 215.09,
+          "draft_n": 223,
+          "draft_acc": 94,
+          "acc": 0.4215,
+          "sha": "f517433b48ae31f2",
+          "prefix": " We use induction on the number of leaves L. Base case: A full binary tree "
+        },
+        {
+          "p": 5,
+          "rep": 0,
+          "n_pred": 128,
+          "eval_ms": 826.43,
+          "tps": 154.88,
+          "draft_n": 309,
+          "draft_acc": 81,
+          "acc": 0.2621,
+          "sha": "2ba71db1682a4843",
+          "prefix": "update_json() {\n  local file=\"$1\"\n  local tmp\n  tmp=$(mktemp \"${file}.XXXXX"
+        }
+      ]
+    }
+  }
+}
