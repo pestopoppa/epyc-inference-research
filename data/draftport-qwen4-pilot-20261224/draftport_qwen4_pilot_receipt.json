@@ -1,0 +1,301 @@
+{
+  "brief_id": "COLAB-DRAFTPORT-QWEN4-PILOT-1",
+  "calibration_and_alignment": {
+    "fit_align": {
+      "n_seqs_aligned": 200,
+      "src_match_rate": 0.993682,
+      "tgt_match_rate": 0.97025
+    },
+    "n_fit_pairs": 69443,
+    "n_fit_val_seqs": 240,
+    "n_prompts_total": 280,
+    "n_val_pairs": 14908,
+    "src_tokens_fit_val": 84904,
+    "tgt_tokens_fit_val": 87080,
+    "val_align": {
+      "n_seqs_aligned": 40,
+      "src_match_rate": 0.994636,
+      "tgt_match_rate": 0.96955
+    }
+  },
+  "date": "2026-12-24",
+  "gate_rule": "draftport_affine vs random_proj delta >= +0.25 tok/round AND 95% CI_low > 0 AND bridge_failures == 0",
+  "geometry": {
+    "block_size": 9,
+    "donor_drafter": "RedHatAI/Qwen3-4B-speculator.dflash2",
+    "donor_hidden": 2560,
+    "donor_taps": [
+      1,
+      9,
+      17,
+      25,
+      33
+    ],
+    "donor_verifier": "Qwen/Qwen3-4B",
+    "emb_head_equal_qwen3_4b": true,
+    "fc_in_dim": 10240,
+    "qwen4_ngram_cpu_offloaded_vram_gb": 70.1,
+    "target_hidden": 2048,
+    "target_model": "Qwen/Qwen4-35B-A3B",
+    "target_taps": [
+      1,
+      10,
+      19,
+      28,
+      37
+    ]
+  },
+  "hardware": {
+    "cu_after": 2011.47,
+    "cu_before": 2029.34,
+    "cu_cap": 30.0,
+    "cu_spent": 17.87,
+    "g4h_cap": 2.0,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "runtime_deleted_to_zero_cu_hr": true,
+    "transformers_version": "5.27.1",
+    "vram_gb": 101.97,
+    "wall_hours_phase0": 0.2798,
+    "wall_hours_phase1_to_3": 0.974,
+    "wall_hours_total_approx": 1.45
+  },
+  "local_gguf_artifacts": {
+    "export_summary": {
+      "draftport_affine": {
+        "block_size": 9,
+        "fc_bias_l2": 3770.950439,
+        "fc_weight_shape": [
+          2560,
+          10240
+        ],
+        "has_tokenizer_model": false,
+        "metadata_block_size": 9,
+        "n_tensors": 82,
+        "quant": "BF16",
+        "reference": null,
+        "sha256": "e29bfd30b4de4544f05efafcdb56bed895dacb39868ced336a0f6ebbbf8366ad",
+        "tokenizer_embedded": false,
+        "tokenizer_from": null,
+        "tokenizer_kv_count": 1,
+        "verified": true,
+        "verify_drafter_gguf": false,
+        "writer": "gguf.GGUFWriter"
+      },
+      "draftport_bias_free": {
+        "block_size": 9,
+        "fc_bias_l2": 0.0,
+        "fc_weight_shape": [
+          2560,
+          10240
+        ],
+        "has_tokenizer_model": false,
+        "metadata_block_size": 9,
+        "n_tensors": 82,
+        "quant": "BF16",
+        "reference": null,
+        "sha256": "d0fed72ded4ff0d55e402073489adda4614aa5847aa0698aba53b00b0f516400",
+        "tokenizer_embedded": false,
+        "tokenizer_from": null,
+        "tokenizer_kv_count": 1,
+        "verified": true,
+        "verify_drafter_gguf": false,
+        "writer": "gguf.GGUFWriter"
+      }
+    },
+    "llama_cpp_serving_note": "draftport_bias_free (2.326 tok/round) matched draftport_affine (2.318 tok/round; delta=-0.0085, 95% CI [-0.056, +0.039]), confirming fc.bias is unnecessary for this pair. Native llama.cpp serving still requires cross-width fc input dim (10240->2560) and cross-tokenizer bridge support (src/models/dflash.cpp currently assumes same tokenizer/width).",
+    "local_dir": "/mnt/raid0/llm/tmp/colab_results/draftport_qwen4_pilot",
+    "sha256sums": {
+      "draftport-qwen3-4b-df2-to-qwen4-35b-affine-bf16.gguf": "e29bfd30b4de4544f05efafcdb56bed895dacb39868ced336a0f6ebbbf8366ad",
+      "draftport-qwen3-4b-df2-to-qwen4-35b-nobias-bf16.gguf": "d0fed72ded4ff0d55e402073489adda4614aa5847aa0698aba53b00b0f516400",
+      "phase0_regen.json": "f09c794c7fb9dd4dacd3412b3c37b0720895eddd6200b4a63874f5664f98add4",
+      "phase1_capture.json": "054616740590901da33b498784ef1ece44db3c15bdcc87686cf401b02a031188",
+      "phase2_ridge.json": "60bfdbe08b3474a8d129353448e127edca5401f6001ff064256c23e69047bf00",
+      "phase2_ridge.pt": "eecba1e5ad6310d76b8d6330822a00518e3fa0edaa4c2486eca8609e683234e5",
+      "phase3_eval.json": "3f219abeff1a2df90c08a056ac651d0ced4a27e6601c2d2a0a21bdb784e56d0d",
+      "pilot_receipt.json": "867174562b8a054556a3384d24fadf7206f686e08019597614a6126668a97e7b"
+    },
+    "verified_via_verify_exported_gguf_draftport_true": true
+  },
+  "phase3_eval": {
+    "anchor_unmatched_total": 0,
+    "arms": {
+      "draftport_affine": {
+        "bridge_failures": 0,
+        "exact_ar_match_rate": 0.15,
+        "mean_tok_per_round": 2.31763,
+        "rounds": 1923,
+        "target_tokens": 4366
+      },
+      "draftport_bias_free": {
+        "bridge_failures": 0,
+        "exact_ar_match_rate": 0.15,
+        "mean_tok_per_round": 2.326089,
+        "rounds": 1887,
+        "target_tokens": 4291
+      },
+      "random_proj": {
+        "bridge_failures": 0,
+        "exact_ar_match_rate": 0.225,
+        "mean_tok_per_round": 1.060008,
+        "rounds": 3931,
+        "target_tokens": 4167
+      },
+      "shuffled_pair": {
+        "bridge_failures": 0,
+        "exact_ar_match_rate": 0.15,
+        "mean_tok_per_round": 1.079411,
+        "rounds": 3878,
+        "target_tokens": 4209
+      }
+    },
+    "bridge_errors": [],
+    "comparisons": {
+      "affine_vs_draftport_bias_free": {
+        "ci_high": 0.039182,
+        "ci_low": -0.055723,
+        "delta": -0.008459,
+        "n": 40,
+        "n_boot": 5000
+      },
+      "affine_vs_random_proj": {
+        "ci_high": 1.503677,
+        "ci_low": 1.03664,
+        "delta": 1.257622,
+        "n": 40,
+        "n_boot": 5000
+      },
+      "affine_vs_shuffled_pair": {
+        "ci_high": 1.4822,
+        "ci_low": 1.018281,
+        "delta": 1.238218,
+        "n": 40,
+        "n_boot": 5000
+      }
+    },
+    "greedy_ar_match_note": "Uniform 0.15-0.225 exact_ar_match_rate across all 4 arms (including random_proj 0.225 and shuffled_pair 0.15) reflects BF16 numerical divergence between cached model.generate (fused_recurrent_gated_delta_rule fallback) and stateless full-prefix verification (chunk_gated_delta_rule fallback) in Qwen4 hybrid linear attention, not verifier drift.",
+    "max_new_tokens": 128,
+    "n_eval_prompts": 40,
+    "stochastic_parity_temp1": {
+      "bridge_failures": 0,
+      "mean_tok_per_round": 2.337974,
+      "n_prompts": 10
+    }
+  },
+  "ridge_fit": {
+    "affine": {
+      "alpha": 0.001,
+      "best": {
+        "alpha": 0.001,
+        "val_mse": 5007.029824,
+        "val_r2": 0.985506
+      },
+      "sweep": [
+        {
+          "alpha": 1e-06,
+          "val_mse": 5043.491069,
+          "val_r2": 0.985401
+        },
+        {
+          "alpha": 1e-05,
+          "val_mse": 5042.728421,
+          "val_r2": 0.985403
+        },
+        {
+          "alpha": 0.0001,
+          "val_mse": 5035.765814,
+          "val_r2": 0.985423
+        },
+        {
+          "alpha": 0.001,
+          "val_mse": 5007.029824,
+          "val_r2": 0.985506
+        },
+        {
+          "alpha": 0.01,
+          "val_mse": 5220.209844,
+          "val_r2": 0.984889
+        },
+        {
+          "alpha": 0.1,
+          "val_mse": 5966.080841,
+          "val_r2": 0.98273
+        },
+        {
+          "alpha": 1.0,
+          "val_mse": 9852.735765,
+          "val_r2": 0.971479
+        }
+      ]
+    },
+    "bias_free": {
+      "alpha": 0.001,
+      "best": {
+        "alpha": 0.001,
+        "val_mse": 5007.445089,
+        "val_r2": 0.985505
+      },
+      "sweep": [
+        {
+          "alpha": 1e-06,
+          "val_mse": 5044.170865,
+          "val_r2": 0.985399
+        },
+        {
+          "alpha": 1e-05,
+          "val_mse": 5043.405483,
+          "val_r2": 0.985401
+        },
+        {
+          "alpha": 0.0001,
+          "val_mse": 5036.415618,
+          "val_r2": 0.985421
+        },
+        {
+          "alpha": 0.001,
+          "val_mse": 5007.445089,
+          "val_r2": 0.985505
+        },
+        {
+          "alpha": 0.01,
+          "val_mse": 5219.841099,
+          "val_r2": 0.98489
+        },
+        {
+          "alpha": 0.1,
+          "val_mse": 5965.838149,
+          "val_r2": 0.982731
+        },
+        {
+          "alpha": 1.0,
+          "val_mse": 9853.952075,
+          "val_r2": 0.971476
+        }
+      ]
+    },
+    "bias_l2": {
+      "draftport_affine": 3770.950408,
+      "draftport_bias_free": 0.0,
+      "random_proj": 0.0,
+      "shuffled_pair": 3148.352436
+    },
+    "fro": {
+      "draftport_affine": 21511.932491,
+      "draftport_bias_free": 21516.004423,
+      "random_proj": 21511.932491,
+      "shuffled_pair": 67493.560633
+    },
+    "n_fit": 69443,
+    "n_val": 14908,
+    "random_val": {
+      "val_mse": 390465.333076,
+      "val_r2": -0.13028
+    },
+    "shuffled_val": {
+      "val_mse": 418795.958951,
+      "val_r2": -0.212288
+    }
+  },
+  "session": "S4: Colab (8077427d-a552-4f90-b883-6d90b39c8a6f)",
+  "status": "ok",
+  "verdict": "PILOT_GO"
+}
