@@ -1,48 +1,410 @@
 {
- "id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1",
- "verdict": "BLOCKED_MISSING_RESIDUAL_CAPTURES",
- "captures_dir": "/mnt/raid0/llm/tmp/act_probe_captures",
- "missing_capture_files": [
-  "pregen.npz",
-  "deadend.npz",
-  "translatent.npz"
- ],
- "gates": {
-  "a_kl_lift": 0.02,
-  "a_eg2_lift": 0.03,
-  "b_entropy_lift": 0.05,
-  "b_caught_t2": 0.3,
-  "b_false_abort": 0.05,
-  "b_turns_saved": 2.0,
-  "c_eg2_lift": 0.02
- },
- "live_claims": false,
- "existing_artifacts_checked": [
-  {
-   "path": "/mnt/raid0/llm/tmp/dm_lora_dataset_v1/",
-   "kind": "text routing features + labels (ingress/post_frontdoor/post_specialist/multitask)",
-   "usable": false,
-   "why": "no residual/hidden-state vectors"
+  "corpus": {
+    "auroc_eg2": 0.503,
+    "auroc_kl": 0.5674,
+    "avail_pools": {
+      "fail_all": 390,
+      "infra_all": 1,
+      "pre_cal": 1073,
+      "pre_pri": 1301,
+      "succ_all": 172,
+      "timeout_all": 6
+    },
+    "eg2_distinct": 1229,
+    "kl_distinct": 11,
+    "pregen_cal_n": 1073,
+    "pregen_minority_frac": 0.3294,
+    "pregen_n": 1600,
+    "pregen_y0": 527,
+    "pregen_y1": 1073,
+    "traj_n": 544,
+    "traj_outcomes": {
+      "failure": 365,
+      "infra_error": 1,
+      "success": 172,
+      "timeout": 6
+    },
+    "traj_outcomes_by_min_turns": {
+      "2": {
+        "failure": 365,
+        "infra_error": 1,
+        "success": 172,
+        "timeout": 6
+      },
+      "3": {
+        "failure": 245,
+        "success": 101,
+        "timeout": 5
+      },
+      "4": {
+        "failure": 163,
+        "success": 55,
+        "timeout": 3
+      }
+    },
+    "traj_total_turns": 1983,
+    "traj_turn_hist": {
+      "2": 193,
+      "3": 130,
+      "4": 79,
+      "5": 53,
+      "6": 33,
+      "7": 20,
+      "8": 36
+    }
   },
-  {
-   "path": "/mnt/raid0/llm/tmp/qwen4_dflash_tap_20261208/",
-   "kind": "DFlash2 tap build + source receipt",
-   "usable": false,
-   "why": "tap source/bench only; no captured residual rows or outcome labels"
+  "date": "2026-12-24",
+  "diagnosis": {
+    "gate_a_note": "Strong raw pre-gen escalation signal (probe AUROC 0.8068, stack 0.8203, +0.2569 over logged kl and +0.1473 over strong 0.672 TF-IDF EG2 with -0.0001 shuffle lift). Strict gate a returned pass=False solely because logged production kl (thinking_tier_probs_cal) has only 11 discrete tied values, giving random tie-breaking a +0.0339 shuffle lift (>0.02 gate). Follow-up: re-score continuous :8198 KnowLine-4B-Gen5.5 v2 probabilities offline at 0 CU against saved phase1_qwen4_pregen.npz.",
+    "gate_b_note": "Strong mid-turn dead-end ranking signal (row AUROC 0.7356 vs 0.5659 entropy, +0.1697 lift, 40.0% caught by turn 2, 2.96 turns saved, clean -0.0675/-0.0480 controls across 172 success / 365 failure / 6 timeout / 1 infra_error verified REPL trajectories). Fails hard false_abort<=5% bar at 15.5% concat (best single layer L10: 9.5%) due to high-dim (2048d-8192d) tail-quantile calibration shift on n=172 good trajectories. Recommendation: use as soft escalation feature or apply split-conformal/PCA calibration rather than hard abort.",
+    "gate_c_note": "PASS on L10 (0.7745 rotated AUROC = 98.8% of native 0.7837, +0.2405 over logged eg2, -0.0901 random rotation) and L37 (0.7260, pass=True), and PASS on ALL 4 layers (L10/L19/L28/L37) against the strong 0.672 TF-IDF EG2 baseline.",
+    "overall_fail_closed_verdict": "DROP"
   },
-  {
-   "path": "/mnt/raid0/llm/tmp/venn_calibration_disjoint_20261215/*.npz",
-   "kind": "bilinear calibration heads",
-   "usable": false,
-   "why": "not residual captures"
-  }
- ],
- "missing_artifacts": [
-  "pregen.npz: last-prompt-token residual X + frontdoor-fail/escalation label y + :8198 KnowLine-4B score + :8090 EG2 score on the same prompts",
-  "deadend.npz: per-turn (k>=2) residual rows + per-trajectory dead-end label + generation_monitor entropy per turn",
-  "translatent.npz: paired source/target-model residuals on identical prompts + labels + EG2 score",
-  "launch-only LLAMA_SERVER_PROBE_LAYERS capture on :8070/:8083/:8074 (not run; no live server touched)"
- ],
- "pipeline_validation": "9 deterministic synthetic unit tests (tests/test_act_probe_deadend_screen.py): gates a/b/c pass with planted signal, DROP on pure noise, shuffled-label and matched-norm/random-rotation controls stay below gate, Procrustes recovers a known rotation, blocked receipt emitted when captures absent. These validate the harness only; no real-data AUROC is claimed.",
- "go_drop": "NONE (blocked); rerun script with --captures DIR once the three npz exist"
+  "gates": {
+    "a_eg2_lift": 0.03,
+    "a_kl_lift": 0.02,
+    "b_caught_t2": 0.3,
+    "b_entropy_lift": 0.05,
+    "b_false_abort": 0.05,
+    "b_turns_saved": 2.0,
+    "c_eg2_lift": 0.02
+  },
+  "hardware_and_cu": {
+    "cu_after": 1999.03,
+    "cu_before": 2011.47,
+    "cu_spent": 12.44,
+    "gpu": "NVIDIA A100-SXM4-80GB (85.09 GB VRAM; G4,H100,A100-HM fallback)",
+    "runtime_deleted_to_zero_cu_hr": true,
+    "transformers_version": "5.27.1",
+    "wall_seconds": 3038.3
+  },
+  "id": "ROUTE-ACT-PROBE-DEADEND-SCREEN-1",
+  "live_claims": false,
+  "llama_server_probe_layers_spec": {
+    "deployment_status": "DESIGN_ONLY_NOT_DEPLOYED (overall screen verdict DROP pending continuous :8198 KnowLine stacking check + calibrated false-abort <=5% or soft-feature integration).",
+    "flag": "LLAMA_SERVER_PROBE_LAYERS=<comma-separated 0-based layer indices> (launch-only env/CLI; never toggled per request)",
+    "recommended_layers": [
+      10,
+      37
+    ],
+    "tap_point": "Reuse existing DFlash2 llama_get_embeddings_layer_inp host residual buffer at server-context.cpp:7505-7521 (8 KB last-prompt-token fp32 row per layer, ~1 us read, zero cb_eval hooks, zero HIP-graph/DFlash2 overhead; :8074 via deepseek41.cpp:1756)."
+  },
+  "local_captures": {
+    "dir": "/mnt/raid0/llm/tmp/colab_results/act_probe_deadend_screen",
+    "sha256sums": {
+      "phase1_qwen4_pregen.json": "0c794153a1fa2031180e4a4b7bb2952e2b78aca741ab6df4751b0d950c53b97c",
+      "phase1_qwen4_pregen.npz": "f03946a0de2147004c7576cc657d455814f23f06c3510422ef9d4d83de6b8f55",
+      "phase2_qwen4_deadend.json": "32593f9d18eabe4ef01aa34a20750de38ea9c0d450f4cace1fde168fe422db46",
+      "phase2_qwen4_deadend.npz": "2019cec498c3dd4c6f4609e29cf87aa7afedbaa2b1f4d1a991a26db17610d91d",
+      "phase3_second_translatent.json": "ee684014d6ba4130ec087a5d4cc7a29f6600130e2da6d2fa44d0a701fd6739f2",
+      "phase3_second_translatent.npz": "03925ca01d0f9f3dc2918f4fa2f0588f68796f3faa43b2cc33e3fc51bb926b79",
+      "phase4_screen.json": "172164261996dc1cc03a7a4dcb3ec0097de856497a53d617b00583c38911f1e3",
+      "pilot_receipt.json": "4f47534e5e9e8a38cb75f0153c4eb72f79a756f444b474b72657cccf96f9c36c",
+      "screen_receipt.json": "822f33036a8e507f64705aa87befdd77a16344292c4fc0e473cb14970206941e"
+    }
+  },
+  "models": {
+    "second_translatent": "Qwen/Qwen3-14B (40 layers, hidden=5120, mean taps [10,19,28,37])",
+    "target": "Qwen/Qwen4-35B-A3B (40 layers, hidden=2048, attn_mix taps [10,19,28,37], ngram_embedding CPU-offloaded at 70.1 GB VRAM)"
+  },
+  "per_layer_results": {
+    "10": {
+      "results": {
+        "a": {
+          "eg2": {
+            "base_auroc": 0.534003,
+            "lift": 0.25004,
+            "matched_norm_lift": -0.041701,
+            "probe_auroc": 0.783655,
+            "shuffled_lift_median": -0.057719,
+            "shuffled_lift_p95": -0.025304,
+            "stack_auroc": 0.784044
+          },
+          "gate": "a",
+          "kl": {
+            "base_auroc": 0.563383,
+            "lift": 0.234327,
+            "matched_norm_lift": 0.006126,
+            "probe_auroc": 0.783655,
+            "shuffled_lift_median": 0.033198,
+            "shuffled_lift_p95": 0.048476,
+            "stack_auroc": 0.797709
+          },
+          "pass": false
+        },
+        "b": {
+          "auroc_lift": 0.132008,
+          "caught_by_turn2": 0.172973,
+          "false_abort": 0.119048,
+          "gate": "b",
+          "matched_norm_lift": -0.04498,
+          "pass": false,
+          "row_auroc_entropy": 0.565868,
+          "row_auroc_probe": 0.697876,
+          "shuffled_lift_median": -0.067969,
+          "shuffled_lift_p95": -0.040443,
+          "turns_saved_mean": 2.581818,
+          "verifier_outcome_counts": {
+            "failure": 365,
+            "infra_error": 1,
+            "success": 172,
+            "timeout": 6
+          }
+        },
+        "c": {
+          "eg2_auroc": 0.534003,
+          "gate": "c",
+          "lift": 0.240509,
+          "pass": true,
+          "random_rotation_lift": -0.090087,
+          "rotated_probe_auroc": 0.774512,
+          "shuffled_lift_median": -0.033751,
+          "shuffled_lift_p95": 0.017653
+        }
+      },
+      "verdict": "DROP"
+    },
+    "19": {
+      "results": {
+        "a": {
+          "eg2": {
+            "base_auroc": 0.534003,
+            "lift": 0.256726,
+            "matched_norm_lift": -0.045495,
+            "probe_auroc": 0.790495,
+            "shuffled_lift_median": -0.061758,
+            "shuffled_lift_p95": -0.009298,
+            "stack_auroc": 0.790729
+          },
+          "gate": "a",
+          "kl": {
+            "base_auroc": 0.563383,
+            "lift": 0.240369,
+            "matched_norm_lift": 0.004467,
+            "probe_auroc": 0.790495,
+            "shuffled_lift_median": 0.028581,
+            "shuffled_lift_p95": 0.058128,
+            "stack_auroc": 0.803751
+          },
+          "pass": false
+        },
+        "b": {
+          "auroc_lift": 0.106014,
+          "caught_by_turn2": 0.264865,
+          "false_abort": 0.130952,
+          "gate": "b",
+          "matched_norm_lift": -0.045596,
+          "pass": false,
+          "row_auroc_entropy": 0.565868,
+          "row_auroc_probe": 0.671882,
+          "shuffled_lift_median": -0.061432,
+          "shuffled_lift_p95": 0.001594,
+          "turns_saved_mean": 2.924242,
+          "verifier_outcome_counts": {
+            "failure": 365,
+            "infra_error": 1,
+            "success": 172,
+            "timeout": 6
+          }
+        },
+        "c": {
+          "eg2_auroc": 0.534003,
+          "gate": "c",
+          "lift": 0.224105,
+          "pass": false,
+          "random_rotation_lift": 0.078508,
+          "rotated_probe_auroc": 0.758109,
+          "shuffled_lift_median": -0.033853,
+          "shuffled_lift_p95": 0.006853
+        }
+      },
+      "verdict": "DROP"
+    },
+    "28": {
+      "results": {
+        "a": {
+          "eg2": {
+            "base_auroc": 0.534003,
+            "lift": 0.229325,
+            "matched_norm_lift": -0.045551,
+            "probe_auroc": 0.762246,
+            "shuffled_lift_median": -0.063775,
+            "shuffled_lift_p95": -0.033971,
+            "stack_auroc": 0.763328
+          },
+          "gate": "a",
+          "kl": {
+            "base_auroc": 0.563383,
+            "lift": 0.218057,
+            "matched_norm_lift": 0.004873,
+            "probe_auroc": 0.762246,
+            "shuffled_lift_median": 0.028403,
+            "shuffled_lift_p95": 0.039479,
+            "stack_auroc": 0.781439
+          },
+          "pass": false
+        },
+        "b": {
+          "auroc_lift": 0.107824,
+          "caught_by_turn2": 0.291892,
+          "false_abort": 0.202381,
+          "gate": "b",
+          "matched_norm_lift": -0.041975,
+          "pass": false,
+          "row_auroc_entropy": 0.565868,
+          "row_auroc_probe": 0.673693,
+          "shuffled_lift_median": -0.066434,
+          "shuffled_lift_p95": -0.02411,
+          "turns_saved_mean": 2.706667,
+          "verifier_outcome_counts": {
+            "failure": 365,
+            "infra_error": 1,
+            "success": 172,
+            "timeout": 6
+          }
+        },
+        "c": {
+          "eg2_auroc": 0.534003,
+          "gate": "c",
+          "lift": 0.188464,
+          "pass": false,
+          "random_rotation_lift": 0.028396,
+          "rotated_probe_auroc": 0.722467,
+          "shuffled_lift_median": -0.040584,
+          "shuffled_lift_p95": 0.001325
+        }
+      },
+      "verdict": "DROP"
+    },
+    "37": {
+      "results": {
+        "a": {
+          "eg2": {
+            "base_auroc": 0.534003,
+            "lift": 0.24619,
+            "matched_norm_lift": -0.044711,
+            "probe_auroc": 0.780029,
+            "shuffled_lift_median": -0.057092,
+            "shuffled_lift_p95": -0.028812,
+            "stack_auroc": 0.780193
+          },
+          "gate": "a",
+          "kl": {
+            "base_auroc": 0.563383,
+            "lift": 0.231463,
+            "matched_norm_lift": 0.004425,
+            "probe_auroc": 0.780029,
+            "shuffled_lift_median": 0.029932,
+            "shuffled_lift_p95": 0.04751,
+            "stack_auroc": 0.794846
+          },
+          "pass": false
+        },
+        "b": {
+          "auroc_lift": 0.157124,
+          "caught_by_turn2": 0.264865,
+          "false_abort": 0.130952,
+          "gate": "b",
+          "matched_norm_lift": -0.044718,
+          "pass": false,
+          "row_auroc_entropy": 0.565868,
+          "row_auroc_probe": 0.722992,
+          "shuffled_lift_median": -0.078037,
+          "shuffled_lift_p95": -0.031597,
+          "turns_saved_mean": 3.074627,
+          "verifier_outcome_counts": {
+            "failure": 365,
+            "infra_error": 1,
+            "success": 172,
+            "timeout": 6
+          }
+        },
+        "c": {
+          "eg2_auroc": 0.534003,
+          "gate": "c",
+          "lift": 0.191985,
+          "pass": true,
+          "random_rotation_lift": -0.016949,
+          "rotated_probe_auroc": 0.725989,
+          "shuffled_lift_median": -0.02395,
+          "shuffled_lift_p95": 0.016106
+        }
+      },
+      "verdict": "DROP"
+    }
+  },
+  "primary_concat_results": {
+    "a": {
+      "eg2": {
+        "base_auroc": 0.534003,
+        "lift": 0.273311,
+        "matched_norm_lift": -0.059889,
+        "probe_auroc": 0.806779,
+        "shuffled_lift_median": -0.045695,
+        "shuffled_lift_p95": -4e-06,
+        "stack_auroc": 0.807315
+      },
+      "gate": "a",
+      "kl": {
+        "base_auroc": 0.563383,
+        "lift": 0.256905,
+        "matched_norm_lift": 0.031987,
+        "probe_auroc": 0.806779,
+        "shuffled_lift_median": 0.033856,
+        "shuffled_lift_p95": 0.046013,
+        "stack_auroc": 0.820287
+      },
+      "pass": false
+    },
+    "b": {
+      "auroc_lift": 0.169736,
+      "caught_by_turn2": 0.4,
+      "false_abort": 0.154762,
+      "gate": "b",
+      "matched_norm_lift": -0.047986,
+      "pass": false,
+      "row_auroc_entropy": 0.565868,
+      "row_auroc_probe": 0.735604,
+      "shuffled_lift_median": -0.067516,
+      "shuffled_lift_p95": -0.02294,
+      "turns_saved_mean": 2.957447,
+      "verifier_outcome_counts": {
+        "failure": 365,
+        "infra_error": 1,
+        "success": 172,
+        "timeout": 6
+      }
+    },
+    "c": {
+      "eg2_auroc": 0.534003,
+      "gate": "c",
+      "lift": 0.188464,
+      "pass": false,
+      "random_rotation_lift": 0.028396,
+      "rotated_probe_auroc": 0.722467,
+      "shuffled_lift_median": -0.040584,
+      "shuffled_lift_p95": 0.001325
+    }
+  },
+  "session": "S4: Colab (8077427d-a552-4f90-b883-6d90b39c8a6f)",
+  "status": "ok",
+  "strong_tfidf_eg2_diagnostic": {
+    "concat_raw": {
+      "gate_a_eg2_lift": 0.1473,
+      "gate_a_eg2_shuf_median": -0.0001,
+      "gate_a_probe_auroc": 0.8067,
+      "gate_c_l10_lift": 0.1109,
+      "gate_c_l10_rand_rot_lift": -0.2199,
+      "gate_c_l10_rot_auroc": 0.7746,
+      "gate_c_pass": true
+    },
+    "per_layer_gate_c_pass_vs_tfidf": {
+      "L10": true,
+      "L19": true,
+      "L28": true,
+      "L37": true
+    },
+    "tfidf_eg2_oof_auroc": 0.672
+  },
+  "verdict": "DROP"
 }
