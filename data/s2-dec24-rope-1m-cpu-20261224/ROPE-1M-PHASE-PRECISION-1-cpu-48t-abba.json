@@ -1,0 +1,85 @@
+{
+  "task_id": "ROPE-1M-PHASE-PRECISION-1",
+  "leg": "S2 CPU double-precision RoPE phase generation (final leg closing box alongside S1 MI210 EIR@fae61af3b)",
+  "date_utc": "2026-12-24",
+  "owner": "S2 (antigravity-cpu-v12)",
+  "verdict": "GO",
+  "verdict_scope": "v14 fold candidate; closes ROPE-1M-PHASE-PRECISION-1 [x] alongside S1 native fp64 MI210 leg",
+  "branch": "s2-v14-rope-1m-cpu-20261224",
+  "commit_sha": "7355e4695",
+  "base_sha": "b50185a54",
+  "env_toggle": "GGML_CPU_ROPE_FP64 (default=1 ON; =0 legacy float32 recurrence)",
+  "hardware_pinning": "HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95 (-t 48 -ngl 0 -fa 1 -r 3)",
+  "model": "Qwen4-35B-A3B-Q8_0 (3-shard ggml-org)",
+  "precision_verification": {
+    "test_binary": "test-rope-1m-precision-cpu",
+    "cases": 312,
+    "coverage": "64K-2M + held-out near 1M & 2M; NORMAL, NEOX, MROPE, IMROPE, VISION, rope+set_rows, rms_norm+mul+rope; n_dims 64-512",
+    "fp32_legacy_worst_max_abs_err": 0.8843,
+    "fp64_new_worst_max_abs_err": 3.866e-07,
+    "gate_threshold": 1e-05,
+    "margin_x": 25.87,
+    "test_backend_ops_rope_cpu": "PASS (both GGML_CPU_ROPE_FP64=0 and =1)"
+  },
+  "end_to_end_48t_abba": {
+    "warm_d0": [
+      {
+        "depth": 0,
+        "pp": 0,
+        "tg": 128,
+        "A1_ts": 41.6303,
+        "A2_ts": 41.9243,
+        "A_mean_ts": 41.7773,
+        "B1_ts": 41.7875,
+        "B2_ts": 42.0073,
+        "B_mean_ts": 41.8974,
+        "delta_pct": 0.29
+      },
+      {
+        "depth": 0,
+        "pp": 512,
+        "tg": 0,
+        "A1_ts": 956.4186,
+        "A2_ts": 921.3762,
+        "A_mean_ts": 938.8974,
+        "B1_ts": 963.5193,
+        "B2_ts": 957.174,
+        "B_mean_ts": 960.3466,
+        "delta_pct": 2.28
+      }
+    ],
+    "d8192": [
+      {
+        "depth": 8192,
+        "pp": 0,
+        "tg": 128,
+        "A1_ts": 39.0785,
+        "A2_ts": 39.5169,
+        "A_mean_ts": 39.2977,
+        "B1_ts": 39.2202,
+        "B2_ts": 39.0277,
+        "B_mean_ts": 39.124,
+        "delta_pct": -0.44
+      },
+      {
+        "depth": 8192,
+        "pp": 512,
+        "tg": 0,
+        "A1_ts": 794.1505,
+        "A2_ts": 811.045,
+        "A_mean_ts": 802.5977,
+        "B1_ts": 800.5405,
+        "B2_ts": 812.633,
+        "B_mean_ts": 806.5867,
+        "delta_pct": 0.5
+      }
+    ]
+  },
+  "isolated_rope_op_perf_48t": {
+    "n_shapes": 56,
+    "median_us_delta_pct": 16.72,
+    "mean_us_delta_pct": 17.47,
+    "min_us_delta_pct": -6.62,
+    "max_us_delta_pct": 50.98
+  }
+}
