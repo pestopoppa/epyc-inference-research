@@ -1,0 +1,310 @@
+{
+ "item": "DS41F-LINEAR-INDEXER-REPLAY-AND-PORT-1",
+ "date": "2026-12-24",
+ "kind": "offline_cpu_replay_synthetic_cone",
+ "geometry": {
+  "n_head": 32,
+  "head_dim": 128,
+  "top_k_gguf": 512,
+  "top_k": 2048,
+  "n_layer": 40,
+  "source_layers": [
+   2,
+   8,
+   14,
+   20,
+   24,
+   28,
+   32,
+   36
+  ],
+  "source": "gguf",
+  "tensors_blk2": {}
+ },
+ "nq": 8,
+ "note": "top_k=2048 per task; GGUF top_k=512 / candidate_top_k_blocks=2048 recorded in geometry. Real indexer activations unavailable -> recall is synthetic; no quality claim.",
+ "rows": [
+  {
+   "S": 4096,
+   "spearman_linear": 0.991645,
+   "t_exact_s": 0.000121,
+   "t_linear_scan_s": 8e-06,
+   "variants": {
+    "direct": {
+     "recall": 0.96228,
+     "mass": 1.0,
+     "ndcg": 0.999038,
+     "flop_reduction": 31.751938,
+     "t_s": 8e-06,
+     "speedup": 16.012011
+    },
+    "refined_B2048": {
+     "recall": 0.96228,
+     "mass": 1.0,
+     "ndcg": 0.999038,
+     "flop_reduction": 1.881488,
+     "t_s": 0.000125,
+     "speedup": 0.969486
+    },
+    "refined_B4096": {
+     "recall": 1.0,
+     "mass": 1.0,
+     "ndcg": 1.0,
+     "flop_reduction": 0.969467,
+     "t_s": 0.000209,
+     "speedup": 0.579715
+    },
+    "misa_8heads_blk1024": {
+     "recall": 0.919678,
+     "mass": 0.998264,
+     "ndcg": 0.995407,
+     "flop_reduction": 3.983951
+    },
+    "pivot_g4_c4096_refine": {
+     "recall": 1.0,
+     "mass": 1.0,
+     "ndcg": 1.0,
+     "flop_reduction": 0.8
+    },
+    "pivot_g4_reuse": {
+     "recall": 0.686218,
+     "mass": 0.835876,
+     "ndcg": 0.935824,
+     "flop_reduction": 4.0
+    }
+   }
+  },
+  {
+   "S": 16384,
+   "spearman_linear": 0.989646,
+   "t_exact_s": 0.000378,
+   "t_linear_scan_s": 2.8e-05,
+   "variants": {
+    "direct": {
+     "recall": 0.914734,
+     "mass": 0.745471,
+     "ndcg": 0.997948,
+     "flop_reduction": 31.937622,
+     "t_s": 2.8e-05,
+     "speedup": 13.441287
+    },
+    "refined_B2048": {
+     "recall": 0.914734,
+     "mass": 0.745471,
+     "ndcg": 0.997948,
+     "flop_reduction": 6.397501,
+     "t_s": 0.000163,
+     "speedup": 2.323967
+    },
+    "refined_B4096": {
+     "recall": 1.0,
+     "mass": 0.755405,
+     "ndcg": 1.0,
+     "flop_reduction": 3.554784,
+     "t_s": 0.000254,
+     "speedup": 1.490396
+    },
+    "misa_8heads_blk1024": {
+     "recall": 0.739319,
+     "mass": 0.669606,
+     "ndcg": 0.980254,
+     "flop_reduction": 3.983951
+    },
+    "pivot_g4_c4096_refine": {
+     "recall": 0.552917,
+     "mass": 0.534683,
+     "ndcg": 0.948464,
+     "flop_reduction": 2.0
+    },
+    "pivot_g4_reuse": {
+     "recall": 0.352783,
+     "mass": 0.348868,
+     "ndcg": 0.864884,
+     "flop_reduction": 4.0
+    }
+   }
+  },
+  {
+   "S": 32768,
+   "spearman_linear": 0.991184,
+   "t_exact_s": 0.000956,
+   "t_linear_scan_s": 0.000101,
+   "variants": {
+    "direct": {
+     "recall": 0.882446,
+     "mass": 0.448989,
+     "ndcg": 0.997084,
+     "flop_reduction": 31.96878,
+     "t_s": 0.000101,
+     "speedup": 9.432464
+    },
+    "refined_B2048": {
+     "recall": 0.882446,
+     "mass": 0.448989,
+     "ndcg": 0.997084,
+     "flop_reduction": 10.663196,
+     "t_s": 0.000268,
+     "speedup": 3.563873
+    },
+    "refined_B4096": {
+     "recall": 0.999634,
+     "mass": 0.455598,
+     "ndcg": 0.999998,
+     "flop_reduction": 6.39875,
+     "t_s": 0.000359,
+     "speedup": 2.663589
+    },
+    "misa_8heads_blk1024": {
+     "recall": 0.653625,
+     "mass": 0.393985,
+     "ndcg": 0.973532,
+     "flop_reduction": 3.983951
+    },
+    "pivot_g4_c4096_refine": {
+     "recall": 0.406311,
+     "mass": 0.311585,
+     "ndcg": 0.930715,
+     "flop_reduction": 2.666667
+    },
+    "pivot_g4_reuse": {
+     "recall": 0.251282,
+     "mass": 0.193856,
+     "ndcg": 0.847948,
+     "flop_reduction": 4.0
+    }
+   }
+  },
+  {
+   "S": 65536,
+   "spearman_linear": 0.990475,
+   "t_exact_s": 0.002154,
+   "t_linear_scan_s": 0.000407,
+   "variants": {
+    "direct": {
+     "recall": 0.868591,
+     "mass": 0.267933,
+     "ndcg": 0.996577,
+     "flop_reduction": 31.984383,
+     "t_s": 0.000407,
+     "speedup": 5.290321
+    },
+    "refined_B2048": {
+     "recall": 0.868591,
+     "mass": 0.267933,
+     "ndcg": 0.996577,
+     "flop_reduction": 15.996095,
+     "t_s": 0.000613,
+     "speedup": 3.515976
+    },
+    "refined_B4096": {
+     "recall": 0.998474,
+     "mass": 0.271715,
+     "ndcg": 0.999992,
+     "flop_reduction": 10.664931,
+     "t_s": 0.000737,
+     "speedup": 2.92263
+    },
+    "misa_8heads_blk1024": {
+     "recall": 0.535828,
+     "mass": 0.225652,
+     "ndcg": 0.955998,
+     "flop_reduction": 3.983951
+    },
+    "pivot_g4_c4096_refine": {
+     "recall": 0.353149,
+     "mass": 0.183267,
+     "ndcg": 0.920947,
+     "flop_reduction": 3.2
+    },
+    "pivot_g4_reuse": {
+     "recall": 0.22583,
+     "mass": 0.121309,
+     "ndcg": 0.842477,
+     "flop_reduction": 4.0
+    }
+   }
+  },
+  {
+   "S": 131072,
+   "spearman_linear": 0.990803,
+   "t_exact_s": 0.004687,
+   "t_linear_scan_s": 0.001145,
+   "variants": {
+    "direct": {
+     "recall": 0.82428,
+     "mass": 0.141443,
+     "ndcg": 0.995452,
+     "flop_reduction": 31.992189,
+     "t_s": 0.001145,
+     "speedup": 4.093263
+    },
+    "refined_B2048": {
+     "recall": 0.82428,
+     "mass": 0.141443,
+     "ndcg": 0.995452,
+     "flop_reduction": 21.329862,
+     "t_s": 0.001468,
+     "speedup": 3.191943
+    },
+    "refined_B4096": {
+     "recall": 0.990417,
+     "mass": 0.144035,
+     "ndcg": 0.999919,
+     "flop_reduction": 15.998047,
+     "t_s": 0.001587,
+     "speedup": 2.953659
+    },
+    "misa_8heads_blk1024": {
+     "recall": 0.412781,
+     "mass": 0.109415,
+     "ndcg": 0.940725,
+     "flop_reduction": 3.983951
+    },
+    "pivot_g4_c4096_refine": {
+     "recall": 0.251221,
+     "mass": 0.097659,
+     "ndcg": 0.914644,
+     "flop_reduction": 3.555556
+    },
+    "pivot_g4_reuse": {
+     "recall": 0.161438,
+     "mass": 0.064486,
+     "ndcg": 0.843066,
+     "flop_reduction": 4.0
+    }
+   }
+  }
+ ],
+ "S_min": {
+  "refined_B1024": {
+   "S_min_measured": null,
+   "S_min_flop": 1059
+  },
+  "refined_B2048": {
+   "S_min_measured": 16384,
+   "S_min_flop": 2116
+  },
+  "refined_B4096": {
+   "S_min_measured": 16384,
+   "S_min_flop": 4230
+  }
+ },
+ "amdahl_hook": {
+  "hook": "GGML_CPU_PROF=1 (build with -DGGML_CPU_PROF) in ggml/src/ggml-cpu/ggml-cpu.c ~L6354",
+  "env": [
+   "GGML_CPU_PROF=1",
+   "GGML_CPU_PROF_SKIP=0 (do not skip prefill)",
+   "GGML_CPU_PROF_NODES=1",
+   "GGML_CPU_PROF_NODES_FILE=<path>"
+  ],
+  "ops_to_sum": [
+   "LIGHTNING_INDEXER",
+   "TOP_K",
+   "GET_ROWS (candidate gather only: select by node name lid_*/cand* from node table)"
+  ],
+  "caveat": "GGML_CPU_LID_TOPK_FUSED=1 fuses LIGHTNING_INDEXER->TOP_K into one node (ggml-cpu.c ~L10500); run with it unset (default OFF) for separable shares, then once ON to confirm fused wall.",
+  "cmd": "llama-bench -m <AD-MXFP4 gguf> -t 48 -p 16384,32768,65536,131072 -n 0 -r 1 (Nodes 2+3, numactl); share = (ns[LIGHTNING_INDEXER]+ns[TOP_K]+ns[GET_ROWS_cand]) / total_wall_ns; use wall (post-barrier), not compute.",
+  "gate": "Amdahl >= 10% of prefill -> proceed to prototype; else park."
+ },
+ "epoch_indexer_inspection": "DS41F-EPOCH-INDEXER-AND-ABBA-WALL-1 lives in cpu-decode-roofline-program.md L569; not executed here (needs op-identity verification + live runs)."
+}
