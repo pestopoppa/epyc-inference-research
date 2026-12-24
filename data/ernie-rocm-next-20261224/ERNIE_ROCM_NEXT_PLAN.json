@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "task": "ERNIE-ROCM-NEXT",
+  "prepared": "2026-12-24",
+  "mode": "zero-inference-prep",
+  "hold": {
+    "gpu_hold_active": true,
+    "hold_date": "2026-09-17",
+    "gpu_execution_performed": false,
+    "run_requires": "operator lifts 2026-09-17 GPU hold"
+  },
+  "status": {
+    "queue_ref": "handoffs/active/model-evaluation-queue.md:344",
+    "ernie_superseded_by": "Qwen-Image-2.1 (production cutover 2026-09-24)",
+    "recommendation": "retire-unless-operator-requests",
+    "note": "The FLUX.1-schnell re-litigation row is declined; the ERNIE-ROCM-NEXT row is still open in the queue. Running it only has diagnostic value, not product value."
+  },
+  "pinned_source": {
+    "repo": "/mnt/raid0/llm/stable-diffusion.cpp",
+    "ernie_variants_sha": "f3a7fe957d1e615d8766084f000dc3fabf8d7775",
+    "checkout_head_observed": "90e87bc846f17059771efb8aaa31e9ef0cab6f78",
+    "baseline_server_sha256": "d33cbe6f064ae306f4bacd84a854a4539f47dd7d3b41901f3451b24f84d05b50",
+    "build": {"flags": ["-DSD_HIPBLAS=ON", "-DAMDGPU_TARGETS=gfx90a"], "rocm": "6.2", "build_dir": "build-rocm-nondit-<date>", "note": "Reuse the cmake flags of build-rocm-variants-20260916. No source patch is needed for A1-A4."},
+    "code_refs": {"attention": "src/ggml_extend.hpp:1436-1470", "flash_prec": "src/ggml_extend.hpp:1430-1431", "flags": "examples/common/common.cpp:426-442,989"}
+  },
+  "fixed_inputs": {"prompt": "same as cf05eefc", "seed": 2026072732, "steps": 8, "reps": 3, "shapes": ["768x768", "896x896", "960x960", "1024x1024", "832x1248"]},
+  "hypotheses": [
+    {"id": "H1", "rank": 1, "component": "vae", "text": "VAE decode fp16 overflow or NaN at latent >=128x128 yields a uniform white image."},
+    {"id": "H2", "rank": 2, "component": "attention", "text": "The ROCm flash-attn or SDPA kernel is wrong at seq_len >=4096 (gfx90a), so the DiT output is corrupt."},
+    {"id": "H3", "rank": 3, "component": "vae", "text": "VAE conv or attention workspace failure at large tiles; tiling avoids it."}
+  ],
+  "arms": [
+    {"id": "A0", "hypothesis": null, "role": "baseline", "flags": [], "env": {"SD_ERNIE_ROCM_F32": "1"}},
+    {"id": "A1", "hypothesis": "H1", "flags": ["--vae-on-cpu"], "env": {"SD_ERNIE_ROCM_F32": "1"}, "isolates": "VAE precision/device"},
+    {"id": "A2", "hypothesis": "H3", "flags": ["--vae-tiling"], "env": {"SD_ERNIE_ROCM_F32": "1"}, "isolates": "VAE tile size"},
+    {"id": "A3", "hypothesis": "H2", "flags": ["--diffusion-fa"], "env": {"SD_ERNIE_ROCM_F32": "1"}, "isolates": "FA on"},
+    {"id": "A4", "hypothesis": "H2", "flags": [], "env": {"SD_ERNIE_ROCM_F32": "1"}, "note": "FA off (default path)", "isolates": "FA off, with A3 as the pair"},
+    {"id": "A5", "hypothesis": "H1+H2", "flags": ["--vae-on-cpu"], "env": {"SD_ERNIE_ROCM_F32": "1"}, "diagnostic": "Dump pre-VAE latent stats (NaN/inf/absmax). Needs a small logging patch, so it is a build-step item."}
+  ],
+  "detector": {
+    "white_frame": {"pixel_std_max": 1.0, "pixel_mean_min": 250.0, "per_channel": true},
+    "non_blank": {"pixel_std_min": 8.0},
+    "nan_check": {"latent_nonfinite_count_max": 0, "decoded_nonfinite_count_max": 0},
+    "rep_rule": "every rep must pass; reps are bit-identical in prior runs"
+  },
+  "decision": {
+    "fix": "Arm is FIX only if 1024x1024 and 832x1248 are non-blank on all 3 reps AND 768-960 guard shapes stay non-blank.",
+    "h1_confirmed": "A1 FIX, or A5 shows non-finite latents or decoded values.",
+    "h2_confirmed": "A3 and A4 differ in blankness at >=1024.",
+    "all_fail": "H1-H3 refuted; next is a latent-stats dump or an attention kernel unit check (still outside DiT linears)."
+  }
+}
