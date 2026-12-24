@@ -1,0 +1,94 @@
+{
+  "arms": {
+    "R_C1": {
+      "mean_evict_s": 125.0,
+      "mean_tps": 19.5375,
+      "n_rounds": 3,
+      "within_arm_slope_tps_per_evict_s": -0.05086231343283581
+    },
+    "R_C3": {
+      "mean_evict_s": 74.33,
+      "mean_tps": 20.5897,
+      "n_rounds": 3,
+      "within_arm_slope_tps_per_evict_s": -0.0018974241710942225
+    }
+  },
+  "caveats": [
+    "n=3 rounds per arm; within-arm slopes are descriptive, not significant",
+    "no pristine (0 s) R_C1 round exists; matching is nearest-evict, not exact",
+    "launch-order/contention confounds per AUDIT.md remain"
+  ],
+  "matched_close_pairs_le30s": [
+    {
+      "R_C1_round": 3,
+      "R_C3_round": 1,
+      "evict_gap_s": 1,
+      "ratio": 1.088
+    }
+  ],
+  "matched_mean_ratio": 1.0549,
+  "matched_pairs": [
+    {
+      "R_C1_round": 1,
+      "R_C3_round": 3,
+      "evict_gap_s": -107,
+      "ratio": 1.0143
+    },
+    {
+      "R_C1_round": 2,
+      "R_C3_round": 2,
+      "evict_gap_s": -46,
+      "ratio": 1.0624
+    },
+    {
+      "R_C1_round": 3,
+      "R_C3_round": 1,
+      "evict_gap_s": 1,
+      "ratio": 1.088
+    }
+  ],
+  "naive_arm_mean_ratio_R_C3_over_R_C1": 1.0539,
+  "pooled_cross_arm_slope_DIAGNOSTIC_ONLY": -0.008814252412699902,
+  "rounds": {
+    "R_C1": [
+      {
+        "evict_s": 107,
+        "round": 1,
+        "tps": 20.4563
+      },
+      {
+        "evict_s": 129,
+        "round": 2,
+        "tps": 19.3237
+      },
+      {
+        "evict_s": 139,
+        "round": 3,
+        "tps": 18.8326
+      }
+    ],
+    "R_C3": [
+      {
+        "evict_s": 140,
+        "round": 1,
+        "tps": 20.4908
+      },
+      {
+        "evict_s": 83,
+        "round": 2,
+        "tps": 20.53
+      },
+      {
+        "evict_s": 0,
+        "round": 3,
+        "tps": 20.7484
+      }
+    ]
+  },
+  "simpson_sign_inversion": false,
+  "slope_adjusted_ratio_at_common_evict": 0.9863,
+  "within_arm_slopes_signs": {
+    "R_C1": false,
+    "R_C3": false
+  }
+}
