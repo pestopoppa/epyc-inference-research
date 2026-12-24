@@ -1,0 +1,406 @@
+{
+ "arms": {
+  "nemotron": {
+   "error": "ModuleNotFoundError(\"No module named 'nemo'\")",
+   "status": "load_failed"
+  },
+  "voxtral": {
+   "clean": {
+    "de": {
+     "D": 956,
+     "I": 0,
+     "N": 956,
+     "S": 0,
+     "empty": 40,
+     "mean_rtf": 0.0006,
+     "n": 40,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "en": {
+     "D": 861,
+     "I": 0,
+     "N": 861,
+     "S": 0,
+     "empty": 40,
+     "mean_rtf": 0.0006,
+     "n": 40,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "fr": {
+     "D": 1083,
+     "I": 0,
+     "N": 1083,
+     "S": 0,
+     "empty": 40,
+     "mean_rtf": 0.0006,
+     "n": 40,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "it": {
+     "D": 1018,
+     "I": 0,
+     "N": 1018,
+     "S": 0,
+     "empty": 40,
+     "mean_rtf": 0.0006,
+     "n": 40,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    }
+   },
+   "earnings22": {
+    "D": 904,
+    "I": 0,
+    "N": 904,
+    "S": 0,
+    "empty": 60,
+    "mean_rtf": 0.0006,
+    "n": 60,
+    "raw_wer_pct": 100.0,
+    "wer_pct": 100.0
+   },
+   "errors": 460,
+   "fallback_note": "realtime load failed: ValueError(\"Could not find VoxtralRealtimeTextModel neither in <module 'transformers.models.voxtral_realtime' from '/usr/local/lib/python3.13/dist-packages/transformers/models/voxtral_realtime/__init__.py'> nor in <module 'transformers' from '/usr/local/lib/python3.13/dist-packages/transformers/__init__.py'>!\")",
+   "model": "mistralai/Voxtral-Mini-3B-2507",
+   "noisy": {
+    "de_snr0db": {
+     "D": 450,
+     "I": 0,
+     "N": 450,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "de_snr10db": {
+     "D": 450,
+     "I": 0,
+     "N": 450,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "de_snr5db": {
+     "D": 450,
+     "I": 0,
+     "N": 450,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "en_snr0db": {
+     "D": 440,
+     "I": 0,
+     "N": 440,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "en_snr10db": {
+     "D": 440,
+     "I": 0,
+     "N": 440,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "en_snr5db": {
+     "D": 440,
+     "I": 0,
+     "N": 440,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "fr_snr0db": {
+     "D": 595,
+     "I": 0,
+     "N": 595,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "fr_snr10db": {
+     "D": 595,
+     "I": 0,
+     "N": 595,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "fr_snr5db": {
+     "D": 595,
+     "I": 0,
+     "N": 595,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "it_snr0db": {
+     "D": 493,
+     "I": 0,
+     "N": 493,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "it_snr10db": {
+     "D": 493,
+     "I": 0,
+     "N": 493,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    },
+    "it_snr5db": {
+     "D": 493,
+     "I": 0,
+     "N": 493,
+     "S": 0,
+     "empty": 20,
+     "mean_rtf": 0.0006,
+     "n": 20,
+     "raw_wer_pct": 100.0,
+     "wer_pct": 100.0
+    }
+   },
+   "revision": "3060fe34b35ba5d44202ce9ff3c097642914f8f3",
+   "status": "ok"
+  },
+  "whisper_anchor": {
+   "clean": {
+    "de": {
+     "D": 104,
+     "I": 4,
+     "N": 956,
+     "S": 21,
+     "empty": 2,
+     "mean_rtf": 0.034,
+     "n": 40,
+     "raw_wer_pct": 47.945,
+     "wer_pct": 13.494
+    },
+    "en": {
+     "D": 4,
+     "I": 3,
+     "N": 861,
+     "S": 28,
+     "empty": 0,
+     "mean_rtf": 0.0406,
+     "n": 40,
+     "raw_wer_pct": 24.271,
+     "wer_pct": 4.065
+    },
+    "fr": {
+     "D": 12,
+     "I": 6,
+     "N": 1083,
+     "S": 55,
+     "empty": 0,
+     "mean_rtf": 0.0408,
+     "n": 40,
+     "raw_wer_pct": 23.546,
+     "wer_pct": 6.741
+    },
+    "it": {
+     "D": 73,
+     "I": 3,
+     "N": 1018,
+     "S": 26,
+     "empty": 1,
+     "mean_rtf": 0.033,
+     "n": 40,
+     "raw_wer_pct": 24.704,
+     "wer_pct": 10.02
+    }
+   },
+   "earnings22": {
+    "D": 70,
+    "I": 22,
+    "N": 904,
+    "S": 56,
+    "empty": 0,
+    "mean_rtf": 0.052,
+    "n": 60,
+    "raw_wer_pct": 25.305,
+    "wer_pct": 16.372
+   },
+   "errors": 6,
+   "model": "openai/whisper-large-v3-turbo",
+   "noisy": {
+    "de_snr0db": {
+     "D": 58,
+     "I": 16,
+     "N": 450,
+     "S": 140,
+     "empty": 1,
+     "mean_rtf": 0.0342,
+     "n": 20,
+     "raw_wer_pct": 67.634,
+     "wer_pct": 47.556
+    },
+    "de_snr10db": {
+     "D": 47,
+     "I": 4,
+     "N": 450,
+     "S": 23,
+     "empty": 1,
+     "mean_rtf": 0.0338,
+     "n": 20,
+     "raw_wer_pct": 51.786,
+     "wer_pct": 16.444
+    },
+    "de_snr5db": {
+     "D": 48,
+     "I": 13,
+     "N": 450,
+     "S": 64,
+     "empty": 1,
+     "mean_rtf": 0.0352,
+     "n": 20,
+     "raw_wer_pct": 56.25,
+     "wer_pct": 27.778
+    },
+    "en_snr0db": {
+     "D": 44,
+     "I": 137,
+     "N": 440,
+     "S": 81,
+     "empty": 0,
+     "mean_rtf": 0.0387,
+     "n": 20,
+     "raw_wer_pct": 72.311,
+     "wer_pct": 59.545
+    },
+    "en_snr10db": {
+     "D": 5,
+     "I": 1,
+     "N": 440,
+     "S": 20,
+     "empty": 0,
+     "mean_rtf": 0.0318,
+     "n": 20,
+     "raw_wer_pct": 22.197,
+     "wer_pct": 5.909
+    },
+    "en_snr5db": {
+     "D": 7,
+     "I": 12,
+     "N": 440,
+     "S": 39,
+     "empty": 0,
+     "mean_rtf": 0.0319,
+     "n": 20,
+     "raw_wer_pct": 28.146,
+     "wer_pct": 13.182
+    },
+    "fr_snr0db": {
+     "D": 56,
+     "I": 405,
+     "N": 595,
+     "S": 213,
+     "empty": 1,
+     "mean_rtf": 0.0899,
+     "n": 20,
+     "raw_wer_pct": 191.919,
+     "wer_pct": 113.277
+    },
+    "fr_snr10db": {
+     "D": 13,
+     "I": 8,
+     "N": 595,
+     "S": 68,
+     "empty": 0,
+     "mean_rtf": 0.041,
+     "n": 20,
+     "raw_wer_pct": 28.283,
+     "wer_pct": 14.958
+    },
+    "fr_snr5db": {
+     "D": 12,
+     "I": 19,
+     "N": 595,
+     "S": 133,
+     "empty": 0,
+     "mean_rtf": 0.0408,
+     "n": 20,
+     "raw_wer_pct": 39.899,
+     "wer_pct": 27.563
+    },
+    "it_snr0db": {
+     "D": 7,
+     "I": 20,
+     "N": 493,
+     "S": 49,
+     "empty": 0,
+     "mean_rtf": 0.0369,
+     "n": 20,
+     "raw_wer_pct": 31.161,
+     "wer_pct": 15.416
+    },
+    "it_snr10db": {
+     "D": 1,
+     "I": 4,
+     "N": 493,
+     "S": 14,
+     "empty": 0,
+     "mean_rtf": 0.036,
+     "n": 20,
+     "raw_wer_pct": 21.589,
+     "wer_pct": 3.854
+    },
+    "it_snr5db": {
+     "D": 2,
+     "I": 6,
+     "N": 493,
+     "S": 23,
+     "empty": 0,
+     "mean_rtf": 0.0352,
+     "n": 20,
+     "raw_wer_pct": 23.829,
+     "wer_pct": 6.288
+    }
+   },
+   "status": "ok"
+  }
+ },
+ "earnings22_dataset": "distil-whisper/earnings22:chunked",
+ "row": "CS-8.STT5",
+ "seed": 42,
+ "total_wall_s": 415.5
+}

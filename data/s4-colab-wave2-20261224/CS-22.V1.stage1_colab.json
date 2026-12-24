@@ -1,0 +1,550 @@
+{
+ "detectors": {
+  "fireredvad": {
+   "error": "ModuleNotFoundError(\"No module named 'fireredvad'\")",
+   "status": "failed"
+  },
+  "silero": {
+   "frame_ms": 32,
+   "grid": [
+    {
+     "f1": 0.8657,
+     "false_alarm_rate": 0.1767,
+     "latency_ms_mean": 803.7,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 65,
+     "pad_ms": 30,
+     "recall": 0.7848,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.885,
+     "false_alarm_rate": 0.1856,
+     "latency_ms_mean": 795.5,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 66,
+     "pad_ms": 100,
+     "recall": 0.8173,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8733,
+     "false_alarm_rate": 0.1806,
+     "latency_ms_mean": 921.9,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.7975,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.886,
+     "false_alarm_rate": 0.1868,
+     "latency_ms_mean": 910.8,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 68,
+     "pad_ms": 100,
+     "recall": 0.8191,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8848,
+     "false_alarm_rate": 0.1819,
+     "latency_ms_mean": 971.4,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.8164,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8926,
+     "false_alarm_rate": 0.1874,
+     "latency_ms_mean": 959.2,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 69,
+     "pad_ms": 100,
+     "recall": 0.8301,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8879,
+     "false_alarm_rate": 0.1841,
+     "latency_ms_mean": 1024.6,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 70,
+     "pad_ms": 30,
+     "recall": 0.8218,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.895,
+     "false_alarm_rate": 0.189,
+     "latency_ms_mean": 1020.7,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 72,
+     "pad_ms": 100,
+     "recall": 0.8344,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8654,
+     "false_alarm_rate": 0.1757,
+     "latency_ms_mean": 813.4,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 64,
+     "pad_ms": 30,
+     "recall": 0.7842,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8845,
+     "false_alarm_rate": 0.1838,
+     "latency_ms_mean": 800.9,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 65,
+     "pad_ms": 100,
+     "recall": 0.8162,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8733,
+     "false_alarm_rate": 0.18,
+     "latency_ms_mean": 921.9,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.7974,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8859,
+     "false_alarm_rate": 0.1857,
+     "latency_ms_mean": 910.8,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 68,
+     "pad_ms": 100,
+     "recall": 0.8188,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8848,
+     "false_alarm_rate": 0.1819,
+     "latency_ms_mean": 971.4,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.8164,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8926,
+     "false_alarm_rate": 0.1874,
+     "latency_ms_mean": 959.2,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 69,
+     "pad_ms": 100,
+     "recall": 0.8301,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8879,
+     "false_alarm_rate": 0.1841,
+     "latency_ms_mean": 1024.6,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 70,
+     "pad_ms": 30,
+     "recall": 0.8218,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.895,
+     "false_alarm_rate": 0.189,
+     "latency_ms_mean": 1020.7,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 72,
+     "pad_ms": 100,
+     "recall": 0.8344,
+     "threshold": 0.35
+    },
+    {
+     "f1": 0.8579,
+     "false_alarm_rate": 0.1707,
+     "latency_ms_mean": 809.1,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 62,
+     "pad_ms": 30,
+     "recall": 0.7716,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8798,
+     "false_alarm_rate": 0.1798,
+     "latency_ms_mean": 802.8,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 64,
+     "pad_ms": 100,
+     "recall": 0.8079,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8667,
+     "false_alarm_rate": 0.1743,
+     "latency_ms_mean": 892.1,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 66,
+     "pad_ms": 30,
+     "recall": 0.786,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8809,
+     "false_alarm_rate": 0.1813,
+     "latency_ms_mean": 869.5,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 68,
+     "pad_ms": 100,
+     "recall": 0.81,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8804,
+     "false_alarm_rate": 0.1777,
+     "latency_ms_mean": 968.6,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.8086,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8884,
+     "false_alarm_rate": 0.1837,
+     "latency_ms_mean": 956.0,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 69,
+     "pad_ms": 100,
+     "recall": 0.8226,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8839,
+     "false_alarm_rate": 0.1783,
+     "latency_ms_mean": 1020.1,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 68,
+     "pad_ms": 30,
+     "recall": 0.8144,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8911,
+     "false_alarm_rate": 0.1842,
+     "latency_ms_mean": 1016.2,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 70,
+     "pad_ms": 100,
+     "recall": 0.8272,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8574,
+     "false_alarm_rate": 0.1694,
+     "latency_ms_mean": 809.1,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 62,
+     "pad_ms": 30,
+     "recall": 0.7707,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8791,
+     "false_alarm_rate": 0.178,
+     "latency_ms_mean": 802.8,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 64,
+     "pad_ms": 100,
+     "recall": 0.8065,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8667,
+     "false_alarm_rate": 0.1738,
+     "latency_ms_mean": 892.1,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 66,
+     "pad_ms": 30,
+     "recall": 0.786,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8809,
+     "false_alarm_rate": 0.1805,
+     "latency_ms_mean": 869.5,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 68,
+     "pad_ms": 100,
+     "recall": 0.8099,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8804,
+     "false_alarm_rate": 0.1772,
+     "latency_ms_mean": 968.6,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 67,
+     "pad_ms": 30,
+     "recall": 0.8085,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8884,
+     "false_alarm_rate": 0.1829,
+     "latency_ms_mean": 956.0,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 69,
+     "pad_ms": 100,
+     "recall": 0.8225,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8839,
+     "false_alarm_rate": 0.1778,
+     "latency_ms_mean": 1020.1,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 68,
+     "pad_ms": 30,
+     "recall": 0.8144,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.8911,
+     "false_alarm_rate": 0.1834,
+     "latency_ms_mean": 1016.2,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 70,
+     "pad_ms": 100,
+     "recall": 0.8272,
+     "threshold": 0.5
+    },
+    {
+     "f1": 0.852,
+     "false_alarm_rate": 0.166,
+     "latency_ms_mean": 788.7,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 61,
+     "pad_ms": 30,
+     "recall": 0.7618,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8757,
+     "false_alarm_rate": 0.1759,
+     "latency_ms_mean": 795.6,
+     "min_silence_ms": 100,
+     "min_speech_ms": 100,
+     "n_endpoints": 62,
+     "pad_ms": 100,
+     "recall": 0.8008,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8618,
+     "false_alarm_rate": 0.1698,
+     "latency_ms_mean": 892.2,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 64,
+     "pad_ms": 30,
+     "recall": 0.7776,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8772,
+     "false_alarm_rate": 0.1773,
+     "latency_ms_mean": 880.3,
+     "min_silence_ms": 300,
+     "min_speech_ms": 100,
+     "n_endpoints": 65,
+     "pad_ms": 100,
+     "recall": 0.8035,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8777,
+     "false_alarm_rate": 0.1723,
+     "latency_ms_mean": 976.1,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 65,
+     "pad_ms": 30,
+     "recall": 0.8035,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8859,
+     "false_alarm_rate": 0.1787,
+     "latency_ms_mean": 969.1,
+     "min_silence_ms": 700,
+     "min_speech_ms": 100,
+     "n_endpoints": 66,
+     "pad_ms": 100,
+     "recall": 0.8179,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8819,
+     "false_alarm_rate": 0.1729,
+     "latency_ms_mean": 1022.9,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 66,
+     "pad_ms": 30,
+     "recall": 0.8105,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8891,
+     "false_alarm_rate": 0.1791,
+     "latency_ms_mean": 1019.0,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 100,
+     "n_endpoints": 67,
+     "pad_ms": 100,
+     "recall": 0.8233,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8514,
+     "false_alarm_rate": 0.1644,
+     "latency_ms_mean": 812.9,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 59,
+     "pad_ms": 30,
+     "recall": 0.7607,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8748,
+     "false_alarm_rate": 0.1734,
+     "latency_ms_mean": 819.6,
+     "min_silence_ms": 100,
+     "min_speech_ms": 250,
+     "n_endpoints": 60,
+     "pad_ms": 100,
+     "recall": 0.799,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8616,
+     "false_alarm_rate": 0.169,
+     "latency_ms_mean": 892.2,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 64,
+     "pad_ms": 30,
+     "recall": 0.7774,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.877,
+     "false_alarm_rate": 0.176,
+     "latency_ms_mean": 880.3,
+     "min_silence_ms": 300,
+     "min_speech_ms": 250,
+     "n_endpoints": 65,
+     "pad_ms": 100,
+     "recall": 0.8029,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8777,
+     "false_alarm_rate": 0.1715,
+     "latency_ms_mean": 976.1,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 65,
+     "pad_ms": 30,
+     "recall": 0.8034,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8859,
+     "false_alarm_rate": 0.1774,
+     "latency_ms_mean": 969.1,
+     "min_silence_ms": 700,
+     "min_speech_ms": 250,
+     "n_endpoints": 66,
+     "pad_ms": 100,
+     "recall": 0.8177,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8819,
+     "false_alarm_rate": 0.1721,
+     "latency_ms_mean": 1022.9,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 66,
+     "pad_ms": 30,
+     "recall": 0.8104,
+     "threshold": 0.6
+    },
+    {
+     "f1": 0.8892,
+     "false_alarm_rate": 0.1778,
+     "latency_ms_mean": 1019.0,
+     "min_silence_ms": 1200,
+     "min_speech_ms": 250,
+     "n_endpoints": 67,
+     "pad_ms": 100,
+     "recall": 0.8232,
+     "threshold": 0.6
+    }
+   ],
+   "rtf": 0.00869,
+   "status": "ok"
+  },
+  "ten_vad": {
+   "error": "OSError('libc++.so.1: cannot open shared object file: No such file or directory')",
+   "status": "failed"
+  }
+ },
+ "n_clips": 300,
+ "row": "CS-22.V1",
+ "seed": 42
+}
