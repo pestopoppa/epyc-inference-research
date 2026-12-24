@@ -1,0 +1,70 @@
+{
+  "task": "e6b",
+  "model_target": "Qwen/Qwen4-35B-A3B",
+  "ts": "2026-12-24T22:59:36Z",
+  "suite": "olympiadbench_numeric",
+  "n": 60,
+  "n_ge_40": true,
+  "curves": {
+    "think@512": {
+      "n": 60,
+      "accuracy": 0.2,
+      "ci95": [
+        0.1183,
+        0.3178
+      ],
+      "termination_rate": 0.2,
+      "mean_tokens": 488.96666666666664
+    },
+    "think@1024": {
+      "n": 60,
+      "accuracy": 0.55,
+      "ci95": [
+        0.4249,
+        0.6691
+      ],
+      "termination_rate": 0.5666666666666667,
+      "mean_tokens": 789.25
+    },
+    "think@2048": {
+      "n": 60,
+      "accuracy": 0.6666666666666666,
+      "ci95": [
+        0.5406,
+        0.7727
+      ],
+      "termination_rate": 0.7166666666666667,
+      "mean_tokens": 1118.1166666666666
+    },
+    "think@4096": {
+      "n": 60,
+      "accuracy": 0.7166666666666667,
+      "ci95": [
+        0.5923,
+        0.8149
+      ],
+      "termination_rate": 0.7666666666666667,
+      "mean_tokens": 1680.4333333333334
+    },
+    "think@8192": {
+      "n": 60,
+      "accuracy": 0.75,
+      "ci95": [
+        0.6277,
+        0.8422
+      ],
+      "termination_rate": 0.8,
+      "mean_tokens": 2648.7
+    },
+    "prompt_cot@8192": {
+      "n": 60,
+      "accuracy": 0.7666666666666667,
+      "ci95": [
+        0.6456,
+        0.8556
+      ],
+      "termination_rate": 0.9666666666666667,
+      "mean_tokens": 1338.75
+    }
+  }
+}

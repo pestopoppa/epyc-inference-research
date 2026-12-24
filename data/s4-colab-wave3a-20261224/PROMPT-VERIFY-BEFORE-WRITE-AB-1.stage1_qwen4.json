@@ -1,0 +1,110 @@
+{
+  "task": "verify_prompt",
+  "model_target": "Qwen/Qwen4-35B-A3B",
+  "ts": "2026-12-24T23:26:44Z",
+  "cues": [
+    "baseline",
+    "concise",
+    "verify_before_write"
+  ],
+  "budgets": [
+    1024,
+    4096,
+    12288
+  ],
+  "n_items": 40,
+  "cells": {
+    "baseline@1024": {
+      "n": 40,
+      "accuracy_full_denominator": 0.425,
+      "completeness": 0.5,
+      "mean_thinking_tokens": 743.275
+    },
+    "baseline@4096": {
+      "n": 40,
+      "accuracy_full_denominator": 0.525,
+      "completeness": 0.6,
+      "mean_thinking_tokens": 2184.825
+    },
+    "baseline@12288": {
+      "n": 40,
+      "accuracy_full_denominator": 0.475,
+      "completeness": 0.6,
+      "mean_thinking_tokens": 5495.9
+    },
+    "concise@1024": {
+      "n": 40,
+      "accuracy_full_denominator": 0.475,
+      "completeness": 0.525,
+      "mean_thinking_tokens": 616.0
+    },
+    "concise@4096": {
+      "n": 40,
+      "accuracy_full_denominator": 0.5,
+      "completeness": 0.55,
+      "mean_thinking_tokens": 2072.15
+    },
+    "concise@12288": {
+      "n": 40,
+      "accuracy_full_denominator": 0.5,
+      "completeness": 0.625,
+      "mean_thinking_tokens": 5250.725
+    },
+    "verify_before_write@1024": {
+      "n": 40,
+      "accuracy_full_denominator": 0.375,
+      "completeness": 0.475,
+      "mean_thinking_tokens": 802.1
+    },
+    "verify_before_write@4096": {
+      "n": 40,
+      "accuracy_full_denominator": 0.4,
+      "completeness": 0.525,
+      "mean_thinking_tokens": 2295.525
+    },
+    "verify_before_write@12288": {
+      "n": 40,
+      "accuracy_full_denominator": 0.475,
+      "completeness": 0.6,
+      "mean_thinking_tokens": 5836.5
+    }
+  },
+  "pairwise_vs_baseline": {
+    "concise-baseline@1024": {
+      "n": 40,
+      "delta_acc": 0.05,
+      "wins": 2,
+      "losses": 0
+    },
+    "concise-baseline@4096": {
+      "n": 40,
+      "delta_acc": -0.025,
+      "wins": 3,
+      "losses": 4
+    },
+    "concise-baseline@12288": {
+      "n": 40,
+      "delta_acc": 0.025,
+      "wins": 3,
+      "losses": 2
+    },
+    "verify_before_write-baseline@1024": {
+      "n": 40,
+      "delta_acc": -0.05,
+      "wins": 0,
+      "losses": 2
+    },
+    "verify_before_write-baseline@4096": {
+      "n": 40,
+      "delta_acc": -0.125,
+      "wins": 0,
+      "losses": 5
+    },
+    "verify_before_write-baseline@12288": {
+      "n": 40,
+      "delta_acc": 0.0,
+      "wins": 2,
+      "losses": 2
+    }
+  }
+}

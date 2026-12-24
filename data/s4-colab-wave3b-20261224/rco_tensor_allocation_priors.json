@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "task_id": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1",
+  "destination": "EIR GGUF-RECIPE-REFTRACES",
+  "evidence_status": "Observed publisher allocations and intake recounts. Transfer to another architecture is a calibration hypothesis.",
+  "sources": {
+    "intake-4500": {
+      "review": "research/deep-dives/intake-20261224-dec24/w0a.md#intake-4500--ista-daslabdeepseek-v41-flash-1214-gsq-rco-gguf",
+      "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
+      "revision": "02631ea947c2548e52b520d72a8fe63d43804bf5",
+      "allocation_dumps": {
+        "IQ1_S": {
+          "url": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/resolve/02631ea947c2548e52b520d72a8fe63d43804bf5/tensor-allocation/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S.rco-allocation.txt",
+          "sha256": "32fedbf439ead34f55468b67586ef7d9819b7b7293bb6b3cf51de5c5f2ca4f7a"
+        },
+        "IQ1_M": {
+          "url": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/resolve/02631ea947c2548e52b520d72a8fe63d43804bf5/tensor-allocation/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M.rco-allocation.txt",
+          "sha256": "2a1be3eeebf8dbe06106733ec1cc6f1244107b4c8f92bced449a96dc34b428f5"
+        },
+        "IQ2_XXS": {
+          "url": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/resolve/02631ea947c2548e52b520d72a8fe63d43804bf5/tensor-allocation/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS.rco-allocation.txt",
+          "sha256": "45a906e9e38c3fb5aa6aa3c251d7407080f2352337ba3e2e15d5cd434ef969c1"
+        }
+      }
+    },
+    "intake-4515": {
+      "review": "research/deep-dives/intake-20261224-dec24/w0m.md#atomicchat-glm-54-uncensored-gsq-rco-gguf--quantization-footprint-and-kernel-review",
+      "model_card": "https://huggingface.co/AtomicChat/GLM-5.4-Uncensored-GSQ-RCO-GGUF/blob/b04203c9b2245db6932e1792c597ae6b2e25a4b6/README.md",
+      "merge_manifest": "https://huggingface.co/AtomicChat/GLM-5.4-Uncensored-GSQ-RCO-GGUF/blob/b04203c9b2245db6932e1792c597ae6b2e25a4b6/cards/merge.json"
+    },
+    "intake-4546": {
+      "model_card": "https://huggingface.co/AtomicChat/GLM-5.4-GSQ-RCO-GGUF/blob/96ebf5c33ea6e22919b36773fefa67a6899b7df6/README.md",
+      "base_revision": "cc29741e07738f2658a64edb0279031cff54cac4"
+    }
+  },
+  "priors": [
+    {
+      "id": "tie_routed_gate_up",
+      "kind": "search_constraint",
+      "selectors": [
+        "blk.*.ffn_gate_exps.weight",
+        "blk.*.ffn_up_exps.weight"
+      ],
+      "allocation": "same GGUF type within a routed block",
+      "observed_in": [
+        "intake-4500",
+        "intake-4515",
+        "intake-4546"
+      ]
+    },
+    {
+      "id": "prioritize_routed_down",
+      "kind": "soft_priority",
+      "selector": "blk.*.ffn_down_exps.weight",
+      "allocation": "Prefer a higher-precision mix than either gate or up across routed blocks.",
+      "observed_in": [
+        "intake-4500",
+        "intake-4515",
+        "intake-4546"
+      ],
+      "exceptions": [
+        {
+          "rung": "IQ1_S",
+          "block": 36,
+          "gate_up": "IQ2_XS",
+          "down": "IQ1_S"
+        },
+        {
+          "rung": "IQ2_XXS",
+          "block": 32,
+          "gate_up": "IQ2_XS",
+          "down": "IQ1_M"
+        }
+      ]
+    },
+    {
+      "id": "prioritize_final_routed_block",
+      "kind": "soft_priority",
+      "allocation": "Seed the final routed block with the highest precision tier in the candidate recipe.",
+      "observed_in": [
+        "intake-4500"
+      ],
+      "transfer_scope": "GLM final-block allocation is unverified in the aggregate histograms."
+    },
+    {
+      "id": "attention_qkv_floor",
+      "kind": "architecture_specific_seed",
+      "selectors": [
+        "blk.*.attn_kv.weight",
+        "blk.*.attn_q_a.weight"
+      ],
+      "ggml_type": "Q8_0",
+      "observed_in": [
+        "intake-4500"
+      ]
+    },
+    {
+      "id": "protect_control_path",
+      "kind": "architecture_specific_seed",
+      "selectors": [
+        "blk.*.indexer.*",
+        "blk.*.attn_compressor_*",
+        "blk.*.ffn_gate_inp.weight"
+      ],
+      "ggml_type": "BF16",
+      "observed_in": [
+        "intake-4500"
+      ],
+      "transfer_scope": "Map by tensor role and validate sensitive paths on the target architecture. GLM non-expert types are fixed across its two rungs."
+    }
+  ],
+  "observations": {
+    "DS41F_1214": {
+      "source": "intake-4500",
+      "rungs": {
+        "IQ1_S": {
+          "backbone_bpw": 1.5004,
+          "routed_blocks": 40,
+          "gate_up_type_counts_per_projection": {
+            "Q1_0": 24,
+            "IQ1_S": 14,
+            "IQ2_XS": 2
+          },
+          "down_type_counts": {
+            "Q1_0": 4,
+            "IQ1_S": 26,
+            "IQ2_XXS": 2,
+            "IQ2_XS": 4,
+            "IQ1_M": 4
+          },
+          "final_block": {
+            "gate": "IQ2_XS",
+            "up": "IQ2_XS",
+            "down": "IQ2_XS"
+          }
+        },
+        "IQ1_M": {
+          "backbone_bpw": 1.75,
+          "routed_blocks": 40,
+          "gate_up_type_counts_per_projection": {
+            "IQ1_S": 37,
+            "IQ2_XXS": 2,
+            "IQ1_M": 1
+          },
+          "down_type_counts": {
+            "IQ1_S": 16,
+            "IQ1_M": 4,
+            "IQ2_XXS": 15,
+            "IQ2_S": 4,
+            "IQ2_XS": 1
+          },
+          "final_block": {
+            "gate": "IQ2_XXS",
+            "up": "IQ2_XXS",
+            "down": "IQ2_S"
+          }
+        },
+        "IQ2_XXS": {
+          "backbone_bpw": 2.0042,
+          "routed_blocks": 40,
+          "gate_up_type_counts_per_projection": {
+            "IQ1_M": 26,
+            "IQ2_XXS": 8,
+            "IQ2_XS": 6
+          },
+          "down_type_counts": {
+            "IQ1_M": 11,
+            "IQ2_XXS": 17,
+            "IQ2_XS": 12
+          },
+          "final_block": {
+            "gate": "IQ2_XS",
+            "up": "IQ2_XS",
+            "down": "IQ2_XS"
+          }
+        }
+      },
+      "engram": {
+        "ggml_type": "IQ4_NL",
+        "search_excluded": true,
+        "publisher_eval_engram_type": "BF16"
+      }
+    },
+    "GLM_5_4": {
+      "sources": [
+        "intake-4515",
+        "intake-4546"
+      ],
+      "routed_blocks": 75,
+      "rungs": {
+        "IQ1_M": {
+          "ladder": [
+            "IQ1_M",
+            "IQ2_XXS"
+          ],
+          "gate_up_counts_per_projection": [
+            53,
+            22
+          ],
+          "down_counts": [
+            44,
+            31
+          ]
+        },
+        "IQ2_XXS": {
+          "ladder": [
+            "IQ2_XXS",
+            "IQ2_XS"
+          ],
+          "gate_up_counts_per_projection": [
+            54,
+            21
+          ],
+          "down_counts": [
+            42,
+            33
+          ]
+        }
+      },
+      "output_head": "Q5_K",
+      "reference_variant": "unedited",
+      "edited_sibling_changes": {
+        "attn_output": 78,
+        "ffn_down_shexp": 75,
+        "requantized_type": "Q6_K"
+      }
+    }
+  },
+  "validation_limits": [
+    "DS41F publisher comparisons used different engines and a BF16 Engram. Quality with the shipped IQ4_NL Engram is unmeasured in that intake.",
+    "GLM reload placement changed measured first-token top-50 KL on the publisher GPU setup. Verify zero A/A and full-vocabulary KLD before accepting transfer."
+  ]
+}

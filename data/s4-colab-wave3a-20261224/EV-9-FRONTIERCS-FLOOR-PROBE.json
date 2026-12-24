@@ -1,0 +1,233 @@
+{
+  "task": "ev9",
+  "model_target": "Qwen/Qwen4-35B-A3B",
+  "ts": "2026-12-24T22:37:19Z",
+  "cmd": [
+    "/usr/bin/python3",
+    "/content/wave3a/frontiercs_floor_probe.py",
+    "--live-endpoint",
+    "http://127.0.0.1:8000/v1",
+    "--seed",
+    "42",
+    "--temperature",
+    "0.0",
+    "--max-tokens",
+    "4096",
+    "--repeats",
+    "1",
+    "--model",
+    "Qwen4-35B-A3B-Q4_K_M",
+    "--checkpoint-jsonl",
+    "/content/wave3a_out/ev9.checkpoint.jsonl",
+    "--output-json",
+    "/content/wave3a_out/ev9.raw.json"
+  ],
+  "returncode": 0,
+  "stderr_tail": "",
+  "result": {
+    "cost_accounting": {
+      "infra_errors": 0,
+      "mean_eval_wall_ms": 23.756109,
+      "mean_inference_wall_ms": 11967.645149,
+      "resumed_records": 0,
+      "tokens_per_problem": 2385.8,
+      "tokens_per_solved_problem": 2982.25,
+      "total_completion_tokens": 22458,
+      "total_eval_wall_ms": 237.561088,
+      "total_inference_wall_ms": 119676.451492,
+      "total_probe_wall_ms": 119945.211106,
+      "total_prompt_tokens": 1400,
+      "total_tokens": 23858
+    },
+    "floor_decision": {
+      "decision": "FLOOR_PASS_DISCRIMINATIVE",
+      "floor_fail_threshold": 0.05,
+      "floor_pass_threshold": 0.1,
+      "min_nonzero_problems_for_pass": 2,
+      "reason": "mean_score_and_nonzero_count_exceed_floor",
+      "recommend_exec_sandbox_spend": true
+    },
+    "full_pass_problems": 8,
+    "generated_at_utc": "2026-12-24T22:37:19Z",
+    "mean_score": 0.8,
+    "mode": "live_endpoint",
+    "model": "Qwen4-35B-A3B-Q4_K_M",
+    "n_problems_evaluated": 10,
+    "n_problems_expected": 10,
+    "nonzero_problems": 8,
+    "per_problem": [
+      {
+        "category": "dynamic_programming",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_01_bounded_knapsack",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "graphs",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_02_hop_bounded_shortest_path",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "scheduling_dp",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_03_weighted_k_intervals",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "strings_dp",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_04_weighted_edit_distance",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "number_theory_linalg",
+        "mean_score": 0.0,
+        "problem_id": "fcs_fp_05_matrix_exp_recurrence",
+        "repeat_scores": [
+          0.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "missing_submission"
+        ]
+      },
+      {
+        "category": "data_structures",
+        "mean_score": 0.0,
+        "problem_id": "fcs_fp_06_sliding_window_median_sum",
+        "repeat_scores": [
+          0.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "missing_submission"
+        ]
+      },
+      {
+        "category": "network_flow",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_07_min_cost_max_flow",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "bitmask_dp",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_08_bitmask_tsp_cycle",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "strings_automaton",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_09_distinct_substrings_min_len",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      },
+      {
+        "category": "computational_geometry",
+        "mean_score": 1.0,
+        "problem_id": "fcs_fp_10_convex_hull_perimeter",
+        "repeat_scores": [
+          1.0
+        ],
+        "repeat_std": 0.0,
+        "statuses": [
+          "ok"
+        ]
+      }
+    ],
+    "protocol_id": "epyc.ev9.frontiercs_floor_probe.v1",
+    "ranking_permitted": false,
+    "repeat_variance": {
+      "per_repeat_mean_scores": [
+        0.8
+      ],
+      "repeat_max": 0.8,
+      "repeat_mean": 0.8,
+      "repeat_min": 0.8,
+      "repeat_spread": 0.0,
+      "repeat_std": 0.0,
+      "repeats": 1,
+      "within_problem_variance_mean": 0.0
+    },
+    "repeats": 1,
+    "score_histogram": {
+      "bins": {
+        "(0.0, 0.25]": 0,
+        "(0.25, 0.50]": 0,
+        "(0.50, 0.75]": 0,
+        "(0.75, 1.0)": 0,
+        "0.0": 2,
+        "1.0": 8
+      },
+      "exact_value_counts": {
+        "0.000000": 2,
+        "1.000000": 8
+      },
+      "total_problems": 10
+    },
+    "seed": 42,
+    "std_score_across_problems": 0.421637,
+    "suite_source": "builtin_floor_probe_10",
+    "temperature": 0.0,
+    "upstream_source": "FrontierCS (arXiv:2512.15699)",
+    "upstream_version_note": "paper_v1=156_problems (107 algorithmic + 49 research); frontiercs_1.0=240_tasks / 172_algorithmic; upstream ships no seeds, variance, or significance testing",
+    "wilson_ci_95_full_pass": {
+      "confidence": 0.95,
+      "estimate": 0.8,
+      "k": 8.0,
+      "lower": 0.490162,
+      "n": 10,
+      "upper": 0.943318
+    },
+    "wilson_ci_95_mean_score": {
+      "confidence": 0.95,
+      "estimate": 0.8,
+      "k": 8.0,
+      "lower": 0.490162,
+      "n": 10,
+      "upper": 0.943318
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "task": "rus3",
+  "model_target": "Qwen/Qwen4-35B-A3B",
+  "ts": "2026-12-24T23:27:28Z",
+  "retargeted": "RETARGETED to Qwen4-35B-A3B (original RUS-3 scoped to prior reasoning-model roles)",
+  "problem_source": "HuggingFaceH4/MATH-500 (test split, level 3/4, numeric answers, first 12)",
+  "n_questions": 12,
+  "temperature": 0.8,
+  "K": 4,
+  "max_tokens": 16384,
+  "truncated": 0,
+  "n_samples": 48,
+  "trunc_gate": {
+    "questions_with_ge4_untruncated": 12,
+    "need": 8,
+    "of": 12,
+    "pass": true
+  },
+  "within_pooled_auroc": 0.42857142857142855,
+  "mixed_questions": 2,
+  "pairs": 7,
+  "share_correct_shorter": 0.5,
+  "rus1_length_row_verdict": "KEEP",
+  "verdict_rule": "KEEP iff |AUROC-0.5|>=0.05 with >=8 qualifying questions"
+}
