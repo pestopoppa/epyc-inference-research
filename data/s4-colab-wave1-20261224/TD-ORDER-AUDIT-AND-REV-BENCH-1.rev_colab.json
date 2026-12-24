@@ -1,0 +1,131 @@
+{
+ "task_id": "TD-ORDER-AUDIT-AND-REV-BENCH-1",
+ "created_at": "2026-12-24T18:47:09.230333+00:00",
+ "erratum": "G5_separate_option_scoring",
+ "fixtures": {
+  "td16": {
+   "path": "/content/batch1c/fixtures/td16-lookalikes.jsonl",
+   "sha256": "937c4ff28332e7541c92aa62d5ab7b7100c4b4c322cb2524141e807889e0f315"
+  },
+  "td17": {
+   "path": "/content/batch1c/fixtures/td17-val.jsonl",
+   "sha256": "763949cdf07f422cbb3c4bd040392944034ae4caf23a07de08fcef04cfd1eb33"
+  }
+ },
+ "qwen_rlcd_resolution": {
+  "github": "shamazharikh/qwen-rlcd",
+  "hf_lookup_url": "https://huggingface.co/api/models/shamazharikh/qwen-rlcd",
+  "checked_at": "2026-12-24T18:47:09.230353+00:00",
+  "http_status": 401,
+  "resolved_hf_model": null,
+  "fallback": "Qwen/Qwen3-0.6B",
+  "note": "qwen-rlcd is a GitHub state-forking inference repo over Qwen3.5-0.8B; no public HF model. Causal-only Qwen3-0.6B (one option per prompt, no shared state) is the documented negative control."
+ },
+ "arms": {
+  "Rev-gen1-mini": {
+   "repo": "delip/Rev-gen1-mini",
+   "revision": "66cb9dc753b9c39d2638080cbaf02db8b8f18b41",
+   "role": "rev",
+   "suites": {
+    "td16_k2": {
+     "n": 240,
+     "accuracy": 0.5583,
+     "order_flip_rate": 0.0,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.330935,
+     "ece": 0.224349,
+     "auroc": 0.795938,
+     "latency_ms": {
+      "p50": 199.63,
+      "p95": 209.75
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    },
+    "td17_k4": {
+     "n": 300,
+     "accuracy": 0.6367,
+     "order_flip_rate": 0.0,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.634615,
+     "ece": 0.107982,
+     "auroc": 0.754455,
+     "latency_ms": {
+      "p50": 410.46,
+      "p95": 478.57
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    }
+   }
+  },
+  "Rev-gen1-nano": {
+   "repo": "delip/Rev-gen1-nano",
+   "revision": "00ea61f5152600273a0328ff887e6ea144cbad5d",
+   "role": "rev",
+   "suites": {
+    "td16_k2": {
+     "n": 240,
+     "accuracy": 0.8333,
+     "order_flip_rate": 0.0,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.117647,
+     "ece": 0.102773,
+     "auroc": 0.683562,
+     "latency_ms": {
+      "p50": 149.17,
+      "p95": 152.82
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    },
+    "td17_k4": {
+     "n": 300,
+     "accuracy": 0.63,
+     "order_flip_rate": 0.0,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.517241,
+     "ece": 0.209172,
+     "auroc": 0.749464,
+     "latency_ms": {
+      "p50": 310.56,
+      "p95": 359.36
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    }
+   }
+  },
+  "Qwen3-0.6B-causal-negctl": {
+   "repo": "Qwen/Qwen3-0.6B",
+   "revision": null,
+   "role": "negative_control_causal",
+   "suites": {
+    "td16_k2": {
+     "n": 240,
+     "accuracy": 0.525,
+     "order_flip_rate": 0.0,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.631922,
+     "ece": 0.042966,
+     "auroc": 0.532094,
+     "latency_ms": {
+      "p50": 82.31,
+      "p95": 84.35
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    },
+    "td17_k4": {
+     "n": 300,
+     "accuracy": 0.4333,
+     "order_flip_rate": 0.003333,
+     "mean_tvd_fwd_vs_rev": 0.0,
+     "abstention_f1": 0.723404,
+     "ece": 0.07225,
+     "auroc": 0.698416,
+     "latency_ms": {
+      "p50": 166.64,
+      "p95": 172.34
+     },
+     "scoring_mode": "separate_option_independent_forward_pass"
+    }
+   }
+  }
+ }
+}
