@@ -1,0 +1,2804 @@
+{
+  "task": "SPEECH-POKKA-10-CPU-TTS-COMPARATOR-1",
+  "host_target": "EPYC 9655 Zen 5 CCD 4",
+  "live_cores": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "required_environment": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "HF_HOME": "/mnt/raid0/llm/tmp/pokka10_comparator/hf_cache",
+    "RAYON_NUM_THREADS": "4",
+    "QT_CPU_THREADS": "4",
+    "GGML_CPU_BARRIER": "futex"
+  },
+  "thermal_limit_c": 75.0,
+  "thermal_sensor": "max k10temp temp1_input / 1000",
+  "manifest": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/CS-4-VOICE-CORPUS-MANIFEST.json",
+  "item_count": 16,
+  "items": [
+    {
+      "item_id": "cs4-s4-exact-number-en-sel",
+      "language": "en",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-number-en-con",
+      "language": "en",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-number-it-sel",
+      "language": "it",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-number-it-con",
+      "language": "it",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-proper_noun-en-sel",
+      "language": "en",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-proper_noun-en-con",
+      "language": "en",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-proper_noun-it-sel",
+      "language": "it",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-proper_noun-it-con",
+      "language": "it",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-command-en-sel",
+      "language": "en",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-command-en-con",
+      "language": "en",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-command-it-sel",
+      "language": "it",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-command-it-con",
+      "language": "it",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-url-en-sel",
+      "language": "en",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-url-en-con",
+      "language": "en",
+      "split": "confirmation"
+    },
+    {
+      "item_id": "cs4-s4-exact-url-it-sel",
+      "language": "it",
+      "split": "selection"
+    },
+    {
+      "item_id": "cs4-s4-exact-url-it-con",
+      "language": "it",
+      "split": "confirmation"
+    }
+  ],
+  "arms": {
+    "pokka_flagship_t4": "pokka",
+    "pokka_mini_t4": "mini",
+    "qwentts_cpu_t4": "qwen"
+  },
+  "pokka_python": "/mnt/raid0/llm/tmp/pokka10_comparator/.venv/bin/python",
+  "pokka_version": "1.0.5",
+  "pokka_backend": "cpu",
+  "pokka_voices": {
+    "en": [
+      "en-us-f",
+      "CC0-1.0"
+    ],
+    "it": [
+      "it",
+      "CC-BY-4.0"
+    ]
+  },
+  "pokka_model": "bgub/pokka Q8",
+  "pokka_model_revision": "b446ce463298e0b45565b8885c6ab5d74b5e141e",
+  "pokka_warmup_and_cancel_probe": "This is a short test sentence.",
+  "qwen_revision": "b1a1ec7",
+  "qwen_commands": {
+    "en": [
+      "/mnt/raid0/llm/tmp/cs43-2-champ-qwentts/build-cpu/tts-server",
+      "--model",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+      "--codec",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+      "--codec-fused",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18470",
+      "--lang",
+      "English"
+    ],
+    "it": [
+      "/mnt/raid0/llm/tmp/cs43-2-champ-qwentts/build-cpu/tts-server",
+      "--model",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+      "--codec",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+      "--codec-fused",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18471",
+      "--lang",
+      "Italian"
+    ]
+  },
+  "qwen_voice_registration": {
+    "route": "/v1/audio/voices",
+    "name": "ref0",
+    "wav_b64_source": "/mnt/raid0/llm/tmp/cs43-2-champ-qwentts/source/examples/freeman.wav"
+  },
+  "asr_command": [
+    "/mnt/raid0/llm/tmp/pokka10_comparator/whisper-build-cpu/bin/whisper-cli",
+    "-m",
+    "/mnt/raid0/llm/models/whisper-ggml/ggml-large-v3-turbo.bin",
+    "-f",
+    "<temporary WAV>",
+    "-t",
+    "4",
+    "-l",
+    "<en|it>",
+    "-nt",
+    "-np",
+    "-otxt",
+    "-of",
+    "<output>"
+  ],
+  "asr_scoring": "Word Levenshtein WER and all-token strict and spoken-normalized hits. Finished and all-clip denominators, with failed clips capped at RTF 10.",
+  "thread_sweep": {
+    "threads": [
+      1,
+      2,
+      4,
+      6,
+      7,
+      8
+    ],
+    "prompt": "This is a short test sentence.",
+    "results": [
+      {
+        "threads": 1,
+        "k10temp_before_c": 64.875,
+        "model_load_init_ms": 305.711393,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 1000.032233,
+        "first_pcm_ms": 503.685013,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 942.747605,
+        "rtf": 0.544941,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 576.171875,
+        "status": "finished",
+        "k10temp_c": 63.125,
+        "k10temp_after_c": 63.125
+      },
+      {
+        "threads": 2,
+        "k10temp_before_c": 63.125,
+        "model_load_init_ms": 322.889068,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 584.840015,
+        "first_pcm_ms": 333.644389,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 607.187294,
+        "rtf": 0.350975,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 576.042969,
+        "status": "finished",
+        "k10temp_c": 62.125,
+        "k10temp_after_c": 62.125
+      },
+      {
+        "threads": 4,
+        "k10temp_before_c": 62.125,
+        "model_load_init_ms": 321.597559,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 439.339876,
+        "first_pcm_ms": 152.587521,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 368.833936,
+        "rtf": 0.213199,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 576.464844,
+        "status": "finished",
+        "k10temp_c": 60.875,
+        "k10temp_after_c": 60.875
+      },
+      {
+        "threads": 6,
+        "k10temp_before_c": 60.875,
+        "model_load_init_ms": 298.821358,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 2615.200437,
+        "first_pcm_ms": 620.543742,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 2622.22432,
+        "rtf": 1.515737,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 576.71875,
+        "status": "finished",
+        "k10temp_c": 57.375,
+        "k10temp_after_c": 57.375
+      },
+      {
+        "threads": 7,
+        "k10temp_before_c": 57.375,
+        "model_load_init_ms": 310.013585,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 2735.275917,
+        "first_pcm_ms": 578.854369,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 2619.623519,
+        "rtf": 1.514233,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 577.613281,
+        "status": "finished",
+        "k10temp_c": 53.125,
+        "k10temp_after_c": 53.125
+      },
+      {
+        "threads": 8,
+        "k10temp_before_c": 53.125,
+        "model_load_init_ms": 339.91602,
+        "sse_text_ttft_ms": null,
+        "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+        "vocos_lookahead_signal_ms": 160.0,
+        "codec_frame_signal_ms": null,
+        "voices": {
+          "en": {
+            "id": "en-us-f",
+            "license": "CC0-1.0",
+            "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+            "voice_frames": 63,
+            "preset_file": "presets/en-us-f.safetensors"
+          },
+          "it": {
+            "id": "it",
+            "license": "CC-BY-4.0",
+            "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+            "voice_frames": 63,
+            "preset_file": "presets/it.safetensors"
+          }
+        },
+        "bundle_version": "pokka-1.0-q8",
+        "warmup_ms": 4618.665435,
+        "first_pcm_ms": 858.099611,
+        "first_chunk_samples": 1680,
+        "first_chunk_audio_ms": 70.0,
+        "audio_s": 1.73,
+        "total_ms": 4577.989195,
+        "rtf": 2.646237,
+        "pcm_sha256": "7eb181ae03a5900d0a0c4fbc11ed4199f0b71953a303a12ce4882a4d1ae9ea9a",
+        "peak_rss_mib": 576.640625,
+        "status": "finished",
+        "k10temp_c": 50.125,
+        "k10temp_after_c": 50.125
+      }
+    ],
+    "diagnostic": "Linux Zen 5 SpinPool scaling above T=4, compared with T=4 using warm single-prompt total latency.",
+    "total_ms_ratio_to_t4": {
+      "1": 2.556022,
+      "2": 1.646235,
+      "4": 1.0,
+      "6": 7.109499,
+      "7": 7.102447,
+      "8": 12.412061
+    },
+    "any_above_t4_slower": true
+  },
+  "clock_fields": {
+    "pokka": {
+      "model_load_init_ms": null,
+      "sse_text_ttft_ms": null,
+      "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+      "vocos_lookahead_signal_ms": 160.0,
+      "codec_frame_signal_ms": null
+    },
+    "qwen": {
+      "model_load_init_ms": null,
+      "sse_text_ttft_ms": null,
+      "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+      "vocos_lookahead_signal_ms": null,
+      "codec_frame_signal_ms": 80.0
+    }
+  },
+  "qwen_warmup": {
+    "en": "This is a short test sentence.",
+    "it": "Questa è una breve frase di prova."
+  },
+  "pcm": "24 kHz mono s16le",
+  "signal_lookahead": {
+    "frame_rate_hz": 12.5,
+    "pokka_mimi_frames": 2,
+    "qwen_fused_codec_frames": 1
+  },
+  "clip_timeout_s": 120,
+  "init_timeout_s": 300,
+  "linkage": {
+    "pokka_native": {
+      "binary": "/mnt/raid0/llm/tmp/pokka10_comparator/.venv/lib/python3.12/site-packages/pokka/_native.abi3.so",
+      "gpu_library_count": 0
+    },
+    "tts_server": {
+      "binary": "/mnt/raid0/llm/tmp/cs43-2-champ-qwentts/build-cpu/tts-server",
+      "gpu_library_count": 0
+    },
+    "whisper_cli": {
+      "binary": "/mnt/raid0/llm/tmp/pokka10_comparator/whisper-build-cpu/bin/whisper-cli",
+      "gpu_library_count": 0
+    }
+  },
+  "receipt": "/mnt/raid0/llm/tmp/pokka10_comparator/SPEECH-POKKA-10-CPU-TTS-COMPARATOR-RECEIPT.json",
+  "live_results": {
+    "pokka_flagship_t4": {
+      "k10temp_before_c": 47.75,
+      "items": [
+        {
+          "item_id": "cs4-s4-exact-number-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 50.5,
+          "first_pcm_ms": 263.799295,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 4.95,
+          "total_ms": 984.562965,
+          "rtf": 0.198902,
+          "pcm_sha256": "5e3fe2a5c11477564324e8de14f5726d36806a12e9eb627885a9193ae6b25afa",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.3,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.375,
+          "first_pcm_ms": 271.880231,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.97,
+          "total_ms": 784.03212,
+          "rtf": 0.197489,
+          "pcm_sha256": "7ea0fe904e03607fa1626f76a927fa0457de480f3181d387a04838073d321f7b",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.5,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.25,
+          "first_pcm_ms": 214.004729,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.63,
+          "total_ms": 687.92065,
+          "rtf": 0.18951,
+          "pcm_sha256": "e0bc2e9eaae32194085ec507741a1a31bc5528a6d0ffbe564adee1612b89a0d3",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.285714,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.25,
+          "first_pcm_ms": 163.635645,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 4.43,
+          "total_ms": 741.727009,
+          "rtf": 0.167433,
+          "pcm_sha256": "ebd92de8adf26322ae1dcbb4cc923c6e427552c1e0d70f24defe5491a6169b20",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.375,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.5,
+          "first_pcm_ms": 169.570101,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.48,
+          "total_ms": 626.986698,
+          "rtf": 0.180169,
+          "pcm_sha256": "46c5d45459302abda6d3a40120d1b1c4f5eda7e287d74d6ed1f0c05fe599a501",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.6,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.875,
+          "first_pcm_ms": 166.821016,
+          "first_chunk_samples": 1680,
+          "first_chunk_audio_ms": 70.0,
+          "audio_s": 3.08,
+          "total_ms": 570.038602,
+          "rtf": 0.185077,
+          "pcm_sha256": "8c42971adc27fae119bd2fc73d706ed0684171bf22b116472cdd7d708293eec3",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.4,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.875,
+          "first_pcm_ms": 164.451722,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 4.92,
+          "total_ms": 812.985064,
+          "rtf": 0.165241,
+          "pcm_sha256": "e0be710764c41d2d2b3b2e7e26cef25ef1c91e4c1f24fce22ce0d51843af93a4",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.125,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.25,
+          "first_pcm_ms": 170.58987,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 4.82,
+          "total_ms": 813.999312,
+          "rtf": 0.16888,
+          "pcm_sha256": "88b2af519e8b325fadbd7cba82a970948c1bdf141775487e051e31e0a5f8d0c8",
+          "peak_rss_mib": 598.039062,
+          "wer": 0.111111,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.375,
+          "first_pcm_ms": 251.73255,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 5.54,
+          "total_ms": 982.869656,
+          "rtf": 0.177413,
+          "pcm_sha256": "20780b075470ed7b43d64aa563d5f9df97192d0aeaaddc9f09f5da62e9e9c897",
+          "peak_rss_mib": 598.339844,
+          "wer": 0.75,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 62.75,
+          "first_pcm_ms": 291.60562,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 7.67,
+          "total_ms": 1310.199948,
+          "rtf": 0.170821,
+          "pcm_sha256": "777f610825879a3e155c53916b07ec0da74899a441937fa08122bb8d3cf94a86",
+          "peak_rss_mib": 616.589844,
+          "wer": 0.166667,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.125,
+          "first_pcm_ms": 170.08495,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 5.06,
+          "total_ms": 846.006685,
+          "rtf": 0.167195,
+          "pcm_sha256": "1d0ca295b3c88610862df583c1fe029901a45edd1d2776e0b08008febe455fc5",
+          "peak_rss_mib": 616.8125,
+          "wer": 0.222222,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 63.5,
+          "first_pcm_ms": 223.627227,
+          "first_chunk_samples": 2640,
+          "first_chunk_audio_ms": 110.0,
+          "audio_s": 5.25,
+          "total_ms": 919.734903,
+          "rtf": 0.175188,
+          "pcm_sha256": "e9f54c78e2969add740fc76169e2f2ebd9428e162597ce776b20d4e906b5bad6",
+          "peak_rss_mib": 616.8125,
+          "wer": 0.125,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 62.375,
+          "first_pcm_ms": 301.438239,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 10.06,
+          "total_ms": 1668.162261,
+          "rtf": 0.165821,
+          "pcm_sha256": "856feeb025a5b9740bb9f014fba5bd56f0d77286d9b2450b4504770f612d0258",
+          "peak_rss_mib": 618.191406,
+          "wer": 0.769231,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 62.375,
+          "first_pcm_ms": 373.290572,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 12.84,
+          "total_ms": 2206.783385,
+          "rtf": 0.171868,
+          "pcm_sha256": "8634934ffbe194ab96a3c011ccb0c65fe92f5cc3ac98d112813f5a93edd81eb6",
+          "peak_rss_mib": 624.226562,
+          "wer": 1.230769,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 61.75,
+          "first_pcm_ms": 185.191654,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 18.5,
+          "total_ms": 2632.616777,
+          "rtf": 0.142304,
+          "pcm_sha256": "92a36cddffd71214970f0eb160b4c63043baf1a4b15de212b548dcbbe383b5da",
+          "peak_rss_mib": 624.226562,
+          "wer": 8.307692,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 55.0,
+          "first_pcm_ms": 179.657837,
+          "first_chunk_samples": 2400,
+          "first_chunk_audio_ms": 100.0,
+          "audio_s": 10.45,
+          "total_ms": 1564.282174,
+          "rtf": 0.149692,
+          "pcm_sha256": "37c7d1535da8dcaa7f5552e7490005062c8d76ba89992b4a754fd2a5f7c3d76c",
+          "peak_rss_mib": 624.226562,
+          "wer": 0.545455,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        }
+      ],
+      "sessions": [
+        {
+          "model_load_init_ms": 332.613246,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "voices": {
+            "en": {
+              "id": "en-us-f",
+              "license": "CC0-1.0",
+              "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+              "voice_frames": 63,
+              "preset_file": "presets/en-us-f.safetensors"
+            },
+            "it": {
+              "id": "it",
+              "license": "CC-BY-4.0",
+              "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+              "voice_frames": 63,
+              "preset_file": "presets/it.safetensors"
+            }
+          },
+          "bundle_version": "pokka-1.0-q8",
+          "warmup_ms": 430.003887,
+          "cancel_stream_recovery": {
+            "passed": true,
+            "cancelled_samples": 1680,
+            "normal_samples": 41520,
+            "recovered_samples": 41520
+          }
+        }
+      ],
+      "summary": {
+        "overall": {
+          "finished": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 3,
+              "rate": 0.1875
+            },
+            "spoken_normalized_hit": {
+              "hits": 6,
+              "rate": 0.375
+            },
+            "mean_rtf": 0.173313,
+            "median_rtf": 0.171345
+          },
+          "all_clip_cap": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 3,
+              "rate": 0.1875
+            },
+            "spoken_normalized_hit": {
+              "hits": 6,
+              "rate": 0.375
+            },
+            "mean_rtf": 0.173313,
+            "median_rtf": 0.171345
+          },
+          "mean_wer_finished": 0.925866
+        },
+        "by_language": {
+          "en": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 5,
+                "rate": 0.625
+              },
+              "mean_rtf": 0.180945,
+              "median_rtf": 0.178791
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 5,
+                "rate": 0.625
+              },
+              "mean_rtf": 0.180945,
+              "median_rtf": 0.178791
+            },
+            "mean_wer_finished": 0.589583
+          },
+          "it": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 0.16568,
+              "median_rtf": 0.167314
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 0.16568,
+              "median_rtf": 0.167314
+            },
+            "mean_wer_finished": 1.262149
+          }
+        },
+        "by_split": {
+          "selection": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.173319,
+              "median_rtf": 0.172304
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.173319,
+              "median_rtf": 0.172304
+            },
+            "mean_wer_finished": 1.419982
+          },
+          "confirmation": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.173306,
+              "median_rtf": 0.171345
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.173306,
+              "median_rtf": 0.171345
+            },
+            "mean_wer_finished": 0.43175
+          }
+        },
+        "by_language_and_split": {
+          "en": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.180576,
+                "median_rtf": 0.178791
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.180576,
+                "median_rtf": 0.178791
+              },
+              "mean_wer_finished": 0.604808
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 3,
+                  "rate": 0.75
+                },
+                "mean_rtf": 0.181314,
+                "median_rtf": 0.178473
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 3,
+                  "rate": 0.75
+                },
+                "mean_rtf": 0.181314,
+                "median_rtf": 0.178473
+              },
+              "mean_wer_finished": 0.574359
+            }
+          },
+          "it": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 0.166062,
+                "median_rtf": 0.166218
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 0.166062,
+                "median_rtf": 0.166218
+              },
+              "mean_wer_finished": 2.235157
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 0.165298,
+                "median_rtf": 0.168156
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 0.165298,
+                "median_rtf": 0.168156
+              },
+              "mean_wer_finished": 0.289141
+            }
+          }
+        }
+      },
+      "k10temp_after_c": 61.875
+    },
+    "pokka_mini_t4": {
+      "k10temp_before_c": 61.875,
+      "items": [
+        {
+          "item_id": "cs4-s4-exact-number-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 55.25,
+          "first_pcm_ms": 67.567121,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 5.18,
+          "total_ms": 256.019064,
+          "rtf": 0.049425,
+          "pcm_sha256": "fa10e308b2115681e0b32224b083f979679894acf3a313b29fb1a47754480b0e",
+          "peak_rss_mib": 309.960938,
+          "wer": 0.4,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.75,
+          "first_pcm_ms": 38.959734,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.97,
+          "total_ms": 170.615707,
+          "rtf": 0.042976,
+          "pcm_sha256": "e31755a79455e1fae1357be0952dec1f779295fef00c3777f112a8614aa2e749",
+          "peak_rss_mib": 309.960938,
+          "wer": 0.5,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.5,
+          "first_pcm_ms": 46.433367,
+          "first_chunk_samples": 960,
+          "first_chunk_audio_ms": 40.0,
+          "audio_s": 2.93,
+          "total_ms": 148.683879,
+          "rtf": 0.050745,
+          "pcm_sha256": "4d1649f7968ac390d9edd44261056d72fec09ac2b970d9cd24c3cdb502298129",
+          "peak_rss_mib": 309.964844,
+          "wer": 0.285714,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.625,
+          "first_pcm_ms": 33.901981,
+          "first_chunk_samples": 960,
+          "first_chunk_audio_ms": 40.0,
+          "audio_s": 4.27,
+          "total_ms": 178.558118,
+          "rtf": 0.041817,
+          "pcm_sha256": "cd229063ff82b64b988b1caa15ae3a111509d49399050eee4f921175f844bffa",
+          "peak_rss_mib": 309.964844,
+          "wer": 0.25,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.875,
+          "first_pcm_ms": 34.045953,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.21,
+          "total_ms": 142.238926,
+          "rtf": 0.044311,
+          "pcm_sha256": "96462fb66ac19a7eecae5c583aa97900420cfffd3a36d8a325235cdd00ae63da",
+          "peak_rss_mib": 309.964844,
+          "wer": 0.6,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 65.0,
+          "first_pcm_ms": 32.541034,
+          "first_chunk_samples": 1680,
+          "first_chunk_audio_ms": 70.0,
+          "audio_s": 3.09,
+          "total_ms": 134.713078,
+          "rtf": 0.043596,
+          "pcm_sha256": "6766e5ced5313c9a51be49841be3a877cff9a876506d6f50ae9fe9766b027a6f",
+          "peak_rss_mib": 309.964844,
+          "wer": 0.4,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.5,
+          "first_pcm_ms": 35.684308,
+          "first_chunk_samples": 2160,
+          "first_chunk_audio_ms": 90.0,
+          "audio_s": 4.39,
+          "total_ms": 182.62448,
+          "rtf": 0.0416,
+          "pcm_sha256": "156e60f78163ceb8306cb1330c397394d580c6648b4ec47e2bebbddf30cbea70",
+          "peak_rss_mib": 309.964844,
+          "wer": 0.25,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 65.0,
+          "first_pcm_ms": 67.028607,
+          "first_chunk_samples": 5760,
+          "first_chunk_audio_ms": 240.0,
+          "audio_s": 4.15,
+          "total_ms": 204.040373,
+          "rtf": 0.049166,
+          "pcm_sha256": "55315eac7a4a12b50407270372b4af3059837cb8f9207e2c3d3be784abbdd967",
+          "peak_rss_mib": 309.96875,
+          "wer": 0.222222,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.625,
+          "first_pcm_ms": 47.001594,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 5.3,
+          "total_ms": 236.67963,
+          "rtf": 0.044657,
+          "pcm_sha256": "834324707f6093b4f7445bd83919b43de912fc8551541ecaea981daf02dcd3dc",
+          "peak_rss_mib": 310.179688,
+          "wer": 0.875,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.875,
+          "first_pcm_ms": 56.755497,
+          "first_chunk_samples": 2640,
+          "first_chunk_audio_ms": 110.0,
+          "audio_s": 7.78,
+          "total_ms": 324.791017,
+          "rtf": 0.041747,
+          "pcm_sha256": "8ad330164c7232014e4900c55d0a30957be94b972f10731cbee9343d1dda590a",
+          "peak_rss_mib": 317.765625,
+          "wer": 0.666667,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.5,
+          "first_pcm_ms": 50.157241,
+          "first_chunk_samples": 1440,
+          "first_chunk_audio_ms": 60.0,
+          "audio_s": 4.83,
+          "total_ms": 226.951817,
+          "rtf": 0.046988,
+          "pcm_sha256": "25203edfec57f82c8db268973078217609525e1e9ac067d81d6448784a8c0ec7",
+          "peak_rss_mib": 317.96875,
+          "wer": 0.222222,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 65.0,
+          "first_pcm_ms": 47.459923,
+          "first_chunk_samples": 1200,
+          "first_chunk_audio_ms": 50.0,
+          "audio_s": 4.66,
+          "total_ms": 206.182672,
+          "rtf": 0.044245,
+          "pcm_sha256": "68f4491d6e63de8f68885e32192221a3429e4d3581023ec136415c78704983c2",
+          "peak_rss_mib": 317.96875,
+          "wer": 0.375,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.625,
+          "first_pcm_ms": 56.870334,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 9.3,
+          "total_ms": 380.152388,
+          "rtf": 0.040877,
+          "pcm_sha256": "b8fbba03ea1e89c1edc76ea766cd76023c8a33a5cc79211e0b564550a05a8c53",
+          "peak_rss_mib": 318.273438,
+          "wer": 0.692308,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.125,
+          "first_pcm_ms": 68.538655,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 11.94,
+          "total_ms": 488.175954,
+          "rtf": 0.040886,
+          "pcm_sha256": "828abc50d54b27a9b7c2ede0183d0b2fa8ea42942b45c0afa6c080e85de94991",
+          "peak_rss_mib": 322.0,
+          "wer": 1.076923,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 64.25,
+          "first_pcm_ms": 38.560261,
+          "first_chunk_samples": 960,
+          "first_chunk_audio_ms": 40.0,
+          "audio_s": 7.72,
+          "total_ms": 311.310767,
+          "rtf": 0.040325,
+          "pcm_sha256": "008e8f9e7b6a9ea7140842b6385851581eafe5e4cb5f90fdeeaf69fbbdbdf987",
+          "peak_rss_mib": 322.0,
+          "wer": 0.692308,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "k10temp_c": 61.625,
+          "first_pcm_ms": 37.573455,
+          "first_chunk_samples": 1680,
+          "first_chunk_audio_ms": 70.0,
+          "audio_s": 6.69,
+          "total_ms": 263.566258,
+          "rtf": 0.039397,
+          "pcm_sha256": "5e6ee1503022addd84342d9a197c2f68a08ceee86186ed9c0c6a8f56e3d72320",
+          "peak_rss_mib": 322.0,
+          "wer": 0.363636,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        }
+      ],
+      "sessions": [
+        {
+          "model_load_init_ms": 14995.36017,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": 160.0,
+          "codec_frame_signal_ms": null,
+          "voices": {
+            "en": {
+              "id": "en-us-f",
+              "license": "CC0-1.0",
+              "source": "kyutai/tts-voices voice-donations/3973_enhanced",
+              "voice_frames": 63,
+              "preset_file": "presets/en-us-f.safetensors"
+            },
+            "it": {
+              "id": "it",
+              "license": "CC-BY-4.0",
+              "source": "google/fleurs-r (it_it/dev, spk=1587, [redacted clip ID].wav)",
+              "voice_frames": 63,
+              "preset_file": "presets/it.safetensors"
+            }
+          },
+          "bundle_version": "pokka-mini-1.0-q8",
+          "warmup_ms": 139.663873,
+          "cancel_stream_recovery": {
+            "passed": true,
+            "cancelled_samples": 1680,
+            "normal_samples": 38880,
+            "recovered_samples": 38880
+          }
+        }
+      ],
+      "summary": {
+        "overall": {
+          "finished": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 2,
+              "rate": 0.125
+            },
+            "spoken_normalized_hit": {
+              "hits": 5,
+              "rate": 0.3125
+            },
+            "mean_rtf": 0.043922,
+            "median_rtf": 0.043286
+          },
+          "all_clip_cap": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 2,
+              "rate": 0.125
+            },
+            "spoken_normalized_hit": {
+              "hits": 5,
+              "rate": 0.3125
+            },
+            "mean_rtf": 0.043922,
+            "median_rtf": 0.043286
+          },
+          "mean_wer_finished": 0.492
+        },
+        "by_language": {
+          "en": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 4,
+                "rate": 0.5
+              },
+              "mean_rtf": 0.043559,
+              "median_rtf": 0.043286
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 4,
+                "rate": 0.5
+              },
+              "mean_rtf": 0.043559,
+              "median_rtf": 0.043286
+            },
+            "mean_wer_finished": 0.651362
+          },
+          "it": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 0.044286,
+              "median_rtf": 0.043031
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 0.044286,
+              "median_rtf": 0.043031
+            },
+            "mean_wer_finished": 0.332638
+          }
+        },
+        "by_split": {
+          "selection": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.044866,
+              "median_rtf": 0.044484
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 0.044866,
+              "median_rtf": 0.044484
+            },
+            "mean_wer_finished": 0.502194
+          },
+          "confirmation": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 0,
+                "rate": 0.0
+              },
+              "spoken_normalized_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "mean_rtf": 0.042979,
+              "median_rtf": 0.042397
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 0,
+                "rate": 0.0
+              },
+              "spoken_normalized_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "mean_rtf": 0.042979,
+              "median_rtf": 0.042397
+            },
+            "mean_wer_finished": 0.481806
+          }
+        },
+        "by_language_and_split": {
+          "en": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.044817,
+                "median_rtf": 0.044484
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.044817,
+                "median_rtf": 0.044484
+              },
+              "mean_wer_finished": 0.641827
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.042301,
+                "median_rtf": 0.042362
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 0.042301,
+                "median_rtf": 0.042362
+              },
+              "mean_wer_finished": 0.660897
+            }
+          },
+          "it": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 0.044915,
+                "median_rtf": 0.044294
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 0.044915,
+                "median_rtf": 0.044294
+              },
+              "mean_wer_finished": 0.362561
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 0.043656,
+                "median_rtf": 0.043031
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 0.043656,
+                "median_rtf": 0.043031
+              },
+              "mean_wer_finished": 0.302715
+            }
+          }
+        }
+      },
+      "k10temp_after_c": 65.0
+    },
+    "qwentts_cpu_t4": {
+      "k10temp_before_c": 65.0,
+      "items": [
+        {
+          "item_id": "cs4-s4-exact-number-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 54.5,
+          "first_pcm_ms": 166.652123,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 6.96,
+          "total_ms": 7219.313676,
+          "rtf": 1.037258,
+          "pcm_sha256": "4bed3658061d7793febc4067fb000466527c5929a437cf9997b7a60546a6f2f2",
+          "peak_rss_mib": 4088.789062,
+          "wer": 0.3,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 59.5,
+          "first_pcm_ms": 157.340652,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 5.28,
+          "total_ms": 5544.148816,
+          "rtf": 1.050028,
+          "pcm_sha256": "9f26577cebe3a6cc67b38940ae120c36d6f526d43628668aa994e4c89f17e7fd",
+          "peak_rss_mib": 4090.160156,
+          "wer": 0.333333,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 60.25,
+          "first_pcm_ms": 146.782278,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.92,
+          "total_ms": 4125.360255,
+          "rtf": 1.052388,
+          "pcm_sha256": "9264f3957e423240f5b4b9b6658aad167789602667ddfe4f190817a3edc7b41b",
+          "peak_rss_mib": 4091.515625,
+          "wer": 0.6,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 61.0,
+          "first_pcm_ms": 133.44088,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.68,
+          "total_ms": 3784.475296,
+          "rtf": 1.02839,
+          "pcm_sha256": "551a05e71069d52bf4345a9a555d0f69ac4e9d330285a67e8f524d284611a922",
+          "peak_rss_mib": 4092.855469,
+          "wer": 0.4,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 58.25,
+          "first_pcm_ms": 158.034158,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 6.48,
+          "total_ms": 6809.819425,
+          "rtf": 1.050898,
+          "pcm_sha256": "262e897ab827a26b6aa68d71618b1bf33e6c44b53815369ce1c6361b0ff0c465",
+          "peak_rss_mib": 4094.222656,
+          "wer": 0.625,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 58.25,
+          "first_pcm_ms": 170.226522,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 6.8,
+          "total_ms": 7072.101375,
+          "rtf": 1.040015,
+          "pcm_sha256": "97527a3fdbf326cedb02e87b3e1a39d235173c2d4d9f8ddc0e7b91d52b132ab2",
+          "peak_rss_mib": 4095.601562,
+          "wer": 0.75,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-sel",
+          "language": "en",
+          "split": "selection",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 56.125,
+          "first_pcm_ms": 202.193255,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 11.76,
+          "total_ms": 12197.376023,
+          "rtf": 1.037192,
+          "pcm_sha256": "c015dd6cce42af0d4ca27ded7a71ce84c1bcd3f76bbbb3bc18a50fd00c1d9ea7",
+          "peak_rss_mib": 4097.007812,
+          "wer": 1.230769,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-en-con",
+          "language": "en",
+          "split": "confirmation",
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 55.625,
+          "first_pcm_ms": 210.166731,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 11.92,
+          "total_ms": 12446.482804,
+          "rtf": 1.044168,
+          "pcm_sha256": "5f63f04e7938bb0332900a150ba7370c18b0c29c8929ffd45858a3c5c59b42b4",
+          "peak_rss_mib": 4098.429688,
+          "wer": 0.538462,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 56.5,
+          "first_pcm_ms": 157.434812,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 3.6,
+          "total_ms": 3827.179827,
+          "rtf": 1.063106,
+          "pcm_sha256": "6d06108165c5bf7c1d30b8dadc7f997b64162ff7e0ef81923dce32b7aed9ede0",
+          "peak_rss_mib": 4087.792969,
+          "wer": 0.285714,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": true,
+              "spoken_normalized_hit": true
+            }
+          ],
+          "strict_substring_hit": true,
+          "spoken_normalized_hit": true,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-number-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 59.875,
+          "first_pcm_ms": 156.793312,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 4.32,
+          "total_ms": 4568.064338,
+          "rtf": 1.057422,
+          "pcm_sha256": "a556812c86d9678ebf6f56cdf61e3e22a0682a91ee87aa2e7eb86d3b78890451",
+          "peak_rss_mib": 4089.160156,
+          "wer": 0.25,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 60.0,
+          "first_pcm_ms": 166.775908,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 4.4,
+          "total_ms": 4630.054945,
+          "rtf": 1.052285,
+          "pcm_sha256": "1fdffb34c7aa447ebf05563d3f427399d477014ecbb3ca850109de37af10fdea",
+          "peak_rss_mib": 4090.535156,
+          "wer": 0.625,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-proper_noun-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 59.375,
+          "first_pcm_ms": 159.437255,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 5.6,
+          "total_ms": 5840.245826,
+          "rtf": 1.042901,
+          "pcm_sha256": "377df7ab119020ffedd97589a42097875d6bc6281fd6c1e4cdcb95b7f681e184",
+          "peak_rss_mib": 4091.90625,
+          "wer": 0.222222,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 58.25,
+          "first_pcm_ms": 152.893887,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 6.08,
+          "total_ms": 6375.213699,
+          "rtf": 1.048555,
+          "pcm_sha256": "9e18a4c3fcaba0dcda0021dad476757bfc41a23ee5d6eb0d3cbccd6bfed0de73",
+          "peak_rss_mib": 4093.273438,
+          "wer": 0.777778,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-command-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 57.5,
+          "first_pcm_ms": 234.368256,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 6.72,
+          "total_ms": 7069.827741,
+          "rtf": 1.052058,
+          "pcm_sha256": "5f3d7c8f661d2e46984e845881bf5d0b28c1424b9623c964a99fbb0ea5c7b6df",
+          "peak_rss_mib": 4094.640625,
+          "wer": 1.0,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-sel",
+          "language": "it",
+          "split": "selection",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 56.0,
+          "first_pcm_ms": 210.408716,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 10.8,
+          "total_ms": 11305.190741,
+          "rtf": 1.046777,
+          "pcm_sha256": "f541465ee81d2202cd10d1de188dfbf86b87dcd16aea7489a4304012af820c5a",
+          "peak_rss_mib": 4096.074219,
+          "wer": 0.538462,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        },
+        {
+          "item_id": "cs4-s4-exact-url-it-con",
+          "language": "it",
+          "split": "confirmation",
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "k10temp_c": 56.375,
+          "first_pcm_ms": 190.744931,
+          "first_chunk_samples": 1920,
+          "first_chunk_audio_ms": 80.0,
+          "audio_s": 8.4,
+          "total_ms": 8850.348976,
+          "rtf": 1.053613,
+          "pcm_sha256": "1f5ea558370ba2b7f850567dcaa4f9e3fd0bd0b10d11ffc5399f27fb9eb587da",
+          "peak_rss_mib": 4097.484375,
+          "wer": 0.272727,
+          "exact_value_results": [
+            {
+              "strict_substring_hit": false,
+              "spoken_normalized_hit": false
+            }
+          ],
+          "strict_substring_hit": false,
+          "spoken_normalized_hit": false,
+          "status": "finished"
+        }
+      ],
+      "sessions": [
+        {
+          "model_load_init_ms": 1611.969403,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "voice_registration_ms": 2068.027951,
+          "warmup_ms": 3095.502836,
+          "port": 18470,
+          "language": "English"
+        },
+        {
+          "model_load_init_ms": 1509.31418,
+          "sse_text_ttft_ms": null,
+          "sse_text_ttft_note": "Standalone TTS comparator, decoupled from the /v1/voice/turn text SSE clock in CascadeTurnMetrics.",
+          "vocos_lookahead_signal_ms": null,
+          "codec_frame_signal_ms": 80.0,
+          "voice_registration_ms": 2001.569717,
+          "warmup_ms": 3043.740546,
+          "port": 18471,
+          "language": "Italian"
+        }
+      ],
+      "summary": {
+        "overall": {
+          "finished": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 2,
+              "rate": 0.125
+            },
+            "spoken_normalized_hit": {
+              "hits": 4,
+              "rate": 0.25
+            },
+            "mean_rtf": 1.047316,
+            "median_rtf": 1.049292
+          },
+          "all_clip_cap": {
+            "denominator": 16,
+            "strict_substring_hit": {
+              "hits": 2,
+              "rate": 0.125
+            },
+            "spoken_normalized_hit": {
+              "hits": 4,
+              "rate": 0.25
+            },
+            "mean_rtf": 1.047316,
+            "median_rtf": 1.049292
+          },
+          "mean_wer_finished": 0.546842
+        },
+        "by_language": {
+          "en": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 1.042542,
+              "median_rtf": 1.042091
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 1.042542,
+              "median_rtf": 1.042091
+            },
+            "mean_wer_finished": 0.597196
+          },
+          "it": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 1.05209,
+              "median_rtf": 1.052171
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 1.05209,
+              "median_rtf": 1.052171
+            },
+            "mean_wer_finished": 0.496488
+          }
+        },
+        "by_split": {
+          "selection": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 1.048557,
+              "median_rtf": 1.049726
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 2,
+                "rate": 0.25
+              },
+              "spoken_normalized_hit": {
+                "hits": 3,
+                "rate": 0.375
+              },
+              "mean_rtf": 1.048557,
+              "median_rtf": 1.049726
+            },
+            "mean_wer_finished": 0.62284
+          },
+          "confirmation": {
+            "finished": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 0,
+                "rate": 0.0
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 1.046074,
+              "median_rtf": 1.047098
+            },
+            "all_clip_cap": {
+              "denominator": 8,
+              "strict_substring_hit": {
+                "hits": 0,
+                "rate": 0.0
+              },
+              "spoken_normalized_hit": {
+                "hits": 1,
+                "rate": 0.125
+              },
+              "mean_rtf": 1.046074,
+              "median_rtf": 1.047098
+            },
+            "mean_wer_finished": 0.470843
+          }
+        },
+        "by_language_and_split": {
+          "en": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 1.044434,
+                "median_rtf": 1.044078
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 2,
+                  "rate": 0.5
+                },
+                "mean_rtf": 1.044434,
+                "median_rtf": 1.044078
+              },
+              "mean_wer_finished": 0.688942
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 1.04065,
+                "median_rtf": 1.042091
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 1.04065,
+                "median_rtf": 1.042091
+              },
+              "mean_wer_finished": 0.505449
+            }
+          },
+          "it": {
+            "selection": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 1.052681,
+                "median_rtf": 1.05042
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "spoken_normalized_hit": {
+                  "hits": 1,
+                  "rate": 0.25
+                },
+                "mean_rtf": 1.052681,
+                "median_rtf": 1.05042
+              },
+              "mean_wer_finished": 0.556738
+            },
+            "confirmation": {
+              "finished": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 1.051499,
+                "median_rtf": 1.052835
+              },
+              "all_clip_cap": {
+                "denominator": 4,
+                "strict_substring_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "spoken_normalized_hit": {
+                  "hits": 0,
+                  "rate": 0.0
+                },
+                "mean_rtf": 1.051499,
+                "median_rtf": 1.052835
+              },
+              "mean_wer_finished": 0.436237
+            }
+          }
+        }
+      },
+      "k10temp_after_c": 64.875
+    }
+  },
+  "aborted": false,
+  "mode": "run",
+  "recommendation": {
+    "decision": "KEEP_CPU_CANDIDATE",
+    "arm": "pokka_mini_t4",
+    "caveat": "EPYC 9655 Zen 5 CPU measurements only. Apple M4 Pro Metal's 35.5 ms is external context.",
+    "rationale": "All 16 clips finished with mean RTF below 1. Both exact-value scores met or exceeded Qwen in every language/split."
+  }
+}
