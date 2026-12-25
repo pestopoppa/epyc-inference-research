@@ -1,0 +1,159 @@
+{
+  "task": "DF2-SURVIVAL-CUTOFF-AND-REPLAY-1",
+  "llama_rev": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "gpu_used": false,
+  "citations": [
+    {
+      "path": "common/speculative.cpp",
+      "line": 1738,
+      "needle": "SpecFit O(K) (<1 us) lossless adaptive depth stopper"
+    },
+    {
+      "path": "common/speculative.cpp",
+      "line": 1757,
+      "needle": "specfit_costs = { 1.00f, 1.38f"
+    },
+    {
+      "path": "common/speculative.cpp",
+      "line": 1759,
+      "needle": "d=0 sunk DSpark draft latency"
+    },
+    {
+      "path": "common/speculative.cpp",
+      "line": 1765,
+      "needle": "specfit_d0_sunk = llama_specfit_parse_d0_sunk"
+    },
+    {
+      "path": "common/speculative.cpp",
+      "line": 2776,
+      "needle": "d_limit = llama_specfit_select_depth("
+    },
+    {
+      "path": "src/llama-sync-plan.h",
+      "line": 88,
+      "needle": "static inline int32_t llama_specfit_select_depth("
+    },
+    {
+      "path": "src/llama-sync-plan.h",
+      "line": 111,
+      "needle": "surv = cumulative_product ? (surv * p) : p;"
+    },
+    {
+      "path": "src/llama-sync-plan.h",
+      "line": 115,
+      "needle": "(d == 0 ? (double) d0_sunk_draft_cost : 0.0)"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 422,
+      "needle": "rs_replay: r is the conv history"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 428,
+      "needle": "const uint32_t n_rows = mem_size * (this->rs_replay ? 1 : 1 + n_rs_seq);"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 443,
+      "needle": "[RS-REPLAY] F32 logs always"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 459,
+      "needle": "ple_conv_state()/n_win_p*(n_win_p + n_pend)"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 1245,
+      "needle": "if (ubatch.parent) {"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 1248,
+      "needle": "GGML_ASSERT(!rs_replay && \"[RS-REPLAY] tree ubatches need snapshot slots"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 1259,
+      "needle": "if (rs_replay) {"
+    },
+    {
+      "path": "src/llama-memory-recurrent.cpp",
+      "line": 1265,
+      "needle": "cell.snap_valid = ubatch.parent ? 0"
+    },
+    {
+      "path": "src/models/qwen4exp.cpp",
+      "line": 1859,
+      "needle": "if (cparams.rs_replay) {"
+    },
+    {
+      "path": "src/models/qwen4exp.cpp",
+      "line": 1860,
+      "needle": "return build_conv_state_replay(inp, conv_states_all, x, state_cols, channels, il);"
+    }
+  ],
+  "specfit": {
+    "kernel": "global rate argmax",
+    "sunk_applied": "d=0 only (llama-sync-plan.h:115)",
+    "dflash2_sufficient_as_is": false,
+    "extension": "c[d>=1]=T_sunk+T_v(d), d0_sunk=T_sunk",
+    "divergence": {
+      "concave_ts0.0": {
+        "k_sunk": 5,
+        "k_marginal": 5,
+        "rate_sunk": 2.06,
+        "rate_marginal": 2.06,
+        "loss_frac": 0.0
+      },
+      "concave_ts0.5": {
+        "k_sunk": 6,
+        "k_marginal": 5,
+        "rate_sunk": 1.742424,
+        "rate_marginal": 1.716667,
+        "loss_frac": 0.014783
+      },
+      "concave_ts2.0": {
+        "k_sunk": 8,
+        "k_marginal": 5,
+        "rate_sunk": 1.22963,
+        "rate_marginal": 1.144444,
+        "loss_frac": 0.069277
+      },
+      "convex_ts0.0": {
+        "k_sunk": 1,
+        "k_marginal": 1,
+        "rate_sunk": 1.153846,
+        "rate_marginal": 1.153846,
+        "loss_frac": 0.0
+      },
+      "convex_ts0.5": {
+        "k_sunk": 2,
+        "k_marginal": 1,
+        "rate_sunk": 0.857143,
+        "rate_marginal": 0.833333,
+        "loss_frac": 0.027778
+      },
+      "convex_ts2.0": {
+        "k_sunk": 5,
+        "k_marginal": 1,
+        "rate_sunk": 0.524444,
+        "rate_marginal": 0.454545,
+        "loss_frac": 0.133282
+      }
+    }
+  },
+  "rs_replay": {
+    "tree_guard_intact": true,
+    "guard_keyed_on": "ubatch.parent != nullptr",
+    "np48_fixes_in_b50185a54": false,
+    "np48_fixes": [
+      "avx512 replay reduction order",
+      "seq_clear_rollback pending materialization",
+      "find_slot rollback bound"
+    ],
+    "qwen4exp_enabled": false
+  },
+  "litetree_fixtures_found_locally": false
+}

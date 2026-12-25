@@ -1,0 +1,959 @@
+{
+  "task": "DF2-SURVIVAL-CUTOFF-AND-REPLAY-1",
+  "litetree": {
+    "checkpoint": "nvidia/Qwen3.8-27B-SoloSpec",
+    "gguf_sha256": "6073c86a17ee2bebb5e1f894a82c8a47cbfef0512ca4936cb7779f13d4c0a31f",
+    "config": {
+      "K": 20,
+      "d_embed": 5120,
+      "d_h": 5120,
+      "depth": 31,
+      "drop": 0.5,
+      "drop_h": 0.1,
+      "hid": 512,
+      "m_h": 32,
+      "r": 512
+    },
+    "tensor_shapes": {
+      "M.weight": [
+        512,
+        512
+      ],
+      "T": [
+        31,
+        21,
+        20
+      ],
+      "Wh.weight": [
+        512,
+        5120
+      ],
+      "Wm.weight": [
+        32,
+        512
+      ],
+      "Wu.weight": [
+        512,
+        5120
+      ],
+      "Wv.weight": [
+        512,
+        5120
+      ],
+      "bn": [
+        31
+      ],
+      "eq": [
+        31
+      ],
+      "g": [
+        31,
+        512
+      ],
+      "gh": [
+        31,
+        512
+      ],
+      "log_a": [
+        31
+      ],
+      "mlp.0.bias": [
+        512
+      ],
+      "mlp.0.weight": [
+        512,
+        147
+      ],
+      "mlp.2.bias": [
+        22
+      ],
+      "mlp.2.weight": [
+        22,
+        512
+      ],
+      "q.weight": [
+        1,
+        42
+      ],
+      "w.weight": [
+        1,
+        5120
+      ]
+    },
+    "probe_seed": 4053,
+    "probe_source": "Qwen3.8-27B-Q8_0 real embedding rows",
+    "none_probability": [
+      0.070227,
+      0.14123,
+      0.05089
+    ],
+    "root_draws_seeds_0_to_11": [
+      1320,
+      1320,
+      3844,
+      248044,
+      null,
+      2923,
+      1320,
+      1320,
+      93,
+      3895,
+      null,
+      248063
+    ],
+    "token_ids": {
+      "<|endoftext|>": 248044,
+      "<|im_end|>": 248046,
+      "<|fim_pad|>": 248063
+    },
+    "boundary_outputs": {
+      "248044": [
+        [
+          3644
+        ],
+        "eos"
+      ],
+      "248046": [
+        [
+          3644
+        ],
+        "eos"
+      ],
+      "248063": [
+        [
+          3644
+        ],
+        "control"
+      ]
+    }
+  },
+  "method": {
+    "cycle": "Aggregate decode accounting uses committed minus accepted. It includes target-only cycles and the initial token.",
+    "survival": "Monotone moment fit from nominal depth arms. Short proposals and terminal accounting are folded into the effective curve. The split between S(4) and S(5) is underdetermined.",
+    "cost": "Positive-depth decode wall time per accounting cycle estimates total c[d] = T_sunk + T_v(d). d0_sunk = T_sunk is unmeasured.",
+    "excluded": "Cold first d5 run for chat_arch. Depths 0 and 7 lack matched MTP arms.",
+    "scope": "Prompt-level offline policy replay. Per-cycle prefixes, confidence and isolated stage costs are unavailable."
+  },
+  "sources": {
+    "mtp_raw": "/mnt/raid0/llm/tmp/s2-ks-q38fn-mtp-depth-48t/q38fn_mtp_depth_48t_summary.json",
+    "qwen4": "data/s2-dec25-dspark-anchor-20261225/DSPARK-ANCHOR-STRIDED-VIEW-1-cpu-48t-abba.json"
+  },
+  "mtp_rows": [
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 29.9222,
+      "predicted_ms": 8555.53,
+      "draft_n": 405,
+      "draft_n_accepted": 172,
+      "accept_rate": 0.4247,
+      "depth": 5,
+      "arm": "d5_r1"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 31.132,
+      "predicted_ms": 8223.05,
+      "draft_n": 378,
+      "draft_n_accepted": 178,
+      "accept_rate": 0.4709,
+      "depth": 5,
+      "arm": "d5_r1"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 36.138,
+      "predicted_ms": 7083.97,
+      "draft_n": 346,
+      "draft_n_accepted": 185,
+      "accept_rate": 0.5347,
+      "depth": 5,
+      "arm": "d5_r1"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 29.841,
+      "predicted_ms": 8578.8,
+      "draft_n": 142,
+      "draft_n_accepted": 112,
+      "accept_rate": 0.7887,
+      "depth": 1,
+      "arm": "d1_r1"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.3897,
+      "predicted_ms": 7903.75,
+      "draft_n": 144,
+      "draft_n_accepted": 111,
+      "accept_rate": 0.7708,
+      "depth": 1,
+      "arm": "d1_r1"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 31.3235,
+      "predicted_ms": 8172.79,
+      "draft_n": 143,
+      "draft_n_accepted": 112,
+      "accept_rate": 0.7832,
+      "depth": 1,
+      "arm": "d1_r1"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 34.4277,
+      "predicted_ms": 7435.87,
+      "draft_n": 135,
+      "draft_n_accepted": 120,
+      "accept_rate": 0.8889,
+      "depth": 1,
+      "arm": "d1_r1"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.4084,
+      "predicted_ms": 7899.19,
+      "draft_n": 216,
+      "draft_n_accepted": 146,
+      "accept_rate": 0.6759,
+      "depth": 2,
+      "arm": "d2_r1"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.416,
+      "predicted_ms": 7897.35,
+      "draft_n": 227,
+      "draft_n_accepted": 141,
+      "accept_rate": 0.6211,
+      "depth": 2,
+      "arm": "d2_r1"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 34.398,
+      "predicted_ms": 7442.29,
+      "draft_n": 217,
+      "draft_n_accepted": 146,
+      "accept_rate": 0.6728,
+      "depth": 2,
+      "arm": "d2_r1"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 37.1728,
+      "predicted_ms": 6886.76,
+      "draft_n": 205,
+      "draft_n_accepted": 152,
+      "accept_rate": 0.7415,
+      "depth": 2,
+      "arm": "d2_r1"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.9867,
+      "predicted_ms": 7532.37,
+      "draft_n": 296,
+      "draft_n_accepted": 156,
+      "accept_rate": 0.527,
+      "depth": 3,
+      "arm": "d3_r1"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 34.4191,
+      "predicted_ms": 7437.72,
+      "draft_n": 290,
+      "draft_n_accepted": 158,
+      "accept_rate": 0.5448,
+      "depth": 3,
+      "arm": "d3_r1"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 35.0587,
+      "predicted_ms": 7302.03,
+      "draft_n": 279,
+      "draft_n_accepted": 161,
+      "accept_rate": 0.5771,
+      "depth": 3,
+      "arm": "d3_r1"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 37.5409,
+      "predicted_ms": 6819.23,
+      "draft_n": 267,
+      "draft_n_accepted": 166,
+      "accept_rate": 0.6217,
+      "depth": 3,
+      "arm": "d3_r1"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.9087,
+      "predicted_ms": 7549.68,
+      "draft_n": 296,
+      "draft_n_accepted": 156,
+      "accept_rate": 0.527,
+      "depth": 3,
+      "arm": "d3_r2"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.8466,
+      "predicted_ms": 7563.54,
+      "draft_n": 290,
+      "draft_n_accepted": 158,
+      "accept_rate": 0.5448,
+      "depth": 3,
+      "arm": "d3_r2"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 35.8786,
+      "predicted_ms": 7135.17,
+      "draft_n": 279,
+      "draft_n_accepted": 161,
+      "accept_rate": 0.5771,
+      "depth": 3,
+      "arm": "d3_r2"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 37.6393,
+      "predicted_ms": 6801.4,
+      "draft_n": 267,
+      "draft_n_accepted": 166,
+      "accept_rate": 0.6217,
+      "depth": 3,
+      "arm": "d3_r2"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.7412,
+      "predicted_ms": 7587.16,
+      "draft_n": 216,
+      "draft_n_accepted": 146,
+      "accept_rate": 0.6759,
+      "depth": 2,
+      "arm": "d2_r2"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.1506,
+      "predicted_ms": 7722.35,
+      "draft_n": 227,
+      "draft_n_accepted": 141,
+      "accept_rate": 0.6211,
+      "depth": 2,
+      "arm": "d2_r2"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 35.3739,
+      "predicted_ms": 7236.98,
+      "draft_n": 217,
+      "draft_n_accepted": 146,
+      "accept_rate": 0.6728,
+      "depth": 2,
+      "arm": "d2_r2"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 36.8603,
+      "predicted_ms": 6945.14,
+      "draft_n": 205,
+      "draft_n_accepted": 152,
+      "accept_rate": 0.7415,
+      "depth": 2,
+      "arm": "d2_r2"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.9808,
+      "predicted_ms": 7762.1,
+      "draft_n": 142,
+      "draft_n_accepted": 112,
+      "accept_rate": 0.7887,
+      "depth": 1,
+      "arm": "d1_r2"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 31.9962,
+      "predicted_ms": 8000.95,
+      "draft_n": 144,
+      "draft_n_accepted": 111,
+      "accept_rate": 0.7708,
+      "depth": 1,
+      "arm": "d1_r2"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.7532,
+      "predicted_ms": 7816.03,
+      "draft_n": 143,
+      "draft_n_accepted": 112,
+      "accept_rate": 0.7832,
+      "depth": 1,
+      "arm": "d1_r2"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 34.7428,
+      "predicted_ms": 7368.44,
+      "draft_n": 135,
+      "draft_n_accepted": 120,
+      "accept_rate": 0.8889,
+      "depth": 1,
+      "arm": "d1_r2"
+    },
+    {
+      "prompt": "chat_arch",
+      "temp": 0.6,
+      "seed": 100,
+      "tokens_predicted": 256,
+      "predicted_per_second": 32.0378,
+      "predicted_ms": 7990.56,
+      "draft_n": 383,
+      "draft_n_accepted": 178,
+      "accept_rate": 0.4648,
+      "depth": 5,
+      "arm": "d5_r2"
+    },
+    {
+      "prompt": "chat_plan",
+      "temp": 0.6,
+      "seed": 101,
+      "tokens_predicted": 256,
+      "predicted_per_second": 30.65,
+      "predicted_ms": 8352.36,
+      "draft_n": 405,
+      "draft_n_accepted": 172,
+      "accept_rate": 0.4247,
+      "depth": 5,
+      "arm": "d5_r2"
+    },
+    {
+      "prompt": "code_rust",
+      "temp": 0.6,
+      "seed": 102,
+      "tokens_predicted": 256,
+      "predicted_per_second": 33.0933,
+      "predicted_ms": 7735.71,
+      "draft_n": 378,
+      "draft_n_accepted": 178,
+      "accept_rate": 0.4709,
+      "depth": 5,
+      "arm": "d5_r2"
+    },
+    {
+      "prompt": "code_py",
+      "temp": 0.6,
+      "seed": 103,
+      "tokens_predicted": 256,
+      "predicted_per_second": 37.0121,
+      "predicted_ms": 6916.66,
+      "draft_n": 346,
+      "draft_n_accepted": 185,
+      "accept_rate": 0.5347,
+      "depth": 5,
+      "arm": "d5_r2"
+    }
+  ],
+  "mtp_held_out": {
+    "folds": [
+      {
+        "held_out": "chat_arch",
+        "trained_on": [
+          "chat_plan",
+          "code_py",
+          "code_rust"
+        ],
+        "depth": 3,
+        "survival": [
+          0.807059,
+          0.527288,
+          0.379434,
+          0.378678,
+          0.203678
+        ],
+        "train_total_ms_per_cycle": {
+          "1": 54.938624,
+          "2": 67.068191,
+          "3": 76.076131,
+          "5": 100.573562
+        },
+        "held_out_by_depth": {
+          "1": {
+            "committed": 512,
+            "cycles": 288,
+            "elapsed_ms": 16340.9,
+            "tok_cycle": 1.777778,
+            "tok_cycle_fraction": "16/9",
+            "tok_second": 31.332424
+          },
+          "2": {
+            "committed": 512,
+            "cycles": 220,
+            "elapsed_ms": 15486.35,
+            "tok_cycle": 2.327273,
+            "tok_cycle_fraction": "128/55",
+            "tok_second": 33.061373
+          },
+          "3": {
+            "committed": 512,
+            "cycles": 200,
+            "elapsed_ms": 15082.05,
+            "tok_cycle": 2.56,
+            "tok_cycle_fraction": "64/25",
+            "tok_second": 33.94764
+          },
+          "5": {
+            "committed": 256,
+            "cycles": 78,
+            "elapsed_ms": 7990.56,
+            "tok_cycle": 3.282051,
+            "tok_cycle_fraction": "128/39",
+            "tok_second": 32.037805
+          }
+        }
+      },
+      {
+        "held_out": "chat_plan",
+        "trained_on": [
+          "chat_arch",
+          "code_py",
+          "code_rust"
+        ],
+        "depth": 3,
+        "survival": [
+          0.811321,
+          0.55143,
+          0.34498,
+          0.34498,
+          0.34498
+        ],
+        "train_total_ms_per_cycle": {
+          "1": 55.582583,
+          "2": 67.897407,
+          "3": 75.684,
+          "5": 100.930718
+        },
+        "held_out_by_depth": {
+          "1": {
+            "committed": 512,
+            "cycles": 290,
+            "elapsed_ms": 15904.7,
+            "tok_cycle": 1.765517,
+            "tok_cycle_fraction": "256/145",
+            "tok_second": 32.191742
+          },
+          "2": {
+            "committed": 512,
+            "cycles": 230,
+            "elapsed_ms": 15619.7,
+            "tok_cycle": 2.226087,
+            "tok_cycle_fraction": "256/115",
+            "tok_second": 32.779119
+          },
+          "3": {
+            "committed": 512,
+            "cycles": 196,
+            "elapsed_ms": 15001.26,
+            "tok_cycle": 2.612245,
+            "tok_cycle_fraction": "128/49",
+            "tok_second": 34.130466
+          },
+          "5": {
+            "committed": 512,
+            "cycles": 168,
+            "elapsed_ms": 16907.89,
+            "tok_cycle": 3.047619,
+            "tok_cycle_fraction": "64/21",
+            "tok_second": 30.281721
+          }
+        }
+      },
+      {
+        "held_out": "code_py",
+        "trained_on": [
+          "chat_arch",
+          "chat_plan",
+          "code_rust"
+        ],
+        "depth": 3,
+        "survival": [
+          0.773672,
+          0.518866,
+          0.328623,
+          0.326801,
+          0.236119
+        ],
+        "train_total_ms_per_cycle": {
+          "1": 55.697945,
+          "2": 68.336299,
+          "3": 75.973567,
+          "5": 101.634851
+        },
+        "held_out_by_depth": {
+          "1": {
+            "committed": 512,
+            "cycles": 272,
+            "elapsed_ms": 14804.31,
+            "tok_cycle": 1.882353,
+            "tok_cycle_fraction": "32/17",
+            "tok_second": 34.584523
+          },
+          "2": {
+            "committed": 512,
+            "cycles": 208,
+            "elapsed_ms": 13831.9,
+            "tok_cycle": 2.461538,
+            "tok_cycle_fraction": "32/13",
+            "tok_second": 37.015884
+          },
+          "3": {
+            "committed": 512,
+            "cycles": 180,
+            "elapsed_ms": 13620.63,
+            "tok_cycle": 2.844444,
+            "tok_cycle_fraction": "128/45",
+            "tok_second": 37.590038
+          },
+          "5": {
+            "committed": 512,
+            "cycles": 142,
+            "elapsed_ms": 14000.63,
+            "tok_cycle": 3.605634,
+            "tok_cycle_fraction": "256/71",
+            "tok_second": 36.569783
+          }
+        }
+      },
+      {
+        "held_out": "code_rust",
+        "trained_on": [
+          "chat_arch",
+          "chat_plan",
+          "code_py"
+        ],
+        "depth": 3,
+        "survival": [
+          0.807059,
+          0.527288,
+          0.33232,
+          0.330283,
+          0.30202
+        ],
+        "train_total_ms_per_cycle": {
+          "1": 55.352835,
+          "2": 68.294757,
+          "3": 75.874896,
+          "5": 100.255361
+        },
+        "held_out_by_depth": {
+          "1": {
+            "committed": 512,
+            "cycles": 288,
+            "elapsed_ms": 15988.82,
+            "tok_cycle": 1.777778,
+            "tok_cycle_fraction": "16/9",
+            "tok_second": 32.022376
+          },
+          "2": {
+            "committed": 512,
+            "cycles": 220,
+            "elapsed_ms": 14679.27,
+            "tok_cycle": 2.327273,
+            "tok_cycle_fraction": "128/55",
+            "tok_second": 34.879119
+          },
+          "3": {
+            "committed": 512,
+            "cycles": 190,
+            "elapsed_ms": 14437.2,
+            "tok_cycle": 2.694737,
+            "tok_cycle_fraction": "256/95",
+            "tok_second": 35.46394
+          },
+          "5": {
+            "committed": 512,
+            "cycles": 156,
+            "elapsed_ms": 15958.76,
+            "tok_cycle": 3.282051,
+            "tok_cycle_fraction": "128/39",
+            "tok_second": 32.082693
+          }
+        }
+      }
+    ],
+    "policy": {
+      "committed": 2048,
+      "cycles": 766,
+      "elapsed_ms": 58141.14,
+      "tok_cycle": 2.673629,
+      "tok_cycle_fraction": "1024/383",
+      "tok_second": 35.224628
+    },
+    "fixed": {
+      "1": {
+        "committed": 2048,
+        "cycles": 1138,
+        "elapsed_ms": 63038.73,
+        "tok_cycle": 1.799649,
+        "tok_cycle_fraction": "1024/569",
+        "tok_second": 32.487964
+      },
+      "2": {
+        "committed": 2048,
+        "cycles": 878,
+        "elapsed_ms": 59617.22,
+        "tok_cycle": 2.332574,
+        "tok_cycle_fraction": "1024/439",
+        "tok_second": 34.352491
+      },
+      "3": {
+        "committed": 2048,
+        "cycles": 766,
+        "elapsed_ms": 58141.14,
+        "tok_cycle": 2.673629,
+        "tok_cycle_fraction": "1024/383",
+        "tok_second": 35.224628
+      },
+      "5": {
+        "committed": 1792,
+        "cycles": 544,
+        "elapsed_ms": 54857.84,
+        "tok_cycle": 3.294118,
+        "tok_cycle_fraction": "56/17",
+        "tok_second": 32.666252
+      },
+      "7": null
+    },
+    "delta_tok_cycle": {
+      "1": {
+        "fraction": "190464/217927",
+        "decimal": 0.873981
+      },
+      "2": {
+        "fraction": "57344/168137",
+        "decimal": 0.341055
+      },
+      "3": {
+        "fraction": "0",
+        "decimal": 0.0
+      },
+      "5": {
+        "fraction": "-4040/6511",
+        "decimal": -0.620488
+      },
+      "7": null
+    }
+  },
+  "qwen4_dflash2": {
+    "nominal_n_max": 3,
+    "arms": {
+      "A1": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 50.5154,
+          "predicted_ms": 5067.76,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 63.0783,
+          "predicted_ms": 4058.451,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "B1": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.5873,
+          "predicted_ms": 4868.094,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 63.6258,
+          "predicted_ms": 4023.524,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "B2": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.6663,
+          "predicted_ms": 4860.793,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 64.7853,
+          "predicted_ms": 3951.514,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "A2": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.8896,
+          "predicted_ms": 4840.268,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 64.0636,
+          "predicted_ms": 3996.028,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      }
+    },
+    "per_prompt": {
+      "code_rbt": {
+        "committed": 1024,
+        "cycles": 416,
+        "elapsed_ms": 19636.915,
+        "tok_cycle": 2.461538,
+        "tok_cycle_fraction": "32/13",
+        "tok_second": 52.146684
+      },
+      "math_dp": {
+        "committed": 1024,
+        "cycles": 352,
+        "elapsed_ms": 16029.517,
+        "tok_cycle": 2.909091,
+        "tok_cycle_fraction": "32/11",
+        "tok_second": 63.882149
+      }
+    },
+    "external_d7": {
+      "source": "data/dec8-intake/QWEN4-DFLASH-TAP-SOURCE-1-ZEN5-27094716a.json",
+      "threads": 18,
+      "per_prompt": {
+        "code1": {
+          "committed": 128,
+          "accepted": 92,
+          "drafted": 237,
+          "logged_mean_len": 3.63,
+          "tok_cycle_fraction": "32/9"
+        },
+        "code2": {
+          "committed": 116,
+          "accepted": 92,
+          "drafted": 161,
+          "logged_mean_len": 5.0,
+          "tok_cycle_fraction": "29/6"
+        },
+        "prose1": {
+          "committed": 128,
+          "accepted": 56,
+          "drafted": 486,
+          "logged_mean_len": 1.8,
+          "tok_cycle_fraction": "16/9"
+        },
+        "prose2": {
+          "committed": 128,
+          "accepted": 58,
+          "drafted": 465,
+          "logged_mean_len": 1.85,
+          "tok_cycle_fraction": "64/35"
+        }
+      }
+    },
+    "delta_tok_cycle": null,
+    "reason": "ABBA toggles anchor implementation at one depth. The external d7 CPU arm used 18 threads, another kernel and different prompts. It supplies acceptance evidence without a paired depth delta."
+  }
+}
