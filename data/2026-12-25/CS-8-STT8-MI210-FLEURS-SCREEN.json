@@ -1,0 +1,243 @@
+{
+  "schema": "epyc.cs8_stt8_mi210_screen.v1",
+  "row": "CS-8.STT8",
+  "date_utc": "2026-12-25T08:30:00Z",
+  "scratch_build": {
+    "upstream_commit": "a91eab67d8389d979d29fdf6633b2edd0718eb4b (b12030)",
+    "ggml_version": "0.28.0",
+    "forward_port_distance_vs_v10": {
+      "merge_base": "a8dc0e3269a5378d212e6daea953fbbaa7ac8e4b",
+      "v10_only_commits": 258,
+      "upstream_only_commits": 1985,
+      "required_audio_prs_included": [
+        "31252",
+        "31257",
+        "30629",
+        "30636",
+        "31269",
+        "31287",
+        "31386"
+      ],
+      "build_effort": "Clean out-of-the-box CMake CPU + gfx90a HIP builds on ROCm 6.2 (~12 min HIP -j2, ~4 min CPU -j2, 0 source edits)."
+    },
+    "verify_ggml_linkage_hip": "PASS (llama-mtmd-cli & llama-server)",
+    "verify_ggml_linkage_cpu": "PASS (llama-mtmd-cli & llama-server)"
+  },
+  "scorer": "scripts/speech/stt_bakeoff/scorer.py (stt_norm/v1, 4000 paired utterance bootstrap resamples, seed=146064415)",
+  "arms": {
+    "baseline_whisper_large_v3_turbo_mi210": {
+      "runner": "whisper.cpp production-speech-v1 @ b3073792",
+      "summary": {
+        "en": {
+          "n_clips": 394,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 526,
+          "ref_tokens": 8244,
+          "canonical_wer_pct": 6.38
+        },
+        "it": {
+          "n_clips": 391,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 243,
+          "ref_tokens": 8771,
+          "canonical_wer_pct": 2.77
+        }
+      },
+      "wall_s": {
+        "en_us": 59.95,
+        "it_it": 71.45
+      }
+    },
+    "baseline_parakeet_tdt_v3_f16_mi210": {
+      "runner": "transcribe.cpp @ db678a03 Parakeet-TDT-0.6B-v3 F16 ROCm0",
+      "summary": {
+        "en": {
+          "n_clips": 394,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 557,
+          "ref_tokens": 8244,
+          "canonical_wer_pct": 6.756
+        },
+        "it": {
+          "n_clips": 391,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 276,
+          "ref_tokens": 8771,
+          "canonical_wer_pct": 3.147
+        }
+      },
+      "wall_s": {
+        "en_us": 35.98,
+        "it_it": 47.87
+      },
+      "paired_vs_whisper": {
+        "en": {
+          "point_delta_pp": 0.3760310528869481,
+          "interval_pp": [
+            -0.08543395231759421,
+            0.8296385434219116
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 394,
+          "n_differing_utterances": 134
+        },
+        "it": {
+          "point_delta_pp": 0.3762398814274313,
+          "interval_pp": [
+            0.011796822439579784,
+            0.7679338422760853
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 391,
+          "n_differing_utterances": 124
+        }
+      },
+      "advances_stt8_gate_upper_ci_le_1pp": true
+    },
+    "candidate_lfm3_audio_2b_q8_mi210": {
+      "runner": "llama.cpp upstream a91eab67 llama-server (gfx90a HIP)",
+      "model": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q8_0.gguf",
+      "mmproj": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/mmproj-LFM3-Audio-2B-BF16.gguf",
+      "residency": {
+        "kfd_hits": 41,
+        "kfd_samples": 41,
+        "peak_vram_mib": 3861.22
+      },
+      "summary": {
+        "en": {
+          "n_clips": 394,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 550,
+          "ref_tokens": 8244,
+          "canonical_wer_pct": 6.672
+        },
+        "it": {
+          "n_clips": 391,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 0,
+          "errors": 327,
+          "ref_tokens": 8771,
+          "canonical_wer_pct": 3.728
+        }
+      },
+      "wall_s": {
+        "en_us": 72.73,
+        "it_it": 100.13
+      },
+      "paired_vs_whisper": {
+        "en": {
+          "point_delta_pp": 0.29112081513828236,
+          "interval_pp": [
+            -0.13317877903006115,
+            0.7916911422267748
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 394,
+          "n_differing_utterances": 104
+        },
+        "it": {
+          "point_delta_pp": 0.9577015163607342,
+          "interval_pp": [
+            0.5754187304273864,
+            1.3593393217734693
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 391,
+          "n_differing_utterances": 120
+        }
+      },
+      "advances_stt8_gate_upper_ci_le_1pp": false
+    },
+    "candidate_voxtral_mini_4b_realtime_q8_mi210": {
+      "runner": "llama.cpp upstream a91eab67 llama-mtmd-cli streaming (gfx90a HIP)",
+      "model": "/mnt/raid0/llm/models/ggml-org/Voxtral-Mini-4B-Realtime-2602-GGUF/Voxtral-Mini-4B-Realtime-2602-Q8_0.gguf",
+      "mmproj": "/mnt/raid0/llm/models/ggml-org/Voxtral-Mini-4B-Realtime-2602-GGUF/mmproj-Voxtral-Mini-4B-Realtime-2602-BF16.gguf",
+      "residency": {
+        "en_peak_vram_mib": 20645.23,
+        "it_peak_vram_mib": 20645.23,
+        "en_kfd_checks": 8,
+        "it_kfd_checks": 8
+      },
+      "summary": {
+        "en": {
+          "n_clips": 394,
+          "failures": 0,
+          "empty_hypotheses": 21,
+          "rerun_unlimited_n_clips": 7,
+          "errors": 1147,
+          "ref_tokens": 8244,
+          "canonical_wer_pct": 13.913
+        },
+        "it": {
+          "n_clips": 391,
+          "failures": 0,
+          "empty_hypotheses": 0,
+          "rerun_unlimited_n_clips": 66,
+          "errors": 282,
+          "ref_tokens": 8771,
+          "canonical_wer_pct": 3.215
+        }
+      },
+      "wall_s": {
+        "en_us": 695.21,
+        "it_it": 838.51
+      },
+      "notes": {
+        "unlimited_n_rerun": "Clips hitting >=250 tokens under initial -n 256 cap were re-run with -n -1 (en_us: 7, it_it: 66).",
+        "cpu_empty_clip_control": "Verified genuine upstream Voxtral streaming empty-transcript defect on CPU (a91eab67 build-cpu, clip 4960250104482570397.wav, 164 steps -> empty transcript, 0.72x RT vs MI210 6.50x RT) plus occasional script drift (e.g., Devanagari on en_us 6048950654071186425.wav)."
+      },
+      "paired_vs_whisper": {
+        "en": {
+          "point_delta_pp": 7.532751091703057,
+          "interval_pp": [
+            5.087706724382236,
+            10.352782875737793
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 394,
+          "n_differing_utterances": 156
+        },
+        "it": {
+          "point_delta_pp": 0.4446471325960552,
+          "interval_pp": [
+            0.09068864138715428,
+            0.8096325003008722
+          ],
+          "resamples": 4000,
+          "seed": 146064415,
+          "confidence": 0.95,
+          "method": "utterance_paired_percentile_bootstrap",
+          "n_paired": 391,
+          "n_differing_utterances": 104
+        }
+      },
+      "advances_stt8_gate_upper_ci_le_1pp": false
+    }
+  }
+}
