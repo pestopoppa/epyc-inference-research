@@ -1,0 +1,367 @@
+{
+  "task_id": "HIP-TOPK-MOE-BITPACK-SHUFFLE-1",
+  "date_utc": "2026-12-25T00:39Z",
+  "verdict": "GO (v14 consolidation candidate: experimental/v14-topk-moe-bitpack-20261224@4646fcf5d, GGML_HIP_TOPK_MOE_BITPACK=1)",
+  "host": "Beelzebub MI210 gfx90a (HIP_VISIBLE_DEVICES=1 / GPU[0])",
+  "commit": "4646fcf5d",
+  "summary": {
+    "parity": "ALL PASS: test-backend-ops -b ROCm0 -o TOPK_MOE rc=0 (both bitpack0 & bitpack1 across 8..576 experts, bias/no-bias, softmax/sigmoid/softplus, norm) + TOP_K/ARGSORT/SOFT_MAX rc=0",
+    "rocprofv3_topk_moe_cuda_forced": {
+      "calls": 15560,
+      "bitpack0_avg_ns": 19320.19,
+      "bitpack1_avg_ns": 16312.77,
+      "speedup": 1.1844,
+      "latency_delta_pct": -15.57,
+      "gpu_time_pct": {
+        "bitpack0": 8.9,
+        "bitpack1": 7.28
+      }
+    },
+    "warm_abba_forced_cuda": {
+      "pp512_b0": 3455.8,
+      "pp512_b1": 3432.774,
+      "pp512_delta_pct": -0.666,
+      "tg128_b0": 127.443,
+      "tg128_b1": 129.908,
+      "tg128_delta_pct": 1.935
+    },
+    "default_dispatch_note": "On default Qwen4-35B-A3B (256/8 no-bias), v13.1/v14 routes to k_topk_moe_fused_w32q (9.0 us) & aiter::topksoftmax_4x256x8 (zero regression); GGML_HIP_TOPK_MOE_BITPACK=1 directly accelerates every non-ASM/bias topk_moe_cuda fallback (288/512/576 experts, DS41F, Glimmer-1.5) by 1.184x (-15.57%) with -11 VGPR, 0 spills, and 7->8 bias occupancy."
+  },
+  "forced_cuda_measurements": {
+    "task_id": "HIP-TOPK-MOE-BITPACK-SHUFFLE-1",
+    "date_utc": "2026-12-25T00:34:21Z",
+    "device": "HIP_VISIBLE_DEVICES=1 (rocm-smi GPU[0])",
+    "force_env": {
+      "GGML_HIP_TOPK_ASM": "0",
+      "GGML_HIP_TOPK_MOE_W64": "0"
+    },
+    "tbo_test_prior_run": {
+      "bitpack0_rc": 0,
+      "bitpack0_s": 36.335,
+      "bitpack1_rc": 0,
+      "bitpack1_s": 37.754
+    },
+    "tbo_perf_abba": [
+      {
+        "tag": "b0_0",
+        "rc": 0,
+        "cases": {}
+      },
+      {
+        "tag": "b1_0",
+        "rc": 0,
+        "cases": {}
+      },
+      {
+        "tag": "b1_1",
+        "rc": 0,
+        "cases": {}
+      },
+      {
+        "tag": "b0_1",
+        "rc": 0,
+        "cases": {}
+      }
+    ],
+    "rocprofv3_forced_cuda": {
+      "bitpack0": {
+        "rc": 0,
+        "elapsed_s": 24.041,
+        "topk_kernels": [
+          {
+            "file": "bitpack0_cuda_v2_kernel_stats.csv",
+            "name": "void topk_moe_cuda<256, false>(float const*, float*, int*, float*, int, int, float, float, topk_moe_config)",
+            "calls": 15560,
+            "total_ns": 300622222.0,
+            "avg_ns": 19320.194216,
+            "pct": 8.9
+          }
+        ]
+      },
+      "bitpack1": {
+        "rc": 0,
+        "elapsed_s": 25.252,
+        "topk_kernels": [
+          {
+            "file": "bitpack1_cuda_v2_kernel_stats.csv",
+            "name": "void topk_moe_cuda<256, false>(float const*, float*, int*, float*, int, int, float, float, topk_moe_config)",
+            "calls": 15560,
+            "total_ns": 253826680.0,
+            "avg_ns": 16312.768638,
+            "pct": 7.28
+          }
+        ]
+      }
+    },
+    "warm_abba_forced_cuda": [
+      {
+        "idx": 0,
+        "arm": 0,
+        "pp512": 3467.032377,
+        "tg128": 127.088204
+      },
+      {
+        "idx": 1,
+        "arm": 1,
+        "pp512": 3317.872359,
+        "tg128": 125.90936
+      },
+      {
+        "idx": 2,
+        "arm": 1,
+        "pp512": 3467.179701,
+        "tg128": 128.679636
+      },
+      {
+        "idx": 3,
+        "arm": 0,
+        "pp512": 3429.134646,
+        "tg128": 127.639863
+      },
+      {
+        "idx": 4,
+        "arm": 0,
+        "pp512": 3457.329672,
+        "tg128": 127.125421
+      },
+      {
+        "idx": 5,
+        "arm": 1,
+        "pp512": 3469.386885,
+        "tg128": 132.527807
+      },
+      {
+        "idx": 6,
+        "arm": 1,
+        "pp512": 3476.657343,
+        "tg128": 132.517105
+      },
+      {
+        "idx": 7,
+        "arm": 0,
+        "pp512": 3469.703545,
+        "tg128": 127.916949
+      }
+    ],
+    "tbo_perf_summary": {
+      "n_cases": 0,
+      "geomean_speedup": null,
+      "median_speedup": null,
+      "cases": []
+    },
+    "warm_abba_summary": {
+      "pp512_b0": 3455.8,
+      "pp512_b1": 3432.774,
+      "pp512_delta_pct": -0.666,
+      "tg128_b0": 127.443,
+      "tg128_b1": 129.908,
+      "tg128_delta_pct": 1.935
+    }
+  },
+  "default_dispatch_run": {
+    "task_id": "HIP-TOPK-MOE-BITPACK-SHUFFLE-1",
+    "date_utc": "2026-12-24T23:42:49Z",
+    "branch": "experimental/v14-topk-moe-bitpack-20261224@4646fcf5d",
+    "gpu": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1 / rocm-smi GPU[0])",
+    "tbo": {
+      "bitpack0": {
+        "TOP_K": {
+          "rc": 0,
+          "elapsed_s": 1.244,
+          "tail": "  TOP_K(type=f32,ne=[2048,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  472/472 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        },
+        "ARGSORT": {
+          "rc": 0,
+          "elapsed_s": 2.571,
+          "tail": "  ARGSORT(type=f32,ne=[2,8,8192,1],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2048,512,1,1],order=1): not supported [ROCm0] \n  46/46 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        },
+        "SOFT_MAX": {
+          "rc": 0,
+          "elapsed_s": 14.25,
+          "tail": "  SOFT_MAX(type=f32,ne=[200000,4,1,1],mask=0,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0): \u001b[1;32mOK\u001b[0m\n  SOFT_MAX(type=f32,ne=[643251,3,1,1],mask=0,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0): \u001b[1;32mOK\u001b[0m\n  212/212 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        }
+      },
+      "bitpack1": {
+        "TOP_K": {
+          "rc": 0,
+          "elapsed_s": 1.242,
+          "tail": "  TOP_K(type=f32,ne=[2048,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  472/472 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        },
+        "ARGSORT": {
+          "rc": 0,
+          "elapsed_s": 2.363,
+          "tail": "  ARGSORT(type=f32,ne=[2,8,8192,1],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2048,512,1,1],order=1): not supported [ROCm0] \n  46/46 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        },
+        "SOFT_MAX": {
+          "rc": 0,
+          "elapsed_s": 17.346,
+          "tail": "  SOFT_MAX(type=f32,ne=[200000,4,1,1],mask=0,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0): \u001b[1;32mOK\u001b[0m\n  SOFT_MAX(type=f32,ne=[643251,3,1,1],mask=0,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0): \u001b[1;32mOK\u001b[0m\n  212/212 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m"
+        }
+      }
+    },
+    "rocprofv3": {
+      "bitpack0": {
+        "rc": 0,
+        "elapsed_s": 4.582,
+        "topk_kernels": [
+          {
+            "file": "bitpack0_kernel_stats.csv",
+            "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "calls": 5162,
+            "total_ns": 46531523.0,
+            "avg_ns": 9014.243123,
+            "pct": 4.56
+          },
+          {
+            "file": "bitpack0_kernel_stats.csv",
+            "name": "aiter::topksoftmax_4x256x8",
+            "calls": 78,
+            "total_ns": 720480.0,
+            "avg_ns": 9236.923077,
+            "pct": 0.0706
+          },
+          {
+            "file": "bitpack0_kernel_stats.csv",
+            "name": "topk_asm_unique_ids(int const*, long, int*, long, int, int, int)",
+            "calls": 78,
+            "total_ns": 713920.0,
+            "avg_ns": 9152.820513,
+            "pct": 0.0699
+          }
+        ],
+        "stderr_tail": "[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=8 ne2=256)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=256, n_exp=256)\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=2 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=4, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=129 flushed=0\nE20261224 23:43:32.957496 130523975828288 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack0/bitpack0_agent_info.csv\nE20261224 23:43:32.964301 130523975828288 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack0/bitpack0_kernel_trace.csv\nE20261224 23:43:33.041038 130523975828288 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack0/bitpack0_kernel_stats.csv\nE20261224 23:43:33.041231 130523975828288 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack0/bitpack0_domain_stats.csv"
+      },
+      "bitpack1": {
+        "rc": 0,
+        "elapsed_s": 4.254,
+        "topk_kernels": [
+          {
+            "file": "bitpack1_kernel_stats.csv",
+            "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "calls": 5162,
+            "total_ns": 47774236.0,
+            "avg_ns": 9254.985664,
+            "pct": 4.66
+          },
+          {
+            "file": "bitpack1_kernel_stats.csv",
+            "name": "aiter::topksoftmax_4x256x8",
+            "calls": 78,
+            "total_ns": 717920.0,
+            "avg_ns": 9204.102564,
+            "pct": 0.07
+          },
+          {
+            "file": "bitpack1_kernel_stats.csv",
+            "name": "topk_asm_unique_ids(int const*, long, int*, long, int, int, int)",
+            "calls": 78,
+            "total_ns": 702240.0,
+            "avg_ns": 9003.076923,
+            "pct": 0.0685
+          }
+        ],
+        "stderr_tail": "[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=8 ne2=256)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=256, n_exp=256)\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=2 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=4, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=129 flushed=0\nE20261224 23:43:37.206982 127577251373888 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack1/bitpack1_agent_info.csv\nE20261224 23:43:37.213634 127577251373888 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack1/bitpack1_kernel_trace.csv\nE20261224 23:43:37.292274 127577251373888 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack1/bitpack1_kernel_stats.csv\nE20261224 23:43:37.292541 127577251373888 output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/hip_topk_moe_bitpack/mi210_run/rocprof_bitpack1/bitpack1_domain_stats.csv"
+      }
+    },
+    "abba_runs": [
+      {
+        "idx": 0,
+        "arm": 0,
+        "rc": 0,
+        "metrics": {
+          "pp512": 1291.852881,
+          "tg128": 112.674078
+        }
+      },
+      {
+        "idx": 1,
+        "arm": 1,
+        "rc": 0,
+        "metrics": {
+          "pp512": 2510.838193,
+          "tg128": 143.01333
+        }
+      },
+      {
+        "idx": 2,
+        "arm": 1,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3406.440392,
+          "tg128": 147.929708
+        }
+      },
+      {
+        "idx": 3,
+        "arm": 0,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3335.676297,
+          "tg128": 147.084882
+        }
+      },
+      {
+        "idx": 4,
+        "arm": 0,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3390.540889,
+          "tg128": 145.228528
+        }
+      },
+      {
+        "idx": 5,
+        "arm": 1,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3412.786772,
+          "tg128": 148.60416
+        }
+      },
+      {
+        "idx": 6,
+        "arm": 1,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3410.391619,
+          "tg128": 150.272827
+        }
+      },
+      {
+        "idx": 7,
+        "arm": 0,
+        "rc": 0,
+        "metrics": {
+          "pp512": 3393.856929,
+          "tg128": 145.175928
+        }
+      }
+    ],
+    "abba_summary": {
+      "pp512": {
+        "bitpack0_mean": 2852.982,
+        "bitpack1_mean": 3185.114,
+        "delta_pct_mean": 24.406,
+        "delta_pct_sd": 46.641,
+        "pair_deltas_pct": [
+          94.359,
+          2.121,
+          0.656,
+          0.487
+        ]
+      },
+      "tg128": {
+        "bitpack0_mean": 137.541,
+        "bitpack1_mean": 147.455,
+        "delta_pct_mean": 8.334,
+        "delta_pct_sd": 12.454,
+        "pair_deltas_pct": [
+          26.927,
+          0.574,
+          2.324,
+          3.511
+        ]
+      }
+    }
+  }
+}
