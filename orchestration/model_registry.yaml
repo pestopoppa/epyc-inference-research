@@ -1035,7 +1035,7 @@ server_mode:
         v12_fallback_kv_flag: --no-kv-unified
         args: -ngl 99 -fa on -np 4 -c 1048576 --no-kv-unified -ctk q8_0 -ctv q8_0 --no-mmap --jinja --fit off  # PURE (no -md MTP); no --reasoning off (per-request via --jinja)
         receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
-        draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
+        draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
     ngl: all
     chat_template:
       served_template_sha256: fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f
@@ -1306,8 +1306,8 @@ server_mode:
     no_mmap: true
     url: http://localhost:8074
     port: 8074
-    slots: 1
-    cache_ram: 32768
+    slots: 2  # Wave BW d4ecc8c0e
+    cache_ram: 16384  # EIR@520ffdbe4
     ctx_checkpoints: 32
     # S2 live-verified v12 KV configuration: EIR@a5eb397fa.
     kv_unified: false
@@ -1316,7 +1316,7 @@ server_mode:
       kv_unified: false
       n_ctx: 262144
       slots_by_shape:
-        half: 1
+        half: 2
       kv_quant:
         k: q8_0
         v: q8_0
@@ -2022,10 +2022,11 @@ worker_pool:
     # === WARM WORKER (DEPRECATED — Q8 GGUF not on disk; Q4_K_M proxy 20% on partial) ===
     fast:
       port: 8102
-      model: Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/Qwen2.5-Coder-1.5B-Instruct-Q8_0.gguf  # NOT ON DISK
+      model: LFM2.5-1.2B-Instruct-Q8_0.gguf  # LFM2.5-1.2B-Q8_0
       tier: warm
       threads: 16
-      slots: 4
+      slots: 16
+      ctx: 131072
       memory_gb: 1.0
       task_types: [boilerplate, transform, parallel_burst]
       description: "DEPRECATED 2026-05-06 — Simple transformations, boilerplate, parallel-burst. Canonical-recipe Q4 proxy: 4/20 (20%) on think+gen; too weak even for trivial tasks. Q8 GGUF not on disk."
