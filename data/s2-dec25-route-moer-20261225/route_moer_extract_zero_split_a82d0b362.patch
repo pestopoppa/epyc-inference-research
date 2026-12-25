@@ -1,0 +1,279 @@
+From a82d0b362a523ebd443ffdaf56e64728eaa7e912 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 05:51:06 +0000
+Subject: [PATCH] feat(moer): zero-split post-graph read-only MoE router logit
+ extractor behind LLAMA_MOER_EXTRACT (ROUTE-MOER-SHADOW-1)
+
+---
+ src/CMakeLists.txt         |   1 +
+ src/llama-context.cpp      |  11 ++-
+ src/llama-context.h        |   2 +
+ src/llama-moer-extract.cpp | 144 +++++++++++++++++++++++++++++++++++++
+ src/llama-moer-extract.h   |  29 ++++++++
+ 5 files changed, 186 insertions(+), 1 deletion(-)
+ create mode 100644 src/llama-moer-extract.cpp
+ create mode 100644 src/llama-moer-extract.h
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index d2d64dea0..b117584c3 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -32,6 +32,7 @@ add_library(llama
+             llama-kv-host-mirror.cpp
+             llama-kv-host-mirror-bind.cpp
+             llama-kvq-dump.cpp
++            llama-moer-extract.cpp
+             llama-kvq-kmean.cpp
+             llama-memory.cpp
+             llama-moe-cache.cpp
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index b357f1845..e1963c340 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -16,6 +16,7 @@ bool llama_gdn_snap_inplace_enabled(); // [Q38FN-GDN-SNAP] src/models/delta-net-
+ #include "llama-memory-hybrid-iswa.h"
+ #include "llama-memory-recurrent.h"
+ #include "llama-kvq-dump.h"
++#include "llama-moer-extract.h"
+ #include "llama-memory.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
+@@ -272,6 +273,8 @@ llama_context::llama_context(
+         cparams.cb_eval_user_data = kvq_dump.get();
+     }
+ 
++    moer_extract = llama_moer_extract::create_from_env(hparams.n_layer());
++
+     // Initialize backend samplers here so they are part of the sampling graph
+     // before the reserve passes run later in this function. This avoids a later
+     // re-reserve when graph nodes change.
+@@ -3908,7 +3911,9 @@ ggml_status llama_context::graph_compute(
+         return GGML_STATUS_FAILED;
+     }
+ 
+-    // fprintf(stderr, "splits: %d\n", ggml_backend_sched_get_n_splits(sched));
++    if (status == GGML_STATUS_SUCCESS && moer_extract && moer_extract->enabled_for(batched)) {
++        moer_extract->on_graph_done(gf, sched.get(), batched);
++    }
+ 
+     return status;
+ }
+@@ -4085,6 +4090,10 @@ llm_graph_cb llama_context::graph_get_cb() const {
+             ggml_set_name(cur, name);
+         }
+ 
++        if (moer_extract && moer_extract->enabled_for(ubatch.n_tokens > 1)) {
++            moer_extract->mark_output(cur, name, il);
++        }
++
+         // - norm may be automatically assigned to the backend of the previous layer, increasing data transfer between backends
+         // - force the last op of the layer on the specified backend to avoid running it on the backend of the next layer due to scheduling
+         // FIXME: fix in ggml_backend_sched
+diff --git a/src/llama-context.h b/src/llama-context.h
+index 0f65d4368..807021f38 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -29,6 +29,7 @@ struct llama_kv_mirror;
+ 
+ // KVQ-KMEAN-DUMP-HOOK-1 opt-in post-RoPE K/Q dump hook (default OFF, zero overhead when unset)
+ class llama_kvq_dump;
++class llama_moer_extract;
+ 
+ class llama_io_read_i;
+ class llama_io_write_i;
+@@ -551,6 +552,7 @@ private:
+ 
+     // KVQ-KMEAN-DUMP-HOOK-1: null unless LLAMA_DUMP_POST_ROPE_KQ_DIR is set and non-empty.
+     std::unique_ptr<llama_kvq_dump> kvq_dump;
++    std::unique_ptr<llama_moer_extract> moer_extract;
+ };
+ 
+ // LLAMA_DEVICE_SAMPLED_ACCEPT, called by common/sampling.cpp (which declares it itself: this is not public API)
+diff --git a/src/llama-moer-extract.cpp b/src/llama-moer-extract.cpp
+new file mode 100644
+index 000000000..9d4c4af6d
+--- /dev/null
++++ b/src/llama-moer-extract.cpp
+@@ -0,0 +1,144 @@
++#include "llama-moer-extract.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <functional>
++
++static constexpr char logits_name[] = "ffn_moe_logits";
++static constexpr size_t logits_name_len = sizeof(logits_name) - 1;
++
++std::unique_ptr<llama_moer_extract> llama_moer_extract::create_from_env(uint32_t n_layer) {
++    const char * mode = std::getenv("LLAMA_MOER_EXTRACT");
++    if (!mode || (std::strcmp(mode, "1") != 0 && std::strcmp(mode, "prefill") != 0)) {
++        return nullptr;
++    }
++    auto extract = std::make_unique<llama_moer_extract>();
++    extract->prefill_only = std::strcmp(mode, "prefill") == 0;
++    extract->seen.resize(n_layer);
++    extract->entropy.resize(n_layer);
++    extract->topk_mass.resize(n_layer);
++    return extract;
++}
++
++void llama_moer_extract::mark_output(ggml_tensor * t, const char * name, int il) const {
++    if (il < 0 || size_t(il) >= seen.size() || t->type != GGML_TYPE_F32 ||
++            !ggml_is_contiguous(t) || std::strcmp(name, logits_name) != 0) {
++        return;
++    }
++    ggml_set_output(t);
++    if (t->view_src) {
++        ggml_set_output(t->view_src);
++    }
++}
++
++void llama_moer_extract::extract_layer(const ggml_tensor * t, uint32_t il) {
++    const uint32_t ne = t->ne[0];
++    const uint32_t nt = t->ne[1];
++    if (n_expert != ne) {
++        n_expert = ne;
++        last.resize(seen.size() * ne);
++        mean.resize(seen.size() * ne);
++        probabilities.resize(ne);
++    }
++
++    const float * data = static_cast<const float *>(t->data);
++    auto buffer = t->view_src ? t->view_src->buffer : t->buffer;
++    if (!ggml_backend_buffer_is_host(buffer)) {
++        scratch.resize(size_t(ne) * nt);
++        ggml_backend_tensor_get(t, scratch.data(), 0, ggml_nbytes(t));
++        data = scratch.data();
++    }
++
++    float * m = mean.data() + size_t(il) * ne;
++    float * l = last.data() + size_t(il) * ne;
++    std::fill_n(m, ne, 0.f);
++    for (uint32_t i = 0; i < nt; ++i) {
++        for (uint32_t e = 0; e < ne; ++e) {
++            m[e] += data[size_t(i) * ne + e];
++        }
++    }
++    for (uint32_t e = 0; e < ne; ++e) {
++        m[e] /= nt;
++    }
++    std::copy_n(data + size_t(nt - 1) * ne, ne, l);
++
++    const double max_logit = *std::max_element(l, l + ne);
++    double sum = 0;
++    double weighted = 0;
++    for (uint32_t e = 0; e < ne; ++e) {
++        const double shifted = l[e] - max_logit;
++        const double weight = std::exp(shifted);
++        probabilities[e] = weight;
++        sum += weight;
++        if (weight > 0) {
++            weighted += weight * shifted;
++        }
++    }
++    const uint32_t k = std::min<uint32_t>(8, ne);
++    std::partial_sort(probabilities.begin(), probabilities.begin() + k, probabilities.end(), std::greater<double>());
++    double top = 0;
++    for (uint32_t i = 0; i < k; ++i) {
++        top += probabilities[i];
++    }
++    entropy[il] = std::log(sum) - weighted / sum;
++    topk_mass[il] = top / sum;
++}
++
++void llama_moer_extract::on_graph_done(ggml_cgraph * gf, ggml_backend_sched_t sched, bool batched) {
++    const int64_t start_us = ggml_time_us();
++    bool synchronized = false;
++    uint32_t n_tokens = 0;
++    std::fill(seen.begin(), seen.end(), 0);
++    for (int i = 0; i < ggml_graph_n_nodes(gf); ++i) {
++        const ggml_tensor * t = ggml_graph_node(gf, i);
++        if (!(t->flags & GGML_TENSOR_FLAG_OUTPUT) || t->type != GGML_TYPE_F32 ||
++                std::strncmp(t->name, logits_name, logits_name_len) != 0 || t->name[logits_name_len] != '-') {
++            continue;
++        }
++        const long il = std::strtol(t->name + logits_name_len + 1, nullptr, 10);
++        if (il < 0 || size_t(il) >= seen.size()) {
++            continue;
++        }
++        if (!synchronized) {
++            ggml_backend_sched_synchronize(sched);
++            synchronized = true;
++        }
++        extract_layer(t, il);
++        seen[il] = 1;
++        n_tokens = std::max(n_tokens, uint32_t(t->ne[1]));
++    }
++
++    if (n_tokens == 0 || logged[batched]) {
++        return;
++    }
++    logged[batched] = true;
++
++    double sq = 0;
++    double total_entropy = 0;
++    double total_top8 = 0;
++    size_t nan = 0;
++    unsigned n_layers = 0;
++    for (size_t il = 0; il < seen.size(); ++il) {
++        if (!seen[il]) {
++            continue;
++        }
++        ++n_layers;
++        total_entropy += entropy[il];
++        total_top8 += topk_mass[il];
++        for (uint32_t e = 0; e < n_expert; ++e) {
++            for (float v : { last[il * n_expert + e], mean[il * n_expert + e] }) {
++                if (std::isfinite(v)) {
++                    sq += double(v) * v;
++                } else {
++                    ++nan;
++                }
++            }
++        }
++    }
++    std::fprintf(stderr, "moer_extract: moer_extract_us=%.1f n_layers=%u n_experts=%u n_tokens=%u l2_norm=%.4f nan=%zu mean_entropy=%.4f mean_top8=%.4f sched_splits=%d\n",
++            double(ggml_time_us() - start_us), n_layers, n_expert, n_tokens, std::sqrt(sq), nan,
++            total_entropy / n_layers, total_top8 / n_layers, ggml_backend_sched_get_n_splits(sched));
++}
+diff --git a/src/llama-moer-extract.h b/src/llama-moer-extract.h
+new file mode 100644
+index 000000000..cfd480b9e
+--- /dev/null
++++ b/src/llama-moer-extract.h
+@@ -0,0 +1,29 @@
++#pragma once
++
++#include "ggml.h"
++#include "ggml-backend.h"
++#include <cstdint>
++#include <memory>
++#include <vector>
++
++class llama_moer_extract {
++public:
++    static std::unique_ptr<llama_moer_extract> create_from_env(uint32_t n_layer);
++
++    bool enabled_for(bool batched) const { return batched || !prefill_only; }
++    void mark_output(ggml_tensor * t, const char * name, int il) const;
++    void on_graph_done(ggml_cgraph * gf, ggml_backend_sched_t sched, bool batched);
++
++    std::vector<float> last, mean;       // [n_layer * n_expert]
++    std::vector<float> entropy, topk_mass; // [n_layer]
++
++private:
++    void extract_layer(const ggml_tensor * t, uint32_t il);
++
++    uint32_t n_expert = 0;
++    bool prefill_only = false;
++    bool logged[2] = {};
++    std::vector<uint8_t> seen;
++    std::vector<float> scratch;
++    std::vector<double> probabilities;
++};
+-- 
+2.56.0
+

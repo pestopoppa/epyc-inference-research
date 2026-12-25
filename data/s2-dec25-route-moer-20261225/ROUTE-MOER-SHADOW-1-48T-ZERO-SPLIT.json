@@ -1,0 +1,64 @@
+{
+  "task_id": "ROUTE-MOER-SHADOW-1",
+  "stage": "stage2_local_cpp_48t_extraction_timing_gate",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "s2-v14-route-moer-extract-20261225@a82d0b362",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "Qwen4-35B-A3B-Q8_0 (40 layers x 256 experts)",
+  "design_note": "Replaced naive cparams.cb_eval hook (which split ggml_backend_sched into 41 launches costing +19.45 ms pp512 / +5.06 ms/tok tg128) with a zero-split post-graph ggml_set_output tap (sched_splits=1, OPT-146 graph cache compatible, LLAMA_MOER_EXTRACT=1|prefill, default OFF).",
+  "v1_cb_eval_baseline_failure": {
+    "sched_splits": 41,
+    "pp128_wall_overhead_ms": 21.08,
+    "pp512_wall_overhead_ms": 19.45,
+    "tg128_wall_overhead_ms_per_tok": 5.06
+  },
+  "v2_zero_split_extract_us": {
+    "sched_splits": 1,
+    "nan": 0,
+    "pp128_extract_ms": 0.33,
+    "pp512_extract_ms": 0.77,
+    "tg1_extract_ms_mode1": 0.137,
+    "tg1_extract_ms_prefill_mode": 0.0
+  },
+  "v2_zero_split_48t_abba": {
+    "pp0_tg128": {
+      "off_ts": 41.2189,
+      "off_ms": 3107.499,
+      "all_eq1_ts": 41.2395,
+      "all_eq1_ms": 3105.893,
+      "all_eq1_delta_pct": 0.05,
+      "all_eq1_wall_delta_ms": -1.606,
+      "prefill_mode_ts": 41.1986,
+      "prefill_mode_ms": 3108.699,
+      "prefill_mode_delta_pct": -0.05,
+      "prefill_mode_wall_delta_ms": 1.2
+    },
+    "pp128_tg0": {
+      "off_ts": 626.457,
+      "off_ms": 206.549,
+      "all_eq1_ts": 640.7038,
+      "all_eq1_ms": 201.823,
+      "all_eq1_delta_pct": 2.27,
+      "all_eq1_wall_delta_ms": -4.726,
+      "prefill_mode_ts": 652.9743,
+      "prefill_mode_ms": 196.264,
+      "prefill_mode_delta_pct": 4.23,
+      "prefill_mode_wall_delta_ms": -10.285
+    },
+    "pp512_tg0": {
+      "off_ts": 935.1825,
+      "off_ms": 548.361,
+      "all_eq1_ts": 952.0633,
+      "all_eq1_ms": 538.701,
+      "all_eq1_delta_pct": 1.81,
+      "all_eq1_wall_delta_ms": -9.66,
+      "prefill_mode_ts": 950.5809,
+      "prefill_mode_ms": 539.427,
+      "prefill_mode_delta_pct": 1.65,
+      "prefill_mode_wall_delta_ms": -8.934
+    }
+  },
+  "paired_stage1_colab_go": "EIR@ae2bf89d3 (dm_counterfactual_v2 +4.63 pp >= +2.0 pp GO bar; pregen_escalation AUROC 0.7768 -> 0.8103; 0 invalid)",
+  "verdict": "GO_PASS_LE_2MS_GATE"
+}
