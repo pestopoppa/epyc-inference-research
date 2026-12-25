@@ -14,255 +14,27 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from .. import hypothesis_portfolio
+from ..test_support.discovery import (
+    CLAUDE_RUNTIME, H, RUNTIME, FakeCritic, FakePlanner, FakeScreen, Lease,
+    Manifest, portfolio_candidate, portfolio_config, portfolio_record, source_package,
+)
 from . import discovery_controller as D
 
-H = "a" * 64
-RUNTIME = {
-    "kind": "docker_workspace_bind_only",
-    "docker_path": "/docker",
-    "docker_sha256": H,
-    "image_id": "image",
-    "codex_native_sha256": H,
-    "code_mode_host_sha256": H,
-    "ca_certificate_sha256": H,
-    "writable_host_binds": ["/workspace"],
-    "host_network_mode": "docker_bridge",
-}
-CLAUDE_RUNTIME = {
-    "kind": "claude_cli_structured_critic",
-    "provider": "claude",
-    "model": "claude-fable-5",
-    "effort": "high",
-    "wrapper_path": "/sealed/claude",
-    "wrapper_sha256": H,
-    "argv_policy_sha256": H,
-    "auth_staging_policy": "ephemeral_0600_copy_atomic_oauth_rotation_sync_no_secret_receipt",
-}
-
-
-class Manifest:
-    campaign_id = "ak-test"
-    proposal_id = "akp-test"
-    candidate_id = "akc-test"
-    source_tree = "llama.cpp"
-    production_base_commit = "0" * 40
-    instrument_commit = "0" * 40
-    change_class = "fusion"
-    declared_files = ("ggml/src/ggml.c",)
-    declared_symbols = {"ggml/src/ggml.c": ("<file-scope>",)}
-    mechanism_id = "test"
-    patch_sha256 = "0" * 64
-    patch_bytes = b"diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c\n--- a/ggml/src/ggml.c\n+++ b/ggml/src/ggml.c\n@@ -1 +1 @@\n-x\n+y\n"
-    patch_text = patch_bytes.decode("utf-8")
-
-    def __init__(self, **values):
-        for key, value in values.items():
-            setattr(self, key, value)
-
-    @property
-    def patch_bundle_sha256(self):
-        raw = json.dumps(
-            {
-                "schema": D.source_candidate.SCHEMA_SOURCE_PATCH,
-                "campaign_id": self.campaign_id,
-                "proposal_id": self.proposal_id,
-                "candidate_id": self.candidate_id,
-                "source_tree": self.source_tree,
-                "production_base_commit": self.production_base_commit,
-                "instrument_commit": self.instrument_commit,
-                "change_class": self.change_class,
-                "declared_files": list(self.declared_files),
-                "declared_symbols": {
-                    key: list(value) for key, value in self.declared_symbols.items()
-                },
-                "mechanism_id": self.mechanism_id,
-                "patch_sha256": self.patch_sha256,
-                "patch_encoding": "base64",
-                "patch_base64": base64.b64encode(self.patch_bytes).decode("ascii"),
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode()
-        return hashlib.sha256(raw).hexdigest()
-
-
-class FakePlanner:
-    def __init__(self):
-        self.calls = []
-
-    def attest(self):
-        return {**D.SOL, "runtime": RUNTIME}
-
-    def plan(self, *, context, workspace):
-        self.calls.append(context)
-        manifest = Manifest()
-        return D.PlannedCandidate(
-            "akh-test-" + str(len(self.calls)),
-            "one-wave reduces cross-wave LDS",
-            "no speed improvement invalidates it",
-            {"backend": "gpu", "phase": "decode", "mechanism": "one_wave"},
-            {"id": "p" + str(len(self.calls))},
-            manifest,
-            manifest.patch_bundle_sha256,
-        )
-
-
-class FakeCritic:
-    def __init__(self, decisions):
-        self.decisions = iter(decisions)
-
-    def attest(self):
-        return {**D.FABLE5_CRITIC, "runtime": CLAUDE_RUNTIME}
-
-    def review(self, *args, **kw):
-        return D.Critique(next(self.decisions), "bounded gate")
-
-
-class Lease:
-    def admit(self, item, *, operation_key):
-        return {"admitted": True, "mode": "allowed_discovery_noise", "operation_key": operation_key}
-
-    def resume(self, item, permit):
-        return self.admit(item, operation_key=permit["operation_key"])
-
-
-class FakeScreen:
-    def __init__(self, values):
-        self.values = iter(values)
-        self.calls = 0
-
-    def screen(self, *args):
-        self.calls += 1
-        return D.SealedScreen(
-            "receipt", H[:-1] + str(self.calls), next(self.values), "candidate", H, H, H
-        )
-
-    def reconcile(self, inflight):
-        return D.Recovery("safe_to_start")
-
-
 class Tests(unittest.TestCase):
-    def portfolio_record(
-        self, *, hypothesis_id="akh-portfolio-q8", rank=2, eligible=True, budget=2
-    ):
-        return {
-            "hypothesis_id": hypothesis_id,
-            "statement": "reduce exact q8 activation overhead",
-            "primary_falsifier": "replicated decode gain is below the sealed floor",
-            "falsifiers": ["replicated decode gain is below the sealed floor"],
-            "regime": {"frame_id": "qwen05", "architecture": "gfx90a", "phase": "decode"},
-            "target": {
-                "source_files": ["ggml/src/ggml-cuda/quantize.cu"],
-                "source_symbols": ["quantize_q8_1"],
-                "template_intent": "cuda-quantize-q8-v1",
-            },
-            "mechanism": {"fingerprint_sha256": H, "facets": {"change_class": "arithmetic"}},
-            "priority": {"rank": rank},
-            "current_bundle_eligibility": {
-                "eligible": eligible,
-                "template_ids": ["cuda-quantize-q8-v1"] if eligible else [],
-            },
-            "decision_policy": {
-                "frame_id": "qwen05",
-                "continuation_floor_pct": 0.4,
-                "nomination_floor_pct": 0.8,
-                "required_replications": 2,
-                "sign_policy": "all_positive",
-                "conflict_policy": "retain_inconclusive",
-                "max_distinct_candidates": budget,
-                "terminal_rule": "retire",
-                "metric": "decode_tokens_per_s",
-                "effect_unit": "relative_percent",
-                "min_replication_effect_pct": 0.0,
-                "max_replication_spread_pct": 1.0,
-            },
-        }
-
-    def portfolio_config(self, root, records):
-        portfolio = hypothesis_portfolio.Portfolio(
-            {"hypotheses": records, "frames": [], "do_not_repeat": []}, "f" * 64
-        )
-        return D.ControllerConfig(
-            root,
-            3,
-            dry_run=True,
-            planner_backoff_base_s=0.0,
-            planner_backoff_max_s=0.0,
-            planner_context={
-                "portfolio_dispatch_authority": {
-                    row["hypothesis_id"]: [
-                        {
-                            "route_id": "cuda-quantize-q8-v1.anchor.0",
-                            "kernel_name": "quantize_q8_1",
-                            "calls": 18705,
-                            "grid": 1024,
-                            "workgroup": 256,
-                            "lds_bytes": 0,
-                        }
-                    ]
-                    for row in records
-                    if row["current_bundle_eligibility"]["eligible"]
-                }
-            },
-            planner_context_sha256="e" * 64,
-            hypothesis_portfolio=portfolio,
-            hypothesis_portfolio_sha256="f" * 64,
-        )
-
-    def portfolio_candidate(self, binding, *, hypothesis_id=None, mechanism_id=None, regime=None):
-        path = binding["target_file"]
-        symbols = tuple(binding["target_symbols"])
-        patch = (
-            f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
-            f"@@ -1 +1 @@ {symbols[0]}()\n-x\n+y\n"
-        ).encode()
-        manifest = D.source_candidate.SourcePatchManifest(
-            campaign_id="ak-test",
-            proposal_id="akp-test",
-            candidate_id="akc-test",
-            source_tree="llama.cpp",
-            production_base_commit="0" * 40,
-            instrument_commit="1" * 40,
-            change_class=binding["change_class"],
-            declared_files=(path,),
-            declared_symbols={path: symbols},
-            mechanism_id=mechanism_id or binding["mechanism_id"],
-            patch_sha256=hashlib.sha256(patch).hexdigest(),
-            patch_bytes=patch,
-        )
-        intent = D.GpuSourceExperimentIntent(
-            binding["template_id"],
-            "gpu_decode",
-            symbols[0],
-            "backend-ops-hip-v1",
-            "decode-tg128-rocprof-v1",
-            tuple(D.BoundedDispatchExpectation(**row) for row in binding["expected_dispatch"]),
-        )
-        return D.PlannedCandidate(
-            hypothesis_id or binding["hypothesis_id"],
-            binding["statement"],
-            binding["falsifier"],
-            regime or binding["regime"],
-            {"proposal_id": "akp-test", "change_class": binding["change_class"]},
-            manifest,
-            manifest.patch_bundle_sha256,
-            intent,
-        )
-
     def test_portfolio_scheduler_owns_rank_budget_and_exact_candidate_binding(self):
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(
+            config = portfolio_config(
                 Path(t),
                 [
-                    self.portfolio_record(hypothesis_id="akh-lower", rank=2, budget=1),
-                    self.portfolio_record(hypothesis_id="akh-first", rank=1, budget=1),
+                    portfolio_record(hypothesis_id="akh-lower", rank=2, budget=1),
+                    portfolio_record(hypothesis_id="akh-first", rank=1, budget=1),
                 ],
             )
             state = {"iterations": []}
             first = D._select_portfolio_binding(state, config)
             self.assertEqual(first["hypothesis_id"], "akh-first")
             D._validate_portfolio_candidate(
-                self.portfolio_candidate(first), first, config.hypothesis_portfolio
+                portfolio_candidate(first), first, config.hypothesis_portfolio
             )
             state["iterations"].append(
                 {
@@ -292,16 +64,16 @@ class Tests(unittest.TestCase):
                 D.DiscoveryControllerError, "controller-owned.*hypothesis_id"
             ):
                 D._validate_portfolio_candidate(
-                    self.portfolio_candidate(second, hypothesis_id="akh-invented"),
+                    portfolio_candidate(second, hypothesis_id="akh-invented"),
                     second,
                     config.hypothesis_portfolio,
                 )
 
     def test_portfolio_selection_refusal_names_rule_even_for_terminal_record(self):
         with tempfile.TemporaryDirectory() as t:
-            record = self.portfolio_record()
+            record = portfolio_record()
             record["decision_policy"]["sign_policy"] = "any_positive"
-            config = self.portfolio_config(Path(t), [record])
+            config = portfolio_config(Path(t), [record])
             state = {"iterations": [], "portfolio_terminals": {record["hypothesis_id"]: {}}}
             trace = []
             with self.assertRaisesRegex(D.DiscoveryControllerError, "sign_policy"):
@@ -311,9 +83,9 @@ class Tests(unittest.TestCase):
 
     def test_portfolio_dispatch_rows_refuse_missing_extra_and_duplicate_precompute(self):
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(Path(t), [self.portfolio_record()])
+            config = portfolio_config(Path(t), [portfolio_record()])
             binding = D._select_portfolio_binding({"iterations": []}, config)
-            candidate = self.portfolio_candidate(binding)
+            candidate = portfolio_candidate(binding)
             base = candidate.experiment_intent
             for rows in (
                 (),
@@ -361,8 +133,8 @@ class Tests(unittest.TestCase):
 
     def test_portfolio_exact_dnr_match_has_canonical_receipt(self):
         with tempfile.TemporaryDirectory() as t:
-            record = self.portfolio_record()
-            config = self.portfolio_config(Path(t), [record])
+            record = portfolio_record()
+            config = portfolio_config(Path(t), [record])
             binding = D._select_portfolio_binding({"iterations": []}, config)
             dnr = {
                 "dnr_id": "dnr-exact-test",
@@ -373,7 +145,7 @@ class Tests(unittest.TestCase):
                 {**config.hypothesis_portfolio.body, "do_not_repeat": [dnr]}, "f" * 64
             )
             config = dataclasses.replace(config, hypothesis_portfolio=portfolio)
-            candidate = self.portfolio_candidate(binding)
+            candidate = portfolio_candidate(binding)
             receipt = D._portfolio_exact_dnr_check(config, candidate, binding)
             self.assertEqual(receipt["outcome"], D.schemas.FAIL)
             self.assertEqual(receipt["matched_dnr_ids"], ["dnr-exact-test"])
@@ -418,8 +190,8 @@ class Tests(unittest.TestCase):
                 return called
 
         with tempfile.TemporaryDirectory() as t:
-            record = self.portfolio_record()
-            config = self.portfolio_config(Path(t), [record])
+            record = portfolio_record()
+            config = portfolio_config(Path(t), [record])
             binding = D._select_portfolio_binding({"iterations": []}, config)
             dnr = {
                 "dnr_id": "dnr-exact-test",
@@ -440,7 +212,7 @@ class Tests(unittest.TestCase):
             ) as auth:
                 result = D.run_controller(
                     config,
-                    planner=Planner(self.portfolio_candidate(binding)),
+                    planner=Planner(portfolio_candidate(binding)),
                     critic=critic,
                     screener=screen,
                     lease=lease,
@@ -456,15 +228,15 @@ class Tests(unittest.TestCase):
 
     def test_new_portfolio_path_fails_closed_on_missing_or_mismatched_mechanism_and_receipt(self):
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(Path(t), [self.portfolio_record()])
+            config = portfolio_config(Path(t), [portfolio_record()])
             binding = D._select_portfolio_binding({"iterations": []}, config)
-            candidate = self.portfolio_candidate(binding)
+            candidate = portfolio_candidate(binding)
             missing = dict(binding)
             missing.pop("mechanism_id")
             tracker = D._tracker(D.DurableState(config.output_root))
             with self.assertRaisesRegex(D.DiscoveryControllerError, "structural mechanism"):
                 D._ensure_question(tracker, candidate, missing)
-            mismatched = self.portfolio_candidate(binding, mechanism_id="e" * 64)
+            mismatched = portfolio_candidate(binding, mechanism_id="e" * 64)
             with self.assertRaisesRegex(D.DiscoveryControllerError, "structural mechanism"):
                 D._ensure_question(tracker, mismatched, binding)
             row = {"portfolio_binding": dict(binding)}
@@ -474,7 +246,7 @@ class Tests(unittest.TestCase):
     def test_portfolio_decision_floor_retains_one_percent_and_refuses_weak_conflicted_nonfinite(
         self,
     ):
-        policy = self.portfolio_record()["decision_policy"]
+        policy = portfolio_record()["decision_policy"]
         self.assertEqual(
             D.classify_screen_series(
                 [0.01, 0.011],
@@ -540,7 +312,7 @@ class Tests(unittest.TestCase):
                 raise AssertionError("empty portfolio reached critic")
 
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(Path(t), [self.portfolio_record(eligible=False)])
+            config = portfolio_config(Path(t), [portfolio_record(eligible=False)])
             result = D.run_controller(
                 config,
                 planner=NeverPlanner(),
@@ -582,9 +354,9 @@ class Tests(unittest.TestCase):
                 return called
 
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(Path(t), [self.portfolio_record()])
+            config = portfolio_config(Path(t), [portfolio_record()])
             binding = D._select_portfolio_binding({"iterations": []}, config)
-            planner = Planner(self.portfolio_candidate(binding, hypothesis_id="akh-off-assignment"))
+            planner = Planner(portfolio_candidate(binding, hypothesis_id="akh-off-assignment"))
             critic = Critic()
             lease = Never()
             screen = Never()
@@ -626,10 +398,10 @@ class Tests(unittest.TestCase):
                 return called
 
         with tempfile.TemporaryDirectory() as t:
-            record = self.portfolio_record(budget=1)
-            config = self.portfolio_config(Path(t), [record])
+            record = portfolio_record(budget=1)
+            config = portfolio_config(Path(t), [record])
             binding = D._select_portfolio_binding({"iterations": []}, config)
-            planner = Planner(self.portfolio_candidate(binding))
+            planner = Planner(portfolio_candidate(binding))
             with self.assertRaisesRegex(RuntimeError, "critic interrupted"):
                 D.run_controller(
                     config, planner=planner, critic=CrashCritic(), screener=Never(), lease=Never()
@@ -668,9 +440,9 @@ class Tests(unittest.TestCase):
                 return called
 
         with tempfile.TemporaryDirectory() as t:
-            config = self.portfolio_config(Path(t), [self.portfolio_record(budget=2)])
+            config = portfolio_config(Path(t), [portfolio_record(budget=2)])
             binding = D._select_portfolio_binding({"iterations": []}, config)
-            first = self.portfolio_candidate(binding)
+            first = portfolio_candidate(binding)
             second_patch = first.source_manifest.patch_bytes.replace(b"+y\n", b"+z\n")
             second_manifest = dataclasses.replace(
                 first.source_manifest,
@@ -736,28 +508,8 @@ class Tests(unittest.TestCase):
             result["iterations"][0]["campaign_ledger_dnr_outcome"], D.schemas.COULD_NOT_CHECK
         )
 
-    def source_package(self):
-        content = b"void reviewed_kernel() {}\n"
-        digest = hashlib.sha256(content).hexdigest()
-        body = {
-            "schema": "epyc.autokernel.reviewed_source_package.v1",
-            "instrument_commit": "1" * 40,
-            "files": [
-                {
-                    "relative_path": "ggml/src/ggml-cuda/reviewed.cu",
-                    "sha256": digest,
-                    "workspace_path": "reviewed-source/ggml/src/ggml-cuda/reviewed.cu",
-                }
-            ],
-        }
-        return D.ReviewedSourcePackage(
-            "1" * 40,
-            (D.ReviewedSourceFile("ggml/src/ggml-cuda/reviewed.cu", digest, content),),
-            D._sha(body),
-        )
-
     def test_reviewed_source_package_is_exact_idempotent_and_hardlink_safe(self):
-        package = self.source_package()
+        package = source_package()
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             manifest = package.materialize(root)
@@ -774,7 +526,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(root.exists())
 
     def test_planner_revalidates_reviewed_source_after_actor_before_loading_plan(self):
-        package = self.source_package()
+        package = source_package()
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             wrapper = root / "codex"
@@ -812,7 +564,7 @@ class Tests(unittest.TestCase):
                     )
 
     def test_planner_prompt_has_exact_schemas_source_paths_and_structural_example(self):
-        package = self.source_package()
+        package = source_package()
         captured = {}
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
@@ -970,7 +722,7 @@ class Tests(unittest.TestCase):
             (workspace / "source-patch.json").write_text(json.dumps(manifest))
 
     def test_planner_output_faults_are_typed_but_off_assignment_stays_terminal(self):
-        package = self.source_package()
+        package = source_package()
         assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)
         for mode, pattern in (
             ("malformed_diff", "hunk.*file"),
@@ -1057,7 +809,7 @@ class Tests(unittest.TestCase):
             self.assertNotIsInstance(caught.exception, D.PlannerOutputRefusal)
 
     def test_v19_fa_candidate_subroutes_are_typed_secret_free_and_reopen_without_actor(self):
-        package = self.source_package()
+        package = source_package()
         assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
@@ -1145,7 +897,7 @@ class Tests(unittest.TestCase):
             self.assertNotIn("dispatch route id is not deployed authority", serialized)
 
     def test_planner_refusal_survives_telemetry_schema_or_io_failure(self):
-        package = self.source_package()
+        package = source_package()
         assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)
         for failure in (
             D.discovery_telemetry.TelemetryError("schema drift"),
@@ -1194,7 +946,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(caught.exception.telemetry_failure["type"], type(failure).__name__)
 
     def test_actor_telemetry_is_observational_for_success_and_primary_failures(self):
-        package = self.source_package()
+        package = source_package()
         assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)
         telemetry = Mock()
         telemetry.emit.side_effect = OSError("telemetry unavailable")
@@ -1283,7 +1035,7 @@ class Tests(unittest.TestCase):
         class StopAfterCheckpoint(BaseException):
             pass
 
-        package = self.source_package()
+        package = source_package()
         assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
@@ -1365,7 +1117,7 @@ class Tests(unittest.TestCase):
             critic = NeverCritic()
             lease = NeverCompute()
             screen = NeverCompute()
-            base = self.portfolio_config(root, [self.portfolio_record(budget=3)])
+            base = portfolio_config(root, [portfolio_record(budget=3)])
             config = D.ControllerConfig(
                 root,
                 3,
@@ -1412,7 +1164,7 @@ class Tests(unittest.TestCase):
 
     def test_concrete_v16_refusal_retries_are_bounded_without_science_or_compute(self):
         outer = self
-        package = self.source_package()
+        package = source_package()
 
         class Never:
             def attest(self):
@@ -1447,10 +1199,10 @@ class Tests(unittest.TestCase):
                 )
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            base = self.portfolio_config(
+            base = portfolio_config(
                 root,
                 [
-                    self.portfolio_record(
+                    portfolio_record(
                         hypothesis_id="akh-v2-q5-type-specific-dequant", rank=1, budget=3
                     )
                 ],
@@ -1531,10 +1283,10 @@ class Tests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as t:
             records = [
-                self.portfolio_record(hypothesis_id=f"akh-strategy-{rank}", rank=rank, budget=3)
+                portfolio_record(hypothesis_id=f"akh-strategy-{rank}", rank=rank, budget=3)
                 for rank in range(1, 5)
             ]
-            config = dataclasses.replace(self.portfolio_config(Path(t), records), max_iterations=1)
+            config = dataclasses.replace(portfolio_config(Path(t), records), max_iterations=1)
             planner = RefusingPlanner()
             never = Never()
             result = D.run_controller(
@@ -1584,7 +1336,7 @@ class Tests(unittest.TestCase):
 
     def test_controller_persists_visibility_degraded_without_masking_refusal(self):
         outer = self
-        package = self.source_package()
+        package = source_package()
 
         class BrokenTelemetry:
             def emit(self, *_args, **_kwargs):
@@ -1621,8 +1373,8 @@ class Tests(unittest.TestCase):
                 )
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            base = self.portfolio_config(
-                root, [self.portfolio_record(hypothesis_id="akh-visibility-q5", rank=1, budget=3)]
+            base = portfolio_config(
+                root, [portfolio_record(hypothesis_id="akh-visibility-q5", rank=1, budget=3)]
             )
             planner_context = {
                 **base.planner_context,
@@ -1657,8 +1409,6 @@ class Tests(unittest.TestCase):
         )
 
     def test_visibility_degradation_does_not_mask_successful_planner_or_critic(self):
-        outer = self
-
         class Planner:
             def __init__(self):
                 self.telemetry_failures = []
@@ -1675,7 +1425,7 @@ class Tests(unittest.TestCase):
                         "error_sha256": "5" * 64,
                     }
                 )
-                return outer.portfolio_candidate(
+                return portfolio_candidate(
                     context["authoring_assignment"]["portfolio_binding"]
                 )
 
@@ -1706,7 +1456,7 @@ class Tests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as t:
             config = dataclasses.replace(
-                self.portfolio_config(Path(t), [self.portfolio_record(rank=1, budget=1)]),
+                portfolio_config(Path(t), [portfolio_record(rank=1, budget=1)]),
                 max_iterations=1,
             )
             result = D.run_controller(
@@ -1781,10 +1531,10 @@ class Tests(unittest.TestCase):
             planner = LegacyThenCurrentPlanner()
             never = Never()
             config = dataclasses.replace(
-                self.portfolio_config(
+                portfolio_config(
                     root,
                     [
-                        self.portfolio_record(
+                        portfolio_record(
                             hypothesis_id="akh-v2-q5-type-specific-dequant", rank=1, budget=3
                         )
                     ],
@@ -2100,9 +1850,9 @@ class Tests(unittest.TestCase):
             wrapper.write_bytes(b"claude")
             wrapper.chmod(0o700)
             binding = D._portfolio_binding(
-                self.portfolio_config(root, [self.portfolio_record()]), self.portfolio_record()
+                portfolio_config(root, [portfolio_record()]), portfolio_record()
             )
-            candidate = self.portfolio_candidate(binding)
+            candidate = portfolio_candidate(binding)
             captured = {}
 
             def critic_call(**kwargs):
@@ -2134,7 +1884,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(captured["bindings"]["context_sha256"], D._sha(prompt["context"]))
 
     def test_reviewed_source_package_refuses_symlinked_parent(self):
-        package = self.source_package()
+        package = source_package()
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             outside = root / "outside"
@@ -2931,7 +2681,7 @@ class Tests(unittest.TestCase):
         ):
             root = Path(t)
             cfg = dataclasses.replace(
-                self.portfolio_config(root, [self.portfolio_record(eligible=False)]),
+                portfolio_config(root, [portfolio_record(eligible=False)]),
                 max_iterations=3,
             )
             self.assertFalse(cfg.autonomous_discovery)
@@ -2962,7 +2712,7 @@ class Tests(unittest.TestCase):
         ):
             root = Path(t)
             cfg = dataclasses.replace(
-                self.portfolio_config(root, [self.portfolio_record(eligible=False)]),
+                portfolio_config(root, [portfolio_record(eligible=False)]),
                 max_iterations=1,
                 autonomous_discovery=True,
             )

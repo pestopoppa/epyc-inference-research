@@ -1,0 +1,489 @@
+"""File-backed GPU evidence fixtures and fake executors."""
+
+import hashlib
+import json
+from dataclasses import replace
+from pathlib import Path
+import re
+import struct
+
+from ..controller import gpu_source_evidence as E
+from ..controller import gpu_source_proofs as P
+
+
+def digest(label: str) -> str:
+    return hashlib.sha256(label.encode("utf-8")).hexdigest()
+
+
+def identity(letter: str) -> P.BuildIdentity:
+    return P.BuildIdentity(
+        source_commit=f"commit-{letter}", source_sha256=digest(letter),
+        binary_sha256=digest(f"{letter}-binary"),
+        hip_library_sha256=digest(f"{letter}-hip"),
+        config_sha256=digest(f"{letter}-config"),
+        linkage_sha256=digest(f"{letter}-linkage"))
+
+
+def write_bound(root: Path, name: str, content: bytes, role: str) -> E.BoundInputFile:
+    path = (root / name).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return E.BoundInputFile(role, path, hashlib.sha256(content).hexdigest())
+
+
+def build_files(root: Path, label: str) -> tuple[P.BuildIdentity, E.BuildIdentityFiles]:
+    entries = [["100644", digest(f"{label}-tree-entry"), "ggml/src/ggml-cuda/fattn.cu"]]
+    tree_sha = hashlib.sha256(
+        "".join(f"{mode}\t{entry_sha}\t{path}\n" for mode, entry_sha, path in entries)
+        .encode("utf-8")).hexdigest()
+    source_body = {
+        "schema": E.SOURCE_TREE_SCHEMA,
+        "source_commit": f"commit-{label}",
+        "root_provenance": str((root / "snapshot").resolve()),
+        "exclusions": [".git"],
+        "tree": {"sha256": tree_sha, "file_count": len(entries), "total_bytes": 1,
+                 "entries": entries, "listing_is_complete": True},
+    }
+    source_body["receipt_sha256"] = E.schemas.content_hash(source_body)
+    source = write_bound(
+        root, f"{label}-source.json",
+        json.dumps(source_body, sort_keys=True).encode(),
+        "source_identity")
+    binary = write_bound(root, f"{label}-binary", f"binary-{label}".encode(), "binary")
+    hip = write_bound(root, f"{label}-hip.so", f"hip-{label}".encode(), "hip_library")
+    config = write_bound(root, f"{label}-config.json", f"config-{label}".encode(), "config")
+    linkage = write_bound(root, f"{label}-linkage.json", f"linkage-{label}".encode(), "linkage")
+    return (P.BuildIdentity(
+        source_commit=f"commit-{label}", source_sha256=tree_sha,
+        binary_sha256=binary.sha256, hip_library_sha256=hip.sha256,
+        config_sha256=config.sha256, linkage_sha256=linkage.sha256),
+        E.BuildIdentityFiles(source, binary, hip, config, linkage))
+
+
+def plan(root: Path, *, shared_reward: bool = False) -> E.GpuSourceEvidencePlan:
+    root = root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    candidate, candidate_files = build_files(root / "candidate", "candidate")
+    anchor, anchor_files = build_files(root / "anchor", "anchor")
+    manifest = write_bound(root, "manifest.json", b"sealed manifest", "manifest")
+    model = write_bound(root, "model.gguf", b"model bytes", "model")
+    workload = write_bound(root, "workload.json", b"workload bytes", "workload")
+    runtime = write_bound(root, "runtime.json", b"runtime bytes", "runtime_config")
+    materialization_body = {
+        "schema": "epyc.autokernel.gpu_source_materialization.v1",
+        "manifest_sha256": manifest.sha256,
+        "candidate_source_commit": candidate.source_commit,
+        "candidate_source_sha256": candidate.source_sha256,
+        "patch_applied": True,
+        "production_tree": False,
+    }
+    materialization_body["receipt_sha256"] = E.schemas.content_hash(materialization_body)
+    materialization = write_bound(
+        root, "materialization.json",
+        json.dumps(materialization_body, sort_keys=True).encode(), "materialization")
+    correctness_tool = write_bound(root, "test-backend-ops", b"correctness tool", "executable")
+    profiler = write_bound(root, "rocprof", b"profiler tool", "executable")
+    correctness_tool.path.chmod(0o700)
+    profiler.path.chmod(0o700)
+    timestamp_input = write_bound(root, "timestamps.xml", b"timestamp policy", "timestamp_input")
+    placeholder_policy = E.BoundInputFile("execution_policy", (root / "policy.json").resolve(), "0" * 64)
+    shared = None
+    if shared_reward:
+        common = (root / "shared-runtime" / "common").resolve()
+        anchor_overlay = (root / "shared-runtime" / "anchor-hip").resolve()
+        candidate_overlay = (root / "shared-runtime" / "candidate-hip").resolve()
+        for directory in (common, anchor_overlay, candidate_overlay):
+            directory.mkdir(parents=True, exist_ok=True)
+        reward = write_bound(common, "llama-bench", b"shared reward", "reward_binary")
+        reward.path.chmod(0o700)
+        anchor_hip = write_bound(anchor_overlay, "libggml-hip.so.0", b"hip-anchor", "runtime_hip")
+        candidate_hip = write_bound(candidate_overlay, "libggml-hip.so.0", b"hip-candidate", "runtime_hip")
+        # The diagnostic correctness binary remains in the complete candidate
+        # build closure.  Its original HIP DSO has the same bytes as its arm
+        # overlay; the overlay is only for the shared reward executable.
+        assert candidate.hip_library_sha256 == candidate_hip.sha256
+        assert anchor.hip_library_sha256 == anchor_hip.sha256
+        runtime_body = {
+            "schema": "epyc.autokernel.shared_reward_runtime.v1",
+            "authority": E.AUTHORITY, "promotion_claim": False,
+            "measurement_binary_sha256": reward.sha256,
+            "anchor_hip_sha256": anchor_hip.sha256,
+            "candidate_hip_sha256": candidate_hip.sha256,
+            "split_runtime_manifest": {
+                "schema": "epyc.autokernel.split_reward_runtime.v1",
+                "root": str((root / "shared-runtime").resolve()),
+                "manifest_sha256": digest("shared-runtime-manifest"),
+            },
+        }
+        runtime_body["receipt_sha256"] = E.schemas.content_hash(runtime_body)
+        runtime_receipt = write_bound(root / "shared-runtime", "reward-runtime.json",
+                                      json.dumps(runtime_body, sort_keys=True).encode(), "runtime_receipt")
+        shared = E.SharedRewardRuntimeFiles(
+            measurement_binary=reward, runtime_receipt=runtime_receipt,
+            anchor_hip_library=anchor_hip, candidate_hip_library=candidate_hip)
+    c6_tool = write_bound(root, "c6-harness", b"c6 tool", "executable")
+    c6_tool.path.chmod(0o700)
+    c6_source = write_bound(root, "c6-harness.cpp", b"source", "c6_source")
+    c6_capability = write_bound(root, "c6-capability.json", b"capability", "c6_capability")
+    c6 = E.C6CorrectnessPlan(
+        argv=(str(c6_tool.path), "--mode", "oracle", "--operation", "MUL_MAT",
+              "--backend", "ROCm0", "--type-a", "q4_K",
+              "--m", "32", "--n", "1", "--k", "256", "--seed", "42",
+              "--sidecar", E.C6_SIDECAR_OUTPUT),
+        inputs=(c6_tool, c6_source, c6_capability),
+        precision_contract={
+            "required_output_dtype": "f32", "required_accumulator_dtype": "f32",
+            "atol": .01, "rtol": .01, "required_matched_ratio": .95,
+            "lowbit": True},
+        precision_equivalence_policy={
+            "operator_id": "MUL_MAT", "template_id": "fixture-q4k",
+            "input_dtype": "float32", "required_output_dtype": "f32",
+            "required_accumulator_dtype": "f32", "reduce_dimension": 256,
+            "structural_evidence_sha256": digest("c6-structural"),
+            "bound_multiplier": 1.0},
+        structural_precision_evidence={
+            "output_dtype": "f32", "accumulator_dtype": "f32",
+            "evidence_sha256": digest("c6-structural")},
+        semantic_judge_verdicts={})
+    result = E.GpuSourceEvidencePlan(
+        campaign_id="ak-gpu-source-evidence-test",
+        device_id="mi210_0",
+        manifest_sha256=manifest.sha256, model_sha256=model.sha256,
+        workload_sha256=workload.sha256, runtime_config_sha256=runtime.sha256,
+        candidate=candidate, anchor=anchor,
+        correctness_argv=(str(correctness_tool.path), "--op", "MUL_MAT",
+                          "--binary", str(candidate_files.binary.path),
+                          "--model", str(model.path), "--workload", str(workload.path),
+                          "--config", str(runtime.path)),
+        correctness_backend="ROCm0",
+        correctness_op="MUL_MAT",
+        expected_correctness_cases=3,
+        candidate_rocprof_argv=(str(profiler.path), "-i", str(timestamp_input.path),
+                                "--candidate", str(shared.measurement_binary.path if shared else candidate_files.binary.path),
+                                "--model", str(model.path), "--workload", str(workload.path),
+                                "--config", str(runtime.path)),
+        anchor_rocprof_argv=(str(profiler.path), "-i", str(timestamp_input.path),
+                             "--candidate", str(shared.measurement_binary.path if shared else anchor_files.binary.path),
+                             "--model", str(model.path), "--workload", str(workload.path),
+                             "--config", str(runtime.path)),
+        dispatch=E.DispatchContract(
+            candidate_exact=(E.ExactDispatch(
+                "new_kernel", r"^new_kernel$", 2, 128, 64, 0, 2),),
+            anchor_exact=(E.ExactDispatch(
+                "old_kernel", r"^old_kernel$", 2, 256, 64, 512, 4),),
+            candidate_forbidden=(E.ForbiddenDispatch(
+                "candidate_has_no_old", r"^old_kernel$"),),
+            anchor_forbidden=(E.ForbiddenDispatch(
+                "anchor_has_no_new", r"^new_kernel$"),),
+            invariants=(E.InvariantDispatch("hot_invariant", r"^hot_kernel$"),),
+        ),
+        identity_files=E.EvidenceIdentityFiles(
+            candidate_files, anchor_files, manifest, model, workload, runtime,
+            materialization, shared),
+        policy=placeholder_policy,
+        correctness_inputs=(correctness_tool, candidate_files.binary),
+        candidate_rocprof_inputs=(profiler, timestamp_input,
+                                  shared.measurement_binary if shared else candidate_files.binary),
+        anchor_rocprof_inputs=(profiler, timestamp_input,
+                               shared.measurement_binary if shared else anchor_files.binary),
+        required_correctness_argv_paths=(candidate_files.binary.path, model.path,
+                                         workload.path, runtime.path),
+        required_candidate_rocprof_argv_paths=((shared.measurement_binary.path if shared else candidate_files.binary.path), model.path,
+                                               workload.path, runtime.path),
+        required_anchor_rocprof_argv_paths=((shared.measurement_binary.path if shared else anchor_files.binary.path), model.path,
+                                            workload.path, runtime.path),
+        execution_cwd=root,
+        correctness_environment=(("HIP_VISIBLE_DEVICES", "0"),
+                                 ("LD_LIBRARY_PATH", str(candidate_files.hip_library.path.parent))),
+        candidate_rocprof_environment=(("HIP_VISIBLE_DEVICES", "0"),
+                                       ("LD_LIBRARY_PATH", (str(shared.candidate_hip_library.path.parent) + ":" + str(shared.measurement_binary.path.parent)) if shared else str(candidate_files.hip_library.path.parent))),
+        anchor_rocprof_environment=(("HIP_VISIBLE_DEVICES", "0"),
+                                    ("LD_LIBRARY_PATH", (str(shared.anchor_hip_library.path.parent) + ":" + str(shared.measurement_binary.path.parent)) if shared else str(anchor_files.hip_library.path.parent))),
+        shared_runtime=shared, c6_correctness=c6)
+    policy_path = placeholder_policy.path
+    policy_path.write_text(json.dumps(E._policy_payload(result), sort_keys=True))
+    policy = E.BoundInputFile(
+        "execution_policy", policy_path,
+        hashlib.sha256(policy_path.read_bytes()).hexdigest())
+    return replace(result, policy=policy)
+
+
+class FakeClaim:
+    def __init__(self, number, device, kwargs, *, missing_release=False):
+        self.number = number
+        self.missing_release = missing_release
+        self.released = False
+        self.value = {
+            "schema": "epyc.autokernel.device_claim_receipt.v1",
+            "claim_id": f"akd-test-{number}", "device_id": device,
+            "lock_path": f"/tmp/gpu_device.{device}.lock", "state": "held",
+            "holder_pid": 9000 + number, "holder_start_ticks": 100 + number,
+            "holder_boot_id": "boot-test", "host": "test-host",
+            "holder_label": kwargs["holder_label"], "purpose": kwargs["purpose"],
+            "campaign_id": kwargs["campaign_id"],
+            "acquired_at": "2026-08-13T00:00:00Z", "expires_at": None,
+            "released_at": None, "reclaimed_from": None,
+        }
+
+    def receipt(self):
+        return dict(self.value)
+
+    def release(self):
+        self.released = True
+        value = dict(self.value)
+        if not self.missing_release:
+            value["released_at"] = "2026-08-13T00:01:00Z"
+        return value
+
+
+class ClaimFactory:
+    def __init__(self, *, missing_release_at=None):
+        self.claims = []
+        self.missing_release_at = missing_release_at
+
+    def __call__(self, device, **kwargs):
+        number = len(self.claims) + 1
+        claim = FakeClaim(
+            number, device, kwargs,
+            missing_release=number == self.missing_release_at)
+        self.claims.append(claim)
+        return claim
+
+
+def csv_text(arm: str, *, inverse_bad=False, invariant_changed=False,
+             forbidden=False) -> str:
+    header = "Index,KernelName,grd,wgr,lds,BeginNs,EndNs\n"
+    rows = []
+    kernel = "new_kernel" if arm == "candidate" or inverse_bad else "old_kernel"
+    grid, lds = ((128, 0) if kernel == "new_kernel" else (256, 512))
+    rows.extend([
+        f"0,{kernel},{grid},64,{lds},10,20",
+        f"1,{kernel},{grid},64,{lds},21,30",
+    ])
+    invariant_grid = 128 if invariant_changed and arm == "anchor" else 64
+    rows.append(f"2,hot_kernel,{invariant_grid},64,0,31,40")
+    if forbidden:
+        rows.append("3,old_kernel,256,64,512,41,50")
+    return header + "\n".join(rows) + "\n"
+
+
+def correctness_console(summary: str = "3/3 tests passed", *,
+                        backend: str = "ROCm0",
+                        op: str = "MUL_MAT") -> str:
+    match = re.fullmatch(r"(\d+)/(\d+) tests passed", summary)
+    if match is None:
+        return summary + "\n"
+    passed, total = (int(value) for value in match.groups())
+    cases = [
+        f"  {op}(case={index}): {'OK' if index < passed else 'FAIL'}"
+        for index in range(total)
+    ]
+    backend_status = "OK" if passed == total else "FAIL"
+    backends_passed = 2 if backend_status == "OK" else 1
+    overall = "OK" if backend_status == "OK" else "FAIL"
+    return "\n".join((
+        "Testing 2 devices", "", f"Backend 1/2: {backend}", *cases,
+        f"  {passed}/{total} tests passed", f"  Backend {backend}: {backend_status}",
+        "Backend 2/2: CPU", "  Skipping",
+        f"{backends_passed}/2 backends passed", overall, ""))
+
+
+class FakeExecutors:
+    def __init__(self, *, correctness_exit=0, correctness_summary="3/3 tests passed",
+                 non_overlap=False, inverse_bad=False, invariant_changed=False,
+                 forbidden=False, rocprof_exit=0, runtime_maps=None,
+                 c6_nondeterministic=False, c6_partial=False,
+                 c6_wrong_seed=False, c6_stall_ready=False,
+                 c6_candidate_exit=0):
+        self.calls = []
+        self.correctness_exit = correctness_exit
+        self.correctness_summary = correctness_summary
+        self.non_overlap = non_overlap
+        self.inverse_bad = inverse_bad
+        self.invariant_changed = invariant_changed
+        self.forbidden = forbidden
+        self.rocprof_exit = rocprof_exit
+        self.runtime_maps = runtime_maps or {}
+        self.c6_nondeterministic = c6_nondeterministic
+        self.c6_partial = c6_partial
+        self.c6_wrong_seed = c6_wrong_seed
+        self.c6_stall_ready = c6_stall_ready
+        self.c6_candidate_exit = c6_candidate_exit
+        self.c6_receipt_seen_before_target = False
+        self.c6_operation = "MUL_MAT"
+        self.c6_leg_calls = 0
+
+    def _c6_witness(self, option, m, n, k):
+        output_elements = (m*n*14 if self.c6_operation == "FLASH_ATTN_EXT"
+                           else m*n)
+        output = struct.pack(
+            f"<{output_elements}f",
+            *[float(index) / max(1, output_elements)
+              for index in range(output_elements)])
+        output_f64 = struct.pack(
+            f"<{output_elements}d",
+            *[float(index) / max(1, output_elements)
+              for index in range(output_elements)])
+        if self.c6_operation == "MUL_MAT":
+            witness = {"weights_hex": "00" * 128,
+                       "activations_f32le_hex": "00" * (k*n*4)}
+        elif self.c6_operation == "RMS_NORM":
+            witness = {"activations_f32le_hex": "00" * (m*n*4),
+                       "scale_f32le_hex": "00" * (m*4)}
+        else:
+            witness = {"query_f32le_hex": "00" * (m*n*14*4),
+                       "key_f16le_hex": "00" * (m*k*2*2),
+                       "value_f16le_hex": "00" * (m*k*2*2)}
+        return output_elements, output, output_f64, witness
+
+    def correctness(self, invocation):
+        self.calls.append((invocation.kind, invocation.arm, invocation.argv,
+                           invocation.environment))
+        if "--mode" in invocation.argv:
+            option = {invocation.argv[index]: invocation.argv[index + 1]
+                      for index in range(1, len(invocation.argv), 2)}
+            mode = option["--mode"]
+            self.c6_operation = option["--operation"]
+            m, n, k = (int(option[name]) for name in ("--m", "--n", "--k"))
+            output_elements, output, output_f64, witness = self._c6_witness(
+                option, m, n, k)
+            if mode == "oracle":
+                sidecar = Path(option["--sidecar"])
+                sidecar.write_text(json.dumps({
+                    "schema": E.C6_ORACLE_SIDECAR_SCHEMA,
+                    "backend": option["--backend"],
+                    "operation": self.c6_operation,
+                    "type_a": option["--type-a"], "m": m, "n": n, "k": k,
+                    "seed": (int(option["--seed"]) - 1 if self.c6_wrong_seed
+                             else int(option["--seed"])),
+                    "output_elements": output_elements,
+                    "input_witness": witness,
+                    "reference_output_f32le_hex": output.hex(),
+                    "reference_output_f64le_hex": output_f64.hex(),
+                }, sort_keys=True))
+                invocation.stdout_path.write_text(
+                    getattr(self, "c6_oracle_stdout", "native C6 oracle complete\n"))
+            else:
+                self.c6_leg_calls += 1
+                leg = self.c6_leg_calls
+                if not self.c6_stall_ready:
+                    Path(option["--ready-file"]).write_bytes(b"R")
+                chosen = output
+                if self.c6_nondeterministic and leg == 3:
+                    chosen = output[:-1] + bytes([output[-1] ^ 1])
+                Path(option["--output"]).write_bytes(chosen)
+                invocation.stdout_path.write_text(getattr(
+                    self, "c6_leg_stdout", f"native C6 candidate leg {leg} complete\n"))
+                exit_code = self.c6_candidate_exit
+                if self.c6_partial and leg == 3:
+                    exit_code = 1
+                invocation.stderr_path.write_text("")
+                return self._capture(invocation, exit_code)
+            invocation.stderr_path.write_text("")
+            return self._capture(invocation, 0)
+        if "--sidecar" in invocation.argv:
+            sidecar = Path(invocation.argv[invocation.argv.index("--sidecar") + 1])
+            option = {invocation.argv[index]: invocation.argv[index + 1]
+                      for index in range(1, len(invocation.argv), 2)}
+            self.c6_operation = option["--operation"]
+            m, n, k = (int(option[name]) for name in ("--m", "--n", "--k"))
+            output_elements, output, output_f64, witness = self._c6_witness(
+                option, m, n, k)
+            sidecar.write_text(json.dumps({
+                "schema": E.C6_SIDECAR_SCHEMA,
+                "sequence": ["reference", "candidate-1", "candidate-2", "candidate-3"],
+                "backend": option["--backend"], "operation": self.c6_operation,
+                "type_a": option["--type-a"], "type_b": "f32",
+                "output_dtype": "f32", "m": m, "n": n, "k": k,
+                "seed": (int(option["--seed"]) - 1 if self.c6_wrong_seed
+                         else int(option["--seed"])),
+                "output_elements": output_elements,
+                "input_witness": witness,
+                "reference_output_f32le_hex": output.hex(),
+                "reference_output_f64le_hex": output_f64.hex(),
+                "candidate_outputs_f32le_hex": (
+                    [output.hex()] * 2 if self.c6_partial else
+                    [output.hex(), output.hex(),
+                     (output[:-1] + bytes([output[-1] ^ 1])).hex()]
+                    if self.c6_nondeterministic else [output.hex()] * 3),
+                "candidate_clone_ids": (
+                    ["candidate-1", "candidate-2"] if self.c6_partial else
+                    ["candidate-1", "candidate-2", "candidate-3"]),
+            }, sort_keys=True))
+            invocation.stdout_path.write_text("native C6 complete\n")
+        else:
+            c6_receipt = invocation.stdout_path.parent / "c6-receipt.json"
+            if not c6_receipt.is_file():
+                c6_receipt = invocation.stdout_path.parent.parent / "c6-receipt.json"
+            self.c6_receipt_seen_before_target = c6_receipt.is_file()
+            if self.c6_receipt_seen_before_target:
+                E.proofs.load_receipt(
+                    c6_receipt, schema=E.C6_CORRECTNESS_SCHEMA)
+            invocation.stdout_path.write_text(correctness_console(
+                self.correctness_summary, op=self.c6_operation))
+        invocation.stderr_path.write_text("")
+        return self._capture(
+            invocation, 0 if "--sidecar" in invocation.argv
+            else self.correctness_exit)
+
+    def rocprof(self, invocation):
+        self.calls.append((invocation.kind, invocation.arm, invocation.argv,
+                           invocation.environment))
+        invocation.stdout_path.write_text(f"{invocation.arm} profile complete\n")
+        invocation.stderr_path.write_text("")
+        invocation.timestamp_csv_path.write_text(csv_text(
+            invocation.arm, inverse_bad=self.inverse_bad,
+            invariant_changed=self.invariant_changed,
+            forbidden=self.forbidden and invocation.arm == "candidate"))
+        return self._capture(invocation, self.rocprof_exit)
+
+    def _capture(self, invocation, exit_code):
+        timestamp = 99 if self.non_overlap else 150
+        return E.ExecutionCapture(
+            argv=invocation.argv, exit_code=exit_code, child_pid=1234,
+            started_at="2026-08-13T00:00:00Z",
+            ended_at="2026-08-13T00:00:01Z",
+            started_monotonic_ns=100, ended_monotonic_ns=200,
+            samples=(E.GpuResidencySample(
+                observed_monotonic_ns=timestamp, device_id="mi210_0",
+                kfd_pids=(1234,), vram_bytes=4096),),
+            runtime_maps_identity=self.runtime_maps.get(invocation.arm))
+
+
+def runtime_maps_for(current: E.GpuSourceEvidencePlan, arm: str) -> dict:
+    assert current.shared_runtime is not None
+    runtime_body = json.loads(current.shared_runtime.runtime_receipt.path.read_text())
+    hip = (current.shared_runtime.candidate_hip_library if arm == "candidate"
+           else current.shared_runtime.anchor_hip_library)
+    body = {
+        "runtime_manifest_sha256": runtime_body["split_runtime_manifest"]["manifest_sha256"],
+        "arm": arm,
+        "reward_binary_sha256": current.shared_runtime.measurement_binary.sha256,
+        "hip_library_sha256": hip.sha256,
+        "model_path": str(current.identity_files.model.path),
+        "model_sha256": current.model_sha256,
+        "device_id": current.device_id, "kfd_pid": 1234,
+        "boot_id": "boot-test", "process_start_ticks": 99,
+        "mapped_local_sha256": {
+            str(current.shared_runtime.measurement_binary.path): current.shared_runtime.measurement_binary.sha256,
+            str(hip.path): hip.sha256,
+        },
+    }
+    body["identity_sha256"] = E.split_runtime_verifier._content_hash(
+        {"schema": E.split_runtime_verifier.MAPS_SCHEMA, **body})
+    return {"schema": E.split_runtime_verifier.RESIDENCY_SCHEMA, **body}
+
+
+def produce_evidence(directory, *, executors=None, claims=None, plan_=None,
+                     verifier=lambda _receipt: True, c6_ready_timeout_s=120.0):
+    executors = executors or FakeExecutors()
+    claims = claims or ClaimFactory()
+    bundle = E.produce_gpu_source_evidence(
+        output_root=Path(directory) / "evidence",
+        plan=plan_ or plan(Path(directory) / "inputs"),
+        correctness_executor=executors.correctness,
+        rocprof_executor=executors.rocprof,
+        claim_journal=object(), claim_acquirer=claims,
+        claim_verifier=verifier, claim_timeout_s=0,
+        c6_ready_timeout_s=c6_ready_timeout_s)
+    return bundle, executors, claims

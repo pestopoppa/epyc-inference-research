@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 
 from . import gpu_source_evidence as E
-from .test_gpu_source_evidence import correctness_console
+from ..test_support.gpu_source_evidence import correctness_console
 
 
 FIXTURE = (

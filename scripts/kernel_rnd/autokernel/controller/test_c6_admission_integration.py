@@ -14,8 +14,8 @@ from unittest.mock import patch
 from scripts.benchmark.run_autokernel_gpu_discovery import screen_effect
 
 from . import discovery_controller as D
-from . import test_gpu_source_evidence as TE
-from .test_discovery_controller import FakeCritic, Lease
+from ..test_support.discovery import RUNTIME, FakeCritic, Lease
+from ..test_support.gpu_source_evidence import digest, produce_evidence
 
 
 def _write_json(path: Path, value: dict) -> str:
@@ -29,7 +29,6 @@ class Planner:
         self.calls: list[dict] = []
 
     def attest(self):
-        from .test_discovery_controller import RUNTIME
         return {**D.SOL, "runtime": RUNTIME}
 
     def plan(self, *, context, workspace):
@@ -172,7 +171,6 @@ class GatedScreens:
         _write_json(c6_path, c6_body)
         c6_ref = D.gpu_source_proofs.load_receipt(
             c6_path, schema="epyc.autokernel.c6_correctness_receipt.v1")
-        digest = lambda label: hashlib.sha256(label.encode()).hexdigest()
         return D.SealedScreen(
             receipt_path=str(result_path),
             result_sha256=result["result_sha256"],
@@ -457,7 +455,7 @@ class TestC6AdmissionIntegration(unittest.TestCase):
         # evidence bundle has been altered.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            bundle, _, _ = TE.GpuSourceEvidenceTests().produce(root)
+            bundle, _, _ = produce_evidence(root)
             c6_ref = bundle.correctness["body"]["c6_correctness"]
             with patch.object(
                     D.gpu_source_evidence, "load_gpu_source_evidence_bundle",
@@ -494,7 +492,6 @@ class TestC6AdmissionIntegration(unittest.TestCase):
 
 class TestClassificationCarriers(unittest.TestCase):
     def test_classified_result_keeps_hotspots_and_c6_receipts(self):
-        digest = lambda label: hashlib.sha256(label.encode()).hexdigest()
         hotspot = {"symbol": "q5_hot", "share": 0.5}
         screen = D.SealedScreen(
             receipt_path="/r", result_sha256=digest("r"), effect_fraction=0.1,

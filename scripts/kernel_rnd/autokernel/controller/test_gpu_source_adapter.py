@@ -12,138 +12,15 @@ from . import discovery_controller as D
 from . import discovery_deployment_factory as F
 from . import gpu_source_adapter as A
 from . import gpu_source_evidence as E
-from .test_gpu_source_evidence import ClaimFactory, FakeExecutors, digest, plan
+from ..test_support.gpu_source_adapter import FakeDelegate, ReservationManager, make_adapter
+from ..test_support.gpu_source_evidence import digest
 from scripts.benchmark import run_autokernel_gpu_discovery as gpu_runner
 
 
-def screen_receipt(path: Path, effect: float, label: str) -> D.SealedScreen:
-    body = {
-        "schema": "epyc.autokernel.gpu_candidate_only_screen.v2",
-        "non_promotable": True,
-        "promotion_claim": False,
-        "label": label,
-        "median_relative": effect,
-    }
-    body["result_sha256"] = schemas.content_hash(body)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(body, sort_keys=True))
-    return D.SealedScreen(
-        receipt_path=str(path.resolve()), result_sha256=body["result_sha256"],
-        effect_fraction=effect, classification="candidate",
-        baseline_sha256=digest(label + "-baseline"),
-        source_proof_sha256=digest(label + "-source"),
-        dispatch_proof_sha256=digest(label + "-dispatch"))
-
-
-class FakeDelegate:
-    def __init__(self, *, build_source, proof_bundle, args_factory,
-                 runner_attest=lambda: None):
-        self.build_source = build_source
-        self.proof_bundle = proof_bundle
-        self.args_factory = args_factory
-        self.runner_attest = runner_attest
-
-    def screen(self, candidate, authorization, lease):
-        build = self.build_source(candidate, authorization, lease)
-        self.proof_bundle(candidate, build)
-        self.runner_attest()
-        return self.args_factory(candidate, build, lease).screen
-
-
-class ReservationManager:
-    def __init__(self, *, waits=0):
-        self.waits = waits
-        self.reserve_calls = 0
-        self.borrow_calls = 0
-        self.release_calls = 0
-        self.active = False
-        self.outer = E.device_claim.ClaimReceipt(
-            claim_id="akd-outer", device_id="mi210_0", lock_path="/claim",
-            state="held", holder_pid=1, holder_start_ticks=1,
-            holder_boot_id="boot", host="host", holder_label="outer",
-            purpose="outer reservation", campaign_id="ak-gpu-source-evidence-test",
-            acquired_at="2026-08-14T00:00:00Z")
-
-    def reserve(self, operation_key):
-        self.reserve_calls += 1
-        if self.reserve_calls <= self.waits:
-            raise D.ResourceWait(
-                "busy", receipt={"admitted": False, "phase": "pre_executor_reservation",
-                                 "reason": "device_busy", "device_id": "mi210_0",
-                                 "operation_key": operation_key, "promotion_claim": False})
-        self.active = True
-        return self.outer.to_dict()
-
-    def borrower(self, _operation_key):
-        def acquire(_device, **_kwargs):
-            self.borrow_calls += 1
-            return F._BorrowedDeviceClaim(self.outer.to_dict())
-        return acquire
-
-    def release(self, _operation_key):
-        if not self.active:
-            return None
-        self.release_calls += 1
-        self.active = False
-        return F.replace(self.outer, released_at="2026-08-14T00:01:00Z").to_dict()
-
-
 class GpuSourceAdapterTests(unittest.TestCase):
-    def setup(self, directory: str, *, series=False):
-        root = Path(directory).resolve()
-        production = root / "production"
-        production.mkdir(parents=True)
-        subprocess.run(["git", "init", "-q", str(production)], check=True)
-        subprocess.run(["git", "-C", str(production), "config", "user.email", "test@example.invalid"], check=True)
-        subprocess.run(["git", "-C", str(production), "config", "user.name", "Test"], check=True)
-        (production / "README").write_text("frozen\n")
-        subprocess.run(["git", "-C", str(production), "add", "README"], check=True)
-        subprocess.run(["git", "-C", str(production), "commit", "-qm", "freeze"], check=True)
-        protected_readme = E.BoundInputFile(
-            "production_artifact", (production / "README").resolve(),
-            __import__("hashlib").sha256((production / "README").read_bytes()).hexdigest())
-        evidence_plan = plan(root / "inputs")
-        (root / "candidate-build").mkdir()
-        (root / "anchor-build").mkdir()
-        build = D.GpuSourceBuild(
-            anchor_build=(root / "anchor-build").resolve(),
-            candidate_build=(root / "candidate-build").resolve(),
-            candidate_identity=evidence_plan.candidate,
-            anchor_identity=evidence_plan.anchor)
-        current = screen_receipt(root / "measured/current.json", .12, "current")
-        prior = screen_receipt(root / "measured/prior.json", .08, "prior")
-        executors, claims = FakeExecutors(), ClaimFactory()
-        adapter = A.build_governed_gpu_source_adapter(
-            operations_root=(root / "operations").resolve(),
-            build_source=lambda *_: build,
-            plan_factory=lambda *_: evidence_plan,
-            args_factory=lambda *_: SimpleNamespace(
-                screen=current,
-                output_dir=str(root / "operations" / digest("operation") /
-                               "runner" / "screen")),
-            correctness_executor=executors.correctness,
-            rocprof_executor=executors.rocprof,
-            claim_journal=object(), claim_acquirer=claims,
-            claim_verifier=lambda _receipt: True, claim_timeout_s=0,
-            protected_roots=(production.resolve(),),
-            protected_files=(protected_readme,),
-            receipt_series=(lambda _candidate, result: (prior, result))
-                           if series else (lambda _candidate, result: (result,)))
-        candidate = SimpleNamespace(source_manifest_sha256=evidence_plan.manifest_sha256)
-        authorization = {"claim": "candidate-only", "promotion_claim": False}
-        operation_key = digest("operation")
-        lease = {"admitted": True, "operation_key": operation_key}
-        inflight = {
-            "operation_key": operation_key,
-            "candidate": {"source_manifest_sha256": evidence_plan.manifest_sha256},
-            "authorization": authorization,
-            "lease": lease,
-        }
-        return adapter, candidate, authorization, lease, inflight, current, executors
-
     def test_factory_screen_and_reconcile_sealed_result_with_series(self):
         with tempfile.TemporaryDirectory() as directory:
-            values = self.setup(directory, series=True)
+            values = make_adapter(directory, series=True)
             adapter, candidate, authorization, lease, inflight, current, executors = values
             with mock.patch.object(D, "GpuSourceScreener", FakeDelegate):
                 screened = adapter.screen(candidate, authorization, lease)
@@ -158,7 +35,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_absent_is_safe_partial_and_tamper_are_ambiguous(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, _ = make_adapter(directory)
             self.assertEqual(adapter.reconcile(inflight).status, "safe_to_start")
             root = adapter._root(lease["operation_key"])
             root.mkdir(parents=True)
@@ -166,7 +43,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
             self.assertEqual(recovery.status, "ambiguous")
             self.assertIn("operation intent must be a regular", recovery.reason)
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, _ = make_adapter(directory)
             root = adapter._root(lease["operation_key"])
             root.mkdir(parents=True)
             E._seal(root / "intent.json", A._intent_body(
@@ -174,7 +51,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
                 authorization=authorization, lease=lease))
             self.assertEqual(adapter.reconcile(inflight).status, "safe_to_start")
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, _ = make_adapter(directory)
             with mock.patch.object(D, "GpuSourceScreener", FakeDelegate):
                 adapter.screen(candidate, authorization, lease)
             result = adapter._root(lease["operation_key"]) / "screen-result.json"
@@ -183,7 +60,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_recovery_reports_contradictory_correctness_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, _, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, _, _ = make_adapter(directory)
             root = adapter._root(lease["operation_key"])
             correctness = root / "proof" / "correctness"
             correctness.mkdir(parents=True)
@@ -202,7 +79,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_wrong_operation_candidate_or_lease_is_ambiguous(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, _ = make_adapter(directory)
             with mock.patch.object(D, "GpuSourceScreener", FakeDelegate):
                 adapter.screen(candidate, authorization, lease)
             wrong = dict(inflight)
@@ -214,7 +91,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_existing_operation_never_restarts(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, executors = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, executors = make_adapter(directory)
             adapter._root(lease["operation_key"]).mkdir(parents=True)
             with self.assertRaisesRegex(A.GpuSourceAdapterError, "reconcile"):
                 adapter.screen(candidate, authorization, lease)
@@ -233,7 +110,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
                 raise StopAfterRunnerPlan("runner plan sealed")
 
         with tempfile.TemporaryDirectory() as directory:
-            values = self.setup(directory)
+            values = make_adapter(directory)
             adapter, candidate, authorization, lease, inflight, current, executors = values
             operation = adapter._root(lease["operation_key"])
 
@@ -268,7 +145,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
             pass
 
         with tempfile.TemporaryDirectory() as directory:
-            values = self.setup(directory)
+            values = make_adapter(directory)
             adapter, candidate, authorization, lease, inflight, current, executors = values
             operation = adapter._root(lease["operation_key"])
             decision = {
@@ -391,7 +268,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_race_after_build_is_resumable_wait_with_zero_gpu_executors(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, inflight, current, executors = self.setup(directory)
+            adapter, candidate, authorization, lease, inflight, current, executors = make_adapter(directory)
             manager = ReservationManager(waits=1)
             adapter.reservation_manager = manager
             original_build = adapter.build_source
@@ -435,7 +312,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
     def test_probe_build_reservation_execution_and_release_are_ordered(self):
         with tempfile.TemporaryDirectory() as directory:
             adapter, candidate, authorization, _lease, _inflight, _current, _executors = \
-                self.setup(directory)
+                make_adapter(directory)
             events = []
             original_build = adapter.build_source
             original_correctness = adapter.correctness_executor
@@ -559,7 +436,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
                 ("runner", 1, 1), ("result", 1, 1)):
             with self.subTest(stage=stage), tempfile.TemporaryDirectory() as directory:
                 adapter, candidate, authorization, lease, _inflight, _current, _executors = \
-                    self.setup(directory)
+                    make_adapter(directory)
                 manager = ReservationManager()
                 adapter.reservation_manager = manager
                 if stage == "plan":
@@ -622,7 +499,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             adapter, candidate, authorization, lease, inflight, _current, _ = \
-                self.setup(directory)
+                make_adapter(directory)
             operation_root = adapter._root(lease["operation_key"])
             off = SimpleNamespace(
                 output_dir=str(operation_root / "runner/s1/measurement-graphs-off"))
@@ -640,7 +517,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_protected_tree_change_during_builder_refuses(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(str(Path(directory) / "one"))
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(str(Path(directory) / "one"))
             original = adapter.build_source
             protected = adapter.protected_roots[0]
             def mutating_builder(*args):
@@ -656,7 +533,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_preexisting_untracked_sidecar_is_tolerated_but_changed_sidecar_refuses(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(str(Path(directory) / "two"))
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(str(Path(directory) / "two"))
             protected = adapter.protected_roots[0]
             (protected / ".gitnexusignore").write_text("preexisting\n")
             with mock.patch.object(D, "GpuSourceScreener", FakeDelegate):
@@ -664,7 +541,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_preexisting_tracked_worktree_and_index_dirt_is_bound_not_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(directory)
             protected = adapter.protected_roots[0]
             (protected / "TRACKED").write_text("clean\n")
             subprocess.run(["git", "-C", str(protected), "add", "TRACKED"], check=True)
@@ -681,7 +558,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_nested_untracked_directory_is_bound_and_mutation_refuses(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(directory)
             protected = adapter.protected_roots[0]
             nested = protected / "tools/math-tools/external/eigen/src"
             nested.mkdir(parents=True)
@@ -704,7 +581,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
 
     def test_preexisting_index_dirt_changed_during_builder_refuses(self):
         with tempfile.TemporaryDirectory() as directory:
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(directory)
             protected = adapter.protected_roots[0]
             staged = protected / "STAGED"
             staged.write_text("preexisting\n")
@@ -726,7 +603,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
         cases = ("symlink", "fifo", "hardlink")
         for case in cases:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
-                adapter, *_ = self.setup(directory)
+                adapter, *_ = make_adapter(directory)
                 protected = adapter.protected_roots[0]
                 nested = protected / "untracked"
                 nested.mkdir()
@@ -744,7 +621,7 @@ class GpuSourceAdapterTests(unittest.TestCase):
                                           adapter.protected_files)
             # A new operation with a sidecar mutation is still a protected-root
             # mutation even though untracked sidecars are not a cleanliness veto.
-            adapter, candidate, authorization, lease, _inflight, _current, _ = self.setup(directory)
+            adapter, candidate, authorization, lease, _inflight, _current, _ = make_adapter(directory)
             protected = adapter.protected_roots[0]
             (protected / ".gitnexusignore").write_text("preexisting\n")
             original = adapter.build_source

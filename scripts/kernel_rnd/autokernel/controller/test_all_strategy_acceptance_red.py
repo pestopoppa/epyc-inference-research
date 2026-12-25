@@ -16,16 +16,18 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from scripts.benchmark import test_run_autokernel_gpu_discovery as TR
-from .. import hypothesis_portfolio
+from .. import hypothesis_portfolio, source_candidate
+from ..test_support.discovery import (
+    RUNTIME, FakeCritic, FakeScreen, Lease as DiscoveryLease, portfolio_candidate,
+    portfolio_config, portfolio_record, source_package,
+)
+from ..test_support.gpu_runner import FakeBenchProcess, bench_row, fake_build
+from ..test_support.gpu_source_adapter import FakeDelegate, ReservationManager, make_adapter
+from ..test_support.gpu_source_evidence import ClaimFactory, FakeExecutors, plan as _c6_plan
+from ..test_support.static_build import invoke_build, make_static_build
 from . import discovery_controller as C
 from . import discovery_deployment_factory as F
 from . import gpu_source_evidence as E
-from . import test_discovery_controller as TD
-from . import test_discovery_static_registry as TSR
-from . import test_gpu_source_adapter as TA
-from .test_gpu_source_evidence import ClaimFactory, FakeExecutors
-from .test_gpu_source_evidence import plan as _c6_plan
 
 
 def plan(*args, **kwargs):
@@ -49,12 +51,6 @@ ELIGIBLE = (
 
 
 class AllStrategyAcceptanceRedGate(unittest.TestCase):
-    def setUp(self):
-        patcher = mock.patch.object(TA, "plan", plan)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        super().setUp()
-
     @classmethod
     def setUpClass(cls) -> None:
         cls.portfolio = hypothesis_portfolio.load(
@@ -128,8 +124,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             hypothesis_portfolio_sha256=portfolio.sha256)
 
     @staticmethod
-    def _bound_candidate(fixture, binding, context, sequence):
-        base = fixture.portfolio_candidate(binding)
+    def _bound_candidate(binding, context, sequence):
+        base = portfolio_candidate(binding)
         assignment = context["authoring_assignment"]
         patch = base.source_manifest.patch_bytes.replace(
             b"+y\n", f"+y{sequence}\n".encode())
@@ -149,7 +145,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_measured_terminal_automatically_selects_next_then_exhausts(self):
         """All four ranks must advance without an operator/controller restart."""
-        fixture = TD.Tests(methodName="runTest")
         records = sorted(
             self.portfolio.eligible_hypotheses(),
             key=lambda row: row["priority"]["rank"])
@@ -160,14 +155,13 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.sequence = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.sequence += 1
                 binding = context["authoring_assignment"]["portfolio_binding"]
                 self.selected.append(binding["hypothesis_id"])
-                return AllStrategyAcceptanceRedGate._bound_candidate(
-                    fixture, binding, context, self.sequence)
+                return AllStrategyAcceptanceRedGate._bound_candidate(binding, context, self.sequence)
 
         class NegativeScreen:
             def __init__(self):
@@ -192,9 +186,9 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             planner = Planner()
             result = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic(["accept"] * len(expected)),
+                critic=FakeCritic(["accept"] * len(expected)),
                 screener=NegativeScreen(),
-                lease=TD.Lease())
+                lease=DiscoveryLease())
         self.assertEqual(planner.selected, expected)
         self.assertEqual(result["terminal_reason"], "portfolio_exhausted")
         self.assertEqual(set(result["portfolio_terminals"]),
@@ -205,7 +199,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_v24_timed_output_divergence_spends_once_and_advances_strategy(self):
         """A sealed 9/9 candidate divergence is final, visible, and idempotent."""
-        fixture = TD.Tests(methodName="runTest")
         records_by_id = {
             row["hypothesis_id"]: row
             for row in self.portfolio.eligible_hypotheses()}
@@ -221,14 +214,13 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.sequence = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.sequence += 1
                 binding = context["authoring_assignment"]["portfolio_binding"]
                 self.selected.append(binding["hypothesis_id"])
-                return AllStrategyAcceptanceRedGate._bound_candidate(
-                    fixture, binding, context, self.sequence)
+                return AllStrategyAcceptanceRedGate._bound_candidate(binding, context, self.sequence)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -271,12 +263,12 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             planner, screen = Planner(), Screen()
             result = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic(["accept", "accept", "accept"]),
-                screener=screen, lease=TD.Lease())
+                critic=FakeCritic(["accept", "accept", "accept"]),
+                screener=screen, lease=DiscoveryLease())
             before = (list(planner.selected), list(screen.calls))
             reopened = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic([]), screener=screen, lease=TD.Lease())
+                critic=FakeCritic([]), screener=screen, lease=DiscoveryLease())
 
         self.assertEqual(planner.selected,
                          [records[0]["hypothesis_id"],
@@ -312,7 +304,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_infrastructure_ambiguity_preserves_state_and_requires_fresh_operation(self):
         """Per-arm integrity failure retries without spending any budget."""
-        fixture = TD.Tests(methodName="runTest")
         record = next(
             row for row in self.portfolio.eligible_hypotheses()
             if row["hypothesis_id"] == "akh-v2-q8-quantizer-new-mechanism")
@@ -321,15 +312,14 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             def __init__(self):
                 self.calls = 0
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
             def plan(self, *, context, workspace):
                 self.calls += 1
                 return AllStrategyAcceptanceRedGate._bound_candidate(
-                    fixture,
                     context["authoring_assignment"]["portfolio_binding"],
                     context, 1)
 
-        class Lease(TD.Lease):
+        class Lease(DiscoveryLease):
             def __init__(self):
                 self.operations = []
             def admit(self, item, *, operation_key):
@@ -361,7 +351,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             config = self._real_portfolio_config(root, [record], iterations=1)
             planner, lease, screen = Planner(), Lease(), Screen(root)
             first = C.run_controller(
-                config, planner=planner, critic=TD.FakeCritic(["accept"]),
+                config, planner=planner, critic=FakeCritic(["accept"]),
                 screener=screen, lease=lease)
             self.assertEqual(first["next"], 1)
             self.assertEqual(first["scientific_attempts"], 0)
@@ -370,7 +360,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             self.assertEqual(len(first["infrastructure_ambiguities"]), 1)
             self.assertEqual(first.get("attempted_candidate_identities", {}), {})
             second = C.run_controller(
-                config, planner=planner, critic=TD.FakeCritic([]),
+                config, planner=planner, critic=FakeCritic([]),
                 screener=screen, lease=lease)
             self.assertNotEqual(lease.operations[0], lease.operations[1])
             self.assertEqual(planner.calls, 1)
@@ -406,7 +396,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_identical_patch_new_envelope_is_rejected_before_critic_and_lease(self):
         """Per-turn IDs cannot disguise a repeated source implementation."""
-        fixture = TD.Tests(methodName="runTest")
         record = next(
             row for row in self.portfolio.eligible_hypotheses()
             if row["hypothesis_id"] == "akh-v2-q8-quantizer-new-mechanism")
@@ -417,18 +406,17 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             def __init__(self):
                 self.calls = 0
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
             def plan(self, *, context, workspace):
                 self.calls += 1
                 # Turn two changes every envelope ID but repeats sequence 1's
                 # exact patch.  Turn three is a corrected distinct patch.
                 sequence = 1 if self.calls < 3 else 2
                 return AllStrategyAcceptanceRedGate._bound_candidate(
-                    fixture,
                     context["authoring_assignment"]["portfolio_binding"],
                     context, sequence)
 
-        class Critic(TD.FakeCritic):
+        class Critic(FakeCritic):
             def __init__(self):
                 super().__init__(["accept", "accept"])
                 self.calls = 0
@@ -436,7 +424,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.calls += 1
                 return super().review(*args, **kwargs)
 
-        class Lease(TD.Lease):
+        class Lease(DiscoveryLease):
             def __init__(self):
                 self.operations = []
             def admit(self, item, *, operation_key):
@@ -447,7 +435,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             root = Path(directory)
             config = self._real_portfolio_config(root, [record], iterations=2)
             planner, critic, lease = Planner(), Critic(), Lease()
-            screen = TD.FakeScreen([-0.01, -0.02])
+            screen = FakeScreen([-0.01, -0.02])
             state = C.run_controller(
                 config, planner=planner, critic=critic,
                 screener=screen, lease=lease)
@@ -473,7 +461,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_each_strategy_positive_s1_runs_one_s2_then_nominates(self):
         """Replication reuses the candidate and never asks either actor twice."""
-        fixture = TD.Tests(methodName="runTest")
         records = {
             row["hypothesis_id"]: row
             for row in self.portfolio.eligible_hypotheses()}
@@ -487,16 +474,15 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                         self.calls = 0
 
                     def attest(self):
-                        return {**C.SOL, "runtime": TD.RUNTIME}
+                        return {**C.SOL, "runtime": RUNTIME}
 
                     def plan(self, *, context, workspace):
                         self.calls += 1
                         binding = context[
                             "authoring_assignment"]["portfolio_binding"]
-                        return AllStrategyAcceptanceRedGate._bound_candidate(
-                            fixture, binding, context, self.calls)
+                        return AllStrategyAcceptanceRedGate._bound_candidate(binding, context, self.calls)
 
-                class Critic(TD.FakeCritic):
+                class Critic(FakeCritic):
                     def __init__(self):
                         super().__init__(["accept"])
                         self.calls = 0
@@ -506,12 +492,12 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                         return super().review(*args, **kwargs)
 
                 planner, critic = Planner(), Critic()
-                screen = TD.FakeScreen([0.02, 0.02])
+                screen = FakeScreen([0.02, 0.02])
                 result = C.run_controller(
                     self._real_portfolio_config(
                         Path(directory), [record], iterations=3),
                     planner=planner, critic=critic,
-                    screener=screen, lease=TD.Lease())
+                    screener=screen, lease=DiscoveryLease())
                 self.assertEqual((planner.calls, critic.calls, screen.calls),
                                  (1, 1, 2))
                 self.assertEqual(
@@ -811,14 +797,13 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_nonpositive_exact_duration_is_measured_and_short_circuits_graphs_on(self):
         """A valid neutral/regression is evidence, not an execution refusal."""
-        fixture = TD.Tests(methodName="runTest")
-        record = fixture.portfolio_record(
+        record = portfolio_record(
             hypothesis_id="akh-exact-nonpositive", rank=1, budget=1)
         with tempfile.TemporaryDirectory() as directory:
-            config = fixture.portfolio_config(Path(directory), [record])
+            config = portfolio_config(Path(directory), [record])
             binding = C._select_portfolio_binding(
                 {"iterations": [], "portfolio_terminals": {}}, config)
-            item = fixture.portfolio_candidate(binding)
+            item = portfolio_candidate(binding)
             result = C.SealedScreen(
                 receipt_path="result.json", result_sha256="a" * 64,
                 effect_fraction=0.0, classification="candidate",
@@ -851,13 +836,12 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_graphs_on_process_environment_omits_presence_only_disable_flag(self):
         """RED: `DISABLE_GRAPHS=0` still disables graphs in llama.cpp."""
-        fixture = TR.TestGpuDiscoveryBatchedSubprocess(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = TR._build(root, rocwmma="ON", mfma="OFF")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
             model = root / "model.gguf"
             model.write_bytes(b"model")
-            process = fixture._Process(fixture._row([100.0] * 3))
+            process = FakeBenchProcess(bench_row([100.0] * 3))
             seen = []
             result = C.gpu_discovery._invoke_locked(
                 build=build, model=model, seed=8613, baseline_vram=0,
@@ -877,17 +861,16 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_graphs_on_reward_inspects_outputs_and_unique_inputs(self):
         """RED: phase/content replay must fail before its speed is scored."""
-        fixture = TR.TestGpuDiscoveryBatchedSubprocess(methodName="runTest")
         for corruption, pattern in (
                 ("output_mismatch", "output"),
                 ("reused_input", "input")):
             with self.subTest(corruption=corruption), \
                     tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                build = TR._build(root, rocwmma="ON", mfma="OFF")
+                build = fake_build(root, rocwmma="ON", mfma="OFF")
                 model = root / "model.gguf"
                 model.write_bytes(b"model")
-                row = __import__("json").loads(fixture._row([100.0] * 3))
+                row = __import__("json").loads(bench_row([100.0] * 3))
                 if corruption == "output_mismatch":
                     row["autokernel_output_hashes"] = (
                         "a0a0a0a0a0a0a065/f0f0f0f0f0f0f0ff,"
@@ -898,7 +881,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                         ["a1a1a1a1a1a1a1a1"] * 3)
                 rendered = __import__("json").dumps(row).replace(
                     '"avg_ts": 100.0', '"avg_ts": 100.000000') + "\n"
-                process = fixture._Process(rendered)
+                process = FakeBenchProcess(rendered)
                 with self.assertRaisesRegex(RuntimeError, pattern):
                     C.gpu_discovery._invoke_locked(
                         build=build, model=model, seed=8613,
@@ -1083,7 +1066,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
         class CrashAfterDurableResult(BaseException):
             pass
 
-        class EpochReservation(TA.ReservationManager):
+        class EpochReservation(ReservationManager):
             def __init__(self):
                 super().__init__()
                 self.claim_ids = []
@@ -1103,9 +1086,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.active = True
                 return self.outer.to_dict()
 
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, inflight, _current, executors = values
             manager = EpochReservation()
             adapter.reservation_manager = manager
@@ -1217,16 +1199,15 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_three_real_critic_rejections_skip_only_that_strategy(self):
         """RED: exercise the live critic_pending branch, not a helper directly."""
-        fixture = TD.Tests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
             records = [
-                fixture.portfolio_record(
+                portfolio_record(
                     hypothesis_id="akh-first", rank=1, budget=2),
-                fixture.portfolio_record(
+                portfolio_record(
                     hypothesis_id="akh-second", rank=2, budget=2),
             ]
             config = dataclasses.replace(
-                fixture.portfolio_config(Path(directory), records),
+                portfolio_config(Path(directory), records),
                 max_iterations=4)
 
             class BoundPlanner:
@@ -1246,7 +1227,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 def plan(self, *, context, workspace):
                     binding = context["authoring_assignment"]["portfolio_binding"]
                     self.selected.append(binding["hypothesis_id"])
-                    return fixture.portfolio_candidate(binding)
+                    return portfolio_candidate(binding)
 
             class Never:
                 def __getattr__(self, _name):
@@ -1257,7 +1238,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             planner = BoundPlanner()
             result = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic(["reject", "reject", "reject", "accept"]),
+                critic=FakeCritic(["reject", "reject", "reject", "accept"]),
                 screener=Never(), lease=Never())
             self.assertEqual(planner.selected,
                              ["akh-first", "akh-first", "akh-first", "akh-second"])
@@ -1266,7 +1247,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_dry_run_advances_through_every_eligible_strategy_once(self):
         """RED: authorization-only validation must not spin on rank one."""
-        fixture = TD.Tests(methodName="runTest")
 
         class BoundPlanner:
             def __init__(self):
@@ -1285,7 +1265,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             def plan(self, *, context, workspace):
                 binding = context["authoring_assignment"]["portfolio_binding"]
                 self.selected.append(binding["hypothesis_id"])
-                return fixture.portfolio_candidate(binding)
+                return portfolio_candidate(binding)
 
         class NeverCompute:
             def __getattr__(self, _name):
@@ -1307,7 +1287,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             planner = BoundPlanner()
             result = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic(["accept"] * (len(ELIGIBLE) + 1)),
+                critic=FakeCritic(["accept"] * (len(ELIGIBLE) + 1)),
                 screener=NeverCompute(), lease=NeverCompute())
         expected = [row[0] for row in ELIGIBLE]
         self.assertEqual(planner.selected, expected)
@@ -1323,7 +1303,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_planner_provider_transient_is_typed_and_retries_after_restart(self):
         """RED: an API reload cannot poison a durable planning operation."""
-        fixture = TD.Tests(methodName="runTest")
         transient_type = getattr(C, "PlannerProviderTransient", None)
         self.assertIsInstance(transient_type, type)
         self.assertTrue(issubclass(transient_type, C.PlannerOutputRefusal))
@@ -1352,7 +1331,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.selected.append(binding["hypothesis_id"])
                 if self.calls == 1:
                     raise transient_type("provider unavailable during API reload")
-                return fixture.portfolio_candidate(binding)
+                return portfolio_candidate(binding)
 
         class NeverCompute:
             def __getattr__(self, _name):
@@ -1362,10 +1341,10 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            record = fixture.portfolio_record(
+            record = portfolio_record(
                 hypothesis_id="akh-provider-retry", rank=1, budget=2)
             config = dataclasses.replace(
-                fixture.portfolio_config(root, [record]), max_iterations=3)
+                portfolio_config(root, [record]), max_iterations=3)
             planner = FlakyPlanner()
             original_save = C.DurableState.save
             stopped = [False]
@@ -1380,10 +1359,10 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                     self.assertRaises(StopAfterTransientCheckpoint):
                 C.run_controller(
                     config, planner=planner,
-                    critic=TD.FakeCritic(["accept"]),
+                    critic=FakeCritic(["accept"]),
                     screener=NeverCompute(), lease=NeverCompute())
             result = C.run_controller(
-                config, planner=planner, critic=TD.FakeCritic(["accept"]),
+                config, planner=planner, critic=FakeCritic(["accept"]),
                 screener=NeverCompute(), lease=NeverCompute())
         self.assertEqual(planner.calls, 2)
         self.assertEqual(planner.selected,
@@ -1395,7 +1374,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_repeated_planner_provider_transients_do_not_spend_turn_or_skip(self):
         """Provider/API availability is not an authored or scientific attempt."""
-        fixture = TD.Tests(methodName="runTest")
         transient_type = getattr(C, "PlannerProviderTransient", None)
         self.assertIsInstance(transient_type, type)
 
@@ -1404,13 +1382,13 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.calls = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.calls += 1
                 if self.calls <= 4:
                     raise transient_type("provider unavailable")
-                return fixture.portfolio_candidate(
+                return portfolio_candidate(
                     context["authoring_assignment"]["portfolio_binding"])
 
         class NeverCompute:
@@ -1421,16 +1399,16 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            record = fixture.portfolio_record(
+            record = portfolio_record(
                 hypothesis_id="akh-provider-endurance", rank=1, budget=1)
             # Exactly one controller/scientific turn is available.  Four API
             # reloads must not consume it or become a bounded authoring skip.
             config = dataclasses.replace(
-                fixture.portfolio_config(root, [record]), max_iterations=1)
+                portfolio_config(root, [record]), max_iterations=1)
             planner = Planner()
             result = C.run_controller(
                 config, planner=planner,
-                critic=TD.FakeCritic(["accept"]),
+                critic=FakeCritic(["accept"]),
                 screener=NeverCompute(), lease=NeverCompute())
         self.assertEqual(planner.calls, 5)
         self.assertEqual(
@@ -1444,18 +1422,17 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_critic_provider_failure_retries_without_rerunning_planner(self):
         """An API interruption leaves critic_pending as the restart point."""
-        fixture = TD.Tests(methodName="runTest")
 
         class CountingPlanner:
             def __init__(self):
                 self.calls = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.calls += 1
-                return fixture.portfolio_candidate(
+                return portfolio_candidate(
                     context["authoring_assignment"]["portfolio_binding"])
 
         class FlakyCritic:
@@ -1463,7 +1440,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.calls = 0
 
             def attest(self):
-                return TD.FakeCritic(["accept"]).attest()
+                return FakeCritic(["accept"]).attest()
 
             def review(self, *_args, **_kwargs):
                 self.calls += 1
@@ -1480,7 +1457,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config = dataclasses.replace(
-                fixture.portfolio_config(root, [fixture.portfolio_record()]),
+                portfolio_config(root, [portfolio_record()]),
                 max_iterations=1)
             planner, critic = CountingPlanner(), FlakyCritic()
             with self.assertRaisesRegex(RuntimeError,
@@ -1498,8 +1475,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_nonzero_codex_actor_exit_is_provider_transient_not_terminal(self):
         """RED: the concrete planner must map provider exits to retry policy."""
-        fixture = TD.Tests(methodName="runTest")
-        package = fixture.source_package()
+        package = source_package()
         transient_type = getattr(C, "PlannerProviderTransient", None)
         self.assertIsInstance(transient_type, type)
         with tempfile.TemporaryDirectory() as directory:
@@ -1522,7 +1498,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 returncode=75, stdout="", stderr="provider unavailable")
             with mock.patch.object(
                     C.codex_container_actor, "runtime_identity",
-                    return_value=TD.RUNTIME), mock.patch.object(
+                    return_value=RUNTIME), mock.patch.object(
                     C.codex_container_actor, "run_actor",
                     return_value=actor_result), self.assertRaises(transient_type):
                 planner.plan(
@@ -1565,40 +1541,35 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_static_builder_emits_reusable_typed_source_apply_terminal(self):
         """A known rejected patch is durable authoring evidence, not ambiguity."""
-        case = TSR.StaticBuildCacheTests(methodName="runTest")
-        fixture = case.fixture()
-        try:
-            error = C.source_candidate.SourceCandidateError(
-                "committed diff derives undeclared symbols")
-            with mock.patch.object(
-                    TSR.source_candidate, "apply_source_candidate",
-                    side_effect=error), self.assertRaises(
-                        C.SourceApplyRefusal) as first:
-                fixture.builder.build(
-                    fixture.candidate, object(), fixture.permit)
-            with self.assertRaises(C.SourceApplyRefusal) as reopened:
-                case.invoke(
-                    fixture, {**fixture.permit, "operation_key": "6" * 64})
-            self.assertEqual(first.exception.stage, "source_apply")
-            self.assertEqual(first.exception.disposition, "authoring_refused")
-            self.assertEqual(
-                (reopened.exception.receipt_path,
-                 reopened.exception.receipt_sha256),
-                (first.exception.receipt_path,
-                 first.exception.receipt_sha256))
-            receipt = Path(first.exception.receipt_path)
-            self.assertTrue(receipt.is_file())
-            self.assertEqual(
-                hashlib.sha256(receipt.read_bytes()).hexdigest(),
-                first.exception.receipt_sha256)
-            self.assertEqual(fixture.calls, [])
-        finally:
-            case.doCleanups()
+        fixture = make_static_build(self.addCleanup)
+        error = C.source_candidate.SourceCandidateError(
+            "committed diff derives undeclared symbols")
+        with mock.patch.object(
+                source_candidate, "apply_source_candidate",
+                side_effect=error), self.assertRaises(
+                    C.SourceApplyRefusal) as first:
+            fixture.builder.build(
+                fixture.candidate, object(), fixture.permit)
+        with self.assertRaises(C.SourceApplyRefusal) as reopened:
+            invoke_build(
+                fixture, {**fixture.permit, "operation_key": "6" * 64})
+        self.assertEqual(first.exception.stage, "source_apply")
+        self.assertEqual(first.exception.disposition, "authoring_refused")
+        self.assertEqual(
+            (reopened.exception.receipt_path,
+             reopened.exception.receipt_sha256),
+            (first.exception.receipt_path,
+             first.exception.receipt_sha256))
+        receipt = Path(first.exception.receipt_path)
+        self.assertTrue(receipt.is_file())
+        self.assertEqual(
+            hashlib.sha256(receipt.read_bytes()).hexdigest(),
+            first.exception.receipt_sha256)
+        self.assertEqual(fixture.calls, [])
 
     def test_static_builder_emits_reusable_typed_compile_terminal(self):
         """A completed failed build is not retried or collapsed into generic error."""
-        case = TSR.StaticBuildCacheTests(methodName="runTest")
-        fixture = case.fixture()
+        fixture = make_static_build(self.addCleanup)
         original_run_build = fixture.run_build
 
         def failed_build(*args, **kwargs):
@@ -1607,40 +1578,36 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             return result
 
         fixture.run_build = failed_build
-        try:
-            with self.assertRaises(C.CompileRefusal) as first:
-                case.invoke(fixture)
-            calls_after_terminal = list(fixture.calls)
-            with self.assertRaises(C.CompileRefusal) as reopened:
-                case.invoke(
-                    fixture, {**fixture.permit, "operation_key": "7" * 64})
-            self.assertEqual(first.exception.stage, "compile")
-            self.assertEqual(first.exception.disposition, "authoring_refused")
-            self.assertEqual(fixture.calls, calls_after_terminal)
-            self.assertEqual(
-                (reopened.exception.receipt_path,
-                 reopened.exception.receipt_sha256),
-                (first.exception.receipt_path,
-                 first.exception.receipt_sha256))
-            receipt = Path(first.exception.receipt_path)
-            self.assertEqual(
-                hashlib.sha256(receipt.read_bytes()).hexdigest(),
-                first.exception.receipt_sha256)
-        finally:
-            case.doCleanups()
+        with self.assertRaises(C.CompileRefusal) as first:
+            invoke_build(fixture)
+        calls_after_terminal = list(fixture.calls)
+        with self.assertRaises(C.CompileRefusal) as reopened:
+            invoke_build(
+                fixture, {**fixture.permit, "operation_key": "7" * 64})
+        self.assertEqual(first.exception.stage, "compile")
+        self.assertEqual(first.exception.disposition, "authoring_refused")
+        self.assertEqual(fixture.calls, calls_after_terminal)
+        self.assertEqual(
+            (reopened.exception.receipt_path,
+             reopened.exception.receipt_sha256),
+            (first.exception.receipt_path,
+             first.exception.receipt_sha256))
+        receipt = Path(first.exception.receipt_path)
+        self.assertEqual(
+            hashlib.sha256(receipt.read_bytes()).hexdigest(),
+            first.exception.receipt_sha256)
 
     def test_adapter_emits_reusable_typed_correctness_terminal(self):
         """Parsed target mismatch must be terminal without repeating the GPU call."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
             executors.correctness_summary = "2/3 tests passed"
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.CorrectnessRefusal) as first:
                 adapter.screen(candidate, authorization, lease)
             calls_after_terminal = list(executors.calls)
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.CorrectnessRefusal) as reopened:
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(executors.calls, calls_after_terminal)
@@ -1657,16 +1624,15 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_adapter_emits_reusable_typed_dispatch_terminal(self):
         """A measured forbidden/drifted route terminates without replay."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
             executors.forbidden = True
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.DispatchAttributionRefusal) as first:
                 adapter.screen(candidate, authorization, lease)
             calls_after_terminal = list(executors.calls)
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.DispatchAttributionRefusal) as reopened:
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(executors.calls, calls_after_terminal)
@@ -1685,16 +1651,15 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_cross_arm_invariant_drift_is_reusable_dispatch_terminal(self):
         """A parsed candidate/anchor topology change is a measured falsifier."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
             executors.invariant_changed = True
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.DispatchAttributionRefusal) as first:
                 adapter.screen(candidate, authorization, lease)
             calls_after_terminal = list(executors.calls)
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.DispatchAttributionRefusal) as reopened:
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(executors.calls, calls_after_terminal)
@@ -1714,9 +1679,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_malformed_profile_output_remains_ambiguous_not_falsified(self):
         """Only a parsed route mismatch may become a scientific route terminal."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
 
             def malformed(invocation):
@@ -1729,7 +1693,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 return executors._capture(invocation, 0)
 
             adapter.rocprof_executor = malformed
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(E.EvidenceProducerError) as caught:
                 adapter.screen(candidate, authorization, lease)
             self.assertNotEqual(
@@ -1740,12 +1704,11 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_dispatch_refusal_rederives_reason_before_typed_reopen(self):
         """A rewritten self-hashed terminal cannot manufacture route falsification."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
             executors.forbidden = True
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.DispatchAttributionRefusal) as first:
                 adapter.screen(candidate, authorization, lease)
             calls_after_terminal = list(executors.calls)
@@ -1756,17 +1719,16 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             forged["receipt_sha256"] = E.schemas.content_hash(forged)
             receipt.write_text(__import__("json").dumps(
                 forged, sort_keys=True) + "\n")
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(E.EvidenceProducerError):
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(executors.calls, calls_after_terminal)
 
     def test_dedicated_correctness_refusal_rederives_reason_on_reopen(self):
         """The FA second invocation has the same tamper/restart contract."""
-        helper = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            values = helper.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             adapter, candidate, authorization, lease, _inflight, _current, executors = values
             evidence_plan = plan(root / "multi-correctness-inputs")
             base_argv = list(evidence_plan.correctness_argv)
@@ -1802,7 +1764,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 return original_correctness(invocation)
 
             adapter.correctness_executor = fail_dedicated
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(C.CorrectnessRefusal) as first:
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(
@@ -1817,25 +1779,24 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             forged["receipt_sha256"] = E.schemas.content_hash(forged)
             receipt.write_text(__import__("json").dumps(
                 forged, sort_keys=True) + "\n")
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     self.assertRaises(E.EvidenceProducerError):
                 adapter.screen(candidate, authorization, lease)
             self.assertEqual(executors.calls, calls_after_terminal)
 
     def test_controller_accounts_each_typed_stage_refusal_without_ambiguity(self):
         """RED: exercise the public screen boundary and portfolio state."""
-        fixture = TD.Tests(methodName="runTest")
 
         class BoundPlanner:
             def __init__(self):
                 self.calls = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.calls += 1
-                return fixture.portfolio_candidate(
+                return portfolio_candidate(
                     context["authoring_assignment"]["portfolio_binding"])
 
         expected = (
@@ -1897,7 +1858,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 config = self._real_portfolio_config(
                     Path(directory), [record], iterations=1)
                 planner = BoundPlanner()
-                critic = TD.FakeCritic(["accept"])
+                critic = FakeCritic(["accept"])
                 screener = RefusingScreen()
                 original_save = C.DurableState.save
                 stopped = [False]
@@ -1918,7 +1879,7 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                         self.assertRaises(StopAfterStageCheckpoint):
                     C.run_controller(
                         config, planner=planner, critic=critic,
-                        screener=screener, lease=TD.Lease())
+                        screener=screener, lease=DiscoveryLease())
                 result = C.DurableState(config.output_root).load()
                 row = result["iterations"][0]
                 self.assertEqual(row["status"], disposition)
@@ -1938,7 +1899,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_controller_recovery_accounts_durable_typed_terminal(self):
         """Crash after producer terminal must not strand inflight forever."""
-        fixture = TD.Tests(methodName="runTest")
 
         class CrashAfterProducerTerminal(BaseException):
             pass
@@ -1948,11 +1908,11 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.calls = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.calls += 1
-                return fixture.portfolio_candidate(
+                return portfolio_candidate(
                     context["authoring_assignment"]["portfolio_binding"])
 
         for refusal_name, disposition in (
@@ -2009,8 +1969,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 with self.assertRaises(CrashAfterProducerTerminal):
                     C.run_controller(
                         config, planner=planner,
-                        critic=TD.FakeCritic(["accept"]),
-                        screener=screen, lease=TD.Lease())
+                        critic=FakeCritic(["accept"]),
+                        screener=screen, lease=DiscoveryLease())
                 original_save = C.DurableState.save
 
                 class StopAfterRecoveredTerminal(BaseException):
@@ -2027,8 +1987,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                         self.assertRaises(StopAfterRecoveredTerminal):
                     C.run_controller(
                         config, planner=planner,
-                        critic=TD.FakeCritic(["accept"]),
-                        screener=screen, lease=TD.Lease())
+                        critic=FakeCritic(["accept"]),
+                        screener=screen, lease=DiscoveryLease())
                 result = C.DurableState(config.output_root).load()
                 self.assertEqual(result["iterations"][0]["status"], disposition)
                 self.assertEqual((planner.calls, screen.executor_calls), (1, 1))
@@ -2037,7 +1997,6 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
 
     def test_bounded_dispatch_falsifiers_advance_to_next_hypothesis(self):
         """Candidate route terminals cannot starve the rest of the portfolio."""
-        fixture = TD.Tests(methodName="runTest")
         records_by_id = {
             row["hypothesis_id"]: row
             for row in self.portfolio.eligible_hypotheses()}
@@ -2051,14 +2010,13 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                 self.sequence = 0
 
             def attest(self):
-                return {**C.SOL, "runtime": TD.RUNTIME}
+                return {**C.SOL, "runtime": RUNTIME}
 
             def plan(self, *, context, workspace):
                 self.sequence += 1
                 binding = context["authoring_assignment"]["portfolio_binding"]
                 self.selected.append(binding["hypothesis_id"])
-                return AllStrategyAcceptanceRedGate._bound_candidate(
-                    fixture, binding, context, self.sequence)
+                return AllStrategyAcceptanceRedGate._bound_candidate(binding, context, self.sequence)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -2091,8 +2049,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                     root / "state", [first, second],
                     iterations=route_budget + 2),
                 planner=planner,
-                critic=TD.FakeCritic(["accept"] * (route_budget + 1)),
-                screener=Screen(), lease=TD.Lease())
+                critic=FakeCritic(["accept"] * (route_budget + 1)),
+                screener=Screen(), lease=DiscoveryLease())
         self.assertEqual(
             planner.selected,
             [first["hypothesis_id"]] * route_budget +
@@ -2264,12 +2222,6 @@ class EvidenceStageResumeRedGate(unittest.TestCase):
 
 
 class AdapterStageResumeRedGate(unittest.TestCase):
-    def setUp(self):
-        patcher = mock.patch.object(TA, "plan", plan)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        super().setUp()
-
     """The controller-facing adapter must reopen partial proof receipts.
 
     Producer-level reuse is insufficient: on a real controller restart,
@@ -2280,9 +2232,8 @@ class AdapterStageResumeRedGate(unittest.TestCase):
     """
 
     def _exercise(self, crash_stage: str) -> None:
-        fixture = TA.GpuSourceAdapterTests(methodName="runTest")
         with tempfile.TemporaryDirectory() as directory:
-            values = fixture.setup(directory)
+            values = make_adapter(directory, plan_factory=plan)
             (adapter, candidate, authorization, lease, inflight, current,
              executors) = values
             original_arm = E._produce_attribution_arm
@@ -2306,7 +2257,7 @@ class AdapterStageResumeRedGate(unittest.TestCase):
             else:  # pragma: no cover - test authoring error
                 self.fail(f"unknown crash stage {crash_stage}")
 
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate), \
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate), \
                     patcher, self.assertRaisesRegex(RuntimeError, "crash after"):
                 adapter.screen(candidate, authorization, lease)
 
@@ -2314,7 +2265,7 @@ class AdapterStageResumeRedGate(unittest.TestCase):
             # the already resumable producer from ever being re-entered.
             self.assertEqual(adapter.reconcile(inflight).status,
                              "safe_to_start")
-            with mock.patch.object(C, "GpuSourceScreener", TA.FakeDelegate):
+            with mock.patch.object(C, "GpuSourceScreener", FakeDelegate):
                 resumed = adapter.screen(candidate, authorization, lease)
             self.assertEqual(resumed.result_sha256, current.result_sha256)
             self.assertEqual([row[:2] for row in executors.calls], [

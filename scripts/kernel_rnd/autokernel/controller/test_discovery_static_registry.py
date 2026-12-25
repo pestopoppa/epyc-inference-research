@@ -2,10 +2,8 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import json
-import hashlib
 import os
 import shutil
-import stat
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -15,9 +13,8 @@ import time
 import unittest
 from unittest import mock
 
+from ..test_support.static_build import git, invoke_build, make_static_build, sha, split_verifier
 from . import discovery_static_registry as S
-from . import discovery_supervisor as D
-from . import discovery_supervisor_secure as DS
 from .discovery_static_registry import (
     SharedRewardRuntime,
     StaticRegistryError,
@@ -33,10 +30,6 @@ from .. import source_candidate
 from . import discovery_controller as C
 from . import gpu_source_evidence as E
 from . import gpu_source_proofs as P
-
-
-def sha(value: bytes) -> str:
-    return hashlib.sha256(value).hexdigest()
 
 
 def bound(path: Path, role: str) -> dict[str, str]:
@@ -687,379 +680,8 @@ class SharedRewardRuntimeTests(unittest.TestCase):
             self.assertEqual(files.shared_runtime.measurement_binary.path, reward)
 
 
-class _FakeBuildResult:
-    def __init__(self, plan, log: Path) -> None:
-        self.plan = plan
-        self.log_path = str(log.resolve())
-        self.log_sha256 = sha(log.read_bytes())
-        _raw, self.log_identity = S._read_bound_file(log, "fixture build log")
-        self.succeeded = True
-        self.log_disagrees_with_exit_code = False
-        self.facts = mock.Mock(built_targets=("llama-bench", "test-backend-ops"))
-        result, self.result_receipt_sha256 = _sealed_write(
-            log.with_name(log.name + ".result.json"),
-            {
-                "schema": "epyc.autokernel.build_process_result.v1",
-                "plan": self.plan.to_dict(),
-                "configure": None,
-                "build": None,
-                "log_path": self.log_path,
-                "log_sha256": self.log_sha256,
-                "log_identity": self.log_identity,
-                "facts": {"built_targets": ["llama-bench", "test-backend-ops"]},
-                "build_dir_pre_build_digest": S.integrity.EMPTY_TREE_SHA256,
-                "build_dir_created_for_this_build": True,
-                "load_average_at_start": None,
-            },
-        )
-        self.result_receipt_path = str(result)
-
-    def to_dict(self):
-        return {
-            "plan": self.plan.to_dict(),
-            "configure": None,
-            "build": None,
-            "log_path": self.log_path,
-            "log_sha256": self.log_sha256,
-            "succeeded": True,
-            "log_disagrees_with_exit_code": False,
-            "exit_code": 0,
-            "facts": {"built_targets": ["llama-bench", "test-backend-ops"]},
-            "log_identity": self.log_identity,
-            "result_receipt_path": self.result_receipt_path,
-            "result_receipt_sha256": self.result_receipt_sha256,
-        }
-
-
-class _FakeSplitRuntime:
-    def __init__(self, root: Path) -> None:
-        self.root = root.resolve()
-        self.common_dir = self.root / "common"
-        self.anchor_hip_dir = self.root / "anchor-hip"
-        self.candidate_hip_dir = self.root / "candidate-hip"
-        self.reward_binary = self.common_dir / "llama-bench"
-
-    def to_dict(self):
-        return {
-            "schema": "epyc.autokernel.split_reward_runtime.v1",
-            "root": str(self.root),
-            "fixture": "hardware-free",
-        }
-
-
 class StaticBuildCacheTests(unittest.TestCase):
     """No-HIP tests for S1/S2 build identity reuse and fail-closed recovery."""
-
-    def git(self, repo: Path, *argv: str) -> str:
-        result = subprocess.run(
-            ("git", "-C", str(repo), *argv), capture_output=True, text=True, check=True
-        )
-        return result.stdout.strip()
-
-    def fixture(self, *, real_run_build_probe: bool = False):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name).resolve()
-        production = root / "production"
-        subprocess.run(("git", "init", "-q", "-b", "production-test", str(production)), check=True)
-        self.git(production, "config", "user.email", "test@example.invalid")
-        self.git(production, "config", "user.name", "Test")
-        source = production / "ggml/src/ggml-cuda/fattn.cu"
-        source.parent.mkdir(parents=True)
-        source.write_text("int kernel() {\n    return 1;\n}\n")
-        self.git(production, "add", ".")
-        self.git(production, "commit", "-qm", "production")
-        production_commit = self.git(production, "rev-parse", "HEAD")
-        instrument = root / "instrument"
-        subprocess.run(("git", "clone", "-q", str(production), str(instrument)), check=True)
-        self.git(instrument, "config", "user.email", "test@example.invalid")
-        self.git(instrument, "config", "user.name", "Test")
-        self.git(instrument, "checkout", "-qb", "measurement-instrument")
-        (instrument / "instrument.txt").write_text("seeded correctness instrument\n")
-        self.git(instrument, "add", "instrument.txt")
-        self.git(instrument, "commit", "-qm", "instrument")
-        instrument_commit = self.git(instrument, "rev-parse", "HEAD")
-        patch_bytes = (
-            b"diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu\n"
-            b"--- a/ggml/src/ggml-cuda/fattn.cu\n"
-            b"+++ b/ggml/src/ggml-cuda/fattn.cu\n"
-            b"@@ -1,3 +1,3 @@\n"
-            b" int kernel() {\n"
-            b"-    return 1;\n"
-            b"+    return 2;\n"
-            b" }\n"
-        )
-        path = "ggml/src/ggml-cuda/fattn.cu"
-        manifest = source_candidate.SourcePatchManifest(
-            campaign_id="ak-cache-test",
-            proposal_id="akp-cache-test",
-            candidate_id="akc-cache-test",
-            source_tree="llama.cpp",
-            production_base_commit=production_commit,
-            instrument_commit=instrument_commit,
-            change_class="arithmetic",
-            declared_files=(path,),
-            declared_symbols={path: ("<file-scope>",)},
-            mechanism_id="cache-test",
-            patch_sha256=sha(patch_bytes),
-            patch_bytes=patch_bytes,
-        )
-        proposal = {
-            "proposal_id": "akp-cache-test",
-            "change_class": "arithmetic",
-            "change": {"files_and_symbols": [f"{path}:<file-scope>"], "estimated_diff_size": 4},
-        }
-        candidate = C.PlannedCandidate(
-            "akh-cache-test",
-            "reuse one sealed candidate build",
-            "identity drift invalidates reuse",
-            {},
-            proposal,
-            manifest,
-            manifest.patch_bundle_sha256,
-        )
-        operations = root / "operations"
-        operations.mkdir()
-        build_root = root / "build"
-        build_root.mkdir()
-
-        def capability_runner(argv, **_kwargs):
-            marker = (
-                b"AUTOKERNEL_PROPERTY_SELF_TEST suite_seed=2026081301 "
-                b"sensitivity=1.000 specificity=1.000 planted=5 clean=5\n"
-            )
-            return subprocess.CompletedProcess(argv, 0, b"", marker)
-
-        builder = StaticGpuSourceBuilder(
-            production_path=production,
-            production_branch="production-test",
-            instrument_path=instrument,
-            operations_root=operations,
-            build_root=build_root,
-            cmake_defines=(("GGML_HIP", "ON"),),
-            correctness_capability_runner=capability_runner,
-            # The suite runs dozens of real cmake builds; production's 64-way width
-            # would have them contending with each other and destabilising the
-            # timing-sensitive cases. Narrow here, wide in production.
-            build_jobs=2,
-            build_cpu_list=None,
-        )
-        calls = []
-        sandbox_roots = []
-        probe_results = []
-        real_run_build = S.worktree.run_build
-
-        def run_build(plan, *, log_path, **_kwargs):
-            calls.append(str(plan.build_dir.path))
-            sandbox_roots.append(_kwargs.get("sandbox_cgroup_root"))
-            if real_run_build_probe and not probe_results:
-                probe_source = S.worktree.SandboxPath.create(
-                    str(root / "probe-source"), production_trees=S.worktree.PRODUCTION_TREES
-                )
-                probe_build = S.worktree.SandboxPath.create(
-                    str(root / "probe-build"), production_trees=S.worktree.PRODUCTION_TREES
-                )
-                probe_actor = S.worktree.SandboxPath.create(
-                    str(root / "probe-actor"), production_trees=S.worktree.PRODUCTION_TREES
-                )
-                Path(probe_source.path).mkdir()
-                Path(probe_actor.path).mkdir()
-                (Path(probe_source.path) / "CMakeLists.txt").write_text(
-                    "cmake_minimum_required(VERSION 3.16)\n"
-                    "project(ak_supervised_probe C)\n"
-                    "add_executable(ak_supervised_probe main.c)\n"
-                )
-                (Path(probe_source.path) / "main.c").write_text("int main(void) { return 0; }\n")
-                probe_plan = S.worktree.BuildPlan(
-                    source_root=probe_source,
-                    build_dir=probe_build,
-                    actor_worktree=probe_actor,
-                    parallelism=S.worktree.BuildParallelism(jobs=1),
-                    targets=("ak_supervised_probe",),
-                    cmake_defines=(("GGML_CCACHE", "OFF"),),
-                )
-                probe_results.append(
-                    real_run_build(
-                        probe_plan,
-                        log_path=str(root / "probe-logs/build.log"),
-                        sandbox_cgroup_root=_kwargs.get("sandbox_cgroup_root"),
-                    )
-                )
-            build = Path(plan.build_dir.path)
-            bindir = build / "bin"
-            bindir.mkdir(parents=True)
-            for name in (
-                "llama-bench",
-                "libllama-bench-impl.so",
-                "libllama-common.so",
-                "libllama.so",
-                "libggml.so",
-                "libggml-cpu.so",
-                "libggml-base.so",
-                "test-backend-ops",
-            ):
-                (bindir / name).write_bytes(f"shared-{name}".encode())
-            (bindir / "llama-bench").chmod(0o755)
-            (bindir / "test-backend-ops").chmod(0o755)
-            hip = b"candidate-hip" if "akc-cache-test" in str(build) else b"anchor-hip"
-            versioned = bindir / "libggml-hip.so.0.16.0"
-            versioned.write_bytes(hip)
-            (bindir / "libggml-hip.so.0").symlink_to(versioned.name)
-            (bindir / "libggml-hip.so").symlink_to("libggml-hip.so.0")
-            (build / "CMakeCache.txt").write_text("sealed cache fixture\n")
-            log = Path(log_path)
-            log.write_text("hardware-free build fixture\n")
-            log.chmod(0o600)
-            return _FakeBuildResult(plan, log)
-
-        launch_root = root / "supervisor"
-        launch_root.mkdir(mode=0o700)
-        semantic_sha256 = E.schemas.content_hash({})
-        source_config = root / "deployment.json"
-        source_config.write_text(json.dumps({"config_sha256": semantic_sha256}) + "\n")
-        runtime = DS.RuntimeRoot.create_or_open(launch_root)
-        try:
-            producer_config = D._canonical_config(runtime, source_config)
-        finally:
-            runtime.close()
-        config_path = launch_root / producer_config["runtime_leaf"]
-        config_raw = config_path.read_bytes()
-        spec = {
-            "schema": "epyc.autokernel.discovery_supervisor_spec.v4",
-            "kind": "deployment",
-            "runtime_root": str(launch_root),
-            "runtime_root_identity": {},
-            "deployment_config": producer_config,
-            "validate_only": False,
-            "canary": None,
-            "python": "/usr/bin/python3",
-            "restart_policy": {},
-            "termination_policy": {},
-            "execution_closure": {},
-            "execution_modules": {},
-            "graph_execution_modules": {},
-            "cgroup": {},
-        }
-        spec_path = launch_root / "launch-spec.json"
-        spec_path.write_text(json.dumps(spec, sort_keys=True, separators=(",", ":")) + "\n")
-        spec_path.chmod(0o600)
-        holder = S.device_claim.current_holder_identity("test-supervisor")
-        machine_id = Path("/etc/machine-id").read_text().strip()
-        host_value = machine_id or holder["host"]
-        host_source = "machine-id" if machine_id else "kernel-hostname"
-        common_process = {
-            "pid": holder["pid"],
-            "start_ticks": holder["start_ticks"],
-            "boot_id": holder["boot_id"],
-            "host": holder["host"],
-            "host_id_source": host_source,
-            "host_id_sha256": sha(host_value.encode()),
-        }
-        current_argv = [
-            part.decode("utf-8")
-            for part in Path("/proc/self/cmdline").read_bytes().rstrip(b"\0").split(b"\0")
-        ]
-        controller_identity = {
-            **common_process,
-            "pgid": os.getpgid(os.getpid()),
-            "argv_sha256": E.schemas.content_hash(current_argv),
-        }
-        spec_sha = E.schemas.content_hash(spec)
-        unified = [
-            line.split("::", 1)[1]
-            for line in Path("/proc/self/cgroup").read_text().splitlines()
-            if "::" in line
-        ]
-        controller_cgroup = str(Path("/sys/fs/cgroup") / unified[0].lstrip("/"))
-        controller_cgroup_facts = Path(controller_cgroup).stat()
-        controller_cgroup_identity = {
-            "path": controller_cgroup,
-            "dev": controller_cgroup_facts.st_dev,
-            "ino": controller_cgroup_facts.st_ino,
-            "uid": controller_cgroup_facts.st_uid,
-            "nlink": controller_cgroup_facts.st_nlink,
-            "mode": stat.S_IMODE(controller_cgroup_facts.st_mode),
-        }
-        ledger_payload = {
-            "restart_count": 0,
-            "child": controller_identity,
-            "stdout": str(launch_root / "controller.stdout.log"),
-            "stderr": str(launch_root / "controller.stderr.log"),
-            "cgroup": controller_cgroup_identity,
-        }
-        ledger_row = {
-            "schema": "epyc.autokernel.discovery_supervisor_ledger.v2",
-            "sequence": 1,
-            "previous_sha256": None,
-            "written_at": "2026-08-20T00:00:00Z",
-            "event": "child_started",
-            "payload": ledger_payload,
-        }
-        ledger_row["record_sha256"] = E.schemas.content_hash(ledger_row)
-        ledger_path = launch_root / "death-ledger.jsonl"
-        ledger_path.write_text(json.dumps(ledger_row, sort_keys=True, separators=(",", ":")) + "\n")
-        ledger_path.chmod(0o600)
-        spec_stat = spec_path.stat()
-        ledger_stat = ledger_path.stat()
-        authority = {
-            "schema": "epyc.autokernel.supervised_build_authority.v2",
-            "launch_spec": {
-                "path": str(spec_path),
-                "sha256": sha(spec_path.read_bytes()),
-                "device": spec_stat.st_dev,
-                "inode": spec_stat.st_ino,
-                "uid": spec_stat.st_uid,
-                "mode": 0o600,
-                "nlink": spec_stat.st_nlink,
-            },
-            "death_ledger": {
-                "path": str(ledger_path),
-                "device": ledger_stat.st_dev,
-                "inode": ledger_stat.st_ino,
-                "uid": ledger_stat.st_uid,
-                "mode": 0o600,
-                "nlink": ledger_stat.st_nlink,
-            },
-            "spec_sha256": spec_sha,
-            "deployment_config_canonical_sha256": sha(config_raw),
-            "deployment_config_semantic_sha256": semantic_sha256,
-            "supervisor": common_process,
-            "controller": controller_identity,
-            "ledger_child_started_record_sha256": ledger_row["record_sha256"],
-        }
-        permit = {
-            "operation_key": "1" * 64,
-            "instrument_branch": "measurement-instrument",
-            "deployment_config_canonical_sha256": sha(config_raw),
-            "deployment_config_semantic_sha256": semantic_sha256,
-            "supervised_build_authority": authority,
-        }
-        production_before = (
-            self.git(production, "rev-parse", "HEAD"),
-            self.git(production, "status", "--porcelain"),
-            source.read_bytes(),
-        )
-        return mock.Mock(
-            root=root,
-            production=production,
-            instrument=instrument,
-            instrument_commit=instrument_commit,
-            source=source,
-            production_before=production_before,
-            builder=builder,
-            candidate=candidate,
-            permit=permit,
-            calls=calls,
-            sandbox_roots=sandbox_roots,
-            run_build=run_build,
-            probe_results=probe_results,
-            canonical_sha256=sha(config_raw),
-            semantic_sha256=semantic_sha256,
-        )
-
-    @staticmethod
-    def split_verifier(root: Path):
-        return _FakeSplitRuntime(Path(root))
 
     @staticmethod
     def rewrite_receipt(path: Path, mutate) -> dict:
@@ -1085,17 +707,8 @@ class StaticBuildCacheTests(unittest.TestCase):
         with mock.patch.object(S.device_claim, "assess_holder_liveness", side_effect=assess):
             yield
 
-    def invoke(self, fixture, permit=None):
-        with (
-            mock.patch.object(S.worktree, "run_build", side_effect=fixture.run_build),
-            mock.patch.object(
-                S.split_runtime_verifier, "verify_split_runtime", side_effect=self.split_verifier
-            ),
-        ):
-            return fixture.builder.build(fixture.candidate, object(), permit or fixture.permit)
-
     def test_sealed_receipt_path_swap_is_never_accepted_as_written_bytes(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         target = fixture.root / "target.json"
         rogue = fixture.root / "rogue.json"
         rogue.write_bytes(b"forged\n")
@@ -1118,7 +731,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b"forged\n")
 
     def test_s1_s2_distinct_operation_keys_reuse_exact_build_once(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         uncached_calls = []
         original = StaticGpuSourceBuilder._build_uncached
 
@@ -1127,8 +740,8 @@ class StaticBuildCacheTests(unittest.TestCase):
             return original(builder, *args, **kwargs)
 
         with mock.patch.object(StaticGpuSourceBuilder, "_build_uncached", new=counted):
-            first = self.invoke(fixture)
-            second = self.invoke(fixture, {**fixture.permit, "operation_key": "2" * 64})
+            first = invoke_build(fixture)
+            second = invoke_build(fixture, {**fixture.permit, "operation_key": "2" * 64})
         self.assertEqual(first.operation_key, fixture.permit["operation_key"])
         self.assertEqual(second.operation_key, "2" * 64)
         self.assertEqual(first, replace(second, operation_key=first.operation_key))
@@ -1138,8 +751,8 @@ class StaticBuildCacheTests(unittest.TestCase):
         self.assertNotEqual(first.build_key, fixture.permit["operation_key"])
         self.assertEqual(
             (
-                self.git(fixture.production, "rev-parse", "HEAD"),
-                self.git(fixture.production, "status", "--porcelain"),
+                git(fixture.production, "rev-parse", "HEAD"),
+                git(fixture.production, "status", "--porcelain"),
                 fixture.source.read_bytes(),
             ),
             fixture.production_before,
@@ -1149,8 +762,8 @@ class StaticBuildCacheTests(unittest.TestCase):
         cases = ("artifact", "receipt", "ref", "missing-ref")
         for case in cases:
             with self.subTest(case=case):
-                fixture = self.fixture()
-                build = self.invoke(fixture)
+                fixture = make_static_build(self.addCleanup)
+                build = invoke_build(fixture)
                 calls = len(fixture.calls)
                 if case == "artifact":
                     (build.candidate_build / "bin/llama-bench").write_bytes(b"tampered")
@@ -1165,22 +778,22 @@ class StaticBuildCacheTests(unittest.TestCase):
                     else:
                         ref.unlink()
                 with self.assertRaises((StaticRegistryError, E.EvidenceProducerError)):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "3" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "3" * 64})
                 self.assertEqual(len(fixture.calls), calls)
 
     def test_instrument_ref_movement_refuses_without_rebuild(self):
-        fixture = self.fixture()
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        invoke_build(fixture)
         calls = len(fixture.calls)
         (fixture.instrument / "instrument.txt").write_text("moved ref\n")
-        self.git(fixture.instrument, "commit", "-am", "move instrument", "-q")
+        git(fixture.instrument, "commit", "-am", "move instrument", "-q")
         with self.assertRaisesRegex(StaticRegistryError, "instrument branch"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "4" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "4" * 64})
         self.assertEqual(len(fixture.calls), calls)
 
     def test_changed_toolchain_fail_closes_existing_request_instead_of_rebuilding(self):
-        fixture = self.fixture()
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        invoke_build(fixture)
         calls = len(fixture.calls)
         environment, toolchain = _build_environment_and_toolchain()
         changed = json.loads(json.dumps(toolchain))
@@ -1194,19 +807,19 @@ class StaticBuildCacheTests(unittest.TestCase):
             ),
             self.assertRaisesRegex(StaticRegistryError, "ref differs"),
         ):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "a" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "a" * 64})
         self.assertEqual(len(fixture.calls), calls)
 
     def test_changed_proposal_semantics_get_a_distinct_build_authority(self):
-        fixture = self.fixture()
-        first = self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        first = invoke_build(fixture)
         changed_proposal = json.loads(json.dumps(fixture.candidate.proposal))
         changed_proposal["change"]["estimated_diff_size"] = 8
         changed_candidate = replace(fixture.candidate, proposal=changed_proposal)
         with (
             mock.patch.object(S.worktree, "run_build", side_effect=fixture.run_build),
             mock.patch.object(
-                S.split_runtime_verifier, "verify_split_runtime", side_effect=self.split_verifier
+                S.split_runtime_verifier, "verify_split_runtime", side_effect=split_verifier
             ),
         ):
             second = fixture.builder.build(
@@ -1216,8 +829,8 @@ class StaticBuildCacheTests(unittest.TestCase):
         self.assertEqual(len(fixture.calls), 4)
 
     def test_terminal_cannot_redirect_runner_loader_directories(self):
-        fixture = self.fixture()
-        build = self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        build = invoke_build(fixture)
         calls = len(fixture.calls)
         rogue = build.materialization_receipt.parent.parent / "rogue-loader"
         rogue.mkdir()
@@ -1228,12 +841,12 @@ class StaticBuildCacheTests(unittest.TestCase):
             terminal, lambda body: body["build"].update({"common_loader_dir": str(rogue)})
         )
         with self.assertRaisesRegex(StaticRegistryError, "loader"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "c" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "c" * 64})
         self.assertEqual(len(fixture.calls), calls)
 
     def test_teardown_receipts_must_name_materialized_actor_and_snapshots(self):
-        fixture = self.fixture()
-        build = self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        build = invoke_build(fixture)
         calls = len(fixture.calls)
         teardown = build.teardown_receipt
         missing = teardown.parent.parent / "worktrees/not-the-actor"
@@ -1248,14 +861,14 @@ class StaticBuildCacheTests(unittest.TestCase):
             terminal, lambda body: body["build"].update({"teardown_sha256": new_sha})
         )
         with self.assertRaisesRegex(StaticRegistryError, "do not bind"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "d" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "d" * 64})
         self.assertEqual(len(fixture.calls), calls)
 
     def test_authority_receipts_and_logs_must_have_one_hard_link(self):
         for target in ("materialization", "log", "transaction-owner", "attempt-owner"):
             with self.subTest(target=target):
-                fixture = self.fixture()
-                build = self.invoke(fixture)
+                fixture = make_static_build(self.addCleanup)
+                build = invoke_build(fixture)
                 calls = len(fixture.calls)
                 if target == "materialization":
                     authority = build.materialization_receipt
@@ -1272,11 +885,11 @@ class StaticBuildCacheTests(unittest.TestCase):
                     authority = build.materialization_receipt.parent.parent / "owner.json"
                 os.link(authority, fixture.root / f"alias-{target}")
                 with self.assertRaisesRegex(StaticRegistryError, "one|hard link"):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "e" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "e" * 64})
                 self.assertEqual(len(fixture.calls), calls)
 
     def test_crash_after_intent_refuses_while_exact_owner_is_still_live(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -1285,11 +898,11 @@ class StaticBuildCacheTests(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 fixture.builder.build(fixture.candidate, object(), fixture.permit)
         with self.assertRaisesRegex(StaticRegistryError, "owner is live"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertEqual(fixture.calls, [])
 
     def test_dead_owner_is_quarantined_and_retried_in_fresh_attempt(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -1309,7 +922,7 @@ class StaticBuildCacheTests(unittest.TestCase):
             fixture.semantic_sha256,
         )
         with self.dead_build_owner():
-            build = self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            build = invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         attempts = sorted((entry / "attempts").iterdir())
         self.assertEqual([path.name for path in attempts], ["attempt-000001", "attempt-000002"])
         recovery = json.loads((first / "recovery.json").read_text())
@@ -1318,16 +931,16 @@ class StaticBuildCacheTests(unittest.TestCase):
         self.assertTrue(str(build.anchor_build).startswith(str(fixture.root / "build")))
 
     def test_build_sandboxes_remain_nested_under_supervisor_controller_cgroup(self):
-        fixture = self.fixture()
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        invoke_build(fixture)
         expected = fixture.permit["supervised_build_authority"]
         cgroup = S._supervised_controller_cgroup(expected)["path"]
         self.assertEqual(fixture.sandbox_roots, [cgroup, cgroup])
 
     @unittest.skipUnless(shutil.which("cmake") and shutil.which("cc"), "cmake/cc are not available")
     def test_static_build_source_enters_real_runner_with_supervised_cgroup(self):
-        fixture = self.fixture(real_run_build_probe=True)
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup, real_run_build_probe=True)
+        invoke_build(fixture)
         self.assertEqual(len(fixture.probe_results), 1)
         self.assertTrue(fixture.probe_results[0].succeeded)
         expected = S._supervised_controller_cgroup(fixture.permit["supervised_build_authority"])[
@@ -1338,7 +951,7 @@ class StaticBuildCacheTests(unittest.TestCase):
             self.assertTrue(disposition.sandbox_teardown["removed"])
 
     def test_supervised_authority_keeps_canonical_and_semantic_identities_distinct(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         authority = fixture.permit["supervised_build_authority"]
         launch_spec = json.loads(Path(authority["launch_spec"]["path"]).read_text())
         self.assertEqual(
@@ -1382,7 +995,7 @@ class StaticBuildCacheTests(unittest.TestCase):
             )
 
     def test_supervised_authority_refuses_canonical_config_inode_swap(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         authority = fixture.permit["supervised_build_authority"]
         config_path = Path(authority["launch_spec"]["path"]).parent / "deployment-config.json"
         replacement = config_path.with_name("replacement-config.json")
@@ -1397,8 +1010,8 @@ class StaticBuildCacheTests(unittest.TestCase):
             )
 
     def test_build_contract_and_owner_bind_both_deployment_identities(self):
-        fixture = self.fixture()
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        invoke_build(fixture)
         entry = next((fixture.root / "operations/build-cache/entries").iterdir())
         contract = json.loads((entry / "intent.json").read_text())["build_contract"]
         owner = json.loads((entry / "attempts/attempt-000001/owner.json").read_text())
@@ -1414,7 +1027,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         )
 
     def test_controller_cleanup_proof_requires_unique_removed_cgroup_epoch(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         authority = fixture.permit["supervised_build_authority"]
         ledger = Path(authority["death_ledger"]["path"])
         current = json.loads(ledger.read_text())
@@ -1510,7 +1123,7 @@ class StaticBuildCacheTests(unittest.TestCase):
             S._controller_epoch_cleanup_proof(old_authority, refused_current)
 
     def test_terminal_binds_superseded_quarantine_receipt_bytes(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -1520,16 +1133,16 @@ class StaticBuildCacheTests(unittest.TestCase):
                 fixture.builder.build(fixture.candidate, object(), fixture.permit)
         entry = next((fixture.root / "operations/build-cache/entries").iterdir())
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         recovery = entry / "attempts/attempt-000001/recovery.json"
         self.rewrite_receipt(
             recovery, lambda body: body["owner_liveness"].update(reason="forged-dead-proof")
         )
         with self.assertRaisesRegex(StaticRegistryError, "artifact epoch changed"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
 
     def test_crash_before_attempt_owner_is_recovered_from_atomic_transaction_owner(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_new_attempt",
@@ -1544,9 +1157,9 @@ class StaticBuildCacheTests(unittest.TestCase):
         )
         self.assertFalse((entry / "attempts").exists())
         with self.assertRaisesRegex(StaticRegistryError, "transaction owner is live"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         recovery = json.loads((entry / "transaction-recovery.json").read_text())
         self.assertEqual(recovery["state"], "owner_dead")
         self.assertEqual(
@@ -1555,7 +1168,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         )
 
     def test_stale_prepublication_owner_tmp_is_classified_not_interpreted(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_new_attempt",
@@ -1574,12 +1187,12 @@ class StaticBuildCacheTests(unittest.TestCase):
         scratch.write_bytes(b'{"partial":')
         scratch.chmod(0o600)
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse(scratch.exists())
         self.assertTrue((attempts / "attempt-000001/owner.json").is_file())
 
     def test_post_link_attempt_owner_temp_is_closed_before_recovery(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1596,12 +1209,12 @@ class StaticBuildCacheTests(unittest.TestCase):
         first.rmdir()
         mutable_build_root.rmdir()
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse(scratch.exists())
         self.assertTrue((first / "recovery.json").is_file())
 
     def test_same_uid_dead_owner_rewrite_cannot_manufacture_recovery(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1613,11 +1226,11 @@ class StaticBuildCacheTests(unittest.TestCase):
             owner, lambda body: body["holder"].update(start_ticks=body["holder"]["start_ticks"] + 1)
         )
         with self.assertRaisesRegex(StaticRegistryError, "owner differs"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse((owner.parent / "recovery.json").exists())
 
     def test_crash_before_attempt_publish_promotes_then_quarantines_exact_epoch(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         real_rename = os.rename
 
         def crash_attempt(source, destination):
@@ -1635,9 +1248,9 @@ class StaticBuildCacheTests(unittest.TestCase):
         )
         self.assertTrue(any(path.name.startswith(".") for path in (entry / "attempts").iterdir()))
         with self.assertRaisesRegex(StaticRegistryError, "unpublished.*owner is live"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         attempts = sorted(path.name for path in (entry / "attempts").iterdir())
         self.assertEqual(attempts, ["attempt-000001", "attempt-000002"])
         self.assertTrue((entry / "attempts/attempt-000001/recovery.json").is_file())
@@ -1645,7 +1258,7 @@ class StaticBuildCacheTests(unittest.TestCase):
     def test_multiple_or_malformed_unpublished_attempts_fail_closed(self):
         for case in ("multiple", "malformed"):
             with self.subTest(case=case):
-                fixture = self.fixture()
+                fixture = make_static_build(self.addCleanup)
                 real_rename = os.rename
 
                 def crash_attempt(source, destination):
@@ -1669,11 +1282,11 @@ class StaticBuildCacheTests(unittest.TestCase):
                     pending.rename(pending.with_name(".malformed.owner.json"))
                     pattern = "multiple unpublished|name is malformed"
                 with self.assertRaisesRegex(StaticRegistryError, pattern):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
                 self.assertEqual(fixture.calls, [])
 
     def test_crash_before_cache_publish_promotes_only_exact_dead_transaction(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         real_rename = os.rename
 
         def crash_cache(source, destination):
@@ -1688,15 +1301,15 @@ class StaticBuildCacheTests(unittest.TestCase):
         pending = next(path for path in entries.iterdir() if path.name.startswith("."))
         self.assertTrue(pending.name.startswith("."))
         with self.assertRaisesRegex(StaticRegistryError, "unpublished.*owner is live"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         published = [path for path in entries.iterdir() if not path.name.startswith(".")]
         self.assertEqual(len(published), 1)
         self.assertTrue((published[0] / "transaction-recovery.json").is_file())
 
     def test_crash_before_transaction_owner_link_discards_only_exact_scratch(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         real_rename = os.rename
 
         def crash_cache(source, destination):
@@ -1714,14 +1327,14 @@ class StaticBuildCacheTests(unittest.TestCase):
         build_key = reservation.name[1:].removesuffix(".transaction-owner.json")
         scratch = entries / (f"..{build_key}.transaction-owner.json.999999.tmp")
         reservation.rename(scratch)
-        self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+        invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse(scratch.exists())
         published = [path for path in entries.iterdir() if not path.name.startswith(".")]
         self.assertEqual(len(published), 1)
         self.assertTrue((published[0] / "terminal.json").is_file())
 
     def test_post_link_transaction_owner_temp_is_closed_before_recovery(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         real_rename = os.rename
 
         def crash_cache(source, destination):
@@ -1739,7 +1352,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         scratch = entries / f".{reservation.name}.999999.tmp"
         os.link(reservation, scratch)
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse(scratch.exists())
         published = [path for path in entries.iterdir() if not path.name.startswith(".")]
         self.assertEqual(len(published), 1)
@@ -1748,7 +1361,7 @@ class StaticBuildCacheTests(unittest.TestCase):
     def test_incomplete_attempt_owner_tamper_and_hardlink_never_retry(self):
         for case in ("holder", "lock", "hardlink"):
             with self.subTest(case=case):
-                fixture = self.fixture()
+                fixture = make_static_build(self.addCleanup)
                 with mock.patch.object(
                     StaticGpuSourceBuilder,
                     "_build_uncached",
@@ -1765,12 +1378,12 @@ class StaticBuildCacheTests(unittest.TestCase):
                 else:
                     os.link(owner, fixture.root / "owner-alias.json")
                 with self.assertRaises(StaticRegistryError):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
                 self.assertEqual(fixture.calls, [])
                 self.assertEqual(len(list((entry / "attempts").iterdir())), 1)
 
     def test_unclosed_owned_child_must_be_provably_dead_before_retry(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1810,11 +1423,11 @@ class StaticBuildCacheTests(unittest.TestCase):
             },
         )
         with self.dead_build_owner(), self.assertRaisesRegex(StaticRegistryError, "owned child"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertEqual(fixture.calls, [])
 
     def test_pre_spawn_epoch_without_start_receipt_blocks_while_child_lives(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1856,7 +1469,7 @@ class StaticBuildCacheTests(unittest.TestCase):
                 ),
                 self.assertRaisesRegex(StaticRegistryError, "no durable cgroup cleanup"),
             ):
-                self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+                invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
             self.assertEqual(fixture.calls, [])
         finally:
             child.terminate()
@@ -1875,11 +1488,11 @@ class StaticBuildCacheTests(unittest.TestCase):
                 S, "_epoch_processes", side_effect=AssertionError("global /proc scan is forbidden")
             ),
         ):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertTrue((first / "recovery.json").is_file())
 
     def test_unrelated_unreadable_processes_do_not_gate_supervisor_closed_epoch(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1916,14 +1529,14 @@ class StaticBuildCacheTests(unittest.TestCase):
                 S, "_epoch_processes", side_effect=PermissionError("unrelated same-uid proc")
             ),
         ):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertTrue((first / "recovery.json").exists())
 
     def test_terminal_rejects_orphan_process_receipt_and_final_quarantine(self):
         for case in ("orphan", "quarantined"):
             with self.subTest(case=case):
-                fixture = self.fixture()
-                build = self.invoke(fixture)
+                fixture = make_static_build(self.addCleanup)
+                build = invoke_build(fixture)
                 entry = next((fixture.root / "operations/build-cache/entries").iterdir())
                 final = entry / "attempts/attempt-000001"
                 if case == "orphan":
@@ -1944,19 +1557,19 @@ class StaticBuildCacheTests(unittest.TestCase):
                         },
                     )
                 with self.assertRaises(StaticRegistryError):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
 
     def test_terminal_attempt_owner_digest_cannot_be_rewritten(self):
-        fixture = self.fixture()
-        self.invoke(fixture)
+        fixture = make_static_build(self.addCleanup)
+        invoke_build(fixture)
         entry = next((fixture.root / "operations/build-cache/entries").iterdir())
         terminal = entry / "terminal.json"
         self.rewrite_receipt(terminal, lambda body: body.update(attempt_owner_sha256="0" * 64))
         with self.assertRaisesRegex(StaticRegistryError, "final attempt epoch"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
 
     def test_dead_attempt_tears_down_registered_actor_and_branch_before_retry(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder, "_build_uncached", side_effect=KeyboardInterrupt("crash")
         ):
@@ -1978,7 +1591,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         actor_path = Path(actor.path.path)
         actor_branch = actor.branch
         with self.dead_build_owner():
-            self.invoke(fixture, {**fixture.permit, "operation_key": "5" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "5" * 64})
         self.assertFalse(actor_path.exists())
         self.assertFalse(S.worktree.GitRepo(fixture.instrument).branch_exists(actor_branch))
         recovery = json.loads((first / "recovery.json").read_text())
@@ -1986,7 +1599,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         self.assertTrue(recovery["teardown"][0]["worktree_removed"])
 
     def test_failed_terminal_and_dangling_ref_are_never_rebuilt(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -1995,10 +1608,10 @@ class StaticBuildCacheTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 fixture.builder.build(fixture.candidate, object(), fixture.permit)
         with self.assertRaisesRegex(StaticRegistryError, "terminal but not reusable"):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "8" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "8" * 64})
         self.assertEqual(fixture.calls, [])
 
-        other = self.fixture()
+        other = make_static_build(self.addCleanup)
         contract, _environment = other.builder._contract(other.candidate, other.permit)
         request_key = other.builder._request_key(contract)
         cache = other.root / "operations/build-cache"
@@ -2017,11 +1630,11 @@ class StaticBuildCacheTests(unittest.TestCase):
             },
         )
         with self.assertRaisesRegex(StaticRegistryError, "without its cache transaction"):
-            self.invoke(other, {**other.permit, "operation_key": "9" * 64})
+            invoke_build(other, {**other.permit, "operation_key": "9" * 64})
         self.assertEqual(other.calls, [])
 
     def test_exact_source_candidate_failed_terminal_recovers_only_typed_refusal(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -2052,11 +1665,11 @@ class StaticBuildCacheTests(unittest.TestCase):
         with self.assertRaisesRegex(
             C.SourceApplyRefusal, "committed diff derives undeclared symbols"
         ):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "6" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "6" * 64})
         self.assertEqual(fixture.calls, [])
 
     def test_legacy_source_candidate_failed_terminal_without_message_is_typed(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         with mock.patch.object(
             StaticGpuSourceBuilder,
             "_build_uncached",
@@ -2071,14 +1684,14 @@ class StaticBuildCacheTests(unittest.TestCase):
         with self.assertRaisesRegex(
             C.SourceApplyRefusal, "sealed prior build transaction rejected source_apply"
         ):
-            self.invoke(fixture, {**fixture.permit, "operation_key": "a" * 64})
+            invoke_build(fixture, {**fixture.permit, "operation_key": "a" * 64})
         self.assertEqual(fixture.calls, [])
 
     def test_failed_terminal_reclassification_refuses_other_or_tampered_identity(self):
         cases = ("other_failure", "wrong_build_key", "tampered_hash", "malformed_message")
         for case in cases:
             with self.subTest(case=case):
-                fixture = self.fixture()
+                fixture = make_static_build(self.addCleanup)
                 with mock.patch.object(
                     StaticGpuSourceBuilder,
                     "_build_uncached",
@@ -2110,11 +1723,11 @@ class StaticBuildCacheTests(unittest.TestCase):
                         )
                     )
                 with self.assertRaises(StaticRegistryError):
-                    self.invoke(fixture, {**fixture.permit, "operation_key": "7" * 64})
+                    invoke_build(fixture, {**fixture.permit, "operation_key": "7" * 64})
                 self.assertEqual(fixture.calls, [])
 
     def test_concurrent_repetitions_are_serialized_to_one_pair_build(self):
-        fixture = self.fixture()
+        fixture = make_static_build(self.addCleanup)
         entered = threading.Event()
         original = fixture.run_build
 
@@ -2140,7 +1753,7 @@ class StaticBuildCacheTests(unittest.TestCase):
         with (
             mock.patch.object(S.worktree, "run_build", side_effect=fixture.run_build),
             mock.patch.object(
-                S.split_runtime_verifier, "verify_split_runtime", side_effect=self.split_verifier
+                S.split_runtime_verifier, "verify_split_runtime", side_effect=split_verifier
             ),
         ):
             first = threading.Thread(target=invoke, args=("6",))

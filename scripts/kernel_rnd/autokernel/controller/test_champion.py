@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .. import journal as J
 from .. import schemas as S
-from .. import test_schemas as fixtures
+from ..test_support import schema_records as fixtures
 from . import build_recipe as BR
 from . import champion as C
 from . import sequencer as Q

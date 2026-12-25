@@ -13,7 +13,7 @@ from unittest.mock import patch
 from .. import schemas
 from .. import source_candidate as S
 from . import discovery_controller as D
-from . import test_discovery_controller as T
+from ..test_support.discovery import RUNTIME, source_package
 
 PATH = "ggml/src/ggml-hip/fattn.cu"
 PATCH = (
@@ -88,9 +88,8 @@ class PlannerManifestValidation(unittest.TestCase):
 
 class PlannerPrompt(unittest.TestCase):
     def test_prompt_states_isa_schedule_and_v2_rules(self):
-        case = T.Tests("test_planner_prompt_has_exact_schemas_source_paths_and_structural_example")
         captured = {}
-        package = case.source_package()
+        package = source_package()
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             wrapper = root / "codex"
@@ -103,7 +102,7 @@ class PlannerPrompt(unittest.TestCase):
             def actor(**kwargs):
                 captured.update(json.loads(kwargs["prompt"]))
                 return SimpleNamespace(returncode=1, stderr="stop")
-            with patch.object(D.codex_container_actor, "runtime_identity", return_value=T.RUNTIME), \
+            with patch.object(D.codex_container_actor, "runtime_identity", return_value=RUNTIME), \
                  patch.object(D.codex_container_actor, "run_actor", side_effect=actor):
                 with self.assertRaises(D.DiscoveryControllerError):
                     planner.plan(context={"authoring_assignment": assignment.to_dict(),

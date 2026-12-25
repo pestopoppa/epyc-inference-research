@@ -9,6 +9,9 @@ from unittest import mock
 
 from scripts.benchmark import run_autokernel_gpu_discovery as gpu
 from scripts.kernel_rnd.autokernel import schemas
+from scripts.kernel_rnd.autokernel.test_support.gpu_runner import (
+    FakeBenchProcess, bench_row, fake_build,
+)
 
 
 def _admission(model: Path, *, workload: str = "prefill_pp512", calls: int = 3,
@@ -61,21 +64,6 @@ def _readiness(model: Path, *, arm: str = "anchor") -> gpu.LoadReadinessPolicy:
         policy_sha256=schemas.content_hash(body))
 
 
-def _build(root: Path, *, rocwmma: str, mfma: str, graphs: str = "ON") -> Path:
-    build = root / f"build-{rocwmma}-{mfma}"
-    bindir = build / "bin"
-    bindir.mkdir(parents=True)
-    (build / "CMakeCache.txt").write_text(
-        f"GGML_HIP_ROCWMMA_FATTN:BOOL={rocwmma}\n"
-        f"GGML_HIP_MMQ_MFMA:BOOL={mfma}\n"
-        f"GGML_HIP_GRAPHS:BOOL={graphs}\n", encoding="utf-8")
-    binary = bindir / "llama-bench"
-    binary.write_bytes(b"sealed-binary")
-    binary.chmod(0o755)
-    (bindir / "libggml-hip.so").write_bytes(b"sealed-hip-dso")
-    return build
-
-
 def _source_identity(build: Path, commit: str) -> dict[str, str]:
     return {
         "source_commit": commit,
@@ -92,7 +80,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_cli_hydrates_exact_sealed_load_admission_frame(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             profile = {
                 "profile_id": "mi210-test-v1", "model_path": str(model),
                 "model_sha256": gpu.sha256_file(model),
@@ -177,8 +166,9 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
         self.assertEqual(parsed.arm_order_seed_sha256, "d" * 64)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root / "build", rocwmma="ON", mfma="OFF")
-            model = root / "model"; model.write_bytes(b"model")
+            build = fake_build(root / "build", rocwmma="ON", mfma="OFF")
+            model = root / "model"
+            model.write_bytes(b"model")
             args = _bind_admission(argparse.Namespace(
                 model=str(model), anchor_build=str(build), candidate_build=str(build),
                 factor="flash_attention", campaign_id="ak-order", calls=3,
@@ -192,8 +182,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_source_patch_accepts_shared_reward_binary_and_distinct_hip_loaders(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF")
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF")
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF")
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF")
             # Candidate source identity differs, but one anchor-built benchmark
             # executable is used for both arms; only HIP loading may differ.
             def git_commit(argv, **_kwargs):
@@ -201,11 +191,13 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
                     stdout=(gpu.READY_CONTINUE_INSTRUMENT_COMMIT
                             if str(anchor) in argv else "b" * 40), returncode=0)
             with mock.patch.object(gpu.subprocess, "run", side_effect=git_commit):
-                model = root / "model.gguf"; model.write_bytes(b"model")
+                model = root / "model.gguf"
+                model.write_bytes(b"model")
                 for build, payload in ((anchor, b"anchor-hip"), (candidate, b"candidate-hip")):
                     directory = build / "bin"
                     (directory / "libggml-hip.so").unlink()
-                    versioned = directory / "libggml-hip.so.0.16.0"; versioned.write_bytes(payload)
+                    versioned = directory / "libggml-hip.so.0.16.0"
+                    versioned.write_bytes(payload)
                     (directory / "libggml-hip.so.0").symlink_to(versioned.name)
                     (directory / "libggml-hip.so").symlink_to("libggml-hip.so.0")
                 args = _bind_admission(argparse.Namespace(model=str(model), anchor_build=str(anchor), candidate_build=str(candidate),
@@ -237,9 +229,10 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_source_patch_refuses_cli_identity_invention_and_live_drift(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF")
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF")
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             for build, payload in ((anchor, b"anchor-hip"),
                                    (candidate, b"candidate-hip")):
                 bindir = build / "bin"
@@ -288,7 +281,10 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
 
     def test_preflight_records_cold_serialization_for_over_budget_cadence(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); build = _build(root, rocwmma="ON", mfma="OFF"); model = root / "m"; model.write_bytes(b"x")
+            root = Path(directory)
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "m"
+            model.write_bytes(b"x")
             sealed = gpu.preflight(_bind_admission(argparse.Namespace(model=str(model), anchor_build=str(build), candidate_build=str(build),
                     factor="flash_attention", campaign_id="gpu", calls=3, workload="prefill_pp512",
                     device_id=gpu.DEVICE_ID, inference_window_lock=None)))
@@ -296,8 +292,10 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
 
     def test_preflight_refuses_unsealed_ready_continue_instrument(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "m"; model.write_bytes(b"x")
+            root = Path(directory)
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "m"
+            model.write_bytes(b"x")
             args = _bind_admission(argparse.Namespace(
                 model=str(model), anchor_build=str(build), candidate_build=str(build),
                 factor="flash_attention", campaign_id="gpu", calls=3,
@@ -310,9 +308,9 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_decode_preflight_seals_tg128_shape_and_metric(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF",
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF",
                             graphs="ON")
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF",
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF",
                                graphs="OFF")
             model = root / "model.gguf"
             model.write_bytes(b"model")
@@ -332,7 +330,7 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_seals_factor_binary_and_dsos(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             identity = gpu.build_identity(
-                _build(Path(directory), rocwmma="ON", mfma="OFF"))
+                fake_build(Path(directory), rocwmma="ON", mfma="OFF"))
         self.assertEqual(identity["source_commit"], gpu.SOURCE_COMMIT)
         self.assertTrue(identity["rocwmma_fattn"])
         self.assertFalse(identity["mmq_mfma"])
@@ -341,7 +339,7 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
 
     def test_refuses_an_unsealed_factor(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
             (build / "CMakeCache.txt").write_text(
                 "GGML_HIP_ROCWMMA_FATTN:BOOL=ON\n"
                 "GGML_HIP_GRAPHS:BOOL=ON\n", encoding="utf-8")
@@ -350,7 +348,7 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
 
     def test_flash_attention_factor_requires_one_r1m0_build(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF").resolve()
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF").resolve()
             identity = gpu.build_identity(build)
             factor = gpu.factor_spec(
                 factor="flash_attention", anchor_build=build, candidate_build=build,
@@ -362,8 +360,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_flash_attention_factor_refuses_distinct_builds(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF").resolve()
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF").resolve()
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF").resolve()
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF").resolve()
             with self.assertRaisesRegex(RuntimeError, "one identical build path"):
                 gpu.factor_spec(
                     factor="flash_attention", anchor_build=anchor,
@@ -374,8 +372,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_rocwmma_factor_keeps_mmq_off_and_flash_on(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="OFF", mfma="OFF").resolve()
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF").resolve()
+            anchor = fake_build(root / "anchor", rocwmma="OFF", mfma="OFF").resolve()
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF").resolve()
             factor = gpu.factor_spec(
                 factor="rocwmma_fattn", anchor_build=anchor,
                 candidate_build=candidate,
@@ -389,8 +387,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_rocwmma_factor_refuses_mmq_enabled(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="OFF", mfma="ON").resolve()
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="ON").resolve()
+            anchor = fake_build(root / "anchor", rocwmma="OFF", mfma="ON").resolve()
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="ON").resolve()
             with self.assertRaisesRegex(RuntimeError, "MMQ_MFMA=OFF"):
                 gpu.factor_spec(
                     factor="rocwmma_fattn", anchor_build=anchor,
@@ -401,9 +399,9 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_hip_graphs_factor_keeps_other_compile_factors_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF",
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF",
                             graphs="ON").resolve()
-            candidate = _build(root / "candidate", rocwmma="ON", mfma="OFF",
+            candidate = fake_build(root / "candidate", rocwmma="ON", mfma="OFF",
                                graphs="OFF").resolve()
             factor = gpu.factor_spec(
                 factor="hip_graphs", anchor_build=anchor,
@@ -418,9 +416,9 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_hip_graphs_factor_refuses_other_compile_factor_change(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="ON", mfma="OFF",
+            anchor = fake_build(root / "anchor", rocwmma="ON", mfma="OFF",
                             graphs="ON").resolve()
-            candidate = _build(root / "candidate", rocwmma="OFF", mfma="OFF",
+            candidate = fake_build(root / "candidate", rocwmma="OFF", mfma="OFF",
                                graphs="OFF").resolve()
             with self.assertRaisesRegex(RuntimeError, "ROCWMMA_FATTN identical"):
                 gpu.factor_spec(
@@ -432,8 +430,8 @@ class TestGpuDiscoveryBuildIdentity(unittest.TestCase):
     def test_source_patch_requires_matching_compile_frame_and_distinct_source(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            anchor = _build(root / "anchor", rocwmma="OFF", mfma="OFF").resolve()
-            candidate = _build(root / "candidate", rocwmma="OFF", mfma="OFF").resolve()
+            anchor = fake_build(root / "anchor", rocwmma="OFF", mfma="OFF").resolve()
+            candidate = fake_build(root / "candidate", rocwmma="OFF", mfma="OFF").resolve()
             (candidate / "bin" / "llama-bench").write_bytes(b"source-candidate")
             anchor_identity = gpu.build_identity(anchor)
             candidate_identity = gpu.build_identity(candidate)
@@ -502,7 +500,8 @@ class TestGpuDiscoveryInferenceWindow(unittest.TestCase):
 
     def test_transfer_budget_is_diagnostic_not_live_cli_authority(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            model = Path(directory) / "small.gguf"; model.write_bytes(b"x" * 100)
+            model = Path(directory) / "small.gguf"
+            model.write_bytes(b"x" * 100)
             with mock.patch.object(gpu.cpu_region_claim, "inspect_region_claims", return_value={"regions": {}}), \
                  mock.patch.object(gpu, "_invoke_locked", return_value={"metric": 1.0}):
                 decision = gpu.host_transfer_admission(bytes_per_cold_load=100, cold_loads=1,
@@ -547,7 +546,8 @@ class TestGpuDiscoveryInferenceWindow(unittest.TestCase):
              mock.patch.object(gpu.cpu_region_claim, "acquire_cpu_region_claim",
                                return_value=Claim()), \
              mock.patch.object(gpu, "_invoke_locked", side_effect=measured):
-            model = Path(directory) / "model"; model.write_bytes(b"model")
+            model = Path(directory) / "model"
+            model.write_bytes(b"model")
             result = gpu.invoke(
                 build=Path("/build"), model=model, seed=1,
                 baseline_vram=0, flash_attention=True,
@@ -603,7 +603,8 @@ class TestGpuDiscoveryInferenceWindow(unittest.TestCase):
              mock.patch.object(gpu.inference_window, "borrow_windowed_cpu_coverage",
                                side_effect=borrow), \
              mock.patch.object(gpu, "_invoke_locked", side_effect=measured):
-            model = Path(directory) / "model"; model.write_bytes(b"model")
+            model = Path(directory) / "model"
+            model.write_bytes(b"model")
             result = gpu.invoke(
                 build=Path("/build"), model=model, seed=1,
                 baseline_vram=0, flash_attention=True,
@@ -616,79 +617,12 @@ class TestGpuDiscoveryInferenceWindow(unittest.TestCase):
 
 
 class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
-    class _Process:
-        pid = 991
-
-        def __init__(self, stdout: str, *, running_polls: int = 1):
-            self._stdout = stdout
-            self._running_polls = running_polls
-            self._polls = 0
-            self.returncode = 0
-            self.terminated = False
-            self.killed = False
-            self.waited = False
-
-        def poll(self):
-            self._polls += 1
-            return None if self._polls <= self._running_polls else self.returncode
-
-        def communicate(self, timeout):
-            self.returncode = 0
-            return self._stdout, ""
-
-        def terminate(self):
-            self.terminated = True
-            self.returncode = -15
-
-        def wait(self, timeout):
-            self.waited = True
-            return self.returncode
-
-        def kill(self):
-            self.killed = True
-            self.returncode = -9
-
-    @staticmethod
-    def _row(samples: list[float]) -> str:
-        count = len(samples)
-        samples_ns = [max(1, round(512e9 / value)) for value in samples]
-        input_hashes = [f"{index + 1:016x}" for index in range(count)]
-        output_hashes = [f"{index + 101:016x}" for index in range(count)]
-        payload = __import__("json").dumps({
-            "backends": "ROCm", "gpu_info": "AMD Instinct MI210",
-            "build_commit": "0db32c0", "n_prompt": 512, "n_gen": 0,
-            "flash_attn": 1, "n_threads": 8, "n_batch": 512, "n_ubatch": 512,
-            "use_mmap": True, "no_op_offload": 0, "split_mode": "layer",
-            "no_kv_offload": False, "poll": 50, "avg_ns": sum(samples_ns) // count,
-            "samples_ns": samples_ns, "avg_ts": "__AVG_TS__", "samples_ts": samples,
-            "autokernel_hardened": True,
-            "autokernel_output_invariant": True,
-            "autokernel_hybrid_ab_complete": True,
-            "autokernel_thread_set_stable": True,
-            "autokernel_escape_checks_complete": True,
-            "autokernel_input_working_set_bytes": 4096 * count,
-            "autokernel_input_hashes": ",".join(input_hashes),
-            "autokernel_input_addresses": ",".join(
-                f"0x{2 * index + 1:x}/0x{2 * index + 2:x}" for index in range(count)),
-            "autokernel_context_addresses": ",".join(
-                f"0x{2 * count + 2 * index + 1:x}/0x{2 * count + 2 * index + 2:x}"
-                for index in range(count)),
-            "autokernel_output_hashes": ",".join(
-                f"{value}/{value}" for value in output_hashes),
-            "autokernel_unsynchronized_samples_ns": ",".join(
-                str(max(1, round(512e9 / value))) for value in samples),
-            "autokernel_thread_set_hashes": ",".join(
-                ["00000000000000aa/00000000000000aa/"
-                 "00000000000000aa/00000000000000aa"] * count),
-            "autokernel_device_sync_mode": "hip_full_device",
-        })
-        return payload.replace('"__AVG_TS__"', f"{sum(samples) / count:.6f}") + "\n"
-
     def test_one_process_collects_exactly_nine_native_samples(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
-            process = self._Process(self._row([100.0 + i for i in range(9)]))
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
+            process = FakeBenchProcess(bench_row([100.0 + i for i in range(9)]))
             seen = []
             result = gpu._invoke_locked(
                 build=build, model=model, seed=8613, baseline_vram=0,
@@ -792,10 +726,11 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_completed_process_checkpoint_resumes_without_process_replay(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             receipt_root = root / "process-anchor"
-            process = self._Process(self._row([100.0] * 3))
+            process = FakeBenchProcess(bench_row([100.0] * 3))
             calls = []
 
             def factory(*_args, **_kwargs):
@@ -834,12 +769,13 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_malformed_completed_output_refusal_rederives_without_replay(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             receipt_root = root / "process-anchor"
-            malformed = self._row([100.0] * 3).replace(
+            malformed = bench_row([100.0] * 3).replace(
                 '"avg_ts": 100.000000', '"avg_ts": 101.000000')
-            process = self._Process(malformed)
+            process = FakeBenchProcess(malformed)
             with self.assertRaises(gpu.MeasurementOutputRefusal) as first:
                 gpu._invoke_locked(
                     build=build, model=model, seed=8613, baseline_vram=0,
@@ -867,16 +803,17 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
                          reopened.exception.receipt_sha256)
 
     def test_output_refusal_projects_secret_free_native_timing_diagnostic(self) -> None:
-        class WithPrivateStderr(self._Process):
+        class WithPrivateStderr(FakeBenchProcess):
             def communicate(self, timeout):
                 self.returncode = 0
                 return self._stdout, "private compiler or runtime detail"
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
-            malformed = self._row([100.0] * 3).replace(
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
+            malformed = bench_row([100.0] * 3).replace(
                 '"avg_ts": 100.000000', '"avg_ts": 101.000000')
             process = WithPrivateStderr(malformed)
             with self.assertRaises(gpu.MeasurementOutputRefusal) as refused:
@@ -920,12 +857,13 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
         for order in (("anchor", "candidate"), ("candidate", "anchor")):
             with self.subTest(order=order), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                build = _build(root, rocwmma="ON", mfma="OFF")
-                model = root / "model.gguf"; model.write_bytes(b"model")
+                build = fake_build(root, rocwmma="ON", mfma="OFF")
+                model = root / "model.gguf"
+                model.write_bytes(b"model")
                 process_calls = []
 
                 def invoke_arm(arm, *, malformed=False, crash=False):
-                    row = self._row([100.0] * 3)
+                    row = bench_row([100.0] * 3)
                     if malformed:
                         row = row.replace(
                             '"avg_ts": 100.000000',
@@ -933,7 +871,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
                     def factory(*_args, **_kwargs):
                         process_calls.append(arm)
-                        return self._Process(row)
+                        return FakeBenchProcess(row)
 
                     return gpu._invoke_locked(
                         build=build, model=model, seed=8613,
@@ -967,12 +905,13 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_rehashed_output_refusal_reason_does_not_override_rederivation(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             receipt_root = root / "process-anchor"
-            malformed = self._row([100.0] * 3).replace(
+            malformed = bench_row([100.0] * 3).replace(
                 '"avg_ts": 100.000000', '"avg_ts": 101.000000')
-            process = self._Process(malformed)
+            process = FakeBenchProcess(malformed)
             kwargs = dict(
                 build=build, model=model, seed=8613, baseline_vram=0,
                 flash_attention=True,
@@ -1001,15 +940,16 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
                         "tampered refusal replayed process"))
 
     def test_nonzero_process_is_durable_typed_and_not_replayed(self) -> None:
-        class Nonzero(self._Process):
+        class Nonzero(FakeBenchProcess):
             def communicate(self, timeout):
                 self.returncode = 2
                 return "", "argparse refused"
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             process = Nonzero("", running_polls=0)
             kwargs = dict(
                 build=build, model=model, seed=8613, baseline_vram=0,
@@ -1034,7 +974,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
                              reopened.exception.receipt_sha256)
 
     def test_timed_output_oracle_requires_exact_serialization_environment(self) -> None:
-        row = json.loads(self._row([100.0] * 9))
+        row = json.loads(bench_row([100.0] * 9))
         exact = {"AMD_SERIALIZE_KERNEL": "3", "AMD_SERIALIZE_COPY": "3",
                  "GGML_CUDA_DISABLE_GRAPHS": "1"}
         invalid = [
@@ -1051,9 +991,10 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
     def test_timed_output_oracle_is_independent_of_ready_continue_unlock(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
-            process = self._Process(self._row([100.0] * 3))
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
+            process = FakeBenchProcess(bench_row([100.0] * 3))
             seen = []
             result = gpu._invoke_locked(
                 build=build, model=model, seed=8613, baseline_vram=0,
@@ -1070,7 +1011,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
         self.assertTrue(result["timed_output_semantics"]["reward_admissible"])
 
     def test_pair_max_charges_slower_member_under_cache_asymmetry(self) -> None:
-        row = json.loads(self._row([1_000_000_000.0]))
+        row = json.loads(bench_row([1_000_000_000.0]))
         row["autokernel_unsynchronized_samples_ns"] = "10000"
         receipt = gpu._validate_timed_output_semantics(
             row, repetitions=1, seed=8613, tokens_per_repetition=512,
@@ -1083,7 +1024,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
         self.assertTrue(receipt["reward_admissible"])
 
     def test_timed_output_oracle_refuses_wrong_or_replayed_hashes(self) -> None:
-        wrong = json.loads(self._row([100.0] * 3))
+        wrong = json.loads(bench_row([100.0] * 3))
         wrong["autokernel_output_hashes"] = (
             "a000000000000065/a000000000000066,"
             "a000000000000066/a000000000000066,"
@@ -1093,7 +1034,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
                 wrong, repetitions=3, seed=8613, tokens_per_repetition=512,
                 serialization_env={"AMD_SERIALIZE_KERNEL": "3", "AMD_SERIALIZE_COPY": "3",
                                    "GGML_CUDA_DISABLE_GRAPHS": "1"})
-        replayed = json.loads(self._row([100.0] * 3))
+        replayed = json.loads(bench_row([100.0] * 3))
         replayed["autokernel_input_hashes"] = ",".join(["a000000000000001"] * 3)
         with self.assertRaisesRegex(RuntimeError, "malformed or reused"):
             gpu._validate_timed_output_semantics(
@@ -1105,12 +1046,13 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
         """A bad hardening pair cannot consume science as output refusal."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root / "build", rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
-            wrong = self._row([100.0] * 3).replace(
+            build = fake_build(root / "build", rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
+            wrong = bench_row([100.0] * 3).replace(
                 '"autokernel_hardened": true',
                 '"autokernel_hardened": false')
-            process = self._Process(wrong)
+            process = FakeBenchProcess(wrong)
             operation_key = "9" * 64
             receipt_root = root / "process-anchor"
             kwargs = dict(
@@ -1147,7 +1089,7 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
                              reopened.exception.receipt_sha256)
 
     def test_cross_arm_oracle_refuses_changed_outputs(self) -> None:
-        row = json.loads(self._row([100.0] * 3))
+        row = json.loads(bench_row([100.0] * 3))
         kwargs = {
             "repetitions": 3, "seed": 8613, "tokens_per_repetition": 512,
             "serialization_env": {
@@ -1459,10 +1401,11 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
     def test_serialized_readiness_does_not_unlock_on_maps_without_instrument_barrier(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
             policy = _readiness(model)
-            process = self._Process(self._row([1.0] * 9), running_polls=100)
+            process = FakeBenchProcess(bench_row([1.0] * 9), running_polls=100)
             identity = {
                 "schema": "epyc.autokernel.split_reward_runtime_maps.v1",
                 "runtime_manifest_sha256": "d" * 64, "arm": "anchor",
@@ -1482,10 +1425,11 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
     def test_serialized_invoke_holds_claim_and_lock_through_batched_process_without_barrier(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
             policy = _readiness(model)
-            process = self._Process(self._row([1.0] * 9), running_polls=100)
+            process = FakeBenchProcess(bench_row([1.0] * 9), running_polls=100)
             events = []
 
             class Lease:
@@ -1545,9 +1489,10 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
     def test_bad_native_sample_vector_refuses_without_leaking_live_child(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
-            process = self._Process(self._row([1.0] * 8))
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
+            process = FakeBenchProcess(bench_row([1.0] * 8))
             with self.assertRaisesRegex(RuntimeError, "exactly 9 positive integer samples_ns"):
                 gpu._invoke_locked(
                     build=build, model=model, seed=8613, baseline_vram=0,
@@ -1561,19 +1506,20 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_governed_ready_continue_binds_pid_seed_reps_and_releases_before_continue(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             policy = _readiness(model)
             decision = _admission(model)
             handshake = gpu.ReadyContinueHandshake.create(
                 root=root / "barrier", decision=decision, policy=policy,
                 arm="anchor", seed=8613, repetitions=9)
-            row = json.loads(self._row([1.0] * 9))
+            row = json.loads(bench_row([1.0] * 9))
             row["autokernel_unsynchronized_samples_ns"] = ",".join(
                 [str(512_000_000_000)] * 8 + [str(1_024_000_000_000)])
             rendered = json.dumps(row).replace(
                 '"avg_ts": 1.0', '"avg_ts": 1.000000') + "\n"
-            process = self._Process(rendered)
+            process = FakeBenchProcess(rendered)
             identity = {
                 "schema": "epyc.autokernel.split_reward_runtime_maps.v1",
                 "runtime_manifest_sha256": "d" * 64, "arm": "anchor",
@@ -1632,13 +1578,14 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_tampered_ready_receipt_terminates_child_before_any_continue(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             policy = _readiness(model)
             handshake = gpu.ReadyContinueHandshake.create(
                 root=root / "barrier", decision=_admission(model), policy=policy,
                 arm="anchor", seed=8613, repetitions=9)
-            process = self._Process(self._row([1.0] * 9), running_polls=100)
+            process = FakeBenchProcess(bench_row([1.0] * 9), running_polls=100)
             identity = {
                 "schema": "epyc.autokernel.split_reward_runtime_maps.v1",
                 "runtime_manifest_sha256": "d" * 64, "arm": "anchor",
@@ -1669,13 +1616,14 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_foreign_kfd_during_handshake_terminates_child_without_continue(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             policy = _readiness(model)
             handshake = gpu.ReadyContinueHandshake.create(
                 root=root / "barrier", decision=_admission(model), policy=policy,
                 arm="anchor", seed=8613, repetitions=9)
-            process = self._Process(self._row([1.0] * 9), running_polls=100)
+            process = FakeBenchProcess(bench_row([1.0] * 9), running_polls=100)
             with self.assertRaisesRegex(RuntimeError, "foreign KFD inference"):
                 gpu._invoke_locked(
                     build=build, model=model, seed=8613, baseline_vram=0,
@@ -1695,9 +1643,10 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
 
     def test_supervisor_deadline_terminates_and_proves_child_dead(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            build = _build(Path(directory), rocwmma="ON", mfma="OFF")
-            model = Path(directory) / "model.gguf"; model.write_bytes(b"model")
-            process = self._Process(self._row([1.0] * 9), running_polls=100)
+            build = fake_build(Path(directory), rocwmma="ON", mfma="OFF")
+            model = Path(directory) / "model.gguf"
+            model.write_bytes(b"model")
+            process = FakeBenchProcess(bench_row([1.0] * 9), running_polls=100)
             with mock.patch.object(gpu.time, "monotonic", side_effect=(0.0, 2.0)), \
                  self.assertRaisesRegex(RuntimeError, "supervisor deadline exceeded"):
                 gpu._invoke_locked(
@@ -1713,8 +1662,9 @@ class TestGpuDiscoveryBatchedSubprocess(unittest.TestCase):
     def test_popen_failure_cleans_private_output_carriers(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            build = _build(root, rocwmma="ON", mfma="OFF")
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            build = fake_build(root, rocwmma="ON", mfma="OFF")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             supervisor = root / "supervisor"
             with self.assertRaisesRegex(OSError, "spawn refused"):
                 gpu._invoke_locked(
@@ -1755,10 +1705,13 @@ class TestGpuDiscoveryRunCleanup(unittest.TestCase):
     def test_sampler_stop_failure_never_prevents_device_claim_release(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            model = root / "model"; model.write_bytes(b"model")
-            vram = root / "vram"; vram.write_text("0", encoding="ascii")
+            model = root / "model"
+            model.write_bytes(b"model")
+            vram = root / "vram"
+            vram.write_text("0", encoding="ascii")
             out = root / "out"
-            build = root / "build"; build.mkdir()
+            build = root / "build"
+            build.mkdir()
             anchor_identity = {"source_commit": "a" * 40}
             candidate_identity = {"source_commit": "b" * 40}
             sealed = {
@@ -1796,7 +1749,8 @@ class TestGpuDiscoveryRunCleanup(unittest.TestCase):
                 "phase_ended_at": "done", "physical_release": False}
             borrow_calls = []
             def borrowed_acquirer(*args, **kwargs):
-                borrow_calls.append((args, kwargs)); return claim
+                borrow_calls.append((args, kwargs))
+                return claim
             sampler = mock.Mock()
             sampler.start.return_value = sampler
             sampler.stop.side_effect = RuntimeError("sampler stop failed")
@@ -1838,7 +1792,8 @@ class TestGpuDiscoveryRunCleanup(unittest.TestCase):
                 "mode": "borrowed_outer_reservation", "outer_claim_id": "akd-outer",
                 "device_id": "mi210_0", "campaign_id": "cleanup-test",
                 "phase_ended_at": "done", "physical_release": False}
-            sampler.reset_mock(); sampler.start.return_value = sampler
+            sampler.reset_mock()
+            sampler.start.return_value = sampler
             sampler.stop.side_effect = None
             sampler.stop.return_value.to_dict.return_value = {"samples": []}
             args.output_dir = str(root / "success")
@@ -1900,7 +1855,8 @@ class TestGpuDiscoveryRunCleanup(unittest.TestCase):
                 "mode": "borrowed_outer_reservation", "outer_claim_id": "akd-outer",
                 "device_id": "mi210_0", "campaign_id": "cleanup-test",
                 "phase_ended_at": "done", "physical_release": False}
-            sampler.reset_mock(); sampler.start.return_value = sampler
+            sampler.reset_mock()
+            sampler.start.return_value = sampler
             sampler.stop.side_effect = None
             sampler.stop.return_value.to_dict.return_value = {"samples": []}
             inputs = [f"{index + 1:016x}" for index in range(9)]
@@ -1985,7 +1941,8 @@ class TestGpuDiscoveryRunCleanup(unittest.TestCase):
                 "mode": "borrowed_outer_reservation", "outer_claim_id": "akd-outer",
                 "device_id": "mi210_0", "campaign_id": "cleanup-test",
                 "phase_ended_at": "done", "physical_release": False}
-            sampler.reset_mock(); sampler.start.return_value = sampler
+            sampler.reset_mock()
+            sampler.start.return_value = sampler
             sampler.stop.side_effect = None
             sampler.stop.return_value.to_dict.return_value = {"samples": []}
             graph_seeds = []
