@@ -1,0 +1,283 @@
+{
+  "schema": "epyc.receipt.v1",
+  "date_utc": "2026-12-25T05:56:04Z",
+  "box": "AK-GAP-1-STOCH-ACCEPT",
+  "verdict": "DROP (superseded by v14 default-ON LLAMA_DEVICE_SAMPLED_ACCEPT=1; exactness/distribution PASS 100%, but 5-pair np=4 T=1.0/top_p=0.95/top_k=20 A/B loses -1.123% CI95 [-2.813%, +0.567%] on Qwen3.8-27B and -5.115% on Qwen4-35B-A3B, below +0.84% GPU keep floor; DO NOT FOLD into v14)",
+  "base_commit": "experimental/v14-super-candidate-20261225@a644fd25e",
+  "source_port_commit": "ak-stoch-accept-20261121@97202c805",
+  "production_untouched": true,
+  "lever": {
+    "env": "GGML_HIP_DEVICE_ACCEPT_STOCH",
+    "default_on": false,
+    "strings_content_proof": true,
+    "lint_lever_sprawl_rc": 0,
+    "test_lever_registry_pass": true
+  },
+  "unit_and_tbo_mi210": {
+    "test_backend_ops_TOP_K_k20_32": "8/8 PASS (incl. ne=[248320,8/32], k=32)",
+    "test_backend_ops_GET_ROWS": "75/75 PASS (incl. ne0=1, m=248320, r=32, be1=8/32)",
+    "test_device_accept_stoch_mi210": {
+      "model": "qwen3-0.6b-q6_k.gguf",
+      "rows": 32,
+      "np": 4,
+      "n_ubatch": 16,
+      "draws_per_row": 20000,
+      "total_draws": 640000,
+      "mismatches": 0,
+      "worst_chi2_p": 0.03032,
+      "pass": true,
+      "tail": [
+        "llama_device_accept_stoch: first row sampled from device top-32 candidates (GGML_HIP_DEVICE_ACCEPT_STOCH)",
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "~llama_context:      ROCm0 compute buffer size is   0.1881 MiB, matches expectation of   0.1881 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   9.6567 MiB, matches expectation of   9.6567 MiB",
+        "rows=32 (np4, n_ubatch=16) candidate_rows_ok=32 identity_rows=32 draws/row=20000 mismatches=0 worst_chi2_p=0.03032 (row 27)",
+        "PASS"
+      ]
+    }
+  },
+  "root_cause_of_drop": "v14 already ships default-ON LLAMA_DEVICE_SAMPLED_ACCEPT=1, which handled 727/753 (96.5%) verify rounds on device for Qwen3.8-27B and 828/950 (87.2%) for Qwen4-35B-A3B (leaving only 11-12 deferred flushes). GGML_HIP_DEVICE_ACCEPT_STOCH=32 drove flushed 11->0 / 12->0 with 4/4 exact fixed-seed token identity, but executing ggml_top_k(V, 32) + get_rows on every logits graph costs more than the remaining 11-12 flushes.",
+  "e2e_mi210_np4_t1p0_topp0p95_topk20_5pair_abba": {
+    "date_utc": "2026-12-25T05:47:25Z",
+    "q38_27b_q8_dfq8_n7_np4": {
+      "tag": "q38_27b_np4",
+      "fixed_seed_exact_match": "4/4",
+      "off_mean_tps": 135.47,
+      "off_sd": 0.96,
+      "on_mean_tps": 133.95,
+      "on_sd": 2.59,
+      "delta_pct": -1.118,
+      "paired_delta_mean_pct": -1.123,
+      "paired_delta_ci95_pct": [
+        -2.813,
+        0.567
+      ],
+      "witness": [
+        "llama_device_accept_stoch: ENABLED (GGML_HIP_DEVICE_ACCEPT_STOCH, K=32 top-K candidate rows)",
+        "llama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)",
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "llama_device_accept: greedy sample eligible with ban-only logit bias (fix1)",
+        "llama_device_accept_stoch: first row sampled from device top-32 candidates (GGML_HIP_DEVICE_ACCEPT_STOCH)",
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "llama_device_accept: lazy_skipped=368 flushed=0"
+      ],
+      "runs": [
+        {
+          "idx": 0,
+          "stoch": 0,
+          "agg_tps": 136.8,
+          "wall_s": 14.481,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 1,
+          "stoch": 32,
+          "agg_tps": 136.63,
+          "wall_s": 14.499,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 2,
+          "stoch": 32,
+          "agg_tps": 135.27,
+          "wall_s": 14.644,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 3,
+          "stoch": 0,
+          "agg_tps": 135.65,
+          "wall_s": 14.604,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 4,
+          "stoch": 0,
+          "agg_tps": 135.77,
+          "wall_s": 14.59,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 5,
+          "stoch": 32,
+          "agg_tps": 134.03,
+          "wall_s": 14.78,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 6,
+          "stoch": 32,
+          "agg_tps": 129.73,
+          "wall_s": 15.27,
+          "tokens": 1981,
+          "mean_acc": 0.3393
+        },
+        {
+          "idx": 7,
+          "stoch": 0,
+          "agg_tps": 134.33,
+          "wall_s": 14.747,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 8,
+          "stoch": 0,
+          "agg_tps": 134.79,
+          "wall_s": 14.697,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        },
+        {
+          "idx": 9,
+          "stoch": 32,
+          "agg_tps": 134.11,
+          "wall_s": 14.772,
+          "tokens": 1981,
+          "mean_acc": 0.3657
+        }
+      ]
+    },
+    "qwen4_35b_q4km_dfbf16_n7_np4": {
+      "tag": "qwen4_35b_np4",
+      "fixed_seed_exact_match": "4/4",
+      "off_mean_tps": 146.75,
+      "off_sd": 13.88,
+      "on_mean_tps": 138.83,
+      "on_sd": 20.51,
+      "delta_pct": -5.398,
+      "paired_delta_mean_pct": -5.115,
+      "paired_delta_ci95_pct": [
+        -22.298,
+        12.069
+      ],
+      "witness": [
+        "llama_device_accept_stoch: ENABLED (GGML_HIP_DEVICE_ACCEPT_STOCH, K=32 top-K candidate rows)",
+        "llama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)",
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "llama_device_accept: greedy sample eligible with ban-only logit bias (fix1)",
+        "llama_device_accept_stoch: first row sampled from device top-32 candidates (GGML_HIP_DEVICE_ACCEPT_STOCH)",
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "llama_device_accept: lazy_skipped=383 flushed=0"
+      ],
+      "runs": [
+        {
+          "idx": 0,
+          "stoch": 0,
+          "agg_tps": 131.04,
+          "wall_s": 15.629,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        },
+        {
+          "idx": 1,
+          "stoch": 32,
+          "agg_tps": 148.65,
+          "wall_s": 13.777,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        },
+        {
+          "idx": 2,
+          "stoch": 32,
+          "agg_tps": 148.25,
+          "wall_s": 13.814,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        },
+        {
+          "idx": 3,
+          "stoch": 0,
+          "agg_tps": 152.64,
+          "wall_s": 13.417,
+          "tokens": 2048,
+          "mean_acc": 0.2796
+        },
+        {
+          "idx": 4,
+          "stoch": 0,
+          "agg_tps": 132.59,
+          "wall_s": 14.617,
+          "tokens": 1938,
+          "mean_acc": 0.2673
+        },
+        {
+          "idx": 5,
+          "stoch": 32,
+          "agg_tps": 110.19,
+          "wall_s": 18.587,
+          "tokens": 2048,
+          "mean_acc": 0.232
+        },
+        {
+          "idx": 6,
+          "stoch": 32,
+          "agg_tps": 125.74,
+          "wall_s": 15.412,
+          "tokens": 1938,
+          "mean_acc": 0.2673
+        },
+        {
+          "idx": 7,
+          "stoch": 0,
+          "agg_tps": 158.21,
+          "wall_s": 12.945,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        },
+        {
+          "idx": 8,
+          "stoch": 0,
+          "agg_tps": 159.29,
+          "wall_s": 12.857,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        },
+        {
+          "idx": 9,
+          "stoch": 32,
+          "agg_tps": 161.33,
+          "wall_s": 12.694,
+          "tokens": 2048,
+          "mean_acc": 0.2694
+        }
+      ]
+    }
+  },
+  "lazy_counters_r0_vs_r1": {
+    "q38_27b_np4": {
+      "off": {
+        "lazy_skipped": 368,
+        "flushed": 11,
+        "device_sampled_rounds": 727,
+        "host_no_deferred": 25
+      },
+      "on_k32": {
+        "lazy_skipped": 368,
+        "flushed": 0,
+        "device_sampled_rounds": 729,
+        "host_no_deferred": 23
+      }
+    },
+    "qwen4_35b_np4": {
+      "off": {
+        "lazy_skipped": 383,
+        "flushed": 12,
+        "device_sampled_rounds": 828,
+        "host_no_deferred": 119
+      },
+      "on_k32": {
+        "lazy_skipped": 383,
+        "flushed": 0,
+        "device_sampled_rounds": 831,
+        "host_no_deferred": 116
+      }
+    }
+  }
+}
