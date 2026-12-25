@@ -1,0 +1,30 @@
+{
+  "task": "Phase 2 depth probe",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell (G4)",
+  "elapsed_s": 489.3,
+  "cu_spent": 1.37,
+  "cu_balance_after": 1838.35,
+  "models": [
+    "Qwen4-35B-A3B-Q4_K_M",
+    "Qwen3.8-27B-Q8_0"
+  ],
+  "results": {
+    "Qwen4-35B-A3B-Q4_K_M": {
+      "d1": "3/3",
+      "d2": "3/3",
+      "d3": "3/3",
+      "d4": "3/3",
+      "total": "12/12 (100.0%)",
+      "unknown": 0
+    },
+    "Qwen3.8-27B-Q8_0": {
+      "d1": "3/3",
+      "d2": "3/3",
+      "d3": "3/3",
+      "d4": "3/3",
+      "total": "12/12 (100.0%)",
+      "unknown": 0
+    }
+  },
+  "depth_jsonl_sha256": "a474c1bdeab1ed4e6b29477a013df6de3547b1798e17ef8e9fdc9b8be87bd8ed"
+}
