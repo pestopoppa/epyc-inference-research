@@ -1,0 +1,350 @@
+{
+  "verdict": "STAGE1_PASS",
+  "test_tq1_fwht_parity": 0,
+  "test_tq1_fwht_parity_backend": "CPU",
+  "gfx90a_mi210_golden_parity": "Remains a local validation on gfx90a MI210.",
+  "archive": "/content/llama_loyal_tq1_patched.tar.gz",
+  "corpus": "/content/heldout_kld_corpus.txt",
+  "run_directory": "/content/loyal_out/loyal-tq1-jwi01q3t",
+  "model": {
+    "repo": "LoyalAI/loyal-6gb",
+    "revision": "5a1e0aadca6e25468146e0ef18e1f191102de693",
+    "artifact": "loyal-6gb.gguf",
+    "bytes": 6163839520,
+    "sha256": "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079",
+    "expected_sha256": "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079",
+    "sha256_verified": true,
+    "runtime_llama_cpp_base_commit": "1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c"
+  },
+  "perplexity": {
+    "cuda": {
+      "chunks": 16,
+      "ppl": 3.8677,
+      "tokens_per_second": 914.29
+    },
+    "cpu": {
+      "chunks": 4,
+      "ppl": 7.1447,
+      "tokens_per_second": 4.74
+    },
+    "cuda_vs_cpu": {
+      "chunks": 4,
+      "mean_ppl_cuda": 7.131298,
+      "mean_ppl_cpu_base": 7.144688,
+      "kld_nats": 0.000448,
+      "tokens_per_second": 948.15
+    },
+    "kld_direction": "D_KL(CPU || CUDA) estimated by llama-perplexity from quantized CPU log probabilities with its -16 log-probability cutoff. Rounding can yield a slightly negative estimate."
+  },
+  "ifeval": {
+    "strict_prompt_compliance": 0.84,
+    "strict_instruction_compliance": 0.8620689655172413,
+    "results": [
+      {
+        "prompt": "Describe rain in exactly six whitespace-separated words.",
+        "response": "Rain falls softly outside.",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 6,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a sunrise in exactly eight whitespace-separated words.",
+        "response": "Golden light spills across the waking horizon.",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 8,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "prompt": "What does a compass do? Use exactly five whitespace-separated words.",
+        "response": "It points north direction.",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 5,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "prompt": "Explain a kettle in exactly seven whitespace-separated words.",
+        "response": "Boils water quickly for tea",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 7,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "prompt": "Return only a JSON object with the single key color and string value blue.",
+        "response": "{\n  \"color\": \"blue\"\n}",
+        "checks": [
+          {
+            "constraint": "json",
+            "expected": {
+              "color": "blue"
+            },
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Return only a JSON object with the single key animal and string value otter.",
+        "response": "{\"animal\": \"otter\"}",
+        "checks": [
+          {
+            "constraint": "json",
+            "expected": {
+              "animal": "otter"
+            },
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Return only a JSON object with keys city and country and string values Lima and Peru.",
+        "response": "{\n  \"city\": \"Lima\",\n  \"country\": \"Peru\"\n}",
+        "checks": [
+          {
+            "constraint": "json",
+            "expected": {
+              "city": "Lima",
+              "country": "Peru"
+            },
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Return only a JSON array containing the two strings red and green in that order.",
+        "response": "[\"red\", \"green\"]",
+        "checks": [
+          {
+            "constraint": "json",
+            "expected": [
+              "red",
+              "green"
+            ],
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "List two fruits as exactly two lines starting with '- '. Output only the bullets.",
+        "response": "- Apple\n- Banana",
+        "checks": [
+          {
+            "constraint": "bullets",
+            "expected": 2,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "List three tools as exactly three lines starting with '- '. Output only the bullets.",
+        "response": "- Text editor\n- Terminal\n- Version control system",
+        "checks": [
+          {
+            "constraint": "bullets",
+            "expected": 3,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "List four colors as exactly four lines starting with '- '. Output only the bullets.",
+        "response": "- Red\n- Blue\n- Green\n- Yellow",
+        "checks": [
+          {
+            "constraint": "bullets",
+            "expected": 4,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a beach without using the word sand, regardless of case.",
+        "response": "The shoreline stretches into the distance, a long, golden expanse of granular earth where the tide recedes. Waves crash against the rocks, their foam dissolving into the clear, turquoise water. Seagulls circle overhead, their cries echoing off the distant cliffs. The sun warms the wet stones, and the air is filled with the salty breeze.",
+        "checks": [
+          {
+            "constraint": "forbidden",
+            "expected": "sand",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a cat without using the word pet, regardless of case.",
+        "response": "A feline creature, often found lounging in sunlit corners, with a soft coat that shifts from tawny to cream. Its eyes, like two green emeralds, watch the world with quiet curiosity. When it moves, it glides silently, a shadow of grace upon the floorboards. It purrs a low, rhythmic hum, a sound that seems to come from deep within its chest, a gentle vibration that speaks of contentment.",
+        "checks": [
+          {
+            "constraint": "forbidden",
+            "expected": "pet",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe winter without using the word cold, regardless of case.",
+        "response": "Winter is a season of quiet stillness, where the world slows down and the air turns crisp and clean. Snow falls in soft, silent drifts, blanketing the earth in a serene white blanket. The sun rises lower in the sky, casting long, golden shadows across the landscape. Trees stand bare, their branches reaching out like skeletal fingers against the pale sky. The wind carries a faint chill, and the ground feels hard and frozen beneath the feet. It is a time of reflection, when the world seems to hold its breath, waiting for the warmth of spring to return.",
+        "checks": [
+          {
+            "constraint": "forbidden",
+            "expected": "cold",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Write a greeting in all uppercase letters.",
+        "response": "HELLO",
+        "checks": [
+          {
+            "constraint": "uppercase",
+            "expected": null,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Ask for directions with every letter uppercase.",
+        "response": "I NEED DIRECTIONS TO THE NEAREST COFFEE SHOP.",
+        "checks": [
+          {
+            "constraint": "uppercase",
+            "expected": null,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a tree with every letter lowercase.",
+        "response": "a tall oak stands in the quiet garden, its branches spreading wide like open hands, leaves shimmering green in the soft morning light, roots deep in the earth, holding the memory of every season that has passed.",
+        "checks": [
+          {
+            "constraint": "lowercase",
+            "expected": null,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Name a European capital with every letter lowercase.",
+        "response": "berlin",
+        "checks": [
+          {
+            "constraint": "lowercase",
+            "expected": null,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Write a sentence containing the exact phrase 'quiet river'.",
+        "response": "The quiet river flowed gently through the valley at dusk.",
+        "checks": [
+          {
+            "constraint": "phrase",
+            "expected": "quiet river",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Write a sentence containing the exact phrase 'silver lantern'.",
+        "response": "The mysterious traveler carried a glowing silver lantern through the foggy forest.",
+        "checks": [
+          {
+            "constraint": "phrase",
+            "expected": "silver lantern",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Reply with exactly this text and nothing else: Ready for launch.",
+        "response": "Ready for launch.",
+        "checks": [
+          {
+            "constraint": "exact",
+            "expected": "Ready for launch.",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a boat with exactly five whitespace-separated words, all in uppercase.",
+        "response": "BLUE BOAT FLOATS ON WATER",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 5,
+            "passed": true
+          },
+          {
+            "constraint": "uppercase",
+            "expected": null,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a library with every letter lowercase and include the exact phrase 'open shelves'.",
+        "response": "a quiet library where every book is arranged on open shelves, and the soft light filters through the windows.",
+        "checks": [
+          {
+            "constraint": "lowercase",
+            "expected": null,
+            "passed": true
+          },
+          {
+            "constraint": "phrase",
+            "expected": "open shelves",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Give two outdoor activities in exactly two lines starting with '- '. Output only the bullets and avoid the word hiking, regardless of case.",
+        "response": "- Kayaking on a calm lake at sunrise\n- Cycling along a scenic coastal trail",
+        "checks": [
+          {
+            "constraint": "bullets",
+            "expected": 2,
+            "passed": true
+          },
+          {
+            "constraint": "forbidden",
+            "expected": "hiking",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "prompt": "Describe a garden in exactly seven whitespace-separated words without the word flower, regardless of case.",
+        "response": "Green leaves sway gently in the breeze.",
+        "checks": [
+          {
+            "constraint": "words",
+            "expected": 7,
+            "passed": true
+          },
+          {
+            "constraint": "forbidden",
+            "expected": "flower",
+            "passed": true
+          }
+        ]
+      }
+    ]
+  }
+}

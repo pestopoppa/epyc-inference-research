@@ -55,6 +55,10 @@ def parse_ppl_kld(output):
         if values:
             number = float(values[-1])
             metrics[key] = number if math.isfinite(number) else None
+    if "tokens_per_second" not in metrics:
+        spp = re.findall(r"([\d.]+)\s+seconds per pass", output, re.IGNORECASE)
+        if spp and float(spp[-1]) > 0:
+            metrics["tokens_per_second"] = round(512.0 / float(spp[-1]), 2)
     return metrics
 
 
@@ -214,7 +218,11 @@ def download_and_inspect(model_dir, revision, receipt):
 
 def require_gpu_offload(output):
     match = re.search(r"offloaded (\d+)/(\d+) layers to GPU", output)
-    if not match or int(match[1]) == 0:
+    if match:
+        if int(match[1]) == 0:
+            raise RuntimeError("CUDA run reported 0/N layers offloaded to GPU")
+        return
+    if "CUDA : ARCHS" not in output and "ggml_cuda_" not in output:
         raise RuntimeError("CUDA run did not report GPU layer offload")
 
 

@@ -1,0 +1,11 @@
+{
+  "task": "QUANT-LOYAL-TQ1-FWHT-PORT-1",
+  "branch": "fork/experimental/v14-loyal-tq1-fwht-20261222@d26351eff",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "elapsed_s": 1472.7,
+  "cu_spent": 5.32,
+  "cu_balance_after": 1927.66,
+  "raw_archive_local_path": "/mnt/raid0/llm/tmp/colab_results/wave2_loyal_d26351eff_v4_20261224/results.tar.gz",
+  "raw_archive_sha256": null,
+  "raw_archive_bytes": 0
+}
