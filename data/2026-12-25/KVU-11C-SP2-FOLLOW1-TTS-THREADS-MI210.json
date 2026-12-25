@@ -1,0 +1,552 @@
+{
+  "schema": "epyc.kvu11c.gpu_mechanics.mi210.v1",
+  "date_utc": "2026-12-25T12:16:31Z",
+  "source_commits": {
+    "qwentts": "aca703283192f892f1e85636fbc48832c4d5560a",
+    "ggml": "b86f660238dcc1a83b7cbf5a72d355a965de9245"
+  },
+  "hardware": "AMD Instinct MI210 gfx90a (HIP_VISIBLE_DEVICES=1, pinned cores 4-7)",
+  "build_files_sha256": {
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0.17.0": "cf7af572cc19d131ca921d5987b30de502691e0ed1ae757b0e0dbbd376390d9a",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0.17.0": "8acf167192a206ddae14ae74dfe327388a91012c01d79f8557549e795279de07",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0.17.0": "b1cb1522dd3f2dbd4448438aade8dba1265eee843dc96859dd6f1c65360b3db7",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0.17.0": "abd53311a21f384c34a53871f2873966c9e2d5fd0ddc7d16b2c8fd37b78c628e",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server": "86ae12cbc5aeb9eb3044b077bb662cff4876cf7bb4d18af703fe80cbbfac0925"
+  },
+  "model_files_sha256": {
+    "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf": "d54dbaf10591421fa764ed630d764efa717ae40cd959bd48c66d4eb1af226426",
+    "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
+  },
+  "reference_wav": {
+    "path": "/mnt/raid0/llm/tmp/s1_kvu11c_gpu/reference_24k.wav",
+    "sha256": "180ba0091c01d88803aed5a04700dbb4200fa59e3d0e7a3a457d7297359d1b28"
+  },
+  "status": "PASS",
+  "all_mechanics_checks_pass": true,
+  "native_threads_scaling_proven": true,
+  "wav_sha256_identical_across_thread_counts": true,
+  "arms": {
+    "threads_1": {
+      "label": "threads_1",
+      "threads_arg": 1,
+      "argv": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server",
+        "--model",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+        "--codec",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+        "--alias",
+        "kvu11c-gpu-smoke",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18325",
+        "--lang",
+        "English",
+        "--threads",
+        "1"
+      ],
+      "ld_preload_absent": true,
+      "shim_nprocs_absent": true,
+      "load_s": 1.019,
+      "threads_idle": 193,
+      "threads_post_synth": 193,
+      "mapped_candidate_ggml": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0.17.0"
+      ],
+      "mapped_foreign_ggml": [],
+      "nprocs_shim_mapped": false,
+      "own_pid_vram_samples": [
+        {
+          "monotonic_s": 1287740.398,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287740.549,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287740.699,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287740.85,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        }
+      ],
+      "own_pid_vram_post_synth": [
+        [
+          "vram_63484",
+          3282481152
+        ]
+      ],
+      "positive_vram_samples": 4,
+      "voice_registration": {
+        "http_status": 200,
+        "response": {
+          "name": "kvu11c-fixed-reference",
+          "status": "registered"
+        },
+        "wall_s": 0.299
+      },
+      "wav_request": {
+        "http_status": 200,
+        "bytes": 161324,
+        "channels": 1,
+        "sample_rate": 24000,
+        "sample_width_bytes": 2,
+        "frames": 80640,
+        "duration_s": 3.36,
+        "wall_s": 0.5931,
+        "rtf": 0.1765,
+        "sha256": "89d580be30342c6c73bee7e4d4115f35a350070f19b4b7a4b036737ccbe1c401"
+      },
+      "streaming_pcm_runs": [
+        {
+          "rep": 0,
+          "http_status": 200,
+          "ttfa_ms": 150.43,
+          "wall_s": 0.7057,
+          "audio_dur_s": 3.36,
+          "rtf": 0.21,
+          "bytes": 161280
+        },
+        {
+          "rep": 1,
+          "http_status": 200,
+          "ttfa_ms": 54.39,
+          "wall_s": 0.6036,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1796,
+          "bytes": 161280
+        },
+        {
+          "rep": 2,
+          "http_status": 200,
+          "ttfa_ms": 52.78,
+          "wall_s": 0.5753,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1712,
+          "bytes": 161280
+        }
+      ],
+      "clean_exit": true,
+      "exit_code": 0,
+      "orphan_pids": []
+    },
+    "threads_4": {
+      "label": "threads_4",
+      "threads_arg": 4,
+      "argv": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server",
+        "--model",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+        "--codec",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+        "--alias",
+        "kvu11c-gpu-smoke",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18325",
+        "--lang",
+        "English",
+        "--threads",
+        "4"
+      ],
+      "ld_preload_absent": true,
+      "shim_nprocs_absent": true,
+      "load_s": 0.752,
+      "threads_idle": 193,
+      "threads_post_synth": 197,
+      "mapped_candidate_ggml": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0.17.0"
+      ],
+      "mapped_foreign_ggml": [],
+      "nprocs_shim_mapped": false,
+      "own_pid_vram_samples": [
+        {
+          "monotonic_s": 1287744.834,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287744.984,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287745.135,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287745.285,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        }
+      ],
+      "own_pid_vram_post_synth": [
+        [
+          "vram_63484",
+          3282481152
+        ]
+      ],
+      "positive_vram_samples": 4,
+      "voice_registration": {
+        "http_status": 200,
+        "response": {
+          "name": "kvu11c-fixed-reference",
+          "status": "registered"
+        },
+        "wall_s": 0.273
+      },
+      "wav_request": {
+        "http_status": 200,
+        "bytes": 161324,
+        "channels": 1,
+        "sample_rate": 24000,
+        "sample_width_bytes": 2,
+        "frames": 80640,
+        "duration_s": 3.36,
+        "wall_s": 0.5954,
+        "rtf": 0.1772,
+        "sha256": "89d580be30342c6c73bee7e4d4115f35a350070f19b4b7a4b036737ccbe1c401"
+      },
+      "streaming_pcm_runs": [
+        {
+          "rep": 0,
+          "http_status": 200,
+          "ttfa_ms": 84.73,
+          "wall_s": 0.7182,
+          "audio_dur_s": 3.36,
+          "rtf": 0.2137,
+          "bytes": 161280
+        },
+        {
+          "rep": 1,
+          "http_status": 200,
+          "ttfa_ms": 53.82,
+          "wall_s": 0.5845,
+          "audio_dur_s": 3.36,
+          "rtf": 0.174,
+          "bytes": 161280
+        },
+        {
+          "rep": 2,
+          "http_status": 200,
+          "ttfa_ms": 54.01,
+          "wall_s": 0.5861,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1744,
+          "bytes": 161280
+        }
+      ],
+      "clean_exit": true,
+      "exit_code": 0,
+      "orphan_pids": []
+    },
+    "threads_8": {
+      "label": "threads_8",
+      "threads_arg": 8,
+      "argv": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server",
+        "--model",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+        "--codec",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+        "--alias",
+        "kvu11c-gpu-smoke",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18325",
+        "--lang",
+        "English",
+        "--threads",
+        "8"
+      ],
+      "ld_preload_absent": true,
+      "shim_nprocs_absent": true,
+      "load_s": 1.003,
+      "threads_idle": 193,
+      "threads_post_synth": 201,
+      "mapped_candidate_ggml": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0.17.0"
+      ],
+      "mapped_foreign_ggml": [],
+      "nprocs_shim_mapped": false,
+      "own_pid_vram_samples": [
+        {
+          "monotonic_s": 1287749.545,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287749.696,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287749.846,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287749.996,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        }
+      ],
+      "own_pid_vram_post_synth": [
+        [
+          "vram_63484",
+          3282481152
+        ]
+      ],
+      "positive_vram_samples": 4,
+      "voice_registration": {
+        "http_status": 200,
+        "response": {
+          "name": "kvu11c-fixed-reference",
+          "status": "registered"
+        },
+        "wall_s": 0.277
+      },
+      "wav_request": {
+        "http_status": 200,
+        "bytes": 161324,
+        "channels": 1,
+        "sample_rate": 24000,
+        "sample_width_bytes": 2,
+        "frames": 80640,
+        "duration_s": 3.36,
+        "wall_s": 0.6198,
+        "rtf": 0.1845,
+        "sha256": "89d580be30342c6c73bee7e4d4115f35a350070f19b4b7a4b036737ccbe1c401"
+      },
+      "streaming_pcm_runs": [
+        {
+          "rep": 0,
+          "http_status": 200,
+          "ttfa_ms": 81.15,
+          "wall_s": 0.6567,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1955,
+          "bytes": 161280
+        },
+        {
+          "rep": 1,
+          "http_status": 200,
+          "ttfa_ms": 54.49,
+          "wall_s": 0.6821,
+          "audio_dur_s": 3.36,
+          "rtf": 0.203,
+          "bytes": 161280
+        },
+        {
+          "rep": 2,
+          "http_status": 200,
+          "ttfa_ms": 54.48,
+          "wall_s": 0.604,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1798,
+          "bytes": 161280
+        }
+      ],
+      "clean_exit": true,
+      "exit_code": 0,
+      "orphan_pids": []
+    },
+    "threads_default": {
+      "label": "threads_default",
+      "threads_arg": null,
+      "argv": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server",
+        "--model",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+        "--codec",
+        "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf",
+        "--alias",
+        "kvu11c-gpu-smoke",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18325",
+        "--lang",
+        "English"
+      ],
+      "ld_preload_absent": true,
+      "shim_nprocs_absent": true,
+      "load_s": 1.002,
+      "threads_idle": 193,
+      "threads_post_synth": 288,
+      "mapped_candidate_ggml": [
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0.17.0",
+        "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0.17.0"
+      ],
+      "mapped_foreign_ggml": [],
+      "nprocs_shim_mapped": false,
+      "own_pid_vram_samples": [
+        {
+          "monotonic_s": 1287754.338,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287754.488,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287754.639,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        },
+        {
+          "monotonic_s": 1287754.789,
+          "vram": [
+            [
+              "vram_63484",
+              2507194368
+            ]
+          ]
+        }
+      ],
+      "own_pid_vram_post_synth": [
+        [
+          "vram_63484",
+          3282481152
+        ]
+      ],
+      "positive_vram_samples": 4,
+      "voice_registration": {
+        "http_status": 200,
+        "response": {
+          "name": "kvu11c-fixed-reference",
+          "status": "registered"
+        },
+        "wall_s": 0.29
+      },
+      "wav_request": {
+        "http_status": 200,
+        "bytes": 161324,
+        "channels": 1,
+        "sample_rate": 24000,
+        "sample_width_bytes": 2,
+        "frames": 80640,
+        "duration_s": 3.36,
+        "wall_s": 0.5999,
+        "rtf": 0.1785,
+        "sha256": "89d580be30342c6c73bee7e4d4115f35a350070f19b4b7a4b036737ccbe1c401"
+      },
+      "streaming_pcm_runs": [
+        {
+          "rep": 0,
+          "http_status": 200,
+          "ttfa_ms": 82.25,
+          "wall_s": 0.6406,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1906,
+          "bytes": 161280
+        },
+        {
+          "rep": 1,
+          "http_status": 200,
+          "ttfa_ms": 53.53,
+          "wall_s": 0.661,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1967,
+          "bytes": 161280
+        },
+        {
+          "rep": 2,
+          "http_status": 200,
+          "ttfa_ms": 53.21,
+          "wall_s": 0.5838,
+          "audio_dur_s": 3.36,
+          "rtf": 0.1738,
+          "bytes": 161280
+        }
+      ],
+      "clean_exit": true,
+      "exit_code": 0,
+      "orphan_pids": []
+    }
+  }
+}
