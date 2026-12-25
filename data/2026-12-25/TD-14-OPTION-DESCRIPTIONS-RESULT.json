@@ -1,0 +1,569 @@
+{
+  "fixture_sha256": "937c4ff28332e7541c92aa62d5ab7b7100c4b4c322cb2524141e807889e0f315",
+  "n_items": 240,
+  "dry_run": false,
+  "n_boot": 2000,
+  "seed": 14,
+  "arms": {
+    "native": {
+      "undescribed": {
+        "AB": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.925,
+          "auroc": 0.94375,
+          "brier": 0.075,
+          "ece": 0.075,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 29,
+            "rate": 0.120833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.975
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8625
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9375
+            }
+          }
+        },
+        "BA": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.9125,
+          "auroc": 0.93125,
+          "brier": 0.0875,
+          "ece": 0.0875,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 29,
+            "rate": 0.120833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9125
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9375
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8875
+            }
+          }
+        },
+        "averaged": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.8625,
+          "auroc": 0.983086,
+          "brier": 0.051042,
+          "ece": 0.077083,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 29,
+            "rate": 0.120833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8875
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8375
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8625
+            }
+          }
+        }
+      },
+      "described": {
+        "AB": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.945833,
+          "auroc": 0.959375,
+          "brier": 0.054167,
+          "ece": 0.054167,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 18,
+            "rate": 0.075
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9875
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.95
+            }
+          }
+        },
+        "BA": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.970833,
+          "auroc": 0.96875,
+          "brier": 0.029167,
+          "ece": 0.029167,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 18,
+            "rate": 0.075
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9875
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9875
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9375
+            }
+          }
+        },
+        "averaged": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.933333,
+          "auroc": 0.995,
+          "brier": 0.022917,
+          "ece": 0.029167,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 18,
+            "rate": 0.075
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.975
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.925
+            }
+          }
+        }
+      },
+      "paired": {
+        "AB": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 1,
+            "c_described_only": 6,
+            "p_two_sided": 0.125
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": 0.020833,
+              "lo": 0.0,
+              "hi": 0.041667,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": 0.015625,
+              "lo": 0.0,
+              "hi": 0.032051,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": -0.020833,
+              "lo": -0.041667,
+              "hi": 0.0,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": true
+        },
+        "BA": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 3,
+            "c_described_only": 17,
+            "p_two_sided": 0.002577
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": 0.058333,
+              "lo": 0.025,
+              "hi": 0.095833,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": 0.0375,
+              "lo": 0.007494,
+              "hi": 0.066592,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": -0.058333,
+              "lo": -0.095833,
+              "hi": -0.025,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": true
+        },
+        "averaged": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 2,
+            "c_described_only": 19,
+            "p_two_sided": 0.000221
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": 0.070833,
+              "lo": 0.0375,
+              "hi": 0.108333,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": 0.011914,
+              "lo": 0.001506,
+              "hi": 0.025922,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": -0.028125,
+              "lo": -0.044792,
+              "hi": -0.013542,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": true
+        }
+      },
+      "no_harm_pass": true
+    },
+    "json": {
+      "undescribed": {
+        "AB": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.920833,
+          "auroc": 0.971797,
+          "brier": 0.076152,
+          "ece": 0.109417,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 17,
+            "rate": 0.070833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8375
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.925
+            }
+          }
+        },
+        "BA": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.991667,
+          "auroc": 0.999922,
+          "brier": 0.008661,
+          "ece": 0.030917,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 17,
+            "rate": 0.070833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.975
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            }
+          }
+        },
+        "averaged": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.9375,
+          "auroc": 0.999922,
+          "brier": 0.027363,
+          "ece": 0.073167,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 17,
+            "rate": 0.070833
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.8625
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.95
+            }
+          }
+        }
+      },
+      "described": {
+        "AB": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.954167,
+          "auroc": 0.983867,
+          "brier": 0.046089,
+          "ece": 0.077583,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 12,
+            "rate": 0.05
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9125
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.95
+            }
+          }
+        },
+        "BA": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.9875,
+          "auroc": 0.994023,
+          "brier": 0.01339,
+          "ece": 0.027208,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 12,
+            "rate": 0.05
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9625
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            }
+          }
+        },
+        "averaged": {
+          "n_items": 240,
+          "answered": 240,
+          "accuracy": 0.958333,
+          "auroc": 0.999687,
+          "brier": 0.018909,
+          "ece": 0.067688,
+          "order_disagree": {
+            "n": 240,
+            "disagree": 12,
+            "rate": 0.05
+          },
+          "per_kind": {
+            "change": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 1.0
+            },
+            "other": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9125
+            },
+            "restate": {
+              "n_items": 80,
+              "answered": 80,
+              "accuracy": 0.9625
+            }
+          }
+        }
+      },
+      "paired": {
+        "AB": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 0,
+            "c_described_only": 8,
+            "p_two_sided": 0.007812
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": 0.033333,
+              "lo": 0.0125,
+              "hi": 0.058333,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": 0.01207,
+              "lo": 0.000767,
+              "hi": 0.02544,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": -0.030063,
+              "lo": -0.05248,
+              "hi": -0.011232,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": true
+        },
+        "BA": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 2,
+            "c_described_only": 1,
+            "p_two_sided": 1.0
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": -0.004167,
+              "lo": -0.016667,
+              "hi": 0.008333,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": -0.005898,
+              "lo": -0.017453,
+              "hi": 3.7e-05,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": 0.004729,
+              "lo": -0.005924,
+              "hi": 0.016729,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": false
+        },
+        "averaged": {
+          "paired_answered": 240,
+          "mcnemar": {
+            "b_undescribed_only": 1,
+            "c_described_only": 6,
+            "p_two_sided": 0.125
+          },
+          "bootstrap_ci95": {
+            "delta_acc": {
+              "point": 0.020833,
+              "lo": 0.0,
+              "hi": 0.041667,
+              "reps": 2000
+            },
+            "delta_auroc": {
+              "point": -0.000234,
+              "lo": -0.001262,
+              "hi": 0.000272,
+              "reps": 2000
+            },
+            "delta_brier": {
+              "point": -0.008454,
+              "lo": -0.019888,
+              "hi": 0.001543,
+              "reps": 2000
+            }
+          },
+          "no_harm_pass": false
+        }
+      },
+      "no_harm_pass": false
+    }
+  },
+  "server_urls": [
+    "http://127.0.0.1:18476",
+    "http://127.0.0.1:18477"
+  ],
+  "max_workers": 8,
+  "no_harm_pass": false,
+  "no_harm_rule": "At least 80% paired coverage and zero-margin 95% CI bounds (accuracy and AUROC lower bounds >= 0, Brier upper bound <= 0). Arm and overall flags use order-averaged scores.",
+  "scoring": "Both modes use reported P(yes), with yes predicted at P(yes) >= 0.5. Averaged scores and disagreement require both orders."
+}
