@@ -1,0 +1,97 @@
+{
+  "task": "V14-SUPER-CANDIDATE-MI210-CERT-1",
+  "date_utc": "2026-12-25T03:52:10Z",
+  "branch": "experimental/v14-super-candidate-20261225",
+  "commit": "a644fd25e",
+  "base_frozen_champion": "production-consolidated-v13.1@b50185a54",
+  "commits_over_v13_1": 30,
+  "build_recipe": "v12-gpu.serving-config.json (GGML_HIP=ON gfx90a, HIP_GRAPHS, NO_VMM, MMQ_MFMA, ROCWMMA_FATTN, CK_FMHA_HD256, FA/I8GEMM/TOPK ASM, offline LLAMA_LLGUIDANCE=ON llguidance-v1.0.1-d795912 rust-1.99.1)",
+  "hygiene_gates": {
+    "lint_lever_sprawl_rc": 0,
+    "registered_levers": 354,
+    "c24_static_hip_spill_gate": {
+      "status": "PASS",
+      "matched": 8496,
+      "baseline": 8509,
+      "candidate": 8627,
+      "new": 131,
+      "removed": 13,
+      "violations": 0
+    },
+    "v11_122_llguidance_presence": {
+      "llg_matcher_compute_mask_strings": 9,
+      "live_json_schema": "PASS",
+      "live_lark_grammar": "PASS"
+    },
+    "s0_pr34734_revert_vram_parity": {
+      "v13_1_dflash2_vram_mib": 22967.5,
+      "v14_dflash2_vram_mib": 22967.5,
+      "delta_mib": 0.0,
+      "v13_1_tps": 275.39,
+      "v14_tps": 275.96,
+      "acc": 0.6667
+    }
+  },
+  "composed_unit_tests_14_of_14": {
+    "host_suites_pass": [
+      "test-lever-registry (354 levers)",
+      "test-canonical-matcher",
+      "test-grammar-llguidance",
+      "test-tq1-fwht-parity",
+      "test-df2-compact-vocab (6/6 0.0 err)",
+      "test-shared-compute-buf",
+      "test-moe-cache-swiglu-order",
+      "test-kv-cache-dsv4-interleave (bit-exact max|d|=0 under GGML_CPU_ROPE_FP64=1)",
+      "test-gdn-replay-np48 (5/5 np4/8)",
+      "test-inkling2-anchor-strided",
+      "test-dtree-unified-topk",
+      "test-gdn-kvbuffer-cpu (0 failures)",
+      "test-kpf-rs1-state-hash --ns-selftest",
+      "test-recurrent-state-rollback (160/160 ns_pad + live MI210 Qwen4 rc=0)"
+    ],
+    "mi210_hip_unit_suites_pass": [
+      "test-gdn-kvbuffer-hip (1024 steps, max out err 7.45e-09, state 7.45e-08)",
+      "LLAMA_SHARE_COMPUTE_BUFFERS=1 opt-in live DFlash2 smoke (276.88 t/s)"
+    ]
+  },
+  "mi210_test_backend_ops": {
+    "GET_ROWS": "69/69 PASS",
+    "SSM_CONV": "66/66 PASS",
+    "TOPK_MOE": "320/320 PASS",
+    "GATED_DELTA_NET": "329/329 PASS",
+    "ROPE": "428/428 PASS",
+    "MUL_MAT_ID": "1087/1087 PASS",
+    "MUL_MAT": "2044/2044 PASS",
+    "modified_7op_subtotal": "4343/4343 (100.00% PASS)",
+    "FLASH_ATTN_EXT": "4507/4507 non-hsk192-f16 PASS (0 fattn* lines changed in v14; frozen v13.1@b50185a54 identically reproduces the 37 hsk=192 f16 rocWMMA tolerance cases ERR~0.0010 > 0.0005)"
+  },
+  "live_mi210_regression_abba_mmp0": {
+    "qwen4_35b_a3b_q4km": {
+      "v13_1_pp512": 3462.7,
+      "v14_pp512": 3463.41,
+      "pp512_delta_pct": 0.02,
+      "v13_1_tg128": 138.27,
+      "v14_tg128": 137.95,
+      "tg128_delta_pct": -0.23
+    },
+    "qwen38_27b_q8_0": {
+      "v13_1_pp512": 1313.82,
+      "v14_pp512": 1315.46,
+      "pp512_delta_pct": 0.12,
+      "v13_1_tg128": 38.03,
+      "v14_tg128": 38.79,
+      "tg128_delta_pct": 2.0
+    },
+    "lfm3_audio_2b_q8_0_new_arch": {
+      "pp512": 14787.19,
+      "tg128": 296.68
+    },
+    "qwen4_v14_vs_v13_1_8chunk_kld": {
+      "rms_dp_pct": 0.001,
+      "same_top_p_pct": 100.0,
+      "ear_full_vocab_pct": 99.998871,
+      "ear_pinsker_check": "pass"
+    }
+  },
+  "note": "Pre-seal certification of experimental/v14-super-candidate-20261225@a644fd25e (frozen v13.1 & production untouched); final seal awaits Glimmer-1.5 Q8_0 KLD verdict, DS41F-IQ1M, and S2 remaining 48-95 gates."
+}
