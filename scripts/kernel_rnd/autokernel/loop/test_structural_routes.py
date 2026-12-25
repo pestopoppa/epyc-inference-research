@@ -364,6 +364,3 @@ def test_every_route_has_a_witness_and_run_wires_identity_targets():
     assert "gates.check_model_identity_targets(" in source
     assert "lane_peer_serving[peer.entry.name]" in source
     assert "gates.admit_cpu_multi_route(" in source
-    program = Path(__file__).with_name("program.md").read_text(encoding="utf-8")
-    for name in ("cpu_graph_sched", "cpu_model_fused_op", "cpu_graph_optimize"):
-        assert f"**`{name}`**" in program

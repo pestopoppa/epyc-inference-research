@@ -576,9 +576,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-raise-check", action="store_true",
                         help="skip the git-history check that total_ceiling was not raised unsigned")
     parser.add_argument("--check-doc-assertions", action="store_true",
-                        help="also fail on tests that pin documentation prose. Off by "
-                             "default while the superseded suites still exist; the "
-                             "strip (P5) is what makes this enforceable.")
+                        help="compatibility flag; documentation coupling always fails the guard")
     args = parser.parse_args(argv)
     baseline = args.baseline or DEFAULT_CODE_BASELINE
 
@@ -644,13 +642,11 @@ def main(argv: list[str] | None = None) -> int:
 
     hits = doc_coupled_tests(args.package)
     if hits:
-        label = "VIOLATION" if args.check_doc_assertions else "NOTE"
-        print(f"\n{label}: {len(hits)} test file(s) are coupled to guarded "
+        print(f"\nVIOLATION: {len(hits)} test file(s) are coupled to guarded "
               f"documentation. Each makes a deletion cost a regeneration.")
         for name, count, doc in sorted(hits, key=lambda row: -row[1])[:10]:
             print(f"    {count:>4} reference(s) to {doc:<28} {name}")
-        if args.check_doc_assertions:
-            problems += 1
+        problems += 1
 
     directory_budget = args.directory_budget or DEFAULT_DIRECTORY_BUDGET
     measured = {scope: scope_code_lines(args.package, scope) for scope in DIRECTORY_SCOPES}

@@ -20,18 +20,19 @@ PACKAGE = Path(__file__).resolve().parent
 
 class DocCouplingDetector(unittest.TestCase):
 
-    def test_it_finds_the_known_coupled_tests(self):
-        """If this stops finding a known doc-reading test, the detector has gone vacuous.
-
-        The original anchors (`test_readme.py`, `test_campaign_footprint.py`,
-        `test_program_md.py`) were deleted with the retired `campaign.py` driver
-        (C5-05/C5-06, 2026-11-02); these are surviving files that still READ a
-        guarded document through a package-anchored path.
-        """
-        found = {name for name, _, _ in guards.doc_coupled_tests(PACKAGE)}
-        self.assertIn("execution/test_execution_chain.py", found)  # (_HERE.parent / "README.md")
-        self.assertIn("loop/test_structural_routes.py", found)  # Path(__file__).with_name(...)
-        self.assertIn("loop/test_program_journal_wired.py", found)  # loop.PROGRAM.read_text()
+    def test_it_finds_package_anchored_reads_and_reports_the_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "test_readme.py").write_text(
+                '_HERE = Path(__file__).parent\nTEXT = (_HERE / "README.md").read_text()\n',
+                encoding="utf-8")
+            (root / "test_routes.py").write_text(
+                'TEXT = Path(__file__).with_name("program.md").read_text()\n'
+                'OTHER = loop.PROGRAM.read_text()\n', encoding="utf-8")
+            self.assertEqual(guards.doc_coupled_tests(root), [
+                ("test_readme.py", 1, "README.md"),
+                ("test_routes.py", 2, "program.md"),
+            ])
 
     def test_fixture_mentions_are_not_reported(self):
         """C6-16: test_worktree writes README.md into a scratch tree; that is not a read."""
@@ -39,11 +40,6 @@ class DocCouplingDetector(unittest.TestCase):
         self.assertNotIn("execution/test_worktree.py", found)
         self.assertNotIn("loop/test_patch_retention.py", found)
         self.assertNotIn("evaluator/test_surface.py", found)
-
-    def test_it_reports_which_document_couples_each_file(self):
-        rows = {name: doc for name, _, doc in guards.doc_coupled_tests(PACKAGE)}
-        self.assertEqual(rows["execution/test_execution_chain.py"], "README.md")
-        self.assertEqual(rows["loop/test_program_journal_wired.py"], "program.md")
 
     def test_the_detector_is_derived_from_guarded_docs(self):
         """C5-02: a doc added to GUARDED_DOCS must be guarded without retyping it."""
@@ -124,6 +120,24 @@ class PerFileCodeBaseline(unittest.TestCase):
         with patch.object(guards, "DEFAULT_CODE_BASELINE", baseline):
             with redirect_stdout(stdout or io.StringIO()), redirect_stderr(stderr or io.StringIO()):
                 return guards.main(["--package", str(package), *args])
+
+    def test_doc_coupling_fails_by_default_and_with_compatibility_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package, loop = self._package(root)
+            (loop / "a.py").write_text("x = 1\n", encoding="utf-8")
+            baseline = self._manifest(root / "baseline.json", {"a.py": 1})
+            self.assertEqual(self._main(package, baseline, "--no-raise-check"), 0)
+            (package / "test_doc.py").write_text(
+                'TEXT = Path(__file__).with_name("program.md").read_text()\n',
+                encoding="utf-8")
+            for flags in ((), ("--check-doc-assertions",)):
+                with self.subTest(flags=flags):
+                    out = io.StringIO()
+                    self.assertEqual(
+                        self._main(package, baseline, "--no-raise-check", *flags, stdout=out), 1)
+                    self.assertIn("VIOLATION: 1 test file(s) are coupled", out.getvalue())
+                    self.assertIn("1 guard violation(s)", out.getvalue())
 
     def test_an_absent_loop_package_is_not_a_violation(self):
         with tempfile.TemporaryDirectory() as tmp:

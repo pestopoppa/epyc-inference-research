@@ -79,8 +79,7 @@ class DeploymentConfigTests(unittest.TestCase):
         inputs["hypothesis_portfolio"] = {
             "path": str(portfolio_path), "sha256": digest(portfolio_path)}
         contract_path = config_dir / "HYPOTHESIS_PORTFOLIO_V2.md"
-        contract_path.write_bytes(hypothesis_portfolio.DEFAULT_PORTFOLIO.with_name(
-            "HYPOTHESIS_PORTFOLIO_V2.md").read_bytes())
+        contract_path.write_text("# Fixture portfolio contract\n", encoding="utf-8")
         inputs["hypothesis_portfolio_contract"] = {
             "path": str(contract_path), "sha256": digest(contract_path)}
         evidence = {}

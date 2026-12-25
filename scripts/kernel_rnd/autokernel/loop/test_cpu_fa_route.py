@@ -146,15 +146,13 @@ def test_witness_defers_to_the_loop(tmp_path):
     assert result.status == "unavailable" and "cpu_fa_reference" in result.reason
 
 
-def test_planner_surfaces_and_run_wiring_name_the_route():
-    here = Path(__file__).parent
-    program = (here / "program.md").read_text(encoding="utf-8")
-    assert "**`cpu_fa_schedule`**" in program and fa.CASE_SET_ID in program
-    run = (here / "run.py").read_text(encoding="utf-8")
+def test_runner_wires_flash_attention_route_gates():
+    route, = (r for r in gates.CPU_SOURCE_ROUTES if r.route == "cpu_fa_schedule")
+    assert route.long_identity and route.model_identity
+    run = Path(__file__).with_name("run.py").read_text(encoding="utf-8")
     for needle in ("gates.check_cpu_fa_case_set(", "gates.check_cpu_fa_reference(",
                    "gates.check_cpu_fa_perf_screen(", '"fa_anchor_bits"',
-                   "long_identity_targets: list = [None]", "return targets + long_targets(route)",
-                   "(cpu_fa_schedule in program.md)"):
+                   "long_identity_targets: list = [None]", "return targets + long_targets(route)"):
         assert needle in run, needle
     assert {"cpu_fa_reference.py", "cpu_fa_reference_probe.cpp"} <= set(loop.ORACLE_MODULES)
 
@@ -373,7 +371,10 @@ def test_parse_probe_is_strict():
 def test_compare_runs_verdicts(tmp_path):
     a_lib, c_lib = tmp_path / "a.so", tmp_path / "c.so"
     a_lib.write_text(""), c_lib.write_text("")
-    parse = lambda **kw: fa.parse_probe(_probe_text(SMALL, 7, **kw), SMALL, 7)
+
+    def parse(**kw):
+        return fa.parse_probe(_probe_text(SMALL, 7, **kw), SMALL, 7)
+
     anchor = parse(lib=a_lib)
     assert fa.compare_runs(SMALL, "cfg", anchor, parse(lib=c_lib), a_lib, c_lib) is None
     rows = [f"{i:016x}" for i in range(12)]

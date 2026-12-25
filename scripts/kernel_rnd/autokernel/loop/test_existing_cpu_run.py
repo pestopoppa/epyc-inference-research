@@ -20,7 +20,10 @@ def test_explicit_cpu_bundle_uses_surface_scoped_files():
         dry_run=False, runtime_declaration=False, bundle_surface="cpu")
 
 
-def test_gpu_actor_program_and_epoch_inputs_remain_legacy_exact():
+def test_gpu_actor_program_and_epoch_inputs_remain_legacy_exact(tmp_path):
+    program = tmp_path / "program.md"
+    program_text = "# GPU planning fixture\nKeep established launch settings.\n"
+    program.write_text(program_text, encoding="utf-8")
     fixture = promotion_fixture.AnchorKeepFixture()
     fixture.setUp()
     try:
@@ -30,14 +33,15 @@ def test_gpu_actor_program_and_epoch_inputs_remain_legacy_exact():
         def run_with_synthetic_actors(argv):
             return original_main(argv + ["--allow-untested-actor-seats", "synthetic fixture actors"])
 
-        with mock.patch.object(run.archive, "epoch_for", wraps=original_epoch) as epoch, \
+        with mock.patch.object(run.loop, "PROGRAM", program), \
+                mock.patch.object(run.archive, "epoch_for", wraps=original_epoch) as epoch, \
                 mock.patch.object(run, "main", side_effect=run_with_synthetic_actors):
             rc, _calls, planners, _scratch, log = fixture._run_one_keep()
         assert rc == 0, log
         assert "baseline_scope" not in run.status.read(fixture.store)
         epoch.assert_called_once_with(
             anchor_commit=fixture.tip, build_recipe=run.build_recipe.HOUSE_GPU_RECIPE.to_dict())
-        assert planners[0].contexts[0]["program"] == run.loop.PROGRAM.read_text(encoding="utf-8")
+        assert planners[0].contexts[0]["program"] == program_text
     finally:
         fixture.doCleanups()
 

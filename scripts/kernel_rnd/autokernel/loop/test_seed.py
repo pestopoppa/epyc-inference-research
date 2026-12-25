@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from autokernel.loop import actors, archive, loop, seed
+from autokernel.loop import actors, archive, seed
 
 
 class Install(unittest.TestCase):
@@ -150,37 +150,31 @@ class NoSeededLeverContradictsASeededNegative(unittest.TestCase):
         self.assertIn("-16.7%", body)
 
 class TheProgramReachesTheActors(unittest.TestCase):
-    """111 lines of standing constraints sat beside the loop, unread.
+    """The actor bundle carries the supplied constraints, measurements and route limits."""
 
-    `program.md` names, under "Settled -- do not re-open without new evidence", the
-    exact things run 6's planner proposed for nine straight iterations: GGML_IQK, MMQ,
-    HIP graphs, all already in v9. Nothing was wired to hand it to an actor. A
-    constraint nobody reads is not a constraint.
-    """
+    def _render_program(self, program):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "program.md"
+            path.write_text(program, encoding="utf-8")
+            return actors.render_context({"program": path.read_text(encoding="utf-8")})
 
     def test_the_program_file_is_rendered_into_the_bundle(self):
-        text = actors.render_context(
-            {"program": loop.PROGRAM.read_text(encoding="utf-8")})
-        self.assertIn("Standing constraints", text)
-        self.assertIn("Already in v9", text)
-        self.assertIn("MMQ_MFMA", text)
+        program = "# Standing constraints\n\n## Already in v9\n- Keep MMQ_MFMA.\n"
+        self.assertIn(program.strip(), self._render_program(program))
 
-    def test_the_measured_gfx90a_facts_are_in_it(self):
-        """A mechanism contradicting a receipt is dead on arrival; the actor must see
-        the receipt to know that."""
-        text = actors.render_context(
-            {"program": loop.PROGRAM.read_text(encoding="utf-8")})
-        for probe in ("32 banks", "8 phase cliques", "fp8_fp8", "bit-identical"):
-            self.assertIn(probe, text, probe)
+    def test_measured_facts_reach_the_actors(self):
+        program = ("# Measured gfx90a facts\n"
+                   "- The memory probe saw 32 banks and 8 phase cliques.\n"
+                   "- The fp8_fp8 probe was bit-identical.\n")
+        self.assertIn(program.strip(), self._render_program(program))
 
     def test_the_fused_iqk_route_and_its_limits_reach_the_actors(self):
-        text = actors.render_context(
-            {"program": loop.PROGRAM.read_text(encoding="utf-8")})
-        for constraint in ("iqk_moe_fused_up_gate", "body-only edits",
-                           "Q4_K and Q5_K", "0/0 CPU cases",
-                           "exact candidate-DSO helper hits", "supersede older abstentions",
-                           "historical nulls and abstentions"):
-            self.assertIn(constraint, text)
+        program = ("# iqk_moe_fused_up_gate\n"
+                   "- Restrict Q4_K and Q5_K to body-only edits.\n"
+                   "- A report of 0/0 CPU cases needs exact candidate-DSO helper hits.\n"
+                   "- New receipts may supersede older abstentions. "
+                   "Keep historical nulls and abstentions.\n")
+        self.assertIn(program.strip(), self._render_program(program))
 
     def test_an_absent_program_does_not_break_the_bundle(self):
         text = actors.render_context({"program": ""})

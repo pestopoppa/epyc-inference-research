@@ -1,7 +1,6 @@
-"""Planning-context canary for program.md's Learnings (the loop's durable journal).
+"""Planning-context canary for Learnings in the strategy and generated journal.
 
-CPU-only, no inference: it stops at context assembly. It proves that what is appended to
-`loop/program.md` reaches the planner in BOTH delivery modes and that no size cap cuts it:
+CPU-only, no inference: it stops at context assembly. It checks that Learnings reach the planner in both delivery modes:
 
 * inline: `actors.render_context` puts the whole file in the prompt, and a prompt over
   `ARGV_PROMPT_LIMIT_BYTES` is sent on stdin, never truncated;
@@ -14,31 +13,50 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from autokernel.loop import actor_context, actors, loop
 
-PROGRAM = loop.PROGRAM.read_text(encoding="utf-8")
-LEARNINGS = [m.group(0) for m in re.finditer(r"(?m)^## Learnings .*$", PROGRAM)]
+LEARNINGS = ("## Learnings 2026-11-21 (evening fixture)", "## Learnings 2026-11-22 (fixture)")
+PROGRAM = (
+    "# Fixture strategy\n\n"
+    "## Standing constraints\nPreserve the reference result.\n\n"
+    f"{LEARNINGS[0]}\n- Retain the control arm.\n\n"
+    f"{LEARNINGS[1]}\n- Record the measured surface.\n"
+)
+
+
+@pytest.fixture(autouse=True)
+def synthetic_strategy(tmp_path, monkeypatch):
+    program = tmp_path / "program.md"
+    program.write_text(PROGRAM, encoding="utf-8")
+    monkeypatch.setattr(loop, "PROGRAM", program)
 
 
 class ProgramJournalReachesPlanner(unittest.TestCase):
+    def setUp(self):
+        self.program = loop.program_text(loop.PROGRAM.with_name("missing-journal.md"))
+
     def test_journal_has_learnings_sections(self):
-        self.assertTrue(any("2026-11-21 (evening" in h for h in LEARNINGS), LEARNINGS)
+        sections = actor_context.split_sections(actors.render_context({"program": self.program}))
+        strategy, = (s for s in sections if s.key == "program_strategy")
+        self.assertEqual(tuple(re.findall(r"(?m)^## Learnings .*$", strategy.text)), LEARNINGS)
 
     def test_inline_prompt_carries_program_md_whole(self):
-        text = actors.render_context({"program": PROGRAM})
+        text = actors.render_context({"program": self.program})
         self.assertIn(PROGRAM.strip(), text)
         for heading in LEARNINGS:
             self.assertIn(heading, text)
 
     def test_oversize_prompt_goes_to_stdin_not_truncated(self):
         backend = actors.Backend("claude", "m", "high", "/bin/x")
-        prompt = actors.render_context({"program": PROGRAM}) + "x" * actors.ARGV_PROMPT_LIMIT_BYTES
+        prompt = actors.render_context({"program": self.program}) + "x" * actors.ARGV_PROMPT_LIMIT_BYTES
         argv = backend.argv(prompt, Path("/ws"))
         self.assertNotIn(prompt, argv)  # on stdin, not in argv
         self.assertTrue(backend._prompt_on_stdin(prompt))
 
     def test_variable_mode_strategy_file_and_required_reading(self):
-        text = actors.render_context({"program": "CPU directive.\n\n" + PROGRAM})
+        text = actors.render_context({"program": "CPU directive.\n\n" + self.program})
         sections = actor_context.split_sections(text)
         strategy = [s for s in sections if s.key == "program_strategy"]
         self.assertEqual(len(strategy), 1)
@@ -52,10 +70,15 @@ class ProgramJournalReachesPlanner(unittest.TestCase):
         for heading in LEARNINGS:
             self.assertIn(heading, must)
 
-    def test_learnings_headings_fit_the_jump_table(self):
-        heads = actor_context._headings(PROGRAM)
-        self.assertLessEqual(len(heads), actor_context.TOC_MAX_HEADINGS,
-                             "program.md has more headings than the variable-mode jump table lists")
+    def test_learnings_heading_at_the_jump_table_limit(self):
+        count = actor_context.TOC_MAX_HEADINGS
+        program = "".join(f"## Section {i}\n\n" for i in range(count - 1)) + LEARNINGS[-1]
+        sections = actor_context.split_sections(actors.render_context({"program": program}))
+        with tempfile.TemporaryDirectory() as tmp:
+            index = actor_context._index_text(
+                Path(tmp), [(s, f"sections/{s.key}.md") for s in sections], {})
+        jump_table = index.split("| # |", 1)[1]
+        self.assertIn(LEARNINGS[-1], jump_table)
 
     def test_other_sections_unchanged(self):
         self.assertFalse(actor_context._must_read("shared_history", "## Learnings 2026-11-21 (x)"))
@@ -73,13 +96,13 @@ class CensusJournalReachesPlanner(unittest.TestCase):
             j.write_text("# header\n\n" + cu.JOURNAL_HEAD + "\n- `row-x` (abc): canary-kernel 900 -> 1100 GB/s rank 1\n")
             text = loop.program_text(j)
             self.assertIn("canary-kernel 900 -> 1100 GB/s", text)
-            self.assertTrue(text.startswith(PROGRAM.rstrip("\n")[:200]))
+            self.assertTrue(text.startswith(PROGRAM.rstrip("\n")))
             self.assertIn("canary-kernel", actors.render_context({"program": text}))
             heads = [m.group(0) for m in re.finditer(r"(?m)^## Learnings .*$", text)]
             self.assertIn(cu.JOURNAL_HEAD, heads)
 
     def test_missing_journal_leaves_program_unchanged(self):
-        self.assertEqual(loop.program_text(Path("/nonexistent/journal.md")), PROGRAM)
+        self.assertEqual(loop.program_text(loop.PROGRAM.with_name("missing-journal.md")), PROGRAM)
 
 
 class SurfacesBlockReachesPlanner(unittest.TestCase):
