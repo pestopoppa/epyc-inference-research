@@ -1,0 +1,77 @@
+{
+  "task_id": "DS41-W-27 / DS41-C60",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "s2-v14-hc-mixes-q8-fused-20261225@8c50cacd9",
+  "base": "eb237a79b",
+  "loc_delta": "+88 LOC in ggml/src/ggml-cpu/{ops.cpp,ggml-cpu.c} + tests/test-hc-mixes-q8-fused.cpp",
+  "toggle": "GGML_CPU_HC_MIXES_Q8_FUSED (default ON=1, =0 reverts bit-exact)",
+  "root_cause": "All 80 hc_mixes nodes/token in DeepSeek-V4.1-Flash-1214-AD-MXFP4 are RMS_NORM([20480, nt]) -> MUL_MAT(Q8_0 [20480, 24]). Previously ggml_compute_forward_hc_mixes_norm_fused only had a direct_f32 path, so Q8_0 fell through to 48x redundant 20480-elem FP64 sum-of-squares + 48x redundant 80 KiB thread_local normalized writes + ggml_compute_forward_mul_mat barrier/quantize storm (24.36 us x 80 = 1,949 us/tok = 3.16% of 48T decode).",
+  "fix": "1-pass parallel K-split RMS sum-of-squares + inline Q8_0 quantization into params->wdata (with FP16 block-scale overflow guard for sum_sq > 6e13) -> single ggml_barrier -> m=24 parallel ggml_vec_dot_q8_0_q8_0 * scale (idle threads return immediately).",
+  "verification": {
+    "test-hc-mixes-q8-fused": "224/224 PASS (nt in {1..32}, k in {4096,20480}, m in {1,8,24,64}, zero/tiny/normal/1e18 overflow guard; worst abs=9.148e-3, worst rel=1.081e-3; FUSED=0 err=0.0)",
+    "test-backend-ops_MUL_MAT": "PASS",
+    "test-backend-ops_RMS_NORM": "PASS"
+  },
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "abba_48t": {
+    "pp0_tg32": {
+      "off_ts": 9.4689,
+      "off_ms": 3383.71,
+      "on_ts": 9.7575,
+      "on_ms": 3284.519,
+      "delta_pct": 3.05,
+      "wall_saved_ms": 99.191,
+      "arms_ts": {
+        "A1": 9.2043,
+        "B1": 9.4301,
+        "B2": 10.0849,
+        "A2": 9.7336
+      }
+    },
+    "pp32_tg0": {
+      "off_ts": 52.7789,
+      "off_ms": 607.797,
+      "on_ts": 68.3158,
+      "on_ms": 469.866,
+      "delta_pct": 29.44,
+      "wall_saved_ms": 137.931,
+      "arms_ts": {
+        "A1": 53.449,
+        "B1": 66.8979,
+        "B2": 69.7336,
+        "A2": 52.1088
+      }
+    },
+    "pp4_tg0": {
+      "off_ts": 23.3295,
+      "off_ms": 171.844,
+      "on_ts": 25.2357,
+      "on_ms": 158.57,
+      "delta_pct": 8.17,
+      "wall_saved_ms": 13.274,
+      "arms_ts": {
+        "A1": 22.7224,
+        "B1": 25.2941,
+        "B2": 25.1774,
+        "A2": 23.9367
+      }
+    },
+    "pp8_tg0": {
+      "off_ts": 32.4166,
+      "off_ms": 246.993,
+      "on_ts": 37.4559,
+      "on_ms": 213.956,
+      "delta_pct": 15.55,
+      "wall_saved_ms": 33.037,
+      "arms_ts": {
+        "A1": 31.5383,
+        "B1": 37.6605,
+        "B2": 37.2513,
+        "A2": 33.2949
+      }
+    }
+  },
+  "verdict": "STRONG_GO_FOLD_INTO_V14"
+}

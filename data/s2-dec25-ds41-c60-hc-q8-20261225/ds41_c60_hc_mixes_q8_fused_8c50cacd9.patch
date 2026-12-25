@@ -1,0 +1,239 @@
+From 8c50cacd97380aafd95c988b86431ba33f73b53a Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 01:50:12 +0000
+Subject: [PATCH] perf(ggml-cpu): 1-pass parallel K-split Q8_0 fast path in
+ hc_mixes_norm_fused (DS41-C60)
+
+---
+ ggml/src/ggml-cpu/ggml-cpu.c     |  6 +++
+ ggml/src/ggml-cpu/ops.cpp        | 82 ++++++++++++++++++++++++++++++
+ tests/CMakeLists.txt             |  1 +
+ tests/test-hc-mixes-q8-fused.cpp | 87 ++++++++++++++++++++++++++++++++
+ 4 files changed, 176 insertions(+)
+ create mode 100644 tests/test-hc-mixes-q8-fused.cpp
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index a7ce0c7a8..d20862cea 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -5992,6 +5992,12 @@ struct ggml_cplan ggml_graph_plan_impl(
+                                 cur *= n_tasks;
+                             }
+                         }
++                        if (node->src[0]->type == GGML_TYPE_Q8_0 && node->src[1]->type == GGML_TYPE_F32 &&
++                                node->src[1]->ne[1] <= 32 && node->src[0]->ne[0] % QK8_0 == 0) {
++                            // hc_mixes RMS_NORM+Q8_0 fused path: q8 src1 + 64B pad + nth*nt partial sums
++                            const size_t q8b = ggml_row_size(GGML_TYPE_Q8_0, ggml_nelements(node->src[1]));
++                            cur = MAX(cur, ((q8b + 63) & ~(size_t) 63) + (size_t) n_tasks * node->src[1]->ne[1] * sizeof(double));
++                        }
+                         if (ggml_cpu_f32_ksplit_shape(node, n_tasks)) {
+                             cur = MAX(cur, (size_t) n_tasks * GGML_CPU_F32_KSPLIT_SLOT * sizeof(float));
+                         }
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 3dd958a13..b032c8285 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -10,6 +10,10 @@
+ #include "ggml.h"
+ #include "unary-ops.h"
+ #include "vec.h"
++extern "C" {
++void quantize_row_q8_0(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k);
++void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
++}
+ #include "get-rows-iq-avx512.h" // OPT-92
+ #include "argsort-avx512.h" // OPT-155
+ #include "opt168-avx512.h"
+@@ -27452,6 +27456,84 @@ void ggml_compute_forward_hc_mixes_norm_fused(
+ #else
+     const bool direct_f32 = false;
+ #endif
++    if (weights->type == GGML_TYPE_Q8_0 && k % QK8_0 == 0 && params->wdata != nullptr) {
++        // GGML_CPU_HC_MIXES_Q8_FUSED (default ON, =0 disables): one-pass K-split sum-of-squares + Q8_0
++        // quantization of src1, a single barrier, then per-row vec_dot scaled by 1/rms.
++        static const bool q8_fused = [] {
++            const char * e = getenv("GGML_CPU_HC_MIXES_Q8_FUSED");
++            return e == nullptr || strcmp(e, "0") != 0;
++        }();
++        const int64_t n_blocks = k / QK8_0;
++        const size_t  q8_bytes = (size_t) (nt * n_blocks) * sizeof(block_q8_0);
++        const size_t  off_part = GGML_PAD(q8_bytes, 64);
++        const size_t  need     = off_part + (size_t) params->nth * nt * sizeof(double);
++        if (q8_fused && params->wsize >= need) {
++            float eps_q;
++            memcpy(&eps_q, norm->op_params, sizeof(eps_q));
++            GGML_ASSERT(eps_q >= 0.0f);
++            block_q8_0 * q8   = (block_q8_0 *) params->wdata;
++            double * partials = (double *) ((char *) params->wdata + off_part);
++            const float * xs  = (const float *) src->data;
++            const int64_t b0 = n_blocks * params->ith / params->nth;
++            const int64_t b1 = n_blocks * (params->ith + 1) / params->nth;
++            for (int64_t t = 0; t < nt; ++t) {
++                double sum = 0.0;
++                for (int64_t b = b0; b < b1; ++b) {
++                    const float * xb = xs + t * k + b * QK8_0;
++#if defined(__AVX512F__)
++                    __m512d a0 = _mm512_cvtps_pd(_mm256_mul_ps(_mm256_loadu_ps(xb), _mm256_loadu_ps(xb)));
++                    __m512d a1 = _mm512_cvtps_pd(_mm256_mul_ps(_mm256_loadu_ps(xb + 8), _mm256_loadu_ps(xb + 8)));
++                    __m512d a2 = _mm512_cvtps_pd(_mm256_mul_ps(_mm256_loadu_ps(xb + 16), _mm256_loadu_ps(xb + 16)));
++                    __m512d a3 = _mm512_cvtps_pd(_mm256_mul_ps(_mm256_loadu_ps(xb + 24), _mm256_loadu_ps(xb + 24)));
++                    sum += _mm512_reduce_add_pd(_mm512_add_pd(_mm512_add_pd(a0, a1), _mm512_add_pd(a2, a3)));
++#else
++                    for (int i = 0; i < QK8_0; ++i) sum += (double) (xb[i] * xb[i]);
++#endif
++                    quantize_row_q8_0(xb, q8 + t * n_blocks + b, QK8_0);
++                }
++                partials[(int64_t) params->ith * nt + t] = sum;
++            }
++            ggml_barrier(params->threadpool);
++            if (r0 == r1) {
++                return;
++            }
++            float sc[32];
++            bool overflow = false;
++            for (int64_t t = 0; t < nt; ++t) {
++                double sum = 0.0;
++                for (int i = 0; i < params->nth; ++i) sum += partials[(int64_t) i * nt + t];
++                const float mean = sum / k;
++                sc[t] = 1.0f / sqrtf(mean + eps_q);
++                // fp16 block scale d = amax/127 overflows for amax > ~8.3e6 (amax^2 <= sum): rare exact fallback
++                overflow = overflow || !(sum < 6.0e13);
++            }
++            if (overflow) {
++                thread_local std::vector<float> nrm;
++                thread_local std::vector<block_q8_0> nq;
++                nrm.resize(k);
++                nq.resize(n_blocks);
++                for (int64_t t = 0; t < nt; ++t) {
++                    for (int64_t i = 0; i < k; ++i) nrm[i] = xs[t * k + i] * sc[t];
++                    quantize_row_q8_0(nrm.data(), nq.data(), k);
++                    for (int64_t r = r0; r < r1; ++r) {
++                        float val;
++                        ggml_vec_dot_q8_0_q8_0((int) k, &val, 0, (const char *) weights->data + r * weights->nb[1], 0, nq.data(), 0, 1);
++                        ((float *) dst->data)[t * m + r] = val;
++                    }
++                }
++                return;
++            }
++            for (int64_t r = r0; r < r1; ++r) {
++                const char * wr = (const char *) weights->data + r * weights->nb[1];
++                for (int64_t t = 0; t < nt; ++t) {
++                    float val;
++                    ggml_vec_dot_q8_0_q8_0((int) k, &val, 0, wr, 0, q8 + t * n_blocks, 0, 1);
++                    ((float *) dst->data)[t * m + r] = val * sc[t];
++                }
++            }
++            return;
++        }
++    }
+     if (direct_f32 && r0 == r1) {
+         return;
+     }
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c683c85f3..af8e4ef8e 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -592,6 +592,7 @@ llama_build_and_test(test-router-bf16.cpp) # AK-CPU-ROUTER-BF16: GGML_ROUTER_BF1
+ llama_build_and_test(test-cpu-hc-fuse.cpp) # C25-CPU-HC-FUSE: GGML_CPU_HC_FUSE=1 all 4 HC seam patterns vs stock
+ llama_build_and_test(test-hc-fuse-cpu.cpp) # qwen4exp old + merged down_inject/2D-gamma HC seam topologies
+ llama_build_and_test(test-hc-mixes-norm-pp.cpp) # GGML_CPU_HC_MIXES_NORM_PP: RMS_NORM -> hc_mixes MUL_MAT, 33+ tokens
++llama_build_and_test(test-hc-mixes-q8-fused.cpp) # GGML_CPU_HC_MIXES_Q8_FUSED parity + microbench
+ llama_build_and_test(test-p2-sum-rows-mt.cpp) # CPU-SUMROWS-MT-AVX512-1: GGML_CPU_SUM_ROWS_MT=1 parity across short/med/large/non-contig shapes
+ llama_build_and_test(test-gdn-fused.cpp)
+ # [AKX-ALL-31.NATIVE] native producer of AK_NUMERICS_V1 receipts (run by the AKX row, not by ctest)
+diff --git a/tests/test-hc-mixes-q8-fused.cpp b/tests/test-hc-mixes-q8-fused.cpp
+new file mode 100644
+index 000000000..4f856240e
+--- /dev/null
++++ b/tests/test-hc-mixes-q8-fused.cpp
+@@ -0,0 +1,87 @@
++// Fused RMS_NORM -> MUL_MAT(Q8_0) (GGML_CPU_HC_MIXES_Q8_FUSED) parity vs unfused graph + microbench.
++// Unfused reference = same graph with norm flagged output (fusion rejected). Run with env =0/1 for ABBA timing.
++#include "ggml.h"
++#include "ggml-backend.h"
++#include "ggml-cpu.h"
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <random>
++#include <vector>
++
++static const float EPS = 1e-6f;
++struct model { ggml_context * ctx; ggml_tensor *x, *w, *norm, *out; ggml_cgraph * gf; };
++
++static model build(int64_t K, int64_t N, int64_t M, bool output, float xmag, std::mt19937 & rng) {
++    model m = {};
++    ggml_init_params ip = { (size_t) (K*M*4*3 + K*N*4 + N*M*4) + 32*ggml_tensor_overhead() + ggml_graph_overhead() + 4096, nullptr, false };
++    m.ctx = ggml_init(ip);
++    m.x = ggml_new_tensor_2d(m.ctx, GGML_TYPE_F32, K, M);
++    m.w = ggml_new_tensor_2d(m.ctx, GGML_TYPE_Q8_0, K, N);
++    m.norm = ggml_rms_norm(m.ctx, m.x, EPS);
++    m.out = ggml_mul_mat(m.ctx, m.w, m.norm);
++    m.gf = ggml_new_graph(m.ctx);
++    if (output) ggml_set_output(m.norm);
++    ggml_build_forward_expand(m.gf, m.out);
++    std::normal_distribution<float> d(0.f, 1.f);
++    float * x = (float *) m.x->data;
++    for (int64_t i = 0; i < K*M; ++i) x[i] = xmag * d(rng);
++    std::vector<float> wf(K*N);
++    for (auto & v : wf) v = 0.05f * d(rng);
++    ggml_quantize_chunk(GGML_TYPE_Q8_0, wf.data(), m.w->data, 0, N, K, nullptr);
++    return m;
++}
++
++static double run(model & m, ggml_backend_t be, int nth, int reps) {
++    ggml_backend_cpu_set_n_threads(be, nth);
++    std::vector<double> t;
++    for (int i = 0; i < reps + 20; ++i) {
++        const int64_t t0 = ggml_time_us();
++        ggml_backend_graph_compute(be, m.gf);
++        if (i >= 20) t.push_back((double) (ggml_time_us() - t0));
++    }
++    std::sort(t.begin(), t.end());
++    return t[t.size()/2];
++}
++
++int main() {
++    ggml_backend_t be = ggml_backend_cpu_init();
++    std::mt19937 rng(1);
++    const int nth = 8;
++    int fail = 0, n = 0;
++    double worst_abs = 0, worst_rel = 0;
++    struct sc { const char * n; float mag; };
++    const sc scs[] = { {"normal", 1.f}, {"zero", 0.f}, {"tiny", 1e-20f}, {"huge", 1e18f} };
++    for (int64_t K : {4096, 20480}) for (int64_t N : {1, 8, 24, 64}) for (int64_t M : {1, 2, 4, 5, 8, 16, 32}) for (const sc & s : scs) {
++        model a = build(K, N, M, true, s.mag, rng);
++        model b = build(K, N, M, false, s.mag, rng);
++        memcpy(b.x->data, a.x->data, ggml_nbytes(a.x));
++        memcpy(b.w->data, a.w->data, ggml_nbytes(a.w));
++        ggml_backend_cpu_set_n_threads(be, nth);
++        ggml_backend_graph_compute(be, a.gf);
++        ggml_backend_graph_compute(be, b.gf);
++        double ma = 0, mr = 0, mx = 0;
++        for (int64_t i = 0; i < N*M; ++i) {
++            const double u = ((float *) a.out->data)[i], f = ((float *) b.out->data)[i];
++            double e = std::isfinite(f) ? std::fabs(u - f) : INFINITY;
++            ma = std::max(ma, e); mx = std::max(mx, std::fabs(u));
++        }
++        mr = ma / std::max(mx, 1e-30);
++        const bool ok = ma == 0 || mr < 2e-3 || (mx < 1e-6 && ma < 1e-6);
++        worst_abs = std::max(worst_abs, ma); if (mx > 1e-6) worst_rel = std::max(worst_rel, mr);
++        if (!ok) { printf("FAIL K=%d N=%d M=%d %s abs=%.3e rel=%.3e\n", (int) K, (int) N, (int) M, s.n, ma, mr); fail++; }
++        n++;
++        ggml_free(a.ctx); ggml_free(b.ctx);
++    }
++    printf("parity: %d/%d ok, worst abs=%.3e worst rel=%.3e (FUSED=%s)\n", n - fail, n, worst_abs, worst_rel,
++           getenv("GGML_CPU_HC_MIXES_Q8_FUSED") ? getenv("GGML_CPU_HC_MIXES_Q8_FUSED") : "default");
++    for (int64_t M : {1, 4, 32}) {
++        model b = build(20480, 24, M, false, 1.f, rng);
++        printf("bench K=20480 N=24 nt=%d nth=%d: %.2f us/call (graph)\n", (int) M, nth, run(b, be, nth, 2000));
++        ggml_free(b.ctx);
++    }
++    ggml_backend_free(be);
++    return fail ? 1 : 0;
++}
+-- 
+2.56.0
+
