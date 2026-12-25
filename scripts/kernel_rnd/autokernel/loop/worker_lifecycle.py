@@ -8,7 +8,7 @@ Without both, launch refuses before a process is created.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
 import hashlib
@@ -536,7 +536,8 @@ class LifecycleProjection:
     terminal: Mapping[str, Mapping[str, Any]]
     # AKU-07j: durable provider-held cost records keyed by worker_id; empty for
     # lifecycles that never emitted OWNED_HELD_RECEIPT_RETAINED (legacy v1 streams).
-    held_receipts: Mapping[str, Mapping[str, Any]] = types.MappingProxyType({})
+    held_receipts: Mapping[str, Mapping[str, Any]] = field(
+        default_factory=lambda: types.MappingProxyType({}))
 
 
 @dataclass(frozen=True)

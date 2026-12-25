@@ -8,7 +8,6 @@ import json
 import os
 import shutil
 import stat
-import sys
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -16,6 +15,16 @@ from types import SimpleNamespace
 import tempfile
 
 from .. import hypothesis_portfolio, source_candidate
+from ..test_support.deployment_site import (
+    _bundle_site,
+    _freeze_fixture,
+    _git,
+    _import_sources,
+    _patch_test_inputs,
+    _production_binaries,
+    _reviewed_instrument,
+    _runtime_pins,
+)
 from . import discovery_deployment_factory as F
 from . import discovery_controller as C
 
@@ -52,23 +61,39 @@ def planned_source_candidate() -> C.PlannedCandidate:
 
 
 
-def _skip_without_site_model(case) -> None:
-    """Host-environment gate: the bundle initializer binds the site model."""
-    from . import discovery_deployment_factory as _factory
-    if not _factory._SITE_MODEL.is_file():
-        case.skipTest(f"site model absent on this host: {_factory._SITE_MODEL}")
-
 class DeploymentFactoryTests(unittest.TestCase):
     def setUp(self):
-        # The sealed rocprofv3 interpreter is a production pin for the host that
-        # runs the deployment; the fixture binds whichever interpreter runs the test.
-        python = Path(sys.executable).resolve(strict=True)
-        digest = hashlib.sha256(python.read_bytes()).hexdigest()
-        for patcher in (mock.patch.object(F, "_ROCPROF_V3_PYTHON", python),
-                        mock.patch.object(F, "_ROCPROF_V3_PYTHON_SHA256", digest),
-                        mock.patch.object(F.evidence, "ROCPROF_V3_PYTHON", python)):
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins = _runtime_pins(root)
+        _patch_test_inputs(self, F, **pins)
+        _patch_test_inputs(self, F.evidence, ROCPROF_V3_PYTHON=pins["_ROCPROF_V3_PYTHON"])
+
+    def test_production_freeze_refuses_moved_checkout_head(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            production, branch, head = _freeze_fixture(self, Path(temporary).resolve())
+            F.deployment._verify_production(production, branch, head)
+            newer = _import_sources(production, branch, {"new.cu": b"// drift"}, parent=head)
+            _git(production, "reset", "--hard", newer)
+            with self.assertRaisesRegex(F.deployment.DeploymentConfigError,
+                                        "frozen production HEAD differs from declared freeze"):
+                F.deployment._verify_production(production, branch, head)
+
+    def test_reviewed_source_refuses_mismatched_fattn_common_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            instrument, branch, commit = _reviewed_instrument(self, Path(temporary) / "instrument")
+            templates = F._template_registry()
+            config = SimpleNamespace(instrument_path=instrument, instrument_commit=commit)
+            F._reviewed_source_package(config, templates)
+            relative = "ggml/src/ggml-cuda/fattn-common.cuh"
+            config.instrument_commit = _import_sources(
+                instrument, branch, {relative: b"// drift"}, parent=commit)
+            with self.assertRaisesRegex(
+                F.DeploymentFactoryError,
+                r"reviewed actor source differs from instrument authority: .*fattn-common\.cuh",
+            ):
+                F._reviewed_source_package(config, templates)
 
     def test_live_shape_manifest_and_policy_share_real_operation_namespace(self):
         candidate = planned_source_candidate()
@@ -538,13 +563,9 @@ class DeploymentFactoryTests(unittest.TestCase):
                          "ggml/src/ggml-cuda/mmvq.cu"):
             path = production / relative
             path.write_text(f"sealed {relative}\n", encoding="utf-8")
-        for flavor in ("build", "build-hip"):
-            binary_dir = production / flavor / "bin"
-            binary_dir.mkdir(parents=True)
-            for name in ("llama-server", "llama-bench"):
-                shutil.copyfile("/bin/true", binary_dir / name)
-            if flavor == "build-hip":
-                shutil.copyfile("/bin/true", binary_dir / "libggml-hip.so.0")
+        _production_binaries(production)
+        instrument, instrument_branch, instrument_commit = _reviewed_instrument(
+            self, root / "instrument")
         package = root / "codex-package"
         wrapper = package / "bin/codex.js"
         wrapper.parent.mkdir(parents=True)
@@ -579,8 +600,10 @@ class DeploymentFactoryTests(unittest.TestCase):
                                                ("state", "evidence", "operations", "builds", "locks"))
         for path in (state.parent, locks):
             path.mkdir(parents=True, exist_ok=True)
-        immutable = lambda path: SimpleNamespace(
-            path=path.resolve(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        def immutable(path):
+            return SimpleNamespace(
+                path=path.resolve(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
         registry_sha = F.static_template_registry_sha256()
         portfolio = hypothesis_portfolio.load(hypothesis_portfolio.DEFAULT_PORTFOLIO)
         templates = F._template_registry()
@@ -597,9 +620,9 @@ class DeploymentFactoryTests(unittest.TestCase):
             config_sha256="c" * 64, production_path=production.resolve(),
             production_branch=F.deployment.FROZEN_PRODUCTION_BRANCH,
             production_head="0" * 40,
-            instrument_path=F._INSTRUMENT_PATH,
-            instrument_commit=F._INSTRUMENT_COMMIT,
-            instrument_branch=F._INSTRUMENT_BRANCH,
+            instrument_path=instrument,
+            instrument_commit=instrument_commit,
+            instrument_branch=instrument_branch,
             state_root=state.resolve(),
             evidence_root=evidence.resolve(), operations_root=operations.resolve(),
             build_root=builds.resolve(),
@@ -649,9 +672,10 @@ class DeploymentFactoryTests(unittest.TestCase):
         self.assertNotIn("journal", str(signature))
 
     def test_public_initializer_vendors_and_revalidates_all_portfolio_evidence(self):
-        _skip_without_site_model(self)
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / "portfolio-v2-bundle"
+            site_root = Path(temporary).resolve()
+            _bundle_site(self, site_root)
+            root = site_root / "portfolio-v2-bundle"
             path = F.initialize_static_deployment_bundle(root)
             loaded = F.deployment.load_deployment_config(path)
             controller_config = F.controller_config(loaded, dry_run=True)
@@ -1285,10 +1309,11 @@ class DeploymentFactoryTests(unittest.TestCase):
                     {"operation_key": "2" * 64})
 
     def test_generated_bundle_materializes_nonoverlapping_builder_contract(self):
-        _skip_without_site_model(self)
         """The public bundle must reach the real static contract without a build."""
         with tempfile.TemporaryDirectory() as directory:
-            bundle_root = Path(directory).resolve()
+            site_root = Path(directory).resolve()
+            _bundle_site(self, site_root)
+            bundle_root = site_root / "bundle"
             deployment_path = F.initialize_static_deployment_bundle(bundle_root)
             config = F.deployment.load_deployment_config(deployment_path)
             registry = F._static_registry(config, F._template_registry())
@@ -1588,9 +1613,9 @@ class C6PortfolioRouteTests(unittest.TestCase):
             F._native_c6_portfolio_capacity(portfolio, self.templates), 0)
 
     def test_c6_bundle_passes_controller_config_with_c6_off_unchanged(self):
-        _skip_without_site_model(self)
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary).resolve()
+            _bundle_site(self, base)
             on = F.deployment.load_deployment_config(
                 F.initialize_static_deployment_bundle(
                     base / "on", c6_admission=True))

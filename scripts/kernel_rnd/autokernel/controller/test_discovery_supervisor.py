@@ -14,6 +14,7 @@ import time
 import unittest
 from unittest import mock
 
+from ..test_support.deployment_site import stage_supervised_site
 from . import discovery_deployment_factory as F
 from . import discovery_supervisor as S
 from . import discovery_supervisor_secure as R
@@ -40,12 +41,6 @@ def tearDownModule() -> None:
 CANARY = {"hold_seconds": 1.0, "exit_code": 0, "spawn_descendant": False}
 
 
-
-def _skip_without_site_model(case) -> None:
-    """Host-environment gate: the bundle initializer binds the site model."""
-    from . import discovery_deployment_factory as _factory
-    if not _factory._SITE_MODEL.is_file():
-        case.skipTest(f"site model absent on this host: {_factory._SITE_MODEL}")
 
 class ImmutableAuthorityTests(unittest.TestCase):
     def _spec(self, root: Path, **overrides):
@@ -510,30 +505,22 @@ class DetachedCanaryTests(unittest.TestCase):
         self.assertEqual(terminal["exit_code"], 0)
 
     def test_direct_validate_graph_reopens_byte_identically_from_root_closure(self):
-        _skip_without_site_model(self)
-        # Validation resolves the sealed rocprofv3 interpreter strictly; a host
-        # without it cannot exercise this path.
-        if not F.evidence.ROCPROF_V3_PYTHON.is_file():
-            self.skipTest(
-                "pinned rocprofv3 interpreter is not on this host: "
-                f"{F.evidence.ROCPROF_V3_PYTHON}")
-        bundle = Path(self.temporary.name) / "deployment"
-        deployment = F.initialize_static_deployment_bundle(bundle)
-        command = (
-            str(Path(sys.executable).resolve()), "-B", "-m",
-            F.__name__, "--deployment", str(deployment), "--validate-only")
-        # Run -m F.__name__ from the import root pytest resolved F under; the
-        # repository root alone does not make that dotted name importable.
-        import_root = Path(F.__file__).resolve().parents[
-            len(F.__name__.split(".")) - 1]
-        environment = {
-            **os.environ, "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTHONPATH": os.pathsep.join(filter(None, (
-                str(import_root), os.environ.get("PYTHONPATH"))))}
+        site = Path(self.temporary.name).resolve()
+        source = stage_supervised_site(S._REPO_ROOT, site)
+        bundle = site / "deployment"
+        factory_module = S.SUPERVISOR_MODULE.rsplit(".", 1)[0] + ".discovery_deployment_factory"
+        command = (str(Path(sys.executable).resolve()), "-B", "-m", factory_module)
+        environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(source)}
+        initialized = subprocess.run(
+            (*command, "--initialize-bundle", str(bundle)), cwd=source, env=environment,
+            text=True, capture_output=True, check=False, timeout=60)
+        self.assertEqual(initialized.returncode, 0, initialized.stderr)
+        deployment = Path(json.loads(initialized.stdout)["deployment"])
+        command = (*command, "--deployment", str(deployment), "--validate-only")
         direct_payloads = []
         for _ in range(2):
             result = subprocess.run(
-                command, cwd=S._REPO_ROOT, env=environment,
+                command, cwd=source, env=environment,
                 text=True, capture_output=True, check=False, timeout=60)
             self.assertEqual(result.returncode, 0, result.stderr)
             direct_payloads.append(json.loads(result.stdout))
@@ -542,10 +529,11 @@ class DetachedCanaryTests(unittest.TestCase):
         direct_bytes = graph_path.read_bytes()
         direct_sha = direct_payloads[0]["graph_sha256"]
 
-        spec = S._new_spec(
-            runtime_root=self.root, deployment=deployment,
-            validate_only=True, canary=None, max_restarts=0,
-            restart_delay=0.0, term_grace=0.2, kill_grace=1.0)
+        with mock.patch.object(S, "_SOURCE_SCRIPTS_ROOT", source / "scripts"):
+            spec = S._new_spec(
+                runtime_root=self.root, deployment=deployment,
+                validate_only=True, canary=None, max_restarts=0,
+                restart_delay=0.0, term_grace=0.2, kill_grace=1.0)
         launched = S.start_detached(spec, start_timeout=20.0)
         self.assertEqual(launched["launch_result"], "started")
         terminal = self._wait_identity(lambda row: row["state"] == "stopped", timeout=60)
@@ -560,7 +548,7 @@ class DetachedCanaryTests(unittest.TestCase):
         legacy["schema"] = "epyc.autokernel.static_discovery_graph.v4"
         graph_path.write_text(json.dumps(legacy, sort_keys=True, indent=2) + "\n")
         refused = subprocess.run(
-            command, cwd=S._REPO_ROOT, env=environment,
+            command, cwd=source, env=environment,
             text=True, capture_output=True, check=False, timeout=60)
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn("legacy path-bound deployment graph v4", refused.stderr)
