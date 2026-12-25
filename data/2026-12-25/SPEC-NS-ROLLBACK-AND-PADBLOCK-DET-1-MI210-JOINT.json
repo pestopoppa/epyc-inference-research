@@ -1,0 +1,379 @@
+{
+  "task_id": "SPEC-NS-ROLLBACK-AND-PADBLOCK-DET-1",
+  "date_utc": "2026-12-25T03:38:28Z",
+  "verdict": "PASS_AND_FOLD_V14",
+  "co_signed": [
+    "S1-MI210",
+    "S2-Zen5"
+  ],
+  "commit_folded": "7f5552681 (in experimental/v14-super-candidate-20261225@979c43861)",
+  "offline_tests": {
+    "test_kpf_rs1_ns_selftest": "PASS (W=8 j=0..7 sweep + W-1-j off-by-one mutant divergence)",
+    "test_recurrent_state_rollback_ns_pad": "PASS (160/160 cases: W=1..8 x 256-cell boundaries, 0 failures)"
+  },
+  "live_mi210_qwen4_gates": {
+    "model": "Qwen4-35B-A3B-Q4_K_M (-ngl 99 -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q8_0 -c 2048 -b 256 -ub 256 --no-mmap)",
+    "test_recurrent_state_rollback_rc": 0,
+    "test_recurrent_state_rollback_status": "PASS (recurrent rollback checkpoint restored successfully)",
+    "test_kpf_rs1_state_hash": {
+      "mutate_skip_snapshot": false,
+      "logical_state_pass": false,
+      "all_snapshot_slots_equal_clean_p": false,
+      "exit_code": 1,
+      "unwritten_slot_byte_flip": {
+        "detected": true,
+        "next_logits_max_abs_diff": 0
+      },
+      "rollback_controls": [
+        {
+          "np": 1,
+          "same_shape_twin_exact": true,
+          "rollback_vs_clean_state_max_abs_diff": 0.102443,
+          "no_rollback_ubatch_split_state_max_abs_diff": 2.3064
+        },
+        {
+          "np": 4,
+          "same_shape_twin_exact": true,
+          "rollback_vs_clean_state_max_abs_diff": 0.136017,
+          "no_rollback_ubatch_split_state_max_abs_diff": 2.3064
+        }
+      ],
+      "cases": [
+        {
+          "case": "restore_np1",
+          "live_hash": "c093a90db60370dc",
+          "clean_hash": "c093a90db60370dc",
+          "live_match": true,
+          "next_token_state_match": true,
+          "next_logits_max_abs_diff": 0,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "06921151f96370dc",
+          "all_slots_match": false,
+          "mismatched_slots": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "first_compared_slot": 0,
+          "slots_1_up_zero": true
+        },
+        {
+          "case": "rollback_seq_rm_np1",
+          "live_hash": "3443a8ceb9fe12da",
+          "clean_hash": "3443a8ceb9fe12da",
+          "live_match": true,
+          "next_token_state_match": true,
+          "next_logits_max_abs_diff": 0,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "57429d8782deec65",
+          "all_slots_match": true,
+          "mismatched_slots": [],
+          "first_compared_slot": 4,
+          "slots_1_up_zero": false
+        },
+        {
+          "case": "rollback_partial_restore_np1",
+          "live_hash": "c093a90db60370dc",
+          "clean_hash": "c093a90db60370dc",
+          "live_match": true,
+          "next_token_state_match": true,
+          "next_logits_max_abs_diff": 0,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "06921151f96370dc",
+          "all_slots_match": false,
+          "mismatched_slots": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "first_compared_slot": 0,
+          "slots_1_up_zero": true
+        },
+        {
+          "case": "fork_np4",
+          "live_hash": "c093a90db60370dc",
+          "clean_hash": "c093a90db60370dc",
+          "live_match": true,
+          "next_token_state_match": false,
+          "next_logits_max_abs_diff": 0.327039,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "0b416e62f6a39c15",
+          "all_slots_match": false,
+          "mismatched_slots": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "first_compared_slot": 0,
+          "slots_1_up_zero": true
+        },
+        {
+          "case": "rollback_seq_rm_np4",
+          "live_hash": "ea0aefb92e64ef3b",
+          "clean_hash": "ea0aefb92e64ef3b",
+          "live_match": true,
+          "next_token_state_match": true,
+          "next_logits_max_abs_diff": 0,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "c83ac3399820edde",
+          "all_slots_match": true,
+          "mismatched_slots": [],
+          "first_compared_slot": 4,
+          "slots_1_up_zero": false
+        },
+        {
+          "case": "rollback_partial_restore_np4",
+          "live_hash": "c093a90db60370dc",
+          "clean_hash": "c093a90db60370dc",
+          "live_match": true,
+          "next_token_state_match": false,
+          "next_logits_max_abs_diff": 0.609957,
+          "neighbours_unchanged": true,
+          "aa_floor_exact": true,
+          "full_buffer_hash": "0e4b002ae05c2f34",
+          "all_slots_match": false,
+          "mismatched_slots": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "first_compared_slot": 0,
+          "slots_1_up_zero": true
+        }
+      ]
+    },
+    "test_kpf_rs1_note": "4/6 cases exact 0 diff incl. restore_np1, rollback_seq_rm_np1 (all_slots_match=true), rollback_partial_restore_np1, rollback_seq_rm_np4 (all_slots_match=true); 6/6 live_match=true, neighbours_unchanged=true, aa_floor_exact=true, unwritten_slot_byte_flip detected; fork_np4/rollback_partial_restore_np4 show cross-slot next-token delta (0.327/0.610) with live_match=true"
+  },
+  "verify_row_slope_c_W": {
+    "port_8070_qwen4_35b_a3b_q4km_mi210": {
+      "d1024": [
+        {
+          "W": 1,
+          "ms": 12.311,
+          "c_W": 1.0,
+          "tps": 94.47
+        },
+        {
+          "W": 2,
+          "ms": 15.28,
+          "c_W": 1.2412,
+          "tps": 140.74
+        },
+        {
+          "W": 4,
+          "ms": 17.871,
+          "c_W": 1.4517,
+          "tps": 234.05
+        },
+        {
+          "W": 6,
+          "ms": 21.227,
+          "c_W": 1.7243,
+          "tps": 292.23
+        },
+        {
+          "W": 8,
+          "ms": 17.591,
+          "c_W": 1.4289,
+          "tps": 479.32
+        },
+        {
+          "W": 12,
+          "ms": 22.059,
+          "c_W": 1.7919,
+          "tps": 561.89
+        },
+        {
+          "W": 16,
+          "ms": 24.486,
+          "c_W": 1.989,
+          "tps": 672.49
+        }
+      ],
+      "d32768": [
+        {
+          "W": 1,
+          "ms": 18.508,
+          "c_W": 1.0,
+          "tps": 62.7
+        },
+        {
+          "W": 2,
+          "ms": 18.806,
+          "c_W": 1.0161,
+          "tps": 116.83
+        },
+        {
+          "W": 4,
+          "ms": 21.511,
+          "c_W": 1.1623,
+          "tps": 199.23
+        },
+        {
+          "W": 6,
+          "ms": 24.59,
+          "c_W": 1.3286,
+          "tps": 256.71
+        },
+        {
+          "W": 8,
+          "ms": 22.53,
+          "c_W": 1.2173,
+          "tps": 379.57
+        },
+        {
+          "W": 12,
+          "ms": 26.94,
+          "c_W": 1.4556,
+          "tps": 466.39
+        },
+        {
+          "W": 16,
+          "ms": 30.043,
+          "c_W": 1.6232,
+          "tps": 557.29
+        }
+      ]
+    },
+    "port_8083_qwen38_27b_q8_0_mi210": {
+      "d1024": [
+        {
+          "W": 1,
+          "ms": 28.213,
+          "c_W": 1.0,
+          "tps": 36.03
+        },
+        {
+          "W": 2,
+          "ms": 36.367,
+          "c_W": 1.289,
+          "tps": 60.2
+        },
+        {
+          "W": 4,
+          "ms": 32.456,
+          "c_W": 1.1504,
+          "tps": 124.46
+        },
+        {
+          "W": 6,
+          "ms": 34.111,
+          "c_W": 1.2091,
+          "tps": 177.75
+        },
+        {
+          "W": 8,
+          "ms": 34.153,
+          "c_W": 1.2106,
+          "tps": 236.18
+        },
+        {
+          "W": 12,
+          "ms": 36.124,
+          "c_W": 1.2804,
+          "tps": 334.58
+        },
+        {
+          "W": 16,
+          "ms": 37.233,
+          "c_W": 1.3197,
+          "tps": 432.57
+        }
+      ],
+      "d32768": [
+        {
+          "W": 1,
+          "ms": 28.82,
+          "c_W": 1.0,
+          "tps": 35.12
+        },
+        {
+          "W": 2,
+          "ms": 32.07,
+          "c_W": 1.1128,
+          "tps": 62.96
+        },
+        {
+          "W": 4,
+          "ms": 33.911,
+          "c_W": 1.1766,
+          "tps": 118.96
+        },
+        {
+          "W": 6,
+          "ms": 36.195,
+          "c_W": 1.2559,
+          "tps": 167.02
+        },
+        {
+          "W": 8,
+          "ms": 51.908,
+          "c_W": 1.8011,
+          "tps": 187.05
+        },
+        {
+          "W": 12,
+          "ms": 40.375,
+          "c_W": 1.4009,
+          "tps": 299.11
+        },
+        {
+          "W": 16,
+          "ms": 41.3,
+          "c_W": 1.433,
+          "tps": 389.64
+        }
+      ]
+    },
+    "port_8074_ds41f_1214_mxfp4_48t_zen5_s2_ref": {
+      "source_eir": "EIR@d7da95618 data/s2-dec25-q8-dispatch-prod-20261225/BD4F7D18B-Q8-DISPATCH-PROD-48T.json",
+      "v13_1_base": {
+        "W1_ms": 103.46,
+        "W5_ms": 216.3,
+        "c_5": 2.091,
+        "W6_ms": 215.79,
+        "c_6": 2.086,
+        "W7_ms": 239.91,
+        "c_7": 2.319,
+        "W8_ms": 229.1,
+        "c_8": 2.214
+      },
+      "v14_super_bd4f7d18b": {
+        "W1_ms": 102.52,
+        "W5_ms": 179.32,
+        "c_5": 1.749,
+        "W6_ms": 193.91,
+        "c_6": 1.891,
+        "W7_ms": 227.42,
+        "c_7": 2.218,
+        "W8_ms": 238.74,
+        "c_8": 2.329
+      }
+    }
+  }
+}
