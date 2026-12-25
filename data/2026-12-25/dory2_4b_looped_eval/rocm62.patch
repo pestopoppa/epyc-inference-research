@@ -1,0 +1,30 @@
+diff --git a/ggml/src/ggml-cuda/vendors/hip.h b/ggml/src/ggml-cuda/vendors/hip.h
+index da36b4b..9dfe6a0 100644
+--- a/ggml/src/ggml-cuda/vendors/hip.h
++++ b/ggml/src/ggml-cuda/vendors/hip.h
+@@ -254,8 +254,10 @@ typedef uint64_t ggml_cuda_thread_mask_t;
+ 
+ typedef __hip_bfloat16 nv_bfloat16;
+ typedef __hip_bfloat162 nv_bfloat162;
++#if HIP_VERSION >= 60300000
+ typedef __hip_fp8_e4m3 __nv_fp8_e4m3;
+ #define FP8_AVAILABLE
++#endif
+ 
+ typedef int8_t int8x4_t __attribute__((ext_vector_type(4)));
+ typedef uint8_t uint8x4_t __attribute__((ext_vector_type(4)));
+diff --git a/ggml/src/ggml-hip/CMakeLists.txt b/ggml/src/ggml-hip/CMakeLists.txt
+index 18bba4c..4897769 100644
+--- a/ggml/src/ggml-hip/CMakeLists.txt
++++ b/ggml/src/ggml-hip/CMakeLists.txt
+@@ -51,8 +51,8 @@ if (GGML_HIP_RCCL)
+     find_package(rccl REQUIRED)
+ endif()
+ 
+-if (${hip_VERSION} VERSION_LESS 6.3)
+-    message(FATAL_ERROR "At least ROCM/HIP V6.3 is required")
++if (${hip_VERSION} VERSION_LESS 6.2)
++    message(FATAL_ERROR "At least ROCM/HIP V6.2 is required")
+ endif()
+ 
+ message(STATUS "HIP and hipBLAS found")

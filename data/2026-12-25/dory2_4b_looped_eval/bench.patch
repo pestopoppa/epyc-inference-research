@@ -1,0 +1,64 @@
+diff --git a/tools/llama-bench/llama-bench.cpp b/tools/llama-bench/llama-bench.cpp
+index 981599d..9907c93 100644
+--- a/tools/llama-bench/llama-bench.cpp
++++ b/tools/llama-bench/llama-bench.cpp
+@@ -1,5 +1,7 @@
+ #include <algorithm>
+ #include <array>
++#include <future>
++
+ #include <cassert>
+ #include <chrono>
+ #include <cinttypes>
+@@ -26,6 +28,7 @@
+ #include "fit.h"
+ #include "ggml.h"
+ #include "llama.h"
++static std::vector<llama_model_kv_override> dory_kv;
+ #include "log.h"
+ 
+ #ifdef _WIN32
+@@ -528,6 +531,10 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
+             } else if (arg == "--version") {
+                 llama_print_build_info(llama_version());
+                 exit(0);
++            } else if (arg == "--override-kv") {
++                if (++i >= argc || !string_parse_kv_override(argv[i], dory_kv)) {
++                    exit(2);
++                }
+             } else if (arg == "-m" || arg == "--model") {
+                 if (++i >= argc) {
+                     invalid_param = true;
+@@ -2295,6 +2302,10 @@ int llama_bench(int argc, char ** argv) {
+             fprintf(stderr, "llama-bench: benchmark %d/%zu: starting\n", params_idx, params_count);
+         }
+         auto mparams = inst.to_llama_mparams();
++        if (!dory_kv.empty()) {
++            if (dory_kv.back().key[0]) { dory_kv.emplace_back(); }
++            mparams.kv_overrides = dory_kv.data();
++        }
+         auto cparams = inst.to_llama_cparams();
+ 
+         bool do_fit = inst.fit_target != cmd_params_defaults.fit_params_target[0] ||
+@@ -2428,6 +2439,21 @@ int llama_bench(int argc, char ** argv) {
+             }
+         }
+ 
++        if (getenv("DORY_GATE")) {
++            for (int attempt = 0; ; ++attempt) {
++                if (attempt == 12) { return 3; }
++                auto gate = std::async(std::launch::async, [] {
++                    return std::system("taskset -c 0-3 rocm-smi -d 1 --showtemp --showclocks --showmeminfo vram --json > gate.tmp");
++                });
++                do {
++                    llama_memory_clear(llama_get_memory(ctx), false);
++                    if (!test_gen(ctx, 4, t.n_threads)) { return 4; }
++                } while (gate.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready);
++                if (gate.get()) { return 5; }
++                if (!std::system("nice -n 19 taskset -c 8-15 python3 run_dory2_eval_mi210.py gate")) { break; }
++                std::this_thread::sleep_for(std::chrono::seconds(5));
++            }
++        }
+         for (int i = 0; i < params.reps; i++) {
+             llama_memory_clear(llama_get_memory(ctx), false);
+ 
