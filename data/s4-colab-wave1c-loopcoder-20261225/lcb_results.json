@@ -1,0 +1,422 @@
+[
+  {
+    "question_id": "1873_A",
+    "difficulty": "easy",
+    "n_public_tests": 1,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1873_B",
+    "difficulty": "easy",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1873_D",
+    "difficulty": "easy",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1883_B",
+    "difficulty": "medium",
+    "n_public_tests": 1,
+    "passed": false,
+    "has_code_block": false
+  },
+  {
+    "question_id": "1883_C",
+    "difficulty": "medium",
+    "n_public_tests": 1,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1899_A",
+    "difficulty": "easy",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1899_B",
+    "difficulty": "hard",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1899_C",
+    "difficulty": "hard",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "1899_D",
+    "difficulty": "hard",
+    "n_public_tests": 1,
+    "passed": true,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2727",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2728",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2730",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2754",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2755",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2756",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2757",
+    "difficulty": "hard",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2777",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2779",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2784",
+    "difficulty": "hard",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2785",
+    "difficulty": "easy",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2786",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2791",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2792",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2800",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2802",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2808",
+    "difficulty": "hard",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2810",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2811",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2812",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2816",
+    "difficulty": "easy",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2817",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2819",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2824",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2825",
+    "difficulty": "easy",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2827",
+    "difficulty": "hard",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2828",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2831",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2832",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2833",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2834",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2837",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": false
+  },
+  {
+    "question_id": "2839",
+    "difficulty": "hard",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2844",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2845",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2847",
+    "difficulty": "easy",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2848",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2849",
+    "difficulty": "hard",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2850",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2854",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2855",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2856",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2857",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2866",
+    "difficulty": "easy",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2867",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2868",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2869",
+    "difficulty": "medium",
+    "n_public_tests": 3,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2870",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2872",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2873",
+    "difficulty": "medium",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  },
+  {
+    "question_id": "2876",
+    "difficulty": "easy",
+    "n_public_tests": 2,
+    "passed": false,
+    "has_code_block": true
+  }
+]

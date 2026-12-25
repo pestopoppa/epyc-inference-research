@@ -1,0 +1,15 @@
+{
+  "task": "GPU-PLT-1",
+  "model": "Multilingual-Multimodal-NLP/LoopCoder-V2@b87cf3aa2186937b0d0362a684d7d30f234543e3",
+  "vllm_runtime": "vllm==0.16.0 + transformers==4.57.1 + surgical 2-commit yxing-bj/vllm@2608cc7dd5 PLT patch + NamedTuple._replace shim",
+  "gpu": "NVIDIA L4 (23034 MiB)",
+  "elapsed_s": 2143.1,
+  "cu_spent_v8": 1.6,
+  "cu_balance_after": 1834.17,
+  "humaneval_base_pass1": 84.1,
+  "humaneval_plus_pass1": 79.3,
+  "lcb_release_v4_n60_stdin_pass1": 10.0,
+  "lcb_caveat": "stdin-only harness under-grades functional/LeetCode-class LCB items with starter_code",
+  "bigcodebench_hard_v014_count": 148,
+  "humaneval_samples_sha256": "e2a7bbb7c910e16117d19ef404c1e339994218cbcf772de97deec0e620dfd889"
+}
