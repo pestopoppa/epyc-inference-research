@@ -1,0 +1,113 @@
+{
+  "task_id": "KVU-20",
+  "owner": "S2",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "Qwen4-35B-A3B-Q8_0 + Qwen4-35B-A3B-DFlash2-BF16 (--kv-unified --ctx-checkpoints 8 --slot-fork-min-tokens 256 -np 4)",
+  "binary": "wt-s2-dspark-anchor-cpu/build-dspark-cpu/bin/llama-server (eb237a79b)",
+  "verdict": "PASS_GO_CLOSED",
+  "gate_top1_equivalence_24_prompts": {
+    "trunk_tokens": 2048,
+    "pinned_junction": true,
+    "n_prompts": 24,
+    "top1_exact_matches": "24/24",
+    "tok0_to_tok7_exact_matches": "24/24",
+    "full_32tok_concurrent_exact_matches": "4/24",
+    "first_diff_tok_min": 8,
+    "first_diff_tok_sorted": [
+      8,
+      8,
+      8,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      11,
+      11,
+      13,
+      21,
+      24,
+      24,
+      25,
+      25,
+      25,
+      32,
+      32,
+      32,
+      32
+    ],
+    "fork_verified": "24/24",
+    "cold_verified": "24/24",
+    "n_slot_forks_total": 24,
+    "n_slot_fork_tokens_total": 49152,
+    "drafter_active_both_arms": true,
+    "note": "100% (24/24) exact top-1 and first-8-token parity between cross-slot checkpoint fork and cold prefill with DFlash2 drafter state included; divergences at tokens 8..25 on 20/24 prompts reflect concurrent -np 4 ubatch reduction-order drift across different prompt batch sizes (64-tok suffix vs 2112-tok cold)."
+  },
+  "gate_31k_4child_fanout": {
+    "passed": true,
+    "trunk_tokens": 31744,
+    "cold_trunk_prompt_ms": 47180.666,
+    "pinned_junction": true,
+    "n_slot_forks_total": 3,
+    "n_slot_fork_tokens_total": 95232,
+    "children_summary": [
+      {
+        "slot": 1,
+        "reuse_path": "cross_slot",
+        "cache_n": 31744,
+        "prompt_n": 128,
+        "prompt_ms": 913.925,
+        "speedup_vs_cold_trunk": 51.62,
+        "n_fork_tokens": 31744,
+        "fork_verified": true,
+        "tokens": [
+          264
+        ]
+      },
+      {
+        "slot": 2,
+        "reuse_path": "cross_slot",
+        "cache_n": 31744,
+        "prompt_n": 128,
+        "prompt_ms": 920.832,
+        "speedup_vs_cold_trunk": 51.24,
+        "n_fork_tokens": 31744,
+        "fork_verified": true,
+        "tokens": [
+          264
+        ]
+      },
+      {
+        "slot": 3,
+        "reuse_path": "cross_slot",
+        "cache_n": 31744,
+        "prompt_n": 128,
+        "prompt_ms": 927.624,
+        "speedup_vs_cold_trunk": 50.86,
+        "n_fork_tokens": 31744,
+        "fork_verified": true,
+        "tokens": [
+          264
+        ]
+      },
+      {
+        "slot": 0,
+        "reuse_path": "source_slot",
+        "cache_n": 31744,
+        "prompt_n": 128,
+        "prompt_ms": 907.322,
+        "speedup_vs_cold_trunk": 52.0,
+        "n_fork_tokens": 0,
+        "fork_verified": false,
+        "tokens": [
+          264
+        ]
+      }
+    ]
+  }
+}
