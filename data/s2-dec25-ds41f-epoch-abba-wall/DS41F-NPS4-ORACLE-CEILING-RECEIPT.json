@@ -1,0 +1,673 @@
+{
+  "schema": "ds41f.nps4.oracle_ceiling.v1",
+  "target": "DeepSeek-V4.1-Flash-1214 AD-MXFP4",
+  "model_evidence": "Tensor descriptors from all ten local AD-MXFP4 GGUF shards",
+  "dimensions": {
+    "routed_layers": 40,
+    "routed_experts": 384,
+    "top_k": 6,
+    "hidden": 5120,
+    "expert_intermediate": 2304,
+    "matrices_per_expert": 3,
+    "mxfp4_block_weights": 32,
+    "mxfp4_block_bytes": 17,
+    "bytes_per_layer_expert": 18800640
+  },
+  "methodology": {
+    "notes": [
+      "intake-4501 w0b",
+      "intake-4520 w1c"
+    ],
+    "nps4": "Home-node bytes sum to routed payload; transfer floor is max(bytes_i/BW_i). Placement scenarios assume balanced bytes on the active nodes.",
+    "bandwidth": "115 GB/s per node is a scenario from the approximately 460 GB/s socket figure in w0b. Historical 68.15 GB/s two-node NUMA-TP microbenchmark has a different workload and is excluded from the ceiling.",
+    "oracle": "W committed tokens for W verified rows, no bonus token. Union counts each layer/expert once per step. Replay uses decode only, without crossing sample boundaries. Rate is total tokens / total transfer floor.",
+    "excluded_work": [
+      "dense/shared weights",
+      "cache/page effects",
+      "routing",
+      "attention",
+      "KV and state",
+      "compute",
+      "PCIe and synchronization"
+    ],
+    "slow_tail": "Single endpoint stream, outer commit timestamps, fixed context/output lengths, paired ABBA. Local convention: non-overlapping full 1-second bins with zeros retained and nearest-rank p05. Track truncation, TTFT and ITL separately; the notes leave detailed window conventions open.",
+    "fusion_ablation": {
+      "arms": [
+        "baseline",
+        "indexer_only",
+        "bf16_fusion_only",
+        "indexer_and_bf16_fusion"
+      ],
+      "before_timing": "Require bit-identical full logits and fixed workload/placement",
+      "collect": [
+        "outer commit timestamps",
+        "host indexer and routed compute",
+        "CPU waits for GPU",
+        "GPU waits for CPU",
+        "GPU compute and queue gaps",
+        "PCIe transfer bytes/duration",
+        "synchronization and overlap"
+      ],
+      "status": "unmeasured"
+    },
+    "surrogate_controls": "Held-out paired outcomes, standalone versus contiguous and random matched CPU-read baselines, same versus swapped state. For feature residual screens also retain zero predictor, swapped features and source R <= 0.50 gate; R definition unspecified.",
+    "endpoint_and_surrogate_data": "No endpoint commit or paired surrogate data replayed"
+  },
+  "analytical": [
+    {
+      "width": 1,
+      "cases": {
+        "identical_routes": {
+          "layer_expert_union": 240,
+          "routed_bytes": 4512153600,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 25.486721
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 50.973442
+            },
+            "4": {
+              "bytes_by_node": [
+                1128038400,
+                1128038400,
+                1128038400,
+                1128038400
+              ],
+              "floor_ms": 9.80903,
+              "ceiling_tok_s": 101.946884
+            }
+          }
+        },
+        "maximal_union": {
+          "layer_expert_union": 240,
+          "routed_bytes": 4512153600,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 25.486721
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 50.973442
+            },
+            "4": {
+              "bytes_by_node": [
+                1128038400,
+                1128038400,
+                1128038400,
+                1128038400
+              ],
+              "floor_ms": 9.80903,
+              "ceiling_tok_s": 101.946884
+            }
+          }
+        }
+      }
+    },
+    {
+      "width": 2,
+      "cases": {
+        "identical_routes": {
+          "layer_expert_union": 240,
+          "routed_bytes": 4512153600,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 50.973442
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 101.946884
+            },
+            "4": {
+              "bytes_by_node": [
+                1128038400,
+                1128038400,
+                1128038400,
+                1128038400
+              ],
+              "floor_ms": 9.80903,
+              "ceiling_tok_s": 203.893768
+            }
+          }
+        },
+        "maximal_union": {
+          "layer_expert_union": 480,
+          "routed_bytes": 9024307200,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                9024307200
+              ],
+              "floor_ms": 78.472237,
+              "ceiling_tok_s": 25.486721
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                4512153600,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 50.973442
+            },
+            "4": {
+              "bytes_by_node": [
+                2256076800,
+                2256076800,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 101.946884
+            }
+          }
+        }
+      }
+    },
+    {
+      "width": 4,
+      "cases": {
+        "identical_routes": {
+          "layer_expert_union": 240,
+          "routed_bytes": 4512153600,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 101.946884
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 203.893768
+            },
+            "4": {
+              "bytes_by_node": [
+                1128038400,
+                1128038400,
+                1128038400,
+                1128038400
+              ],
+              "floor_ms": 9.80903,
+              "ceiling_tok_s": 407.787536
+            }
+          }
+        },
+        "maximal_union": {
+          "layer_expert_union": 960,
+          "routed_bytes": 18048614400,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                18048614400
+              ],
+              "floor_ms": 156.944473,
+              "ceiling_tok_s": 25.486721
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                9024307200,
+                9024307200
+              ],
+              "floor_ms": 78.472237,
+              "ceiling_tok_s": 50.973442
+            },
+            "4": {
+              "bytes_by_node": [
+                4512153600,
+                4512153600,
+                4512153600,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 101.946884
+            }
+          }
+        }
+      }
+    },
+    {
+      "width": 8,
+      "cases": {
+        "identical_routes": {
+          "layer_expert_union": 240,
+          "routed_bytes": 4512153600,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                4512153600
+              ],
+              "floor_ms": 39.236118,
+              "ceiling_tok_s": 203.893768
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                2256076800,
+                2256076800
+              ],
+              "floor_ms": 19.618059,
+              "ceiling_tok_s": 407.787536
+            },
+            "4": {
+              "bytes_by_node": [
+                1128038400,
+                1128038400,
+                1128038400,
+                1128038400
+              ],
+              "floor_ms": 9.80903,
+              "ceiling_tok_s": 815.575073
+            }
+          }
+        },
+        "maximal_union": {
+          "layer_expert_union": 1920,
+          "routed_bytes": 36097228800,
+          "placements": {
+            "1": {
+              "bytes_by_node": [
+                0,
+                0,
+                0,
+                36097228800
+              ],
+              "floor_ms": 313.888946,
+              "ceiling_tok_s": 25.486721
+            },
+            "2": {
+              "bytes_by_node": [
+                0,
+                0,
+                18048614400,
+                18048614400
+              ],
+              "floor_ms": 156.944473,
+              "ceiling_tok_s": 50.973442
+            },
+            "4": {
+              "bytes_by_node": [
+                9024307200,
+                9024307200,
+                9024307200,
+                9024307200
+              ],
+              "floor_ms": 78.472237,
+              "ceiling_tok_s": 101.946884
+            }
+          }
+        }
+      }
+    }
+  ],
+  "routing_replays": {
+    "code": [
+      {
+        "capture_model": "DS41F-1017",
+        "digests": {
+          "rows_sha256": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+          "ids_sha256": "4d284edc47f33d78482afdff10861dc1e685184db2a10b2572919d151a0dfa4f"
+        },
+        "decode_samples": 2,
+        "table": [
+          {
+            "width": 1,
+            "steps": 64,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 4512153600.0,
+            "min_layer_expert_union": 240,
+            "max_layer_expert_union": 240,
+            "ceiling_tok_s": {
+              "1": 25.486721,
+              "2": 50.973442,
+              "4": 101.946884
+            },
+            "total_routed_gb": 288.77783,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                288.77783
+              ],
+              "2": [
+                0.0,
+                0.0,
+                144.388915,
+                144.388915
+              ],
+              "4": [
+                72.194458,
+                72.194458,
+                72.194458,
+                72.194458
+              ]
+            }
+          },
+          {
+            "width": 2,
+            "steps": 32,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 7771127040.0,
+            "min_layer_expert_union": 370,
+            "max_layer_expert_union": 459,
+            "ceiling_tok_s": {
+              "1": 29.596737,
+              "2": 59.193473,
+              "4": 118.386946
+            },
+            "total_routed_gb": 248.676065,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                248.676065
+              ],
+              "2": [
+                0.0,
+                0.0,
+                124.338033,
+                124.338033
+              ],
+              "4": [
+                62.169016,
+                62.169016,
+                62.169016,
+                62.169016
+              ]
+            }
+          },
+          {
+            "width": 4,
+            "steps": 16,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 13118146560.0,
+            "min_layer_expert_union": 619,
+            "max_layer_expert_union": 776,
+            "ceiling_tok_s": {
+              "1": 35.065929,
+              "2": 70.131859,
+              "4": 140.263717
+            },
+            "total_routed_gb": 209.890345,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                209.890345
+              ],
+              "2": [
+                0.0,
+                0.0,
+                104.945172,
+                104.945172
+              ],
+              "4": [
+                52.472586,
+                52.472586,
+                52.472586,
+                52.472586
+              ]
+            }
+          },
+          {
+            "width": 8,
+            "steps": 8,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 21947397120.0,
+            "min_layer_expert_union": 988,
+            "max_layer_expert_union": 1257,
+            "ceiling_tok_s": {
+              "1": 41.91841,
+              "2": 83.836821,
+              "4": 167.673642
+            },
+            "total_routed_gb": 175.579177,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                175.579177
+              ],
+              "2": [
+                0.0,
+                0.0,
+                87.789588,
+                87.789588
+              ],
+              "4": [
+                43.894794,
+                43.894794,
+                43.894794,
+                43.894794
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "prose": [
+      {
+        "capture_model": "DS41F-1017",
+        "digests": {
+          "rows_sha256": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+          "ids_sha256": "d927da46b046a14b28d533af070e06b934502810ed0f436fe88e0b9b152d6ea6"
+        },
+        "decode_samples": 2,
+        "table": [
+          {
+            "width": 1,
+            "steps": 64,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 4512153600.0,
+            "min_layer_expert_union": 240,
+            "max_layer_expert_union": 240,
+            "ceiling_tok_s": {
+              "1": 25.486721,
+              "2": 50.973442,
+              "4": 101.946884
+            },
+            "total_routed_gb": 288.77783,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                288.77783
+              ],
+              "2": [
+                0.0,
+                0.0,
+                144.388915,
+                144.388915
+              ],
+              "4": [
+                72.194458,
+                72.194458,
+                72.194458,
+                72.194458
+              ]
+            }
+          },
+          {
+            "width": 2,
+            "steps": 32,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 7643635200.0,
+            "min_layer_expert_union": 352,
+            "max_layer_expert_union": 454,
+            "ceiling_tok_s": {
+              "1": 30.090395,
+              "2": 60.180789,
+              "4": 120.361579
+            },
+            "total_routed_gb": 244.596326,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                244.596326
+              ],
+              "2": [
+                0.0,
+                0.0,
+                122.298163,
+                122.298163
+              ],
+              "4": [
+                61.149082,
+                61.149082,
+                61.149082,
+                61.149082
+              ]
+            }
+          },
+          {
+            "width": 4,
+            "steps": 16,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 12824386560.0,
+            "min_layer_expert_union": 547,
+            "max_layer_expert_union": 743,
+            "ceiling_tok_s": {
+              "1": 35.869162,
+              "2": 71.738324,
+              "4": 143.476648
+            },
+            "total_routed_gb": 205.190185,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                205.190185
+              ],
+              "2": [
+                0.0,
+                0.0,
+                102.595092,
+                102.595092
+              ],
+              "4": [
+                51.297546,
+                51.297546,
+                51.297546,
+                51.297546
+              ]
+            }
+          },
+          {
+            "width": 8,
+            "steps": 8,
+            "tokens": 64,
+            "discarded_tail_tokens": 0,
+            "mean_routed_bytes_per_step": 21449180160.0,
+            "min_layer_expert_union": 980,
+            "max_layer_expert_union": 1231,
+            "ceiling_tok_s": {
+              "1": 42.892082,
+              "2": 85.784165,
+              "4": 171.568329
+            },
+            "total_routed_gb": 171.593441,
+            "total_gb_by_node": {
+              "1": [
+                0.0,
+                0.0,
+                0.0,
+                171.593441
+              ],
+              "2": [
+                0.0,
+                0.0,
+                85.796721,
+                85.796721
+              ],
+              "4": [
+                42.89836,
+                42.89836,
+                42.89836,
+                42.89836
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "assumed_bandwidth_gb_s_per_active_node": 115.0
+}
