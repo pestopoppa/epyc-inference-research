@@ -1,0 +1,1641 @@
+{
+  "schema": "epyc.wg_lfmi_3_mi210_decision_grade.v1",
+  "row": "WG-LFMI-3",
+  "date_utc": "2026-12-25T08:54:07.710423+00:00",
+  "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin/llama-server (v14@3be46ad2a, build 11551)",
+  "hardware": "Dual AMD Instinct MI210 (gfx90a 64 GiB HBM2e each), Node 0 pinned 4T/card; post-OP-16 reboot era",
+  "protocol": {
+    "suites": [
+      "wg_lfm_12: 12-item reference suite from WG-LFMI-2/WG-LFMI-5",
+      "core_v2_ledger_40: 40-item frozen multi-suite ledger across 16 suites scored via canonical epyc-orchestrator scripts.benchmark.debug_scorer.score_answer (3 livecodebench rows raise ScoringUnavailableError due to upstream substring oracle guard; both /40 and /37 scorable reported transparently)",
+      "tool_schema_16: 16 strict OpenAI tool-calling cases (tool_choice=required) across 4 tools with bounded 1-retry repair",
+      "tool_auto_20: 20 unconstrained tool_choice=auto cases (12 tool-required + 8 direct-answer abstention) with bounded 1-retry repair"
+    ],
+    "sampling": "temperature=0.0, streaming SSE for true TTFT, --reasoning-format deepseek, --jinja",
+    "mtp_exercised": "Incumbent Qwen3.6-35B-A3B-MTP-Q8_0 (--spec-type draft-mtp --spec-draft-n-max 4) and next-gen Qwen4-35B-A3B-Q8_0 + mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf (--spec-type draft-mtp --spec-draft-n-max 3) via live llama-server"
+  },
+  "arms": {
+    "lfm25_1.2b_q8": {
+      "arm": "lfm25_1.2b_q8",
+      "role": "challenger_fast",
+      "model": "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+      "draft_model": null,
+      "mtp_enabled": false,
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "hip_device": 1,
+      "complete_wall_s": 20.03,
+      "peak_rss_mib": 1637.0,
+      "peak_vram_mib": 1947.4,
+      "kfd_checks_positive": 6,
+      "ttft_ms_p50": 23.58,
+      "ttft_ms_p95": 121.52,
+      "total_completion_tokens": 8539,
+      "total_reasoning_tokens_est": 0,
+      "total_output_tokens_est": 8539,
+      "strict_wg12_pass": "8/12",
+      "strict_core40_pass": "13/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 37,
+      "overall_total": 68,
+      "mtp_draft_n": 0,
+      "mtp_draft_accepted": 0,
+      "mtp_accept_rate": null,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 8,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 3,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 0,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 1,
+          "total": 2
+        },
+        "general": {
+          "passed": 1,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 0,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 1,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 1,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 37,
+      "core40_unscorable_n": 3,
+      "core40_scorable_pass": "13/37",
+      "core40_scorable_pct": 35.14,
+      "core40_length_truncations": 8,
+      "core40_think_truncated_empty": 0,
+      "tool_auto_summary": {
+        "arm": "lfm25_1.2b_q8",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "coder": {
+          "passed": 3,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "cruxeval": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "general": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "gpqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 0,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "math": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "simpleqa": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "thinking": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        }
+      }
+    },
+    "lfm25_1.2b_q4": {
+      "arm": "lfm25_1.2b_q4",
+      "role": "challenger_fast",
+      "model": "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+      "draft_model": null,
+      "mtp_enabled": false,
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "hip_device": 1,
+      "complete_wall_s": 26.12,
+      "peak_rss_mib": 1140.6,
+      "peak_vram_mib": 1429.2,
+      "kfd_checks_positive": 7,
+      "ttft_ms_p50": 39.91,
+      "ttft_ms_p95": 242.07,
+      "total_completion_tokens": 9860,
+      "total_reasoning_tokens_est": 0,
+      "total_output_tokens_est": 9860,
+      "strict_wg12_pass": "8/12",
+      "strict_core40_pass": "8/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 32,
+      "overall_total": 68,
+      "mtp_draft_n": 0,
+      "mtp_draft_accepted": 0,
+      "mtp_accept_rate": null,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 8,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 2,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 0,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 1,
+          "total": 2
+        },
+        "general": {
+          "passed": 1,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 0,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 0,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 37,
+      "core40_unscorable_n": 3,
+      "core40_scorable_pass": "8/37",
+      "core40_scorable_pct": 21.62,
+      "core40_length_truncations": 12,
+      "core40_think_truncated_empty": 0,
+      "tool_auto_summary": {
+        "arm": "lfm25_1.2b_q4",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "coder": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "cruxeval": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "general": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "gpqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 0,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "math": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "thinking": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        }
+      }
+    },
+    "lfm25_2.6b_q8": {
+      "arm": "lfm25_2.6b_q8",
+      "role": "challenger_thinker",
+      "model": "/mnt/raid0/llm/models/LFM2.5-2.6B-Q8_0.gguf",
+      "draft_model": null,
+      "mtp_enabled": false,
+      "extra_args": [
+        "--reasoning",
+        "on",
+        "--reasoning-format",
+        "deepseek"
+      ],
+      "hip_device": 1,
+      "complete_wall_s": 157.11,
+      "peak_rss_mib": 3243.5,
+      "peak_vram_mib": 3558.7,
+      "kfd_checks_positive": 42,
+      "ttft_ms_p50": 59.3,
+      "ttft_ms_p95": 143.1,
+      "total_completion_tokens": 36716,
+      "total_reasoning_tokens_est": 34979,
+      "total_output_tokens_est": 1737,
+      "strict_wg12_pass": "11/12",
+      "strict_core40_pass": "9/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 36,
+      "overall_total": 68,
+      "mtp_draft_n": 0,
+      "mtp_draft_accepted": 0,
+      "mtp_accept_rate": null,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 11,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 0,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 1,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 0,
+          "total": 2
+        },
+        "general": {
+          "passed": 2,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 0,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 1,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 1,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 40,
+      "core40_unscorable_n": 0,
+      "core40_scorable_pass": "9/40",
+      "core40_scorable_pct": 22.5,
+      "core40_length_truncations": 24,
+      "core40_think_truncated_empty": 20,
+      "tool_auto_summary": {
+        "arm": "lfm25_2.6b_q8",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "coder": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "cruxeval": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "general": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "gpqa": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "math": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "thinking": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        }
+      }
+    },
+    "lfm25_2.6b_q4": {
+      "arm": "lfm25_2.6b_q4",
+      "role": "challenger_thinker",
+      "model": "/mnt/raid0/llm/models/LFM2.5-2.6B-Q4_K_M.gguf",
+      "draft_model": null,
+      "mtp_enabled": false,
+      "extra_args": [
+        "--reasoning",
+        "on",
+        "--reasoning-format",
+        "deepseek"
+      ],
+      "hip_device": 1,
+      "complete_wall_s": 160.7,
+      "peak_rss_mib": 2092.6,
+      "peak_vram_mib": 2387.9,
+      "kfd_checks_positive": 44,
+      "ttft_ms_p50": 60.45,
+      "ttft_ms_p95": 647.57,
+      "total_completion_tokens": 38328,
+      "total_reasoning_tokens_est": 37317,
+      "total_output_tokens_est": 1011,
+      "strict_wg12_pass": "11/12",
+      "strict_core40_pass": "10/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 37,
+      "overall_total": 68,
+      "mtp_draft_n": 0,
+      "mtp_draft_accepted": 0,
+      "mtp_accept_rate": null,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 11,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 0,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 1,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 1,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 0,
+          "total": 2
+        },
+        "general": {
+          "passed": 2,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 2,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 1,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 40,
+      "core40_unscorable_n": 0,
+      "core40_scorable_pass": "10/40",
+      "core40_scorable_pct": 25.0,
+      "core40_length_truncations": 24,
+      "core40_think_truncated_empty": 22,
+      "tool_auto_summary": {
+        "arm": "lfm25_2.6b_q4",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 0,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "coder": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "cruxeval": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "general": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "gpqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "math": {
+          "passed": 2,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "thinking": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        }
+      }
+    },
+    "qwen36_35b_mtp_off": {
+      "arm": "qwen36_35b_mtp_off",
+      "role": "incumbent_deployed_mtp",
+      "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "draft_model": null,
+      "mtp_enabled": true,
+      "extra_args": [
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "4",
+        "--reasoning",
+        "off",
+        "--reasoning-format",
+        "deepseek"
+      ],
+      "hip_device": 0,
+      "complete_wall_s": 74.14,
+      "peak_rss_mib": 36571.1,
+      "peak_vram_mib": 37512.1,
+      "kfd_checks_positive": 21,
+      "ttft_ms_p50": 281.92,
+      "ttft_ms_p95": 1567.04,
+      "total_completion_tokens": 10508,
+      "total_reasoning_tokens_est": 0,
+      "total_output_tokens_est": 10508,
+      "strict_wg12_pass": "11/12",
+      "strict_core40_pass": "16/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 43,
+      "overall_total": 68,
+      "mtp_draft_n": 10664,
+      "mtp_draft_accepted": 7777,
+      "mtp_accept_rate": 0.7293,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 11,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 1,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 1,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 2,
+          "total": 2
+        },
+        "general": {
+          "passed": 2,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 1,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 2,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 2,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 37,
+      "core40_unscorable_n": 3,
+      "core40_scorable_pass": "16/37",
+      "core40_scorable_pct": 43.24,
+      "core40_length_truncations": 10,
+      "core40_think_truncated_empty": 0,
+      "tool_auto_summary": {
+        "arm": "qwen36_35b_mtp_off",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "coder": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "cruxeval": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 2,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "general": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "gpqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "hotpotqa": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 0,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "math": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "mode_advantage_hard": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "skill_transfer": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "thinking": {
+          "passed": 2,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        }
+      }
+    },
+    "qwen36_35b_mtp_on": {
+      "arm": "qwen36_35b_mtp_on",
+      "role": "incumbent_deployed_mtp_think",
+      "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "draft_model": null,
+      "mtp_enabled": true,
+      "extra_args": [
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "4",
+        "--reasoning",
+        "on",
+        "--reasoning-format",
+        "deepseek"
+      ],
+      "hip_device": 0,
+      "complete_wall_s": 230.96,
+      "peak_rss_mib": 36572.4,
+      "peak_vram_mib": 37514.8,
+      "kfd_checks_positive": 66,
+      "ttft_ms_p50": 151.26,
+      "ttft_ms_p95": 675.95,
+      "total_completion_tokens": 46765,
+      "total_reasoning_tokens_est": 46444,
+      "total_output_tokens_est": 321,
+      "strict_wg12_pass": "12/12",
+      "strict_core40_pass": "5/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 33,
+      "overall_total": 68,
+      "mtp_draft_n": 49444,
+      "mtp_draft_accepted": 34316,
+      "mtp_accept_rate": 0.694,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 12,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 0,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 0,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 0,
+          "total": 2
+        },
+        "general": {
+          "passed": 1,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 0,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 0,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 1,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 40,
+      "core40_unscorable_n": 0,
+      "core40_scorable_pass": "5/40",
+      "core40_scorable_pct": 12.5,
+      "core40_length_truncations": 34,
+      "core40_think_truncated_empty": 34,
+      "tool_auto_summary": {
+        "arm": "qwen36_35b_mtp_on",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "coder": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "cruxeval": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "debugbench": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "general": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "gpqa": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "math": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "mode_advantage": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 2
+        },
+        "real_suite_v1": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 2
+        },
+        "thinking": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        }
+      }
+    },
+    "qwen4_35b_mtp_off": {
+      "arm": "qwen4_35b_mtp_off",
+      "role": "incumbent_nextgen_mtp",
+      "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+      "draft_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf",
+      "mtp_enabled": true,
+      "extra_args": [
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "3",
+        "--reasoning",
+        "off",
+        "--reasoning-format",
+        "deepseek"
+      ],
+      "hip_device": 0,
+      "complete_wall_s": 100.14,
+      "peak_rss_mib": 47263.0,
+      "peak_vram_mib": 50360.8,
+      "kfd_checks_positive": 30,
+      "ttft_ms_p50": 203.08,
+      "ttft_ms_p95": 1681.5,
+      "total_completion_tokens": 12308,
+      "total_reasoning_tokens_est": 0,
+      "total_output_tokens_est": 12308,
+      "strict_wg12_pass": "11/12",
+      "strict_core40_pass": "20/40",
+      "tool_first_shot_schema_ok": "16/16",
+      "tool_first_shot_pass": "16/16",
+      "tool_retries_total": 0,
+      "tool_repair_rate": 1.0,
+      "tool_final_pass": "16/16",
+      "overall_strict_pass_first_shot": 47,
+      "overall_total": 68,
+      "mtp_draft_n": 11258,
+      "mtp_draft_accepted": 8492,
+      "mtp_accept_rate": 0.7543,
+      "per_suite": {
+        "wg_lfm_12": {
+          "passed": 11,
+          "total": 12
+        },
+        "agentic": {
+          "passed": 1,
+          "total": 1
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "coder": {
+          "passed": 1,
+          "total": 3
+        },
+        "cruxeval": {
+          "passed": 1,
+          "total": 3
+        },
+        "debugbench": {
+          "passed": 2,
+          "total": 2
+        },
+        "general": {
+          "passed": 2,
+          "total": 3
+        },
+        "gpqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "total": 3
+        },
+        "livecodebench": {
+          "passed": 0,
+          "total": 3
+        },
+        "math": {
+          "passed": 1,
+          "total": 2
+        },
+        "mode_advantage": {
+          "passed": 3,
+          "total": 3
+        },
+        "mode_advantage_hard": {
+          "passed": 2,
+          "total": 3
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "total": 2
+        },
+        "simpleqa": {
+          "passed": 0,
+          "total": 2
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "total": 2
+        },
+        "thinking": {
+          "passed": 2,
+          "total": 2
+        },
+        "tool_schema_16_first_shot": {
+          "passed": 16,
+          "total": 16
+        },
+        "tool_schema_16_final": {
+          "passed": 16,
+          "total": 16
+        }
+      },
+      "core40_scorable_n": 37,
+      "core40_unscorable_n": 3,
+      "core40_scorable_pass": "20/37",
+      "core40_scorable_pct": 54.05,
+      "core40_length_truncations": 12,
+      "core40_think_truncated_empty": 0,
+      "tool_auto_summary": {
+        "arm": "qwen4_35b_mtp_off",
+        "tool_auto_first_shot": "12/12",
+        "tool_auto_final": "12/12",
+        "tool_auto_retries": 0,
+        "tool_auto_repair_rate": 1.0,
+        "abstain_pass": "8/8",
+        "overall_auto_first_shot": "20/20"
+      },
+      "core40_per_suite": {
+        "agentic": {
+          "passed": 1,
+          "scorable": 1,
+          "total": 1,
+          "length_trunc": 0
+        },
+        "bigcodebench": {
+          "passed": 0,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "coder": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "cruxeval": {
+          "passed": 1,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "debugbench": {
+          "passed": 2,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "general": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "gpqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "hotpotqa": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 0
+        },
+        "livecodebench": {
+          "passed": 0,
+          "scorable": 0,
+          "total": 3,
+          "length_trunc": 3
+        },
+        "math": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "mode_advantage": {
+          "passed": 3,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "mode_advantage_hard": {
+          "passed": 2,
+          "scorable": 3,
+          "total": 3,
+          "length_trunc": 1
+        },
+        "real_suite_v1": {
+          "passed": 1,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 1
+        },
+        "simpleqa": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "skill_transfer": {
+          "passed": 0,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        },
+        "thinking": {
+          "passed": 2,
+          "scorable": 2,
+          "total": 2,
+          "length_trunc": 0
+        }
+      }
+    }
+  },
+  "thinking_budget_2048_sensitivity": {
+    "lfm25_2.6b_q8_max2048": {
+      "arm": "lfm25_2.6b_q8_max2048",
+      "wall_s": 219.05,
+      "core40_pass": 12,
+      "core40_total": 40,
+      "scorable_total": 40,
+      "length_truncations": 15,
+      "total_tokens": 52000,
+      "reasoning_tokens_est": 46951
+    },
+    "qwen36_35b_mtp_on_max2048": {
+      "arm": "qwen36_35b_mtp_on_max2048",
+      "wall_s": 312.28,
+      "core40_pass": 12,
+      "core40_total": 40,
+      "scorable_total": 40,
+      "length_truncations": 27,
+      "total_tokens": 70342,
+      "reasoning_tokens_est": 69498
+    },
+    "qwen4_35b_mtp_on_max2048": {
+      "arm": "qwen4_35b_mtp_on_max2048",
+      "wall_s": 187.34,
+      "core40_pass": 21,
+      "core40_total": 40,
+      "scorable_total": 38,
+      "length_truncations": 6,
+      "total_tokens": 31711,
+      "reasoning_tokens_est": 21412
+    }
+  }
+}
