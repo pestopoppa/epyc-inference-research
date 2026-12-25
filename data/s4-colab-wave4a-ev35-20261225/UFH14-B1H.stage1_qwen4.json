@@ -1,0 +1,70 @@
+{
+  "arms": {
+    "prov1": {
+      "n": 30,
+      "accuracy": 1.0,
+      "terminal_final_accuracy": 1.0,
+      "provisional_rescued": 0,
+      "rescued_correct": 0,
+      "provisional_rejected_count": 0,
+      "na_count": 0,
+      "schema_valid_accuracy": 1.0,
+      "n_schema": 15,
+      "n_plain": 15,
+      "mean_total_tokens": 575.5666666666667
+    },
+    "prov0": {
+      "n": 30,
+      "accuracy": 1.0,
+      "terminal_final_accuracy": 1.0,
+      "provisional_rescued": 0,
+      "rescued_correct": 0,
+      "provisional_rejected_count": 0,
+      "na_count": 0,
+      "schema_valid_accuracy": 1.0,
+      "n_schema": 15,
+      "n_plain": 15,
+      "mean_total_tokens": 597.2333333333333
+    }
+  },
+  "paired_terminal_final": {
+    "n": 30,
+    "delta_pp": 0.0,
+    "ci95_pp": [
+      0.0,
+      0.0
+    ],
+    "a_only": 0,
+    "b_only": 0
+  },
+  "paired_accuracy": {
+    "n": 30,
+    "delta_pp": 0.0,
+    "ci95_pp": [
+      0.0,
+      0.0
+    ],
+    "a_only": 0,
+    "b_only": 0
+  },
+  "n_paired": 30,
+  "rescue_rate_pct": 0.0,
+  "stop_rule": "DROP if max-turns rescue <1% OR terminal FINAL() regresses >1.0 pp; else STAGE1_PASS",
+  "verdict": "DROP",
+  "verdict_reasons": [
+    "max-turns rescue 0.00% < 1%"
+  ],
+  "shape": {
+    "max_turns": 4,
+    "half_schema": true,
+    "temperature": 0.0,
+    "split": false
+  },
+  "task": "ufh14_b1h",
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "dry_run": false,
+  "n_requirement_met": true,
+  "wall_s": 25.8,
+  "finished_utc": "2026-12-25T03:26:51Z"
+}

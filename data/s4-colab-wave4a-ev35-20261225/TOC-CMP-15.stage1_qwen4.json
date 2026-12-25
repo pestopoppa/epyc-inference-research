@@ -1,0 +1,51 @@
+{
+  "arms": {
+    "A0": {
+      "n": 24,
+      "accuracy": 0.9583333333333334,
+      "tokens_per_task": 3847.625,
+      "wall_s_per_task": 5.805125,
+      "na_nontermination": 1,
+      "params": {}
+    },
+    "A1": {
+      "n": 24,
+      "accuracy": 0.4166666666666667,
+      "tokens_per_task": 3638.625,
+      "wall_s_per_task": 11.454291666666668,
+      "na_nontermination": 13,
+      "params": {
+        "k": 2
+      }
+    },
+    "A2": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "tokens_per_task": 2954.25,
+      "wall_s_per_task": 13.010458333333332,
+      "na_nontermination": 7,
+      "params": {}
+    },
+    "A3": {
+      "n": 24,
+      "accuracy": 0.9583333333333334,
+      "tokens_per_task": 3899.4583333333335,
+      "wall_s_per_task": 6.130958333333333,
+      "na_nontermination": 1,
+      "params": {
+        "k": 2
+      }
+    }
+  },
+  "decision_rule": "adopt cheapest (tokens/task) arm within 1 pp of best accuracy",
+  "stage1_recommendation": "A0",
+  "verdict": "STAGE1_PASS",
+  "note": "Stage-1 on a synthetic page-sum REPL workload; LLM-summary arm excluded by spec.",
+  "task": "toc_cmp15",
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "dry_run": false,
+  "n_requirement_met": true,
+  "wall_s": 111.8,
+  "finished_utc": "2026-12-25T03:29:40Z"
+}

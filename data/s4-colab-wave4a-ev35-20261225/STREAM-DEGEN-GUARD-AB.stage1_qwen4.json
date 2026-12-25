@@ -1,0 +1,32 @@
+{
+  "n_paired": 40,
+  "max_tokens": 1024,
+  "abort_count": 0,
+  "abort_rate": 0.0,
+  "true_degeneration": 0,
+  "false_aborts": 0,
+  "unclear": 0,
+  "total_tokens_saved": 0,
+  "pass_rate_guard_on": 0.925,
+  "pass_rate_guard_off": 0.9,
+  "paired_pass_delta": {
+    "n": 40,
+    "delta_pp": 2.5,
+    "ci95_pp": [
+      -5.0,
+      10.0
+    ],
+    "a_only": 2,
+    "b_only": 1
+  },
+  "aborted_outputs": [],
+  "verdict": "INCONCLUSIVE_NO_ABORTS",
+  "data": "HumanEval (bundled gz copy); LCB not bundled in this stage dir",
+  "task": "degen_guard",
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "dry_run": false,
+  "n_requirement_met": true,
+  "wall_s": 32.9,
+  "finished_utc": "2026-12-25T03:27:48Z"
+}

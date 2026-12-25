@@ -1,0 +1,46 @@
+{
+  "batch": "Wave 4A + EV-35 (Qwen4-35B-A3B-Q4_K_M on NVIDIA RTX PRO 6000 Blackwell)",
+  "cu_spent_v1_ev35_seed": 11.5,
+  "cu_spent_v2_slb_cap2": 19.98,
+  "cu_spent_v3_main": 18.24,
+  "cu_balance_after": 1877.94,
+  "local_raw_dir": "/mnt/raid0/llm/tmp/colab_results/wave4a_ev35_v3_qwen4_20261225",
+  "raw_checkpoints": {
+    "degen_guard.ckpt.jsonl": {
+      "bytes": 72977,
+      "sha256": "6b3bf6791b67118a5999b30a5407e024e892cec24008b459854342b59751cc48"
+    },
+    "ev35.checkpoint.jsonl": {
+      "bytes": 27055,
+      "sha256": "ae02f4d594feff2cf0e257e7dfb674ddfb268ffbaad3481dfc99c7866562f466"
+    },
+    "servelearn.blind.jsonl": {
+      "bytes": 2084666,
+      "sha256": "48c668c04f37788adbb4895d240f83a6c6b75b70987fd490927bf16b5b30f067"
+    },
+    "servelearn.oracle.jsonl": {
+      "bytes": 938441,
+      "sha256": "313490a705719b5149c918681488b50834146cc4854d77c0153cdd1af9c131ca"
+    },
+    "servelearn.rag.jsonl": {
+      "bytes": 4772166,
+      "sha256": "2cb2f9d308cd28863071bc60b885c32778964479339717eee6c9745166e69208"
+    },
+    "servelearn.skillbank.jsonl": {
+      "bytes": 1931437,
+      "sha256": "152516fb5fec075048aae442f74f8a7feff55c154c3976f14524a88d50a8bbba"
+    },
+    "toc_cmp15.ckpt.jsonl": {
+      "bytes": 29493,
+      "sha256": "4cf6e1f7904e1acb1a9bb2ba7a486fa95401b7c155fb0ad2bb73a0334de20ece"
+    },
+    "ufh14_b1h.ckpt.jsonl": {
+      "bytes": 19591,
+      "sha256": "eaace91d003879ec810335f50c2f57c2d8fb5ed0b66c37630aebd401b2bcac93"
+    },
+    "ufh14_b4b.ckpt.jsonl": {
+      "bytes": 94465,
+      "sha256": "d621ac0756431e66b7d72004915326571bbbc3d8cfa5615f14c707f9bf1090b7"
+    }
+  }
+}

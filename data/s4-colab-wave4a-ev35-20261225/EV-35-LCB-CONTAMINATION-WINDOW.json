@@ -1,0 +1,35 @@
+{
+  "task": "ev35",
+  "model_target": "Qwen/Qwen4-35B-A3B",
+  "ts": "2026-12-25T04:21:55Z",
+  "sandbox": "python -I subprocess, temp cwd, stripped env",
+  "windows": {
+    "old": {
+      "n": 66,
+      "pass_at_1": 0.45454545454545453,
+      "ci95": [
+        0.3402,
+        0.5739
+      ]
+    },
+    "new": {
+      "n": 243,
+      "pass_at_1": 0.5308641975308642,
+      "ci95": [
+        0.4681,
+        0.5926
+      ]
+    }
+  },
+  "contamination_delta": {
+    "old_minus_new": -0.0763187429854097,
+    "ci95": [
+      -0.21184902885009413,
+      0.05921154287927474
+    ]
+  },
+  "sources": {
+    "old": "livecodebench/code_generation_lite (test split, contest_date 2023-05-01..2024-03-31, hard-first)",
+    "new": "livecodebench/code_generation_lite (test split, contest_date>=2024-09-01)"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "arms": {
+    "split_on": {
+      "n": 30,
+      "accuracy": 1.0,
+      "shared_prefix_overlap_within_task": 1.0,
+      "shared_prefix_overlap_cross_task_turn1": 0.2742692591594799,
+      "mean_prompt_tokens": 483.06666666666666
+    },
+    "split_off": {
+      "n": 30,
+      "accuracy": 1.0,
+      "shared_prefix_overlap_within_task": 1.0,
+      "shared_prefix_overlap_cross_task_turn1": 0.2788354623496642,
+      "mean_prompt_tokens": 482.96666666666664
+    }
+  },
+  "paired_accuracy_delta": {
+    "n": 30,
+    "delta_pp": 0.0,
+    "ci95_pp": [
+      0.0,
+      0.0
+    ],
+    "a_only": 0,
+    "b_only": 0
+  },
+  "overlap_gain_cross_task": -0.004566203190184304,
+  "verdict": "DROP",
+  "verdict_reason": "shared-prefix overlap did not improve",
+  "overlap_method": "exact token ids via /tokenize on ChatML-rendered prompt (approximation of server template); overlap = LCP(prompt_t, prompt_t+1)/len(prompt_t)",
+  "tokenizer_fallback_regex": false,
+  "note": "server-side hit_tok / missed_prefill_share not measured here (needs /slots or timings)",
+  "task": "ufh14_b4b",
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "dry_run": false,
+  "n_requirement_met": true,
+  "wall_s": 23.9,
+  "finished_utc": "2026-12-25T03:27:15Z"
+}
