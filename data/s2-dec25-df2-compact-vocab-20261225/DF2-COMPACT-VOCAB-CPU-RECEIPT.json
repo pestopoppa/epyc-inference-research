@@ -1,0 +1,63 @@
+{
+  "task_id": "DF2-COMPACT-VOCAB-SUBHEAD-1",
+  "stage": "cpu_prototype_and_stratified_lossless_parity",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-df2-compact-vocab-20261225@f93c526ea",
+  "base_commit": "eb237a79b",
+  "env_toggle": "LLAMA_DFLASH_COMPACT_VOCAB=K (default 0 OFF; MXFP8/NVFP4 rejected fail-closed)",
+  "microbench_4t_m248320_to_49152_k2048_n8": {
+    "Q8_0": {
+      "max_abs_err": 0.0,
+      "full_ms": 40.5,
+      "compact_ms": 5.1,
+      "speedup_x": 7.95
+    },
+    "F16": {
+      "max_abs_err": 0.0,
+      "full_ms": 45.3,
+      "compact_ms": 7.7,
+      "speedup_x": 5.92
+    }
+  },
+  "live_4t_stratified_qwen4_35b_q8_dflash2_bf16_k49152": {
+    "banner_verified": true,
+    "lossless_full_vocab_greedy_parity_all4": true,
+    "strata": {
+      "code": {
+        "parity": true,
+        "full_acc": 0.594,
+        "full_tps": 9.168,
+        "comp_acc": 0.594,
+        "comp_tps": 15.082,
+        "tps_delta_pct": 64.51
+      },
+      "prose": {
+        "parity": true,
+        "full_acc": 0.5,
+        "full_tps": 12.6,
+        "comp_acc": 0.298,
+        "comp_tps": 10.952,
+        "tps_delta_pct": -13.08
+      },
+      "rare_id": {
+        "parity": true,
+        "full_acc": 0.356,
+        "full_tps": 10.602,
+        "comp_acc": 0.356,
+        "comp_tps": 11.579,
+        "tps_delta_pct": 9.22
+      },
+      "multilingual": {
+        "parity": true,
+        "full_acc": 0.333,
+        "full_tps": 10.885,
+        "comp_acc": 0.292,
+        "comp_tps": 10.758,
+        "tps_delta_pct": -1.17
+      }
+    }
+  },
+  "finding": "Contiguous top-49152 draft subhead gives 7.95x Q8_0 lm_head speedup, 4/4 lossless full-vocab greedy parity, +64.5% tok/s on code (identical 0.594 acc) and +9.2% on rare_id (identical 0.356 acc), while losing acceptance on prose (0.500->0.298) and multilingual (0.333->0.292) due to OOV high-ID tokens \u2014 motivating a frequency-remapped subhead before MI210 promotion.",
+  "next_gate": "MI210 paired stratified code/prose/rare_id/multilingual receipt (+ frequency-remapped subhead check) to close [x] DF2-COMPACT-VOCAB-SUBHEAD-1."
+}
