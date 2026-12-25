@@ -1,0 +1,1522 @@
+{
+  "schema": "epyc.cs8_stt5.mi210.9arm.v1",
+  "row": "CS-8.STT5",
+  "date_utc": "2026-12-25T11:41:34Z",
+  "hardware": "AMD Instinct MI210 gfx90a (ROCm 6.2.0)",
+  "scorer": "epyc-inference-research/scripts/speech/stt_bakeoff/{scorer,stt_norm}.py (stt_norm/v1, 4000-resample paired utterance bootstrap seed=146064415; empty/error=full deletion)",
+  "datasets": {
+    "fleurs_validation_pcm": {
+      "en_us": 394,
+      "it_it": 391,
+      "de_de": 363,
+      "fr_fr": 289,
+      "total_clips": 1437,
+      "total_audio_s": 16743
+    },
+    "earnings22_test_native": {
+      "e22": 772,
+      "total_audio_s": 11580,
+      "note": "6 of 778 json files lacked matching wav; excluded from FLEURS advance gate"
+    }
+  },
+  "runners": {
+    "whisper_prod": "/mnt/raid0/llm/whisper.cpp/build-hip/bin/whisper-cli (production-speech-v1, untouched)",
+    "transcribe_cpp": "transcribe.cpp@db678a03 (ROCm 6.2 gfx90a, CS-8.STT4 verified)",
+    "crispasr": "CrispASR@2aa8d766 (ROCm 6.2 gfx90a, CS-8.STT4 verified, -otxt 1-shot batch)"
+  },
+  "vram_note": "whisper_turbo_forced/auto initial sets sampled card1 (32.4-33.3 GiB from co-resident HIP:0 LLM) before card{1-hip} mapping fix; true whisper-turbo MI210 VRAM is 2,490 MiB (seen on it_it/fr_fr/e22 when HIP:0 was idle). All Parakeet/Nemotron arms sampled true device VRAM.",
+  "advancing_arms_fleurs_val": [],
+  "arms": {
+    "nemotron35_f32_tc_r13": {
+      "kind": "tc",
+      "extra": [
+        "--stream-att-right",
+        "13"
+      ],
+      "hip": 0,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 998,
+          "wer_pct": 12.106,
+          "ci95_pct": [
+            10.545,
+            13.765
+          ],
+          "empty_or_failed": 2,
+          "rc": 0,
+          "wall_s": 88.941,
+          "audio_s": 3765.2,
+          "rtf": 0.0236,
+          "peak_vram_mib": 2902.7,
+          "vram_samples": 40,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 5.967976710334789,
+            "interval_pp": [
+              4.816855993373565,
+              7.264586207973422
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 205
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 526,
+          "wer_pct": 5.997,
+          "ci95_pct": [
+            5.177,
+            6.809
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 91.875,
+          "audio_s": 5568.1,
+          "rtf": 0.0165,
+          "peak_vram_mib": 2920.7,
+          "vram_samples": 43,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 3.135332345228594,
+            "interval_pp": [
+              2.4918075581427526,
+              3.831044931556471
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 167
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 677,
+          "wer_pct": 9.136,
+          "ci95_pct": [
+            8.104,
+            10.198
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 78.301,
+          "audio_s": 4547.3,
+          "rtf": 0.0172,
+          "peak_vram_mib": 2940.7,
+          "vram_samples": 36,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 4.385964912280702,
+            "interval_pp": [
+              3.605739324142569,
+              5.187792992288269
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 195
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 860,
+          "wer_pct": 12.724,
+          "ci95_pct": [
+            11.204,
+            14.247
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 54.426,
+          "audio_s": 2862.8,
+          "rtf": 0.019,
+          "peak_vram_mib": 2888.7,
+          "vram_samples": 26,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 3.9354934161858264,
+            "interval_pp": [
+              2.835089802582752,
+              5.149998009168794
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 184
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 8484,
+          "wer_pct": 31.716,
+          "ci95_pct": [
+            29.119,
+            34.653
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 187.768,
+          "audio_s": 11579.5,
+          "rtf": 0.0162,
+          "peak_vram_mib": 3000.0,
+          "vram_samples": 89,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 8.85981308411215,
+            "interval_pp": [
+              5.992731912769929,
+              11.80594233505272
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 668
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": false,
+        "ci": {
+          "en": [
+            4.817,
+            7.265
+          ],
+          "it": [
+            2.492,
+            3.831
+          ],
+          "de": [
+            3.606,
+            5.188
+          ],
+          "fr": [
+            2.835,
+            5.15
+          ]
+        }
+      },
+      "full_arm_json_sha256": "c36d466735750c9cc4f7b21f8d98344e2124398f366a1fabf3c62a0f67d590d1"
+    },
+    "nemotron35_q8_crisp": {
+      "kind": "crisp",
+      "extra": [],
+      "hip": 0,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 992,
+          "wer_pct": 12.033,
+          "ci95_pct": [
+            10.584,
+            13.56
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 182.161,
+          "audio_s": 3765.2,
+          "rtf": 0.0484,
+          "peak_vram_mib": 2249.0,
+          "vram_samples": 87,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 5.895196506550218,
+            "interval_pp": [
+              4.940031774362883,
+              6.971657700426407
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 208
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 568,
+          "wer_pct": 6.476,
+          "ci95_pct": [
+            5.567,
+            7.39
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 246.202,
+          "audio_s": 5568.1,
+          "rtf": 0.0442,
+          "peak_vram_mib": 2281.0,
+          "vram_samples": 118,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 3.6141831034089615,
+            "interval_pp": [
+              2.886599316306554,
+              4.379843914837913
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 174
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 749,
+          "wer_pct": 10.108,
+          "ci95_pct": [
+            8.957,
+            11.343
+          ],
+          "empty_or_failed": 3,
+          "rc": 0,
+          "wall_s": 204.183,
+          "audio_s": 4547.3,
+          "rtf": 0.0449,
+          "peak_vram_mib": 2321.7,
+          "vram_samples": 97,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 5.3576248313090415,
+            "interval_pp": [
+              4.471912214980092,
+              6.313637140017335
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 200
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 908,
+          "wer_pct": 13.434,
+          "ci95_pct": [
+            11.911,
+            14.998
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 139.275,
+          "audio_s": 2862.8,
+          "rtf": 0.0487,
+          "peak_vram_mib": 2181.7,
+          "vram_samples": 67,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 4.645657641662968,
+            "interval_pp": [
+              3.5001285820957952,
+              5.905776417725673
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 194
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 6714,
+          "wer_pct": 25.099,
+          "ci95_pct": [
+            24.07,
+            26.122
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 523.85,
+          "audio_s": 11579.5,
+          "rtf": 0.0452,
+          "peak_vram_mib": 2010.5,
+          "vram_samples": 252,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 2.2429906542056073,
+            "interval_pp": [
+              0.7100867656604632,
+              3.721477791239683
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 676
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": false,
+        "ci": {
+          "en": [
+            4.94,
+            6.972
+          ],
+          "it": [
+            2.887,
+            4.38
+          ],
+          "de": [
+            4.472,
+            6.314
+          ],
+          "fr": [
+            3.5,
+            5.906
+          ]
+        }
+      },
+      "full_arm_json_sha256": "718cd705bfeea7dea814b80abf7a13a9cb2451a5368dc0a387cadd93a4e06f07"
+    },
+    "nemotron35_q8_tc_r13": {
+      "kind": "tc",
+      "extra": [
+        "--stream-att-right",
+        "13"
+      ],
+      "hip": 0,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 1003,
+          "wer_pct": 12.166,
+          "ci95_pct": [
+            10.599,
+            13.843
+          ],
+          "empty_or_failed": 2,
+          "rc": 0,
+          "wall_s": 65.618,
+          "audio_s": 3765.2,
+          "rtf": 0.0174,
+          "peak_vram_mib": 1318.6,
+          "vram_samples": 30,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 6.028626880155264,
+            "interval_pp": [
+              4.860237901494663,
+              7.353714409290698
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 205
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 521,
+          "wer_pct": 5.94,
+          "ci95_pct": [
+            5.132,
+            6.765
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 78.259,
+          "audio_s": 5568.1,
+          "rtf": 0.0141,
+          "peak_vram_mib": 1405.3,
+          "vram_samples": 37,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 3.0783263025880743,
+            "interval_pp": [
+              2.4494279326843325,
+              3.7558332185961425
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 166
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 677,
+          "wer_pct": 9.136,
+          "ci95_pct": [
+            8.114,
+            10.212
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 68.727,
+          "audio_s": 4547.3,
+          "rtf": 0.0151,
+          "peak_vram_mib": 1366.6,
+          "vram_samples": 32,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 4.385964912280702,
+            "interval_pp": [
+              3.613940673277492,
+              5.192290859040127
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 191
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 867,
+          "wer_pct": 12.827,
+          "ci95_pct": [
+            11.31,
+            14.371
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 59.161,
+          "audio_s": 2862.8,
+          "rtf": 0.0207,
+          "peak_vram_mib": 1290.6,
+          "vram_samples": 28,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 4.0390590324012425,
+            "interval_pp": [
+              2.927441777715043,
+              5.233840768479323
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 183
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 8493,
+          "wer_pct": 31.75,
+          "ci95_pct": [
+            29.109,
+            34.683
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 234.512,
+          "audio_s": 11579.5,
+          "rtf": 0.0203,
+          "peak_vram_mib": 1298.0,
+          "vram_samples": 103,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 8.893457943925233,
+            "interval_pp": [
+              6.058881689283386,
+              11.967632916170425
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 661
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": false,
+        "ci": {
+          "en": [
+            4.86,
+            7.354
+          ],
+          "it": [
+            2.449,
+            3.756
+          ],
+          "de": [
+            3.614,
+            5.192
+          ],
+          "fr": [
+            2.927,
+            5.234
+          ]
+        }
+      },
+      "full_arm_json_sha256": "3bd51a7879b1eb688ff96a84e75206952618dee907167c7ca3fc04281c7337d2"
+    },
+    "parakeet_unified_en_q8_tc": {
+      "kind": "tc",
+      "extra": [
+        "-l",
+        "en"
+      ],
+      "hip": 1,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 532,
+          "wer_pct": 6.453,
+          "ci95_pct": [
+            5.519,
+            7.422
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 39.49,
+          "audio_s": 3765.2,
+          "rtf": 0.0105,
+          "peak_vram_mib": 2877.6,
+          "vram_samples": 19,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.3153808830664726,
+            "interval_pp": [
+              -0.09666593191253733,
+              0.7158263747557377
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 97
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 5438,
+          "wer_pct": 20.329,
+          "ci95_pct": [
+            19.484,
+            21.211
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 99.356,
+          "audio_s": 11579.5,
+          "rtf": 0.0086,
+          "peak_vram_mib": 1268.0,
+          "vram_samples": 46,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -2.527102803738318,
+            "interval_pp": [
+              -3.8976675829592127,
+              -1.1912624587981047
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 577
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            -0.097,
+            0.716
+          ]
+        }
+      },
+      "full_arm_json_sha256": "f7dcb76dcea28b565775ce3b20bc1bfa0693843cfa29e938714e99a4968bfe60"
+    },
+    "parakeet_v3_f16_crisp": {
+      "kind": "crisp",
+      "extra": [],
+      "hip": 0,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 558,
+          "wer_pct": 6.769,
+          "ci95_pct": [
+            5.868,
+            7.687
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 66.994,
+          "audio_s": 3765.2,
+          "rtf": 0.0178,
+          "peak_vram_mib": 2660.3,
+          "vram_samples": 32,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.6307617661329452,
+            "interval_pp": [
+              0.20005961323654736,
+              1.0524226178111693
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 127
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 277,
+          "wer_pct": 3.158,
+          "ci95_pct": [
+            2.675,
+            3.656
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 75.463,
+          "audio_s": 5568.1,
+          "rtf": 0.0136,
+          "peak_vram_mib": 2944.3,
+          "vram_samples": 36,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.29643142173070347,
+            "interval_pp": [
+              -0.07001577958455935,
+              0.6812336037262618
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 131
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 401,
+          "wer_pct": 5.412,
+          "ci95_pct": [
+            4.776,
+            6.071
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 72.872,
+          "audio_s": 4547.3,
+          "rtf": 0.016,
+          "peak_vram_mib": 2934.3,
+          "vram_samples": 35,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.6612685560053981,
+            "interval_pp": [
+              0.1475115288254265,
+              1.184609760295246
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 134
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 557,
+          "wer_pct": 8.241,
+          "ci95_pct": [
+            7.001,
+            9.564
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 52.51,
+          "audio_s": 2862.8,
+          "rtf": 0.0183,
+          "peak_vram_mib": 2508.3,
+          "vram_samples": 25,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -0.54741825713863,
+            "interval_pp": [
+              -1.1989448346955534,
+              0.1018937693107102
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 129
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 5337,
+          "wer_pct": 19.951,
+          "ci95_pct": [
+            18.807,
+            21.141
+          ],
+          "empty_or_failed": 7,
+          "rc": 0,
+          "wall_s": 159.961,
+          "audio_s": 11579.5,
+          "rtf": 0.0138,
+          "peak_vram_mib": 2632.3,
+          "vram_samples": 77,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -2.904672897196262,
+            "interval_pp": [
+              -4.421032393627879,
+              -1.3869122293877332
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 645
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.2,
+            1.052
+          ],
+          "it": [
+            -0.07,
+            0.681
+          ],
+          "de": [
+            0.148,
+            1.185
+          ],
+          "fr": [
+            -1.199,
+            0.102
+          ]
+        }
+      },
+      "full_arm_json_sha256": "d390a06fbf6bd0fabfce2a6e52a73be737ae7e2de220eb865c7fbde1ee29dbc7"
+    },
+    "parakeet_v3_f16_tc": {
+      "kind": "tc",
+      "extra": [],
+      "hip": 1,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 557,
+          "wer_pct": 6.756,
+          "ci95_pct": [
+            5.84,
+            7.688
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 52.864,
+          "audio_s": 3765.2,
+          "rtf": 0.014,
+          "peak_vram_mib": 1750.7,
+          "vram_samples": 25,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.61863173216885,
+            "interval_pp": [
+              0.18760925502775205,
+              1.0385978777447107
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 123
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 276,
+          "wer_pct": 3.147,
+          "ci95_pct": [
+            2.666,
+            3.633
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 61.988,
+          "audio_s": 5568.1,
+          "rtf": 0.0111,
+          "peak_vram_mib": 1830.7,
+          "vram_samples": 28,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.28503021320259947,
+            "interval_pp": [
+              -0.09052309219117181,
+              0.6845509346851982
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 123
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 397,
+          "wer_pct": 5.358,
+          "ci95_pct": [
+            4.73,
+            6.017
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 57.605,
+          "audio_s": 4547.3,
+          "rtf": 0.0127,
+          "peak_vram_mib": 1724.7,
+          "vram_samples": 26,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.6072874493927125,
+            "interval_pp": [
+              0.09541854733032429,
+              1.1155231783289539
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 135
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 559,
+          "wer_pct": 8.27,
+          "ci95_pct": [
+            7.018,
+            9.607
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 42.136,
+          "audio_s": 2862.8,
+          "rtf": 0.0147,
+          "peak_vram_mib": 1648.7,
+          "vram_samples": 19,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -0.5178280810770824,
+            "interval_pp": [
+              -1.1867787186568393,
+              0.15048421031040682
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 126
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 5627,
+          "wer_pct": 21.036,
+          "ci95_pct": [
+            19.849,
+            22.339
+          ],
+          "empty_or_failed": 6,
+          "rc": 0,
+          "wall_s": 137.14,
+          "audio_s": 11579.5,
+          "rtf": 0.0118,
+          "peak_vram_mib": 2883.3,
+          "vram_samples": 63,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -1.8205607476635515,
+            "interval_pp": [
+              -3.419132736268284,
+              -0.1678078864759931
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 647
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.188,
+            1.039
+          ],
+          "it": [
+            -0.091,
+            0.685
+          ],
+          "de": [
+            0.095,
+            1.116
+          ],
+          "fr": [
+            -1.187,
+            0.15
+          ]
+        }
+      },
+      "full_arm_json_sha256": "e15cc5c4be4b16db3ebbed74b2526d21857fb3999c043b57b15196c9374f383a"
+    },
+    "parakeet_v3_q8_tc": {
+      "kind": "tc",
+      "extra": [],
+      "hip": 0,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 558,
+          "wer_pct": 6.769,
+          "ci95_pct": [
+            5.86,
+            7.684
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 38.928,
+          "audio_s": 3765.2,
+          "rtf": 0.0103,
+          "peak_vram_mib": 1252.6,
+          "vram_samples": 18,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.6307617661329452,
+            "interval_pp": [
+              0.20845659725326096,
+              1.0392538199117556
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 124
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 272,
+          "wer_pct": 3.101,
+          "ci95_pct": [
+            2.621,
+            3.592
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 48.386,
+          "audio_s": 5568.1,
+          "rtf": 0.0087,
+          "peak_vram_mib": 1378.6,
+          "vram_samples": 23,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.23942537909018355,
+            "interval_pp": [
+              -0.14047460777796686,
+              0.6344980629591841
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 125
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 395,
+          "wer_pct": 5.331,
+          "ci95_pct": [
+            4.707,
+            5.992
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 42.765,
+          "audio_s": 4547.3,
+          "rtf": 0.0094,
+          "peak_vram_mib": 1406.6,
+          "vram_samples": 20,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.5802968960863698,
+            "interval_pp": [
+              0.05579403845564132,
+              1.1047585240403306
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 133
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 560,
+          "wer_pct": 8.285,
+          "ci95_pct": [
+            7.022,
+            9.636
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 31.323,
+          "audio_s": 2862.8,
+          "rtf": 0.0109,
+          "peak_vram_mib": 1238.6,
+          "vram_samples": 15,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -0.5030329930463087,
+            "interval_pp": [
+              -1.1751097229690433,
+              0.16066311926897336
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 125
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 5642,
+          "wer_pct": 21.092,
+          "ci95_pct": [
+            19.885,
+            22.381
+          ],
+          "empty_or_failed": 7,
+          "rc": 0,
+          "wall_s": 106.964,
+          "audio_s": 11579.5,
+          "rtf": 0.0092,
+          "peak_vram_mib": 1280.0,
+          "vram_samples": 51,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": -1.7644859813084113,
+            "interval_pp": [
+              -3.3831336764466857,
+              -0.10633589961153156
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 642
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.208,
+            1.039
+          ],
+          "it": [
+            -0.14,
+            0.634
+          ],
+          "de": [
+            0.056,
+            1.105
+          ],
+          "fr": [
+            -1.175,
+            0.161
+          ]
+        }
+      },
+      "full_arm_json_sha256": "61073070026dfea0c8905248690ff37da9d21b1c9c1c1d15246f011963f790e7"
+    },
+    "whisper_turbo_auto": {
+      "kind": "whisper",
+      "extra": [],
+      "hip": 1,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 506,
+          "wer_pct": 6.138,
+          "ci95_pct": [
+            5.225,
+            7.073
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 95.055,
+          "audio_s": 3765.2,
+          "rtf": 0.0252,
+          "peak_vram_mib": 33280.4,
+          "vram_samples": 45,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.0,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 394,
+            "n_differing_utterances": 0
+          }
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 251,
+          "wer_pct": 2.862,
+          "ci95_pct": [
+            2.375,
+            3.371
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 121.778,
+          "audio_s": 5568.1,
+          "rtf": 0.0219,
+          "peak_vram_mib": 2490.0,
+          "vram_samples": 56,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.0,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 391,
+            "n_differing_utterances": 0
+          }
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 352,
+          "wer_pct": 4.75,
+          "ci95_pct": [
+            4.093,
+            5.422
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 99.98,
+          "audio_s": 4547.3,
+          "rtf": 0.022,
+          "peak_vram_mib": 33281.9,
+          "vram_samples": 48,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.0,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 363,
+            "n_differing_utterances": 0
+          }
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 594,
+          "wer_pct": 8.788,
+          "ci95_pct": [
+            7.549,
+            10.076
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 80.526,
+          "audio_s": 2862.8,
+          "rtf": 0.0281,
+          "peak_vram_mib": 2490.0,
+          "vram_samples": 39,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.0,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 289,
+            "n_differing_utterances": 0
+          }
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 6114,
+          "wer_pct": 22.856,
+          "ci95_pct": [
+            21.43,
+            24.372
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 228.066,
+          "audio_s": 11579.5,
+          "rtf": 0.0197,
+          "peak_vram_mib": 2492.0,
+          "vram_samples": 108,
+          "fallback_per_file": 0,
+          "delta_vs_base": {
+            "point_delta_pp": 0.0,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "resamples": 4000,
+            "seed": 146064415,
+            "confidence": 0.95,
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_paired": 772,
+            "n_differing_utterances": 0
+          }
+        }
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.0,
+            0.0
+          ],
+          "it": [
+            0.0,
+            0.0
+          ],
+          "de": [
+            0.0,
+            0.0
+          ],
+          "fr": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "full_arm_json_sha256": "709326122f35f096ff36482e42b1e4cab7e40ceb51a99825adf33e0adc2af05d"
+    },
+    "whisper_turbo_forced": {
+      "kind": "whisper",
+      "extra": [],
+      "hip": 1,
+      "sets": {
+        "en_us": {
+          "n": 394,
+          "ref_tokens": 8244,
+          "errors": 506,
+          "wer_pct": 6.138,
+          "ci95_pct": [
+            5.225,
+            7.073
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 62.515,
+          "audio_s": 3765.2,
+          "rtf": 0.0166,
+          "peak_vram_mib": 32413.9,
+          "vram_samples": 30,
+          "fallback_per_file": 0
+        },
+        "it_it": {
+          "n": 391,
+          "ref_tokens": 8771,
+          "errors": 251,
+          "wer_pct": 2.862,
+          "ci95_pct": [
+            2.375,
+            3.371
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 80.897,
+          "audio_s": 5568.1,
+          "rtf": 0.0145,
+          "peak_vram_mib": 2490.0,
+          "vram_samples": 38,
+          "fallback_per_file": 0
+        },
+        "de_de": {
+          "n": 363,
+          "ref_tokens": 7410,
+          "errors": 352,
+          "wer_pct": 4.75,
+          "ci95_pct": [
+            4.093,
+            5.422
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 71.622,
+          "audio_s": 4547.3,
+          "rtf": 0.0158,
+          "peak_vram_mib": 33268.5,
+          "vram_samples": 34,
+          "fallback_per_file": 0
+        },
+        "fr_fr": {
+          "n": 289,
+          "ref_tokens": 6759,
+          "errors": 594,
+          "wer_pct": 8.788,
+          "ci95_pct": [
+            7.549,
+            10.076
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 57.495,
+          "audio_s": 2862.8,
+          "rtf": 0.0201,
+          "peak_vram_mib": 33269.0,
+          "vram_samples": 28,
+          "fallback_per_file": 0
+        },
+        "e22": {
+          "n": 772,
+          "ref_tokens": 26750,
+          "errors": 6114,
+          "wer_pct": 22.856,
+          "ci95_pct": [
+            21.43,
+            24.372
+          ],
+          "empty_or_failed": 0,
+          "rc": 0,
+          "wall_s": 152.464,
+          "audio_s": 11579.5,
+          "rtf": 0.0132,
+          "peak_vram_mib": 33279.6,
+          "vram_samples": 74,
+          "fallback_per_file": 0
+        }
+      },
+      "decision": null,
+      "full_arm_json_sha256": "d211b68967425f7b1cdd30f6691675489553a5354a2cc7384faf0bc5f282b154"
+    }
+  }
+}
