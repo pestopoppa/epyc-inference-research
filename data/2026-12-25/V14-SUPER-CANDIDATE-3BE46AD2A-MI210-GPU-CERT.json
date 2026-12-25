@@ -1,0 +1,73 @@
+{
+  "schema": "epyc.v14.cert.v1",
+  "date_utc": "2026-12-25T06:37:00Z",
+  "track": "S1-MI210-GPU",
+  "verdict": "CERTIFIED_PASS_JOINT_CPU_GPU_READY_FOR_OPERATOR_CUTOVER",
+  "branch": "fork/experimental/v14-super-candidate-20261225",
+  "commit": "3be46ad2a",
+  "base_frozen_production": "b50185a54",
+  "production_untouched": true,
+  "build_dir": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin",
+  "cmake_flags": {
+    "GGML_HIP": "ON",
+    "AMDGPU_TARGETS": "gfx90a",
+    "LLAMA_LLGUIDANCE": "ON"
+  },
+  "late_folds_included": [
+    "Muse-Glimmer-1.5 Phase-A support (4ad48b4e1 -> d5168a92f)",
+    "S1 HIP-GATED-RMSNORM-SIGMOID-VIEW-1 (GGML_CUDA_AK_TF2_G7, default OFF; EIR@1454495d0)",
+    "S1 QSA-GVR-SELF-SAMPLE-TOPK-1 (GGML_HIP_TOPK_SELF_SAMPLE, default OFF; EIR@4492b2823)",
+    "S2 DS41-C60 (8c50cacd9, GGML_CPU_HC_MIXES_Q8_FUSED=1 default ON)",
+    "S2 ROUTE-MOER (a82d0b362, LLAMA_MOER_EXTRACT default OFF + test-moer-extract)",
+    "DS41-CED.1 & KVU-20 confirmed already in-tree"
+  ],
+  "excluded_drops": [
+    "AK-GAP-1-STOCH-ACCEPT (DROP, EIR@f3624a3b6; superseded by default-ON LLAMA_DEVICE_SAMPLED_ACCEPT=1)"
+  ],
+  "static_and_linkage_gates": {
+    "lever_registry_count": 358,
+    "lint_lever_sprawl_diff_398afd226_rc": 0,
+    "c24_static_spill_gate_vs_v13p1_rc": 0,
+    "c24_violations": 0,
+    "v11_122_llguidance_symbols": 9
+  },
+  "gpu_unit_and_tbo_gates": {
+    "unit_suites_passed": "6/6",
+    "unit_suite_names": [
+      "test-lever-registry (358 levers)",
+      "test-hc-mixes-q8-fused",
+      "test-moer-extract",
+      "test-muse-glimmer-phasea",
+      "test-chat",
+      "test-topk-self-sample-hip"
+    ],
+    "mi210_tbo_targeted_pass": "508/508",
+    "mi210_tbo_breakdown": {
+      "AK_TF2_G7": "15/15",
+      "AK_TF2_G5": "21/21",
+      "TOP_K": "472/472"
+    }
+  },
+  "live_mi210_smoke_hip0_nommap": {
+    "qwen4_35b_a3b_q4km": {"pp512_tps": 3539.83, "tg128_tps": 150.60},
+    "muse_glimmer15_30b_q8_0": {"pp512_tps": 1145.09, "tg128_tps": 37.06},
+    "lfm3_1p7b_q8_0": {"pp512_tps": 12682.8, "tg128_tps": 300.19},
+    "ds41f_1214_ad_mxfp4_2xmi210_48t": {
+      "pp512_np1_tps": 115.70,
+      "tg128_np1_tps": 20.00,
+      "tg128_np4_tps": 42.14,
+      "wikitext2_40c_ppl": 3.7875,
+      "aa_40c_mean_kld": 0.0,
+      "aa_40c_ear_full_vocab_pct": 99.999311
+    }
+  },
+  "peer_cosign_s2_zen5_cpu": {
+    "verdict": "CERTIFIED_PASS",
+    "eir_commit": "5c06471f2",
+    "eir_receipt": "data/s2-dec25-v14-final-cert/V14-SUPER-CANDIDATE-3BE46AD2A-ZEN5-CPU-CERT.json",
+    "epyc_root_commit": "8eba11ad2",
+    "llg_symbols": 46,
+    "unit_suites_passed": "16/16",
+    "cpu_tbo_passed": "10211/10211 (7/7 suites)"
+  }
+}
