@@ -1,0 +1,242 @@
+{
+  "task_id": "DF2-DRAFT-SHARED-COMPUTE-BUF-1",
+  "date_utc": "2026-12-25T02:10:18Z",
+  "commit": "93ab7d3c7",
+  "device": "HIP_VISIBLE_DEVICES=1 (MI210 gfx90a GPU[0], cores 16-17, port 18320)",
+  "suites": {
+    "qwen4_35b_q4km_dflash2_bf16": {
+      "summary": {
+        "on_fastreuse1": {
+          "vram_saved_mib": 3.94,
+          "tps_delta_pct": -1.17,
+          "greedy_exact_matches": 4,
+          "greedy_total": 4,
+          "acc_match": true
+        },
+        "on_fastreuse0": {
+          "vram_saved_mib": 3.95,
+          "tps_delta_pct": -1.53,
+          "greedy_exact_matches": 4,
+          "greedy_total": 4,
+          "acc_match": true
+        }
+      },
+      "arms": {
+        "off_fastreuse1": {
+          "vram_before_mib": 12.57,
+          "vram_warm_mib": 25123.42,
+          "vram_after_mib": 25164.17,
+          "mean_tps": 208.56,
+          "tot_draft_n": 1423,
+          "tot_draft_n_accepted": 557,
+          "compute_buf_log_lines": [],
+          "per_prompt": [
+            {
+              "tps": 234.643,
+              "draft_n": 301,
+              "draft_n_accepted": 147
+            },
+            {
+              "tps": 136.156,
+              "draft_n": 513,
+              "draft_n_accepted": 116
+            },
+            {
+              "tps": 222.4,
+              "draft_n": 320,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 241.043,
+              "draft_n": 289,
+              "draft_n_accepted": 149
+            }
+          ]
+        },
+        "on_fastreuse1": {
+          "vram_before_mib": 12.7,
+          "vram_warm_mib": 25119.48,
+          "vram_after_mib": 25160.11,
+          "mean_tps": 206.112,
+          "tot_draft_n": 1423,
+          "tot_draft_n_accepted": 557,
+          "compute_buf_log_lines": [
+            "0.09.599.318 I common_speculative_init_result: draft context shares the target compute buffers"
+          ],
+          "per_prompt": [
+            {
+              "tps": 230.668,
+              "draft_n": 301,
+              "draft_n_accepted": 147
+            },
+            {
+              "tps": 129.45,
+              "draft_n": 513,
+              "draft_n_accepted": 116
+            },
+            {
+              "tps": 221.546,
+              "draft_n": 320,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 242.784,
+              "draft_n": 289,
+              "draft_n_accepted": 149
+            }
+          ]
+        },
+        "on_fastreuse0": {
+          "vram_before_mib": 12.64,
+          "vram_warm_mib": 25119.47,
+          "vram_after_mib": 25159.99,
+          "mean_tps": 205.378,
+          "tot_draft_n": 1423,
+          "tot_draft_n_accepted": 557,
+          "compute_buf_log_lines": [
+            "0.06.572.563 I common_speculative_init_result: draft context shares the target compute buffers"
+          ],
+          "per_prompt": [
+            {
+              "tps": 232.842,
+              "draft_n": 301,
+              "draft_n_accepted": 147
+            },
+            {
+              "tps": 128.739,
+              "draft_n": 513,
+              "draft_n_accepted": 116
+            },
+            {
+              "tps": 221.494,
+              "draft_n": 320,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 238.437,
+              "draft_n": 289,
+              "draft_n_accepted": 149
+            }
+          ]
+        }
+      }
+    },
+    "qwen38_27b_q8_dflash2_q8": {
+      "summary": {
+        "on_fastreuse1": {
+          "vram_saved_mib": 4.01,
+          "tps_delta_pct": -0.17,
+          "greedy_exact_matches": 4,
+          "greedy_total": 4,
+          "acc_match": true
+        },
+        "on_fastreuse0": {
+          "vram_saved_mib": 4.01,
+          "tps_delta_pct": -0.64,
+          "greedy_exact_matches": 4,
+          "greedy_total": 4,
+          "acc_match": true
+        }
+      },
+      "arms": {
+        "off_fastreuse1": {
+          "vram_before_mib": 12.64,
+          "vram_warm_mib": 36489.74,
+          "vram_after_mib": 36491.58,
+          "mean_tps": 94.021,
+          "tot_draft_n": 1531,
+          "tot_draft_n_accepted": 541,
+          "compute_buf_log_lines": [],
+          "per_prompt": [
+            {
+              "tps": 105.821,
+              "draft_n": 314,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 59.465,
+              "draft_n": 555,
+              "draft_n_accepted": 111
+            },
+            {
+              "tps": 130.79,
+              "draft_n": 254,
+              "draft_n_accepted": 154
+            },
+            {
+              "tps": 80.007,
+              "draft_n": 408,
+              "draft_n_accepted": 131
+            }
+          ]
+        },
+        "on_fastreuse1": {
+          "vram_before_mib": 12.64,
+          "vram_warm_mib": 36485.73,
+          "vram_after_mib": 36487.67,
+          "mean_tps": 93.861,
+          "tot_draft_n": 1531,
+          "tot_draft_n_accepted": 541,
+          "compute_buf_log_lines": [
+            "0.04.219.925 I common_speculative_init_result: draft context shares the target compute buffers"
+          ],
+          "per_prompt": [
+            {
+              "tps": 105.515,
+              "draft_n": 314,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 59.884,
+              "draft_n": 555,
+              "draft_n_accepted": 111
+            },
+            {
+              "tps": 131.042,
+              "draft_n": 254,
+              "draft_n_accepted": 154
+            },
+            {
+              "tps": 79.003,
+              "draft_n": 408,
+              "draft_n_accepted": 131
+            }
+          ]
+        },
+        "on_fastreuse0": {
+          "vram_before_mib": 12.64,
+          "vram_warm_mib": 36485.73,
+          "vram_after_mib": 36487.67,
+          "mean_tps": 93.416,
+          "tot_draft_n": 1531,
+          "tot_draft_n_accepted": 541,
+          "compute_buf_log_lines": [
+            "0.04.153.199 I common_speculative_init_result: draft context shares the target compute buffers"
+          ],
+          "per_prompt": [
+            {
+              "tps": 104.85,
+              "draft_n": 314,
+              "draft_n_accepted": 145
+            },
+            {
+              "tps": 59.374,
+              "draft_n": 555,
+              "draft_n_accepted": 111
+            },
+            {
+              "tps": 129.684,
+              "draft_n": 254,
+              "draft_n_accepted": 154
+            },
+            {
+              "tps": 79.757,
+              "draft_n": 408,
+              "draft_n_accepted": 131
+            }
+          ]
+        }
+      }
+    }
+  }
+}
