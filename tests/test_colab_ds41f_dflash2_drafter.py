@@ -80,6 +80,15 @@ def test_strict_context_mask_no_anchor_leak():
     assert "m_ctx = cpos[None, :] <=" not in src
 
 
+def test_valid_anchor_positions_filters_zero_mask_prompt():
+    # T=16, B=4 -> valid anchor range [1, 12); assistant tokens only at indices 10..14 (mask=1).
+    # Window [t, t+3) overlaps >=10 iff t+2 >= 10 -> t >= 8, so active anchors are [8, 9, 10, 11].
+    msk = [0] * 10 + [1] * 5 + [0]
+    assert m.valid_anchor_positions(msk, 4) == [8, 9, 10, 11]
+    # All-zero mask falls back cleanly to range(1, T - B) so training never crashes.
+    assert m.valid_anchor_positions([0] * 10, 4) == [1, 2, 3, 4, 5]
+
+
 def test_sha_mismatch_detected(tmp_path):
     c = m.tiny_cfg()
     m.make_synthetic_dump(tmp_path, c)

@@ -496,6 +496,26 @@ def context_visible_positions(T: int, anchor: int) -> list[bool]:
     return [pos < anchor for pos in range(T)]
 
 
+def valid_anchor_positions(mask_row, block_size: int) -> list[int]:
+    """Return anchor indices `t` in [1, T - block_size) whose block slots [t, t + block_size - 1)
+    contain at least one active loss_mask token (falls back to all [1, T - block_size) if none).
+    """
+    n_tok = len(mask_row)
+    limit = n_tok - block_size
+    if limit <= 1:
+        return []
+    span = block_size - 1
+    # O(T) prefix-sum window check (handles Python lists, bytes, and torch BoolTensors identically).
+    pref = [0] * (n_tok + 1)
+    acc = 0
+    for idx, val in enumerate(mask_row):
+        if bool(val):
+            acc += 1
+        pref[idx + 1] = acc
+    active = [t for t in range(1, limit) if (pref[t + span] - pref[t]) > 0]
+    return active if active else list(range(1, limit))
+
+
 # ------------------------------------------------------------------ torch training
 def _have_torch() -> bool:
     try:
@@ -625,8 +645,11 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
 
     def sample(sh, si, n_anchor, g=None):
         T, B = sh["ids"].shape[1], c.block_size
-        pool = range(1, T - B)  # anchor >= 1 ensures non-empty strict `< anchor` target context
-        a = torch.tensor(sorted(rnd.sample(pool, min(n_anchor, len(pool)))) if g is None else g)
+        if g is None:
+            pool = valid_anchor_positions(sh["msk"][si].tolist(), B)
+            a = torch.tensor(sorted(rnd.sample(pool, min(n_anchor, len(pool)))))
+        else:
+            a = torch.tensor(g)
         idx = a[:, None] + torch.arange(B - 1)[None]          # target slot j predicts tgt[a+j]
         return a, sh["tgt"][si][idx], sh["msk"][si][idx]
 
@@ -636,7 +659,10 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
     tr_files, va_files = files[:len(files) - n_val], files[len(files) - n_val:]
     if not tr_files:
         tr_files = va_files
-    tr, va = load_shards(tr_files), load_shards(va_files)
+    tr = [sh for sh in load_shards(tr_files) if sh["ids"].shape[1] > c.block_size + 1]
+    va = [sh for sh in load_shards(va_files) if sh["ids"].shape[1] > c.block_size + 1]
+    if not tr:
+        raise RuntimeError(f"no training shards with T > block_size+1 ({c.block_size + 1})")
 
     model = Drafter().to(dev)
     dtype = torch.bfloat16 if dev == "cuda" else torch.float32
@@ -663,7 +689,10 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
             for sh in va:
                 for si in range(sh["ids"].shape[0]):
                     T, B = sh["ids"].shape[1], c.block_size
-                    anchors = list(range(1, T - B, max(1, (T - B - 1) // 4)))[:8]
+                    pool = valid_anchor_positions(sh["msk"][si].tolist(), B)
+                    if not pool:
+                        continue
+                    anchors = pool[::max(1, len(pool) // 8)][:8]
                     a, lab, val = sample(sh, si, 0, g=anchors)
                     h = model(sh["tap"][si].to(dev), sh["ids"][si].to(dev), a.to(dev))
                     _, nll_m, _nll = block_loss(model, h, lab.to(dev), val.to(dev), 1e9)
