@@ -4290,7 +4290,8 @@ def _verify_sealed_resume_invariants(config: ControllerConfig, state: dict[str, 
             state[state_key] = configured
 
 
-def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic: Critic, screener: Screener, lease: Lease, store: DurableState) -> dict[str, Any]:
+def _bootstrap_state(config: ControllerConfig, store: DurableState) -> dict[str, Any]:
+    """Load durable state and validate sealed/resume invariants (C6, deployment, seeds)."""
     state=store.load()
     configured_c6 = _c6_admission_config(config)
     if configured_c6 is not None and "c6_admission_config" not in state:
@@ -4317,165 +4318,656 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
     _verify_sealed_resume_invariants(config, state, _SEALED_POST_SEED_FIELDS)
     _validate_attempted_candidate_identities(state)
     _validate_infrastructure_ambiguities(state)
+    return state
+
+
+def _recover_inflight(config: ControllerConfig, state: dict[str, Any], store: DurableState, tracker: Any, screener: Screener, lease: Lease) -> dict[str, Any] | None:
+    """Reconcile a durable inflight screen; return the state to hand back if the run must stop here."""
+    precompute_refused = False
+    inflight=state["inflight"]
+    item=_restore_pending({"candidate":inflight["candidate"]})
+    authorization=hypotheses.ClaimAuthorization.from_dict(inflight["authorization"])
+    permit=inflight["lease"]
+    inflight_row = dict(inflight["row"])
+    _revalidate_portfolio_checkpoint(config, item, inflight_row)
+    _require_unattempted_checkpoint(
+        state, inflight_row,
+        confirmation=bool(inflight.get("confirmation")))
+    _bind_campaign_ledger_outcome(inflight_row, authorization)
+    if (config.hypothesis_portfolio is not None
+            and inflight_row != dict(inflight["row"])):
+        raise DiscoveryControllerError(
+            "inflight DNR outcomes differ from durable authorization")
+    if isinstance(inflight.get("result"),Mapping):
+        result=SealedScreen(**inflight["result"])
+    else:
+        reconcile=getattr(screener,"reconcile",None)
+        if not callable(reconcile):
+            raise DiscoveryControllerError("inflight operation has no reconciliation adapter")
+        recovery=reconcile(inflight)
+        if not isinstance(recovery, Recovery) or recovery.status == "ambiguous":
+            # An inflight operation we cannot reconcile is ONE LOST ATTEMPT,
+            # not a terminal fault. Raising here killed the controller on
+            # EVERY resume for the same op, so once the deployment restart
+            # clamp was lifted a single crash became an unbounded restart
+            # loop: measured on v29 (2026-08-27) restart_count climbed 1->3
+            # at 30s intervals with byte-identical stderr and zero progress,
+            # and would have run to the 1000-restart cap.
+            #
+            # The adapter marks ANY exception ambiguous — including a merely
+            # missing intent.json — so this is reachable from transient
+            # causes and must not be terminal. Discard the attempt, say so
+            # in the row, spend no science budget, and let the campaign
+            # advance to the next turn in-process.
+            row = dict(inflight["row"])
+            reason = (
+                "inflight operation could not be reconciled after a restart; "
+                "the attempt was discarded rather than retried or replayed"
+            )
+            if isinstance(recovery, Recovery) and recovery.reason:
+                reason = f"{reason}: {recovery.reason}"
+            row.update(
+                status="inflight_discarded",
+                reason=reason,
+                scientific_budget_spent=False)
+            state.pop("inflight", None)
+            state.pop("pending", None)
+            state["iterations"].append(row)
+            _note_portfolio_authoring_failure(state, row)
+            state["next"] += 1
+            precompute_refused = True
+            store.save(state, "inflight_discarded", reason=reason)
+        # `elif`, not `if`: a discarded attempt has already been recorded and the
+        # inflight/pending keys popped, so the recovery path below must be SKIPPED.
+        # As a bare `if` this fell through and dereferenced `recovery.status` on a
+        # `recovery` that is None whenever the adapter returns a non-Recovery --
+        # turning the very restart-loop fix above into an AttributeError crash on
+        # the first unreconcilable inflight, and (restarts now being allowed) a
+        # crash loop again. Regression-tested by
+        # test_discovery_controller_blackbox.py::test_ambiguous_inflight_* .
+        elif recovery.status == "sealed_result":
+            result=recovery.result
+        else:
+            resume=getattr(lease,"resume",None)
+            if not callable(resume):
+                raise DiscoveryControllerError("safe inflight recovery lacks resource re-admission")
+            fresh_permit=resume(item,permit)
+            if not bool(fresh_permit.get("admitted")):
+                row=dict(inflight["row"])
+                row.update(
+                    status="waiting_resource",lease=dict(fresh_permit))
+                state.pop("inflight",None)
+                state["pending"]=_waiting_pending(
+                    row, inflight["candidate"], inflight["authorization"],
+                    bool(inflight.get("confirmation")),
+                    inflight.get("parent_authorization"),
+                    inflight.get("infrastructure_retry_epoch", 0))
+                store.save(state,"waiting_resource")
+                return state
+            fresh_permit={**dict(fresh_permit),
+                          "repetition":permit.get("repetition")}
+            inflight["lease"]=fresh_permit
+            permit=fresh_permit
+            store.save(state,"pre_screen_reacquired")
+            try:
+                result=screener.screen(item,authorization,permit)
+            except ResumableScreenInterruption as exc:
+                inflight["interruption"] = {
+                    "type": type(exc).__name__, "message": str(exc),
+                    "resumable": True,
+                }
+                store.save(state, "screen_resumable_interruption")
+                return state
+            except ResourceWait as exc:
+                wait_receipt=_validated_resource_wait(
+                    exc,str(inflight["operation_key"]))
+                _require_safe_resource_wait_recovery(screener,inflight)
+                row=dict(inflight["row"])
+                row.update(
+                    status="waiting_resource",lease=wait_receipt)
+                state.pop("inflight",None)
+                state["pending"]=_waiting_pending(
+                    row, inflight["candidate"], inflight["authorization"],
+                    bool(inflight.get("confirmation")),
+                    inflight.get("parent_authorization"),
+                    inflight.get("infrastructure_retry_epoch", 0))
+                store.save(state,"waiting_resource")
+                return state
+            except ScreenInfrastructureAmbiguity as exc:
+                row = dict(inflight["row"])
+                _record_screen_infrastructure_ambiguity(state, row, exc)
+                store.save(state, "screen_infrastructure_ambiguity")
+                return state
+            except PrecomputeScreenRefusal as exc:
+                row = dict(inflight["row"])
+                _record_precompute_refusal(state, row, exc)
+                store.save(state, "screen_refused")
+                precompute_refused = True
+            except GovernedStageRefusal as exc:
+                row = dict(inflight["row"])
+                _record_governed_stage_refusal(state, row, exc)
+                store.save(state, exc.disposition)
+                precompute_refused = True
+    if not precompute_refused:
+        if not isinstance(result,SealedScreen):
+            raise DiscoveryControllerError("inflight recovery produced no sealed result")
+        row=dict(inflight["row"])
+        policy=row.get("portfolio_decision_policy")
+        row["operation_key"] = inflight["operation_key"]
+        result=_classified_result(state,item,result,policy)
+        row.update(
+            _screen_iteration_fields(
+                result, repetition=int(inflight["lease"].get(
+                    "repetition", 2 if inflight.get("confirmation") else 1))))
+        _apply_c6_admission(
+            config, item, result, row,
+            confirmation=bool(inflight.get("confirmation")))
+        _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
+        state.pop("inflight",None)
+        state.pop("pending",None)
+        state["iterations"].append(row)
+        if isinstance(row.get("portfolio_hypothesis_id"), str):
+            _record_attempted_candidate_identity(state, row)
+        state["scientific_attempts"]=_derived_scientific_attempts(state)
+        _apply_portfolio_outcome(state,row)
+        state["next"]+=1
+        _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
+        _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
+        _write_projection(config.evidence_root or config.output_root)
+        store.save(state,"recovered_screen")
+    return None
+
+
+def _plan_or_resume_turn(config: ControllerConfig, state: dict[str, Any], store: DurableState, tracker: Any, turn: int, pending: Any) -> tuple[bool, Any, Any]:
+    """Resolve planner context/portfolio binding for a turn; first element True halts the loop."""
+    planning=state.get("planning")
+    if pending is not None and planning is not None:
+        raise DiscoveryControllerError(
+            "controller cannot own pending candidate and planning intent together")
+    if planning is not None:
+        context, portfolio_binding = _reopen_planning_intent(
+            state, turn=turn)
+    else:
+        portfolio_binding = (pending.get("row", {}).get("portfolio_binding")
+                             if pending is not None else
+                             _record_portfolio_selection(state, config, store))
+        if (pending is None and config.hypothesis_portfolio is not None
+                and portfolio_binding is None):
+            if not config.autonomous_discovery:
+                state["complete"] = True
+                state["terminal_reason"] = "portfolio_exhausted"
+                store.save(state, "portfolio_exhausted")
+                return True, None, None
+            # HYBRID: the seed portfolio is spent, not the search space.
+            # Fall through with portfolio_binding=None so the planner
+            # proposes its own mechanism. Recorded once, so the transition
+            # is legible in durable state rather than inferred from a gap.
+            if state.get("autonomous_since") is None:
+                state["autonomous_since"] = turn
+                store.save(state, "autonomous_discovery_engaged")
+        if (pending is not None and isinstance(pending.get("context"), Mapping)):
+            context = dict(pending["context"])
+            if pending.get("context_sha256") != _sha(context):
+                raise DiscoveryControllerError(
+                    "pending actor context identity changed")
+        else:
+            context=_context(state,tracker,turn,config,portfolio_binding)
+        if pending is None:
+            state["planning"] = _planning_intent(
+                config, turn=turn, context=context,
+                portfolio_binding=portfolio_binding,
+                provider_attempt=int(
+                    state.get("planner_provider_attempt", 0)))
+            store.save(state, "planner_intent")
+            planning = state["planning"]
+    return False, context, portfolio_binding
+
+
+def _critic_pending_turn(config: ControllerConfig, state: dict[str, Any], store: DurableState, critic: Critic, pending: Any, context: Any, workspace: Path) -> None:
+    """Run the critic review for a pending candidate and checkpoint the outcome."""
+    item=_restore_pending(pending)
+    row=dict(pending["row"])
+    _revalidate_portfolio_checkpoint(config, item, row)
+    _require_unattempted_checkpoint(
+        state, row,
+        confirmation=bool(pending.get("confirmation")))
+    try:
+        review=critic.review(item,context=context,workspace=workspace)
+    except Exception:
+        if _drain_visibility_degradation(state, critic, row):
+            state["pending"]["row"] = row
+            store.save(state, "visibility_degraded")
+        raise
+    _drain_visibility_degradation(state, critic, row)
+    row["critic"]=asdict(review)
+    if review.decision != "accept":
+        row["status"]="critic_"+review.decision
+        state.pop("pending", None)
+        state["iterations"].append(row)
+        _apply_portfolio_outcome(state,row)
+        _note_portfolio_authoring_failure(state, row)
+        state["next"]+=1
+        store.save(state,"critic_refused")
+        return
+    state["pending"]=_critic_phase_pending(
+        "critic_complete", row, pending["candidate"], context)
+    store.save(state,"critic_checkpointed")
+
+
+
+def _restore_reviewed_pending(config: ControllerConfig, state: dict[str, Any], tracker: Any, pending: Any, pending_phase: Any) -> tuple[Any, dict[str, Any], Critique, Any]:
+    """Restore a critic-reviewed pending candidate and its sealed authorization."""
+    item=_restore_pending(pending)
+    row=dict(pending["row"])
+    review=Critique(**row["critic"])
+    _revalidate_portfolio_checkpoint(config, item, row)
+    _require_unattempted_checkpoint(
+        state, row,
+        confirmation=bool(pending.get("confirmation")))
+    if "authorization" in pending:
+        authorization=hypotheses.ClaimAuthorization.from_dict(pending["authorization"])
+        durable_row = dict(row)
+        _bind_campaign_ledger_outcome(row, authorization)
+        if config.hypothesis_portfolio is not None and row != durable_row:
+            raise DiscoveryControllerError(
+                "portfolio pending candidate lacks campaign-ledger DNR outcome")
+    elif pending_phase == "critic_complete":
+        authorization=None
+    elif pending.get("confirmation") is True:
+        # A positive S1 is not a receipted negative.  Re-consult
+        # DNR and mint the explicit confirmation token before its
+        # own device claim, rather than reusing S1's token.
+        _ensure_question(
+            tracker, item,
+            row.get("portfolio_binding")
+            if isinstance(row.get("portfolio_binding"), Mapping) else None)
+        authorization=tracker.authorize_claim(item.hypothesis_id,purpose="candidate_only_confirmation",authorized_by="discovery_controller",ledger=do_not_repeat.compile_for_tracker(tracker))
+        _bind_campaign_ledger_outcome(row, authorization)
+    else:
+        raise DiscoveryControllerError("pending candidate lacks a sealed authorization")
+    return item, row, review, authorization
+
+
+def _run_planner_actor(config: ControllerConfig, state: dict[str, Any], store: DurableState, planner: Planner, turn: int, context: Any, portfolio_binding: Any) -> Any:
+    """Invoke (or resume) the planner actor; None means a refusal was recorded and the turn is spent."""
+    planning = state["planning"]
+    planner_workspace=Path(str(planning["workspace"]))
+    expected_workspace=(config.output_root / "planner-operations" /
+                        planning["operation_key"] / "workspace")
+    if planner_workspace != expected_workspace:
+        raise DiscoveryControllerError(
+            "durable planner workspace escaped its operation namespace")
+    checkpoint_path=planner_workspace.parent / "actor-result.json"
+    if isinstance(planning.get("failure"), Mapping):
+        if _is_legacy_planner_refusal_telemetry_failure(planning):
+            # This exact historical failure occurred after rc=0 was
+            # checkpointed and while emitting the typed refusal.
+            # Validate the private, single-link actor closure now;
+            # a missing/extra/tampered artifact stays terminal.
+            checkpoint = _reopen_planner_actor_checkpoint(
+                planner_workspace, checkpoint_path,
+                context=context)
+            _require_legacy_planner_success_result(checkpoint)
+            planning.pop("failure")
+            planning["telemetry_recovery"] = {
+                "schema": "epyc.autokernel.planner_telemetry_recovery.v1",
+                "disposition": "resume_checkpoint_and_rederive_refusal",
+            }
+            store.save(state, "planner_telemetry_recovery")
+        else:
+            raise DiscoveryControllerError(
+                "prior planner infrastructure/authority failure remains terminal: "
+                f"{planning['failure'].get('type')}: "
+                f"{planning['failure'].get('message')}")
+    if planning["phase"] == "intent":
+        planning["phase"] = "actor_entering"
+        store.save(state, "planner_entering")
+    try:
+        workspace_created=_prepare_planner_workspace(
+            config, planning["operation_key"], planner_workspace)
+        if not workspace_created:
+            resume_plan=getattr(planner,"resume_plan",None)
+            if not callable(resume_plan):
+                raise PlannerOutputRefusal(
+                    "planner stopped before a reusable actor checkpoint")
+            resume_kwargs={"context":context,"workspace":planner_workspace}
+            if "checkpoint_path" in inspect.signature(resume_plan).parameters:
+                resume_kwargs["checkpoint_path"]=checkpoint_path
+            item=resume_plan(**resume_kwargs)
+        else:
+            plan_kwargs={"context":context,"workspace":planner_workspace}
+            if "checkpoint_path" in inspect.signature(planner.plan).parameters:
+                plan_kwargs["checkpoint_path"]=checkpoint_path
+            item=planner.plan(**plan_kwargs)
+    except PlannerOutputRefusal as exc:
+        _record_planner_refusal(
+            state, turn=turn, context=context,
+            portfolio_binding=portfolio_binding, exc=exc)
+        _drain_visibility_degradation(
+            state, planner, state["iterations"][-1])
+        if isinstance(exc, PlannerProviderTransient):
+            delay = _note_planner_transient(config, state, exc)
+            store.save(state, "planner_transient")
+            # Checkpoint first, then wait: a SIGTERM during the
+            # wait loses nothing and the streak survives restart.
+            _sleep(delay)
+        else:
+            store.save(state, "planner_refused")
+        return None
+    except Exception as exc:
+        state["planning"]["failure"]={
+            "type":type(exc).__name__, "message":str(exc)}
+        _drain_visibility_degradation(
+            state, planner, state["planning"])
+        store.save(state,"planner_terminal_failure")
+        raise
+    _clear_planner_transient(state)
+    return item
+
+
+def _planned_row(config: ControllerConfig, state: dict[str, Any], planner: Planner, turn: int, item: Any, context: Any, portfolio_binding: Any) -> dict[str, Any]:
+    """Build the durable iteration row for a freshly planned candidate."""
+    row={"turn":turn,"hypothesis_id":item.hypothesis_id,"statement":item.statement,
+         "falsifier":item.falsifier,"regime":dict(item.regime),
+         "proposal_sha256":_sha(item.proposal),"source_manifest_sha256":item.source_manifest_sha256,
+         "experiment_intent":asdict(item.experiment_intent) if item.experiment_intent else None,
+         "mechanism_id":item.source_manifest.mechanism_id,
+         "target_surface":item.experiment_intent.target_surface if item.experiment_intent else None,
+         "target_symbol":item.experiment_intent.target_symbol if item.experiment_intent else None,
+         "context_sha256":_sha(context),
+         "candidate_semantic_sha256":_candidate_semantic_identity(item)}
+    _drain_visibility_degradation(state, planner, row)
+    if portfolio_binding is None and config.autonomous_discovery:
+        # Mark the turn EXPLICITLY as planner-proposed. Downstream
+        # portfolio revalidation keys off this marker rather than
+        # merely "binding is absent", so a portfolio-bound candidate
+        # that LOST its binding still fails closed instead of being
+        # mistaken for an autonomous one.
+        row["discovery_mode"] = "autonomous"
+    if portfolio_binding is not None:
+        row.update(portfolio_hypothesis_id=portfolio_binding["hypothesis_id"],
+                   portfolio_binding=dict(portfolio_binding),
+                   portfolio_record_sha256=portfolio_binding["record_sha256"],
+                   portfolio_decision_policy=dict(
+                       portfolio_binding["decision_policy"]))
+    return row
+
+
+def _portfolio_gate(config: ControllerConfig, state: dict[str, Any], store: DurableState, item: Any, row: dict[str, Any], portfolio_binding: Any) -> bool:
+    """Apply portfolio contract/DNR/semantic-repeat gates; True means the candidate was refused."""
+    try:
+        _validate_portfolio_candidate(
+            item, portfolio_binding,
+            config.hypothesis_portfolio)
+    except DiscoveryControllerError as exc:
+        row.update(status="planner_contract_refused",
+                   reason=str(exc))
+        state.pop("planning", None)
+        state["iterations"].append(row)
+        _note_portfolio_authoring_failure(state, row)
+        state["next"] += 1
+        store.save(state, "planner_contract_refused")
+        return True
+    receipt = _portfolio_exact_dnr_check(
+        config, item, portfolio_binding)
+    row["portfolio_exact_dnr_check"] = receipt
+    if receipt["outcome"] == schemas.FAIL:
+        row.update(
+            status="portfolio_dnr_refused",
+            reason="candidate exactly repeats sealed portfolio DNR "
+                   + ", ".join(receipt["matched_dnr_ids"]))
+        state.pop("planning", None)
+        state["iterations"].append(row)
+        state.setdefault("portfolio_terminals", {})[
+            portfolio_binding["hypothesis_id"]] = {
+                "disposition": "portfolio_dnr_refused",
+                "policy": dict(portfolio_binding["decision_policy"]),
+                "receipt_sha256": receipt["receipt_sha256"],
+            }
+        state["next"] += 1
+        store.save(state, "portfolio_dnr_refused")
+        return True
+    semantic = row["candidate_semantic_sha256"]
+    prior_semantics = state.get(
+        "attempted_candidate_identities", {})
+    if semantic in prior_semantics:
+        row.update(
+            status="candidate_semantic_repeat_refused",
+            reason=("candidate patch/base/mechanism/scope exactly "
+                    "repeats a prior scientific candidate"))
+        state.pop("planning", None)
+        state["iterations"].append(row)
+        _note_portfolio_authoring_failure(state, row)
+        state["next"] += 1
+        store.save(state, "candidate_semantic_repeat_refused")
+        return True
+    return False
+
+
+def _planner_turn(config: ControllerConfig, state: dict[str, Any], store: DurableState, planner: Planner, turn: int, context: Any, portfolio_binding: Any) -> None:
+    """Plan a candidate, gate it, and checkpoint it as critic-pending (or record the refusal)."""
+    item = _run_planner_actor(config, state, store, planner, turn, context, portfolio_binding)
+    if item is None:
+        return
+    row = _planned_row(config, state, planner, turn, item, context, portfolio_binding)
+    if portfolio_binding is not None and _portfolio_gate(config, state, store, item, row, portfolio_binding):
+        return
+    state.pop("planning", None)
+    state["pending"]=_critic_phase_pending(
+        "critic_pending", row, _pending_item(item), context)
+    store.save(state,"planner_checkpointed")
+
+
+
+def _post_critic_gate(state: dict[str, Any], store: DurableState, tracker: Any, item: Any, row: dict[str, Any], review: Critique, authorization: Any, pending_phase: Any) -> tuple[Any, bool]:
+    """Record critic refusals and mint post-critic authorization; False means skip the turn."""
+    if review.decision != "accept":
+        row["status"]="critic_"+review.decision
+        state["iterations"].append(row)
+        _apply_portfolio_outcome(state,row)
+        _note_portfolio_authoring_failure(state,row)
+        state["next"]+=1
+        store.save(state,"critic_refused")
+        return authorization, False
+    if pending_phase == "critic_complete":
+        _ensure_question(
+            tracker, item,
+            row.get("portfolio_binding")
+            if isinstance(row.get("portfolio_binding"), Mapping) else None)
+        ledger=do_not_repeat.compile_for_tracker(tracker)
+        try:
+            authorization=tracker.authorize_claim(item.hypothesis_id,purpose="candidate_only_discovery",authorized_by="discovery_controller",ledger=ledger)
+            _bind_campaign_ledger_outcome(row, authorization)
+        except hypotheses.RepeatsAReceiptedNegative as exc:
+            row.update(campaign_ledger_dnr_outcome=schemas.FAIL,
+                       campaign_ledger_dnr_reasons=[str(exc)],
+                       status="authorization_refused",reason=str(exc))
+            state.pop("pending",None)
+            state["iterations"].append(row)
+            _apply_portfolio_outcome(state,row)
+            _note_portfolio_authoring_failure(state,row)
+            state["next"]+=1
+            store.save(state,"authorization_refused")
+            return authorization, False
+        except hypotheses.HypothesisError as exc:
+            row.update(status="authorization_refused",reason=str(exc))
+            state.pop("pending",None)
+            state["iterations"].append(row)
+            _apply_portfolio_outcome(state,row)
+            _note_portfolio_authoring_failure(state,row)
+            state["next"]+=1
+            store.save(state,"authorization_refused")
+            return authorization, False
+    return authorization, True
+
+
+def _dry_run_turn(config: ControllerConfig, state: dict[str, Any], store: DurableState, row: dict[str, Any], authorization: Any) -> None:
+    """Record a dry-run authorization without touching leases or actors."""
+    # The dry-run still proves exact Sol/Terra actor attestation,
+    # plan schema, critic binding, and DNR authorization.  It
+    # deliberately never asks for a resource lease or starts a
+    # source build, correctness, attribution, or model call.
+    row.update(status="dry_run_authorized", authorization=authorization.to_dict())
+    state.pop("pending", None)
+    state["iterations"].append(row)
+    _apply_portfolio_outcome(state,row)
+    dry_hypothesis = row.get("portfolio_hypothesis_id")
+    if isinstance(dry_hypothesis, str):
+        state.setdefault("portfolio_validations", {})[dry_hypothesis] = {
+            "disposition": "dry_run_validated",
+            "scientific_terminal": False,
+        }
+    state["next"] += 1
+    if (config.hypothesis_portfolio is not None
+            and not config.autonomous_discovery
+            and _record_portfolio_selection(state, config, store) is None):
+        # Under hybrid discovery an exhausted seed is a handover,
+        # not a terminal state; the loop above engages the planner.
+        state["complete"] = True
+        state["terminal_reason"] = "portfolio_exhausted"
+    store.save(state, "dry_run_authorized")
+
+
+
+def _admit_lease(state: dict[str, Any], store: DurableState, lease: Lease, turn: int, item: Any, row: dict[str, Any], authorization: Any, pending: Any) -> tuple[str, dict[str, Any], int, int] | None:
+    """Derive the operation key and admit the lease; None means the candidate is waiting on a resource."""
+    repetition=2 if pending and pending.get("confirmation") else 1
+    retry_epoch = (pending.get("infrastructure_retry_epoch", 0)
+                   if isinstance(pending, Mapping) else 0)
+    if (isinstance(retry_epoch, bool)
+            or not isinstance(retry_epoch, int) or retry_epoch < 0):
+        raise DiscoveryControllerError(
+            "pending infrastructure retry epoch is malformed")
+    operation_identity = {"turn":turn,
+                          "manifest":item.source_manifest_sha256,
+                          "authorization":authorization.to_dict(),
+                          "repetition":repetition}
+    if retry_epoch:
+        operation_identity["infrastructure_retry_epoch"] = retry_epoch
+    operation_key=_sha(operation_identity)
+    row["operation_key"] = operation_key
+    permit=lease.admit(item, operation_key=operation_key)
+    if not bool(permit.get("admitted")):
+        # Waiting is durable but is not an experiment and cannot spend an
+        # iteration budget.  Planning/critique may continue elsewhere;
+        # this exact candidate is retried only after a new lease admits it.
+        row.update(status="waiting_resource",lease=dict(permit))
+        state["pending"]=_waiting_pending(
+            row, _pending_item(item), authorization.to_dict(),
+            bool(pending and pending.get("confirmation")),
+            pending.get("parent_authorization") if pending else None,
+            retry_epoch)
+        store.save(state,"waiting_resource")
+        return None
+    # The governed GPU adapter owns an operation-key-bound receipt
+    # namespace.  It refuses an unkeyed lease, making recovery and
+    # result reconciliation refer to the same durable operation.
+    if permit.get("operation_key") != operation_key:
+        raise DiscoveryControllerError("resource lease did not bind the exact operation key")
+    permit={**dict(permit), "repetition":repetition}
+    return operation_key, permit, repetition, retry_epoch
+
+
+def _screen_and_record(config: ControllerConfig, state: dict[str, Any], store: DurableState, tracker: Any, screener: Screener, item: Any, row: dict[str, Any], authorization: Any, pending: Any, operation_key: str, permit: dict[str, Any], repetition: int, retry_epoch: int) -> bool:
+    """Write the inflight intent, screen the candidate, and record the result; True halts the loop."""
+    state.pop("pending",None)
+    state["inflight"]={"operation_key":operation_key,"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"lease":dict(permit),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
+    store.save(state,"pre_screen_intent")
+    try:
+        result=screener.screen(item,authorization,permit)
+    except ResumableScreenInterruption as exc:
+        state["inflight"]["interruption"] = {
+            "type": type(exc).__name__, "message": str(exc),
+            "resumable": True,
+        }
+        store.save(state, "screen_resumable_interruption")
+        return True
+    except ResourceWait as exc:
+        wait_receipt=_validated_resource_wait(exc,operation_key)
+        _require_safe_resource_wait_recovery(screener,state["inflight"])
+        state.pop("inflight",None)
+        row.update(status="waiting_resource",lease=wait_receipt)
+        state["pending"]=_waiting_pending(
+            row, _pending_item(item), authorization.to_dict(),
+            bool(pending and pending.get("confirmation")),
+            pending.get("parent_authorization") if pending else None,
+            retry_epoch)
+        store.save(state,"waiting_resource")
+        return True
+    except ScreenInfrastructureAmbiguity as exc:
+        _record_screen_infrastructure_ambiguity(state, row, exc)
+        store.save(state, "screen_infrastructure_ambiguity")
+        return True
+    except PrecomputeScreenRefusal as exc:
+        _record_precompute_refusal(state, row, exc)
+        store.save(state,"screen_refused")
+        return False
+    except GovernedStageRefusal as exc:
+        _record_governed_stage_refusal(state, row, exc)
+        store.save(state, exc.disposition)
+        return False
+    except Exception as exc:
+        # The durable start intent has been written.  An ordinary
+        # exception may follow a build, claim, or model invocation, so
+        # it is an ambiguous operation until the governed adapter
+        # reconciles its operation-key-bound artifacts on restart.
+        state["inflight"]["exception"]={"type":type(exc).__name__,"message":str(exc)}
+        store.save(state,"screen_ambiguous")
+        raise
+    state["inflight"]["result"]=asdict(result)
+    store.save(state,"post_screen_result")
+    policy=row.get("portfolio_decision_policy")
+    result=_classified_result(state,item,result,policy)
+    row.update(
+        _screen_iteration_fields(result, repetition=repetition))
+    _apply_c6_admission(
+        config, item, result, row,
+        confirmation=bool(state["inflight"].get("confirmation")))
+    # Record the measured disposition before exposing it to the next
+    # planner context.  This is the only source of repeat suppression.
+    _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
+    state.pop("inflight",None)
+    state.pop("pending",None)
+    state["iterations"].append(row)
+    if isinstance(row.get("portfolio_hypothesis_id"), str):
+        _record_attempted_candidate_identity(state, row)
+    state["scientific_attempts"]=_derived_scientific_attempts(state)
+    _apply_portfolio_outcome(state,row)
+    state["next"]+=1
+    _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
+    _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
+    _write_projection(config.evidence_root or config.output_root)
+    store.save(state,"screened")
+    return False
+
+
+def _finalize_run(config: ControllerConfig, state: dict[str, Any], store: DurableState) -> None:
+    """Apply terminal/budget completion and persist the final checkpoint."""
+    if config.hypothesis_portfolio is not None:
+        if (not state.get("complete")
+                and state["scientific_attempts"] >= config.max_iterations):
+            state["complete"] = True
+            state["terminal_reason"] = "scientific_budget_exhausted"
+    else:
+        state["complete"]=bool(state.get("complete")) or state["next"]>config.max_iterations
+    if state["complete"]:
+        state.pop("pending",None)
+    store.save(state,"complete" if state["complete"] else "paused")
+
+
+
+def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic: Critic, screener: Screener, lease: Lease, store: DurableState) -> dict[str, Any]:
+    state = _bootstrap_state(config, store)
     # A completed state is an acknowledged terminal checkpoint.  Re-entering it
     # must be a read, not another executor opportunity or a timestamp rewrite.
     if state["complete"]:
         return state
     _bind_scientific_attempt_counter(state)
-    tracker=_tracker(store)
+    tracker = _tracker(store)
     if state.get("inflight") is not None:
-        precompute_refused = False
-        inflight=state["inflight"]
-        item=_restore_pending({"candidate":inflight["candidate"]})
-        authorization=hypotheses.ClaimAuthorization.from_dict(inflight["authorization"])
-        permit=inflight["lease"]
-        inflight_row = dict(inflight["row"])
-        _revalidate_portfolio_checkpoint(config, item, inflight_row)
-        _require_unattempted_checkpoint(
-            state, inflight_row,
-            confirmation=bool(inflight.get("confirmation")))
-        _bind_campaign_ledger_outcome(inflight_row, authorization)
-        if (config.hypothesis_portfolio is not None
-                and inflight_row != dict(inflight["row"])):
-            raise DiscoveryControllerError(
-                "inflight DNR outcomes differ from durable authorization")
-        if isinstance(inflight.get("result"),Mapping):
-            result=SealedScreen(**inflight["result"])
-        else:
-            reconcile=getattr(screener,"reconcile",None)
-            if not callable(reconcile):
-                raise DiscoveryControllerError("inflight operation has no reconciliation adapter")
-            recovery=reconcile(inflight)
-            if not isinstance(recovery, Recovery) or recovery.status == "ambiguous":
-                # An inflight operation we cannot reconcile is ONE LOST ATTEMPT,
-                # not a terminal fault. Raising here killed the controller on
-                # EVERY resume for the same op, so once the deployment restart
-                # clamp was lifted a single crash became an unbounded restart
-                # loop: measured on v29 (2026-08-27) restart_count climbed 1->3
-                # at 30s intervals with byte-identical stderr and zero progress,
-                # and would have run to the 1000-restart cap.
-                #
-                # The adapter marks ANY exception ambiguous — including a merely
-                # missing intent.json — so this is reachable from transient
-                # causes and must not be terminal. Discard the attempt, say so
-                # in the row, spend no science budget, and let the campaign
-                # advance to the next turn in-process.
-                row = dict(inflight["row"])
-                reason = (
-                    "inflight operation could not be reconciled after a restart; "
-                    "the attempt was discarded rather than retried or replayed"
-                )
-                if isinstance(recovery, Recovery) and recovery.reason:
-                    reason = f"{reason}: {recovery.reason}"
-                row.update(
-                    status="inflight_discarded",
-                    reason=reason,
-                    scientific_budget_spent=False)
-                state.pop("inflight", None)
-                state.pop("pending", None)
-                state["iterations"].append(row)
-                _note_portfolio_authoring_failure(state, row)
-                state["next"] += 1
-                precompute_refused = True
-                store.save(state, "inflight_discarded", reason=reason)
-            # `elif`, not `if`: a discarded attempt has already been recorded and the
-            # inflight/pending keys popped, so the recovery path below must be SKIPPED.
-            # As a bare `if` this fell through and dereferenced `recovery.status` on a
-            # `recovery` that is None whenever the adapter returns a non-Recovery --
-            # turning the very restart-loop fix above into an AttributeError crash on
-            # the first unreconcilable inflight, and (restarts now being allowed) a
-            # crash loop again. Regression-tested by
-            # test_discovery_controller_blackbox.py::test_ambiguous_inflight_* .
-            elif recovery.status == "sealed_result":
-                result=recovery.result
-            else:
-                resume=getattr(lease,"resume",None)
-                if not callable(resume):
-                    raise DiscoveryControllerError("safe inflight recovery lacks resource re-admission")
-                fresh_permit=resume(item,permit)
-                if not bool(fresh_permit.get("admitted")):
-                    row=dict(inflight["row"])
-                    row.update(
-                        status="waiting_resource",lease=dict(fresh_permit))
-                    state.pop("inflight",None)
-                    state["pending"]=_waiting_pending(
-                        row, inflight["candidate"], inflight["authorization"],
-                        bool(inflight.get("confirmation")),
-                        inflight.get("parent_authorization"),
-                        inflight.get("infrastructure_retry_epoch", 0))
-                    store.save(state,"waiting_resource")
-                    return state
-                fresh_permit={**dict(fresh_permit),
-                              "repetition":permit.get("repetition")}
-                inflight["lease"]=fresh_permit
-                permit=fresh_permit
-                store.save(state,"pre_screen_reacquired")
-                try:
-                    result=screener.screen(item,authorization,permit)
-                except ResumableScreenInterruption as exc:
-                    inflight["interruption"] = {
-                        "type": type(exc).__name__, "message": str(exc),
-                        "resumable": True,
-                    }
-                    store.save(state, "screen_resumable_interruption")
-                    return state
-                except ResourceWait as exc:
-                    wait_receipt=_validated_resource_wait(
-                        exc,str(inflight["operation_key"]))
-                    _require_safe_resource_wait_recovery(screener,inflight)
-                    row=dict(inflight["row"])
-                    row.update(
-                        status="waiting_resource",lease=wait_receipt)
-                    state.pop("inflight",None)
-                    state["pending"]=_waiting_pending(
-                        row, inflight["candidate"], inflight["authorization"],
-                        bool(inflight.get("confirmation")),
-                        inflight.get("parent_authorization"),
-                        inflight.get("infrastructure_retry_epoch", 0))
-                    store.save(state,"waiting_resource")
-                    return state
-                except ScreenInfrastructureAmbiguity as exc:
-                    row = dict(inflight["row"])
-                    _record_screen_infrastructure_ambiguity(state, row, exc)
-                    store.save(state, "screen_infrastructure_ambiguity")
-                    return state
-                except PrecomputeScreenRefusal as exc:
-                    row = dict(inflight["row"])
-                    _record_precompute_refusal(state, row, exc)
-                    store.save(state, "screen_refused")
-                    precompute_refused = True
-                except GovernedStageRefusal as exc:
-                    row = dict(inflight["row"])
-                    _record_governed_stage_refusal(state, row, exc)
-                    store.save(state, exc.disposition)
-                    precompute_refused = True
-        if not precompute_refused:
-            if not isinstance(result,SealedScreen):
-                raise DiscoveryControllerError("inflight recovery produced no sealed result")
-            row=dict(inflight["row"])
-            policy=row.get("portfolio_decision_policy")
-            row["operation_key"] = inflight["operation_key"]
-            result=_classified_result(state,item,result,policy)
-            row.update(
-                _screen_iteration_fields(
-                    result, repetition=int(inflight["lease"].get(
-                        "repetition", 2 if inflight.get("confirmation") else 1))))
-            _apply_c6_admission(
-                config, item, result, row,
-                confirmation=bool(inflight.get("confirmation")))
-            _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
-            state.pop("inflight",None)
-            state.pop("pending",None)
-            state["iterations"].append(row)
-            if isinstance(row.get("portfolio_hypothesis_id"), str):
-                _record_attempted_candidate_identity(state, row)
-            state["scientific_attempts"]=_derived_scientific_attempts(state)
-            _apply_portfolio_outcome(state,row)
-            state["next"]+=1
-            _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
-            _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
-            _write_projection(config.evidence_root or config.output_root)
-            store.save(state,"recovered_screen")
+        recovered = _recover_inflight(config, state, store, tracker, screener, lease)
+        if recovered is not None:
+            return recovered
     while (not state["complete"]
            and (state["scientific_attempts"] < config.max_iterations
                 if config.hypothesis_portfolio is not None
@@ -4489,431 +4981,39 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
            # replaces it.
            and (not config.autonomous_discovery
                 or state["next"] <= config.max_iterations * AUTONOMOUS_TURN_BUDGET_MULTIPLIER)):
-        turn=state["next"]
-        pending=state.get("pending")
-        planning=state.get("planning")
-        if pending is not None and planning is not None:
-            raise DiscoveryControllerError(
-                "controller cannot own pending candidate and planning intent together")
-        if planning is not None:
-            context, portfolio_binding = _reopen_planning_intent(
-                state, turn=turn)
-        else:
-            portfolio_binding = (pending.get("row", {}).get("portfolio_binding")
-                                 if pending is not None else
-                                 _record_portfolio_selection(state, config, store))
-            if (pending is None and config.hypothesis_portfolio is not None
-                    and portfolio_binding is None):
-                if not config.autonomous_discovery:
-                    state["complete"] = True
-                    state["terminal_reason"] = "portfolio_exhausted"
-                    store.save(state, "portfolio_exhausted")
-                    break
-                # HYBRID: the seed portfolio is spent, not the search space.
-                # Fall through with portfolio_binding=None so the planner
-                # proposes its own mechanism. Recorded once, so the transition
-                # is legible in durable state rather than inferred from a gap.
-                if state.get("autonomous_since") is None:
-                    state["autonomous_since"] = turn
-                    store.save(state, "autonomous_discovery_engaged")
-            if (pending is not None and isinstance(pending.get("context"), Mapping)):
-                context = dict(pending["context"])
-                if pending.get("context_sha256") != _sha(context):
-                    raise DiscoveryControllerError(
-                        "pending actor context identity changed")
-            else:
-                context=_context(state,tracker,turn,config,portfolio_binding)
-            if pending is None:
-                state["planning"] = _planning_intent(
-                    config, turn=turn, context=context,
-                    portfolio_binding=portfolio_binding,
-                    provider_attempt=int(
-                        state.get("planner_provider_attempt", 0)))
-                store.save(state, "planner_intent")
-                planning = state["planning"]
+        turn = state["next"]
+        pending = state.get("pending")
+        halt, context, portfolio_binding = _plan_or_resume_turn(
+            config, state, store, tracker, turn, pending)
+        if halt:
+            break
         with tempfile.TemporaryDirectory(prefix=f"ak-discovery-{turn}-", dir=config.output_root) as temp:
-            workspace=Path(temp)
+            workspace = Path(temp)
             pending_phase = pending.get("phase") if isinstance(pending, Mapping) else None
             if pending is not None and pending_phase == "critic_pending":
-                item=_restore_pending(pending)
-                row=dict(pending["row"])
-                _revalidate_portfolio_checkpoint(config, item, row)
-                _require_unattempted_checkpoint(
-                    state, row,
-                    confirmation=bool(pending.get("confirmation")))
-                try:
-                    review=critic.review(item,context=context,workspace=workspace)
-                except Exception:
-                    if _drain_visibility_degradation(state, critic, row):
-                        state["pending"]["row"] = row
-                        store.save(state, "visibility_degraded")
-                    raise
-                _drain_visibility_degradation(state, critic, row)
-                row["critic"]=asdict(review)
-                if review.decision != "accept":
-                    row["status"]="critic_"+review.decision
-                    state.pop("pending", None)
-                    state["iterations"].append(row)
-                    _apply_portfolio_outcome(state,row)
-                    _note_portfolio_authoring_failure(state, row)
-                    state["next"]+=1
-                    store.save(state,"critic_refused")
-                    continue
-                state["pending"]=_critic_phase_pending(
-                    "critic_complete", row, pending["candidate"], context)
-                store.save(state,"critic_checkpointed")
+                _critic_pending_turn(config, state, store, critic, pending, context, workspace)
                 continue
-            if pending is not None:
-                item=_restore_pending(pending)
-                row=dict(pending["row"])
-                review=Critique(**row["critic"])
-                _revalidate_portfolio_checkpoint(config, item, row)
-                _require_unattempted_checkpoint(
-                    state, row,
-                    confirmation=bool(pending.get("confirmation")))
-                if "authorization" in pending:
-                    authorization=hypotheses.ClaimAuthorization.from_dict(pending["authorization"])
-                    durable_row = dict(row)
-                    _bind_campaign_ledger_outcome(row, authorization)
-                    if config.hypothesis_portfolio is not None and row != durable_row:
-                        raise DiscoveryControllerError(
-                            "portfolio pending candidate lacks campaign-ledger DNR outcome")
-                elif pending_phase == "critic_complete":
-                    authorization=None
-                elif pending.get("confirmation") is True:
-                    # A positive S1 is not a receipted negative.  Re-consult
-                    # DNR and mint the explicit confirmation token before its
-                    # own device claim, rather than reusing S1's token.
-                    _ensure_question(
-                        tracker, item,
-                        row.get("portfolio_binding")
-                        if isinstance(row.get("portfolio_binding"), Mapping) else None)
-                    authorization=tracker.authorize_claim(item.hypothesis_id,purpose="candidate_only_confirmation",authorized_by="discovery_controller",ledger=do_not_repeat.compile_for_tracker(tracker))
-                    _bind_campaign_ledger_outcome(row, authorization)
-                else:
-                    raise DiscoveryControllerError("pending candidate lacks a sealed authorization")
-            else:
-                planning = state["planning"]
-                planner_workspace=Path(str(planning["workspace"]))
-                expected_workspace=(config.output_root / "planner-operations" /
-                                    planning["operation_key"] / "workspace")
-                if planner_workspace != expected_workspace:
-                    raise DiscoveryControllerError(
-                        "durable planner workspace escaped its operation namespace")
-                checkpoint_path=planner_workspace.parent / "actor-result.json"
-                if isinstance(planning.get("failure"), Mapping):
-                    if _is_legacy_planner_refusal_telemetry_failure(planning):
-                        # This exact historical failure occurred after rc=0 was
-                        # checkpointed and while emitting the typed refusal.
-                        # Validate the private, single-link actor closure now;
-                        # a missing/extra/tampered artifact stays terminal.
-                        checkpoint = _reopen_planner_actor_checkpoint(
-                            planner_workspace, checkpoint_path,
-                            context=context)
-                        _require_legacy_planner_success_result(checkpoint)
-                        planning.pop("failure")
-                        planning["telemetry_recovery"] = {
-                            "schema": "epyc.autokernel.planner_telemetry_recovery.v1",
-                            "disposition": "resume_checkpoint_and_rederive_refusal",
-                        }
-                        store.save(state, "planner_telemetry_recovery")
-                    else:
-                        raise DiscoveryControllerError(
-                            "prior planner infrastructure/authority failure remains terminal: "
-                            f"{planning['failure'].get('type')}: "
-                            f"{planning['failure'].get('message')}")
-                if planning["phase"] == "intent":
-                    planning["phase"] = "actor_entering"
-                    store.save(state, "planner_entering")
-                try:
-                    workspace_created=_prepare_planner_workspace(
-                        config, planning["operation_key"], planner_workspace)
-                    if not workspace_created:
-                        resume_plan=getattr(planner,"resume_plan",None)
-                        if not callable(resume_plan):
-                            raise PlannerOutputRefusal(
-                                "planner stopped before a reusable actor checkpoint")
-                        resume_kwargs={"context":context,"workspace":planner_workspace}
-                        if "checkpoint_path" in inspect.signature(resume_plan).parameters:
-                            resume_kwargs["checkpoint_path"]=checkpoint_path
-                        item=resume_plan(**resume_kwargs)
-                    else:
-                        plan_kwargs={"context":context,"workspace":planner_workspace}
-                        if "checkpoint_path" in inspect.signature(planner.plan).parameters:
-                            plan_kwargs["checkpoint_path"]=checkpoint_path
-                        item=planner.plan(**plan_kwargs)
-                except PlannerOutputRefusal as exc:
-                    _record_planner_refusal(
-                        state, turn=turn, context=context,
-                        portfolio_binding=portfolio_binding, exc=exc)
-                    _drain_visibility_degradation(
-                        state, planner, state["iterations"][-1])
-                    if isinstance(exc, PlannerProviderTransient):
-                        delay = _note_planner_transient(config, state, exc)
-                        store.save(state, "planner_transient")
-                        # Checkpoint first, then wait: a SIGTERM during the
-                        # wait loses nothing and the streak survives restart.
-                        _sleep(delay)
-                    else:
-                        store.save(state, "planner_refused")
-                    continue
-                except Exception as exc:
-                    state["planning"]["failure"]={
-                        "type":type(exc).__name__, "message":str(exc)}
-                    _drain_visibility_degradation(
-                        state, planner, state["planning"])
-                    store.save(state,"planner_terminal_failure")
-                    raise
-                _clear_planner_transient(state)
-                row={"turn":turn,"hypothesis_id":item.hypothesis_id,"statement":item.statement,
-                     "falsifier":item.falsifier,"regime":dict(item.regime),
-                     "proposal_sha256":_sha(item.proposal),"source_manifest_sha256":item.source_manifest_sha256,
-                     "experiment_intent":asdict(item.experiment_intent) if item.experiment_intent else None,
-                     "mechanism_id":item.source_manifest.mechanism_id,
-                     "target_surface":item.experiment_intent.target_surface if item.experiment_intent else None,
-                     "target_symbol":item.experiment_intent.target_symbol if item.experiment_intent else None,
-                     "context_sha256":_sha(context),
-                     "candidate_semantic_sha256":_candidate_semantic_identity(item)}
-                _drain_visibility_degradation(state, planner, row)
-                if portfolio_binding is None and config.autonomous_discovery:
-                    # Mark the turn EXPLICITLY as planner-proposed. Downstream
-                    # portfolio revalidation keys off this marker rather than
-                    # merely "binding is absent", so a portfolio-bound candidate
-                    # that LOST its binding still fails closed instead of being
-                    # mistaken for an autonomous one.
-                    row["discovery_mode"] = "autonomous"
-                if portfolio_binding is not None:
-                    row.update(portfolio_hypothesis_id=portfolio_binding["hypothesis_id"],
-                               portfolio_binding=dict(portfolio_binding),
-                               portfolio_record_sha256=portfolio_binding["record_sha256"],
-                               portfolio_decision_policy=dict(
-                                   portfolio_binding["decision_policy"]))
-                    try:
-                        _validate_portfolio_candidate(
-                            item, portfolio_binding,
-                            config.hypothesis_portfolio)
-                    except DiscoveryControllerError as exc:
-                        row.update(status="planner_contract_refused",
-                                   reason=str(exc))
-                        state.pop("planning", None)
-                        state["iterations"].append(row)
-                        _note_portfolio_authoring_failure(state, row)
-                        state["next"] += 1
-                        store.save(state, "planner_contract_refused")
-                        continue
-                    receipt = _portfolio_exact_dnr_check(
-                        config, item, portfolio_binding)
-                    row["portfolio_exact_dnr_check"] = receipt
-                    if receipt["outcome"] == schemas.FAIL:
-                        row.update(
-                            status="portfolio_dnr_refused",
-                            reason="candidate exactly repeats sealed portfolio DNR "
-                                   + ", ".join(receipt["matched_dnr_ids"]))
-                        state.pop("planning", None)
-                        state["iterations"].append(row)
-                        state.setdefault("portfolio_terminals", {})[
-                            portfolio_binding["hypothesis_id"]] = {
-                                "disposition": "portfolio_dnr_refused",
-                                "policy": dict(portfolio_binding["decision_policy"]),
-                                "receipt_sha256": receipt["receipt_sha256"],
-                            }
-                        state["next"] += 1
-                        store.save(state, "portfolio_dnr_refused")
-                        continue
-                    semantic = row["candidate_semantic_sha256"]
-                    prior_semantics = state.get(
-                        "attempted_candidate_identities", {})
-                    if semantic in prior_semantics:
-                        row.update(
-                            status="candidate_semantic_repeat_refused",
-                            reason=("candidate patch/base/mechanism/scope exactly "
-                                    "repeats a prior scientific candidate"))
-                        state.pop("planning", None)
-                        state["iterations"].append(row)
-                        _note_portfolio_authoring_failure(state, row)
-                        state["next"] += 1
-                        store.save(state, "candidate_semantic_repeat_refused")
-                        continue
-                state.pop("planning", None)
-                state["pending"]=_critic_phase_pending(
-                    "critic_pending", row, _pending_item(item), context)
-                store.save(state,"planner_checkpointed")
+            if pending is None:
+                _planner_turn(config, state, store, planner, turn, context, portfolio_binding)
                 continue
-            if review.decision != "accept":
-                row["status"]="critic_"+review.decision
-                state["iterations"].append(row)
-                _apply_portfolio_outcome(state,row)
-                _note_portfolio_authoring_failure(state,row)
-                state["next"]+=1
-                store.save(state,"critic_refused")
+            item, row, review, authorization = _restore_reviewed_pending(
+                config, state, tracker, pending, pending_phase)
+            authorization, proceed = _post_critic_gate(
+                state, store, tracker, item, row, review, authorization, pending_phase)
+            if not proceed:
                 continue
-            if pending_phase == "critic_complete":
-                _ensure_question(
-                    tracker, item,
-                    row.get("portfolio_binding")
-                    if isinstance(row.get("portfolio_binding"), Mapping) else None)
-                ledger=do_not_repeat.compile_for_tracker(tracker)
-                try:
-                    authorization=tracker.authorize_claim(item.hypothesis_id,purpose="candidate_only_discovery",authorized_by="discovery_controller",ledger=ledger)
-                    _bind_campaign_ledger_outcome(row, authorization)
-                except hypotheses.RepeatsAReceiptedNegative as exc:
-                    row.update(campaign_ledger_dnr_outcome=schemas.FAIL,
-                               campaign_ledger_dnr_reasons=[str(exc)],
-                               status="authorization_refused",reason=str(exc))
-                    state.pop("pending",None)
-                    state["iterations"].append(row)
-                    _apply_portfolio_outcome(state,row)
-                    _note_portfolio_authoring_failure(state,row)
-                    state["next"]+=1
-                    store.save(state,"authorization_refused")
-                    continue
-                except hypotheses.HypothesisError as exc:
-                    row.update(status="authorization_refused",reason=str(exc))
-                    state.pop("pending",None)
-                    state["iterations"].append(row)
-                    _apply_portfolio_outcome(state,row)
-                    _note_portfolio_authoring_failure(state,row)
-                    state["next"]+=1
-                    store.save(state,"authorization_refused")
-                    continue
             if config.dry_run:
-                # The dry-run still proves exact Sol/Terra actor attestation,
-                # plan schema, critic binding, and DNR authorization.  It
-                # deliberately never asks for a resource lease or starts a
-                # source build, correctness, attribution, or model call.
-                row.update(status="dry_run_authorized", authorization=authorization.to_dict())
-                state.pop("pending", None)
-                state["iterations"].append(row)
-                _apply_portfolio_outcome(state,row)
-                dry_hypothesis = row.get("portfolio_hypothesis_id")
-                if isinstance(dry_hypothesis, str):
-                    state.setdefault("portfolio_validations", {})[dry_hypothesis] = {
-                        "disposition": "dry_run_validated",
-                        "scientific_terminal": False,
-                    }
-                state["next"] += 1
-                if (config.hypothesis_portfolio is not None
-                        and not config.autonomous_discovery
-                        and _record_portfolio_selection(state, config, store) is None):
-                    # Under hybrid discovery an exhausted seed is a handover,
-                    # not a terminal state; the loop above engages the planner.
-                    state["complete"] = True
-                    state["terminal_reason"] = "portfolio_exhausted"
-                store.save(state, "dry_run_authorized")
+                _dry_run_turn(config, state, store, row, authorization)
                 continue
-            repetition=2 if pending and pending.get("confirmation") else 1
-            retry_epoch = (pending.get("infrastructure_retry_epoch", 0)
-                           if isinstance(pending, Mapping) else 0)
-            if (isinstance(retry_epoch, bool)
-                    or not isinstance(retry_epoch, int) or retry_epoch < 0):
-                raise DiscoveryControllerError(
-                    "pending infrastructure retry epoch is malformed")
-            operation_identity = {"turn":turn,
-                                  "manifest":item.source_manifest_sha256,
-                                  "authorization":authorization.to_dict(),
-                                  "repetition":repetition}
-            if retry_epoch:
-                operation_identity["infrastructure_retry_epoch"] = retry_epoch
-            operation_key=_sha(operation_identity)
-            row["operation_key"] = operation_key
-            permit=lease.admit(item, operation_key=operation_key)
-            if not bool(permit.get("admitted")):
-                # Waiting is durable but is not an experiment and cannot spend an
-                # iteration budget.  Planning/critique may continue elsewhere;
-                # this exact candidate is retried only after a new lease admits it.
-                row.update(status="waiting_resource",lease=dict(permit))
-                state["pending"]=_waiting_pending(
-                    row, _pending_item(item), authorization.to_dict(),
-                    bool(pending and pending.get("confirmation")),
-                    pending.get("parent_authorization") if pending else None,
-                    retry_epoch)
-                store.save(state,"waiting_resource")
+            admitted = _admit_lease(state, store, lease, turn, item, row, authorization, pending)
+            if admitted is None:
                 break
-            # The governed GPU adapter owns an operation-key-bound receipt
-            # namespace.  It refuses an unkeyed lease, making recovery and
-            # result reconciliation refer to the same durable operation.
-            if permit.get("operation_key") != operation_key:
-                raise DiscoveryControllerError("resource lease did not bind the exact operation key")
-            permit={**dict(permit), "repetition":repetition}
-            state.pop("pending",None)
-            state["inflight"]={"operation_key":operation_key,"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"lease":dict(permit),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
-            store.save(state,"pre_screen_intent")
-            try:
-                result=screener.screen(item,authorization,permit)
-            except ResumableScreenInterruption as exc:
-                state["inflight"]["interruption"] = {
-                    "type": type(exc).__name__, "message": str(exc),
-                    "resumable": True,
-                }
-                store.save(state, "screen_resumable_interruption")
+            if _screen_and_record(config, state, store, tracker, screener, item, row,
+                                  authorization, pending, *admitted):
                 break
-            except ResourceWait as exc:
-                wait_receipt=_validated_resource_wait(exc,operation_key)
-                _require_safe_resource_wait_recovery(screener,state["inflight"])
-                state.pop("inflight",None)
-                row.update(status="waiting_resource",lease=wait_receipt)
-                state["pending"]=_waiting_pending(
-                    row, _pending_item(item), authorization.to_dict(),
-                    bool(pending and pending.get("confirmation")),
-                    pending.get("parent_authorization") if pending else None,
-                    retry_epoch)
-                store.save(state,"waiting_resource")
-                break
-            except ScreenInfrastructureAmbiguity as exc:
-                _record_screen_infrastructure_ambiguity(state, row, exc)
-                store.save(state, "screen_infrastructure_ambiguity")
-                break
-            except PrecomputeScreenRefusal as exc:
-                _record_precompute_refusal(state, row, exc)
-                store.save(state,"screen_refused")
-                continue
-            except GovernedStageRefusal as exc:
-                _record_governed_stage_refusal(state, row, exc)
-                store.save(state, exc.disposition)
-                continue
-            except Exception as exc:
-                # The durable start intent has been written.  An ordinary
-                # exception may follow a build, claim, or model invocation, so
-                # it is an ambiguous operation until the governed adapter
-                # reconciles its operation-key-bound artifacts on restart.
-                state["inflight"]["exception"]={"type":type(exc).__name__,"message":str(exc)}
-                store.save(state,"screen_ambiguous")
-                raise
-            state["inflight"]["result"]=asdict(result)
-            store.save(state,"post_screen_result")
-            policy=row.get("portfolio_decision_policy")
-            result=_classified_result(state,item,result,policy)
-            row.update(
-                _screen_iteration_fields(result, repetition=repetition))
-            _apply_c6_admission(
-                config, item, result, row,
-                confirmation=bool(state["inflight"].get("confirmation")))
-            # Record the measured disposition before exposing it to the next
-            # planner context.  This is the only source of repeat suppression.
-            _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
-            state.pop("inflight",None)
-            state.pop("pending",None)
-            state["iterations"].append(row)
-            if isinstance(row.get("portfolio_hypothesis_id"), str):
-                _record_attempted_candidate_identity(state, row)
-            state["scientific_attempts"]=_derived_scientific_attempts(state)
-            _apply_portfolio_outcome(state,row)
-            state["next"]+=1
-            _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
-            _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
-            _write_projection(config.evidence_root or config.output_root)
-            store.save(state,"screened")
-    if config.hypothesis_portfolio is not None:
-        if (not state.get("complete")
-                and state["scientific_attempts"] >= config.max_iterations):
-            state["complete"] = True
-            state["terminal_reason"] = "scientific_budget_exhausted"
-    else:
-        state["complete"]=bool(state.get("complete")) or state["next"]>config.max_iterations
-    if state["complete"]:
-        state.pop("pending",None)
-    store.save(state,"complete" if state["complete"] else "paused")
+    _finalize_run(config, state, store)
     return state
+
 
 
 def build_controller_adapters(*, planner: Planner, critic: Critic, screener: Screener,
