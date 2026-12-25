@@ -1,0 +1,320 @@
+{
+  "task": "KERNEL-DS41F-PINNED-EXPERT-AB-1",
+  "order": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "gpu_layers": 12,
+  "runs": [
+    {
+      "slot": 0,
+      "arm": "A",
+      "workload": "pp512",
+      "load_s": 14.0,
+      "wall_s": 3.74,
+      "prompt_n": 469,
+      "prompt_ms": 3735.8,
+      "prompt_tps": 125.54,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33751.14,
+          "1": 116.48,
+          "2": 99190.55,
+          "3": 65598.16
+        },
+        "total_MiB": 198656.33
+      },
+      "locality_2_3": 0.8295,
+      "temp_c": 59.75
+    },
+    {
+      "slot": 0,
+      "arm": "A",
+      "workload": "pp4096",
+      "load_s": 14.0,
+      "wall_s": 19.254,
+      "prompt_n": 3797,
+      "prompt_ms": 19250.2,
+      "prompt_tps": 197.25,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33769.36,
+          "1": 130.48,
+          "2": 99205.0,
+          "3": 65610.41
+        },
+        "total_MiB": 198715.24
+      },
+      "locality_2_3": 0.8294,
+      "temp_c": 61.62
+    },
+    {
+      "slot": 0,
+      "arm": "A",
+      "workload": "tg128",
+      "load_s": 14.0,
+      "wall_s": 3.731,
+      "prompt_n": 14,
+      "prompt_ms": 667.6,
+      "prompt_tps": 20.97,
+      "pred_n": 44,
+      "pred_ms": 3061.5,
+      "pred_tps": 14.37,
+      "sha256": "ac620a39b04a68df59061248e1af3602b931ecd11db4bcbcfafd9d88a70accbd",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33769.63,
+          "1": 131.27,
+          "2": 99264.73,
+          "3": 65613.51
+        },
+        "total_MiB": 198779.14
+      },
+      "locality_2_3": 0.8295,
+      "temp_c": 60.62
+    },
+    {
+      "slot": 1,
+      "arm": "B",
+      "workload": "pp512",
+      "load_s": 14.59,
+      "wall_s": 3.395,
+      "prompt_n": 469,
+      "prompt_ms": 3390.6,
+      "prompt_tps": 138.32,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33731.98,
+          "1": 100.29,
+          "2": 99316.34,
+          "3": 65561.16
+        },
+        "total_MiB": 198709.78
+      },
+      "locality_2_3": 0.8297,
+      "temp_c": 62.0
+    },
+    {
+      "slot": 1,
+      "arm": "B",
+      "workload": "pp4096",
+      "load_s": 14.59,
+      "wall_s": 19.038,
+      "prompt_n": 3797,
+      "prompt_ms": 19035.2,
+      "prompt_tps": 199.47,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33740.86,
+          "1": 132.45,
+          "2": 99319.16,
+          "3": 65565.77
+        },
+        "total_MiB": 198758.24
+      },
+      "locality_2_3": 0.8296,
+      "temp_c": 62.0
+    },
+    {
+      "slot": 1,
+      "arm": "B",
+      "workload": "tg128",
+      "load_s": 14.59,
+      "wall_s": 3.844,
+      "prompt_n": 14,
+      "prompt_ms": 585.4,
+      "prompt_tps": 23.92,
+      "pred_n": 44,
+      "pred_ms": 3257.1,
+      "pred_tps": 13.51,
+      "sha256": "ac620a39b04a68df59061248e1af3602b931ecd11db4bcbcfafd9d88a70accbd",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33741.13,
+          "1": 153.16,
+          "2": 99355.16,
+          "3": 65568.76
+        },
+        "total_MiB": 198818.21
+      },
+      "locality_2_3": 0.8295,
+      "temp_c": 61.0
+    },
+    {
+      "slot": 2,
+      "arm": "B",
+      "workload": "pp512",
+      "load_s": 14.17,
+      "wall_s": 3.416,
+      "prompt_n": 469,
+      "prompt_ms": 3413.0,
+      "prompt_tps": 137.42,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33782.91,
+          "1": 89.49,
+          "2": 99303.7,
+          "3": 65533.73
+        },
+        "total_MiB": 198709.82
+      },
+      "locality_2_3": 0.8295,
+      "temp_c": 60.12
+    },
+    {
+      "slot": 2,
+      "arm": "B",
+      "workload": "pp4096",
+      "load_s": 14.17,
+      "wall_s": 19.554,
+      "prompt_n": 3797,
+      "prompt_ms": 19550.3,
+      "prompt_tps": 194.22,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33809.79,
+          "1": 97.64,
+          "2": 99319.91,
+          "3": 65530.93
+        },
+        "total_MiB": 198758.27
+      },
+      "locality_2_3": 0.8294,
+      "temp_c": 52.12
+    },
+    {
+      "slot": 2,
+      "arm": "B",
+      "workload": "tg128",
+      "load_s": 14.17,
+      "wall_s": 3.658,
+      "prompt_n": 14,
+      "prompt_ms": 327.8,
+      "prompt_tps": 42.71,
+      "pred_n": 44,
+      "pred_ms": 3328.3,
+      "pred_tps": 13.22,
+      "sha256": "ac620a39b04a68df59061248e1af3602b931ecd11db4bcbcfafd9d88a70accbd",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33812.96,
+          "1": 115.94,
+          "2": 99355.91,
+          "3": 65533.43
+        },
+        "total_MiB": 198818.24
+      },
+      "locality_2_3": 0.8293,
+      "temp_c": 51.12
+    },
+    {
+      "slot": 3,
+      "arm": "A",
+      "workload": "pp512",
+      "load_s": 14.92,
+      "wall_s": 3.961,
+      "prompt_n": 469,
+      "prompt_ms": 3958.6,
+      "prompt_tps": 118.48,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33878.7,
+          "1": 35.31,
+          "2": 99209.56,
+          "3": 65532.62
+        },
+        "total_MiB": 198656.18
+      },
+      "locality_2_3": 0.8293,
+      "temp_c": 56.62
+    },
+    {
+      "slot": 3,
+      "arm": "A",
+      "workload": "pp4096",
+      "load_s": 14.92,
+      "wall_s": 19.338,
+      "prompt_n": 3797,
+      "prompt_ms": 19333.6,
+      "prompt_tps": 196.39,
+      "pred_n": 1,
+      "pred_ms": 0.0,
+      "pred_tps": 1000000.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33911.49,
+          "1": 51.31,
+          "2": 99224.34,
+          "3": 65534.62
+        },
+        "total_MiB": 198721.76
+      },
+      "locality_2_3": 0.8291,
+      "temp_c": 57.5
+    },
+    {
+      "slot": 3,
+      "arm": "A",
+      "workload": "tg128",
+      "load_s": 14.92,
+      "wall_s": 3.345,
+      "prompt_n": 14,
+      "prompt_ms": 368.1,
+      "prompt_tps": 38.03,
+      "pred_n": 44,
+      "pred_ms": 2975.2,
+      "pred_tps": 14.79,
+      "sha256": "ac620a39b04a68df59061248e1af3602b931ecd11db4bcbcfafd9d88a70accbd",
+      "numastat": {
+        "per_node_MiB": {
+          "0": 33914.67,
+          "1": 69.61,
+          "2": 99260.34,
+          "3": 65537.12
+        },
+        "total_MiB": 198781.73
+      },
+      "locality_2_3": 0.829,
+      "temp_c": 56.5
+    }
+  ],
+  "parity": {
+    "pp512": true,
+    "pp4096": true,
+    "tg128": true
+  },
+  "max_cpu_temp_c": 62.0,
+  "wall_s": 183.19,
+  "errors": []
+}

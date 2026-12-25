@@ -1,0 +1,32 @@
+{
+ "task": "KERNEL-DS41F-PINNED-EXPERT-AB-1",
+ "v14_commit": "3be46ad2a",
+ "file": "ggml/src/ggml-cuda/ggml-cuda.cu",
+ "no_pinned_semantics": {
+  "check": "getenv(\"GGML_CUDA_NO_PINNED\") != nullptr  (presence only, value ignored)",
+  "sites": {"ggml_cuda_host_malloc": 1534, "device_get_props_host_buffer_cap": 8796},
+  "consequence": "GGML_CUDA_NO_PINNED=0 STILL DISABLES pinning. Arm B must UNSET the variable, not set it to 0."
+ },
+ "unset_behavior": {
+  "cudaMallocHost (hipHostMalloc under HIP) used by ggml_cuda_host_malloc": true,
+  "host_buffer_cap": true,
+  "hipHostRegister": "only via ggml_backend_cuda_register_host_buffer (line 8610), additionally gated by env GGML_CUDA_REGISTER_HOST (presence); cudaHostRegisterPortable|ReadOnly"
+ },
+ "set_behavior": {
+  "ggml_cuda_host_malloc": "returns nullptr -> pageable host memory",
+  "host_buffer_cap": false,
+  "exceptions": ["GGML_HIP_STAGED_H2D ring (line ~930) still hipHostMalloc's a bounded ring", "mapped host buffer type (line ~1597) always hipHostMalloc Mapped|Portable"]
+ },
+ "ds41f_1214_ad_mxfp4_transfer_sizes": {
+  "source": "GGUF shard1 metadata: n_embd=5120, n_ff_exp=2304, n_expert=384, used=6, blocks=40; MXFP4=17 B/32 elems",
+  "caveat": "assumes *_exps are MXFP4 (not verified per-tensor; shard 1 held no exps tensors)",
+  "per_expert_slice_bytes": 6266880,
+  "per_expert_slice_MiB": 5.977,
+  "per_tensor_bytes_384_experts": 2406481920,
+  "per_tensor_MiB": 2295.0,
+  "per_token_6_experts_x3_tensors_bytes": 112803840,
+  "sdma_crossover_bytes": 4194304,
+  "classification": "per-expert slice and whole tensor are >= 4 MiB (SDMA regime); sub-4MiB only for partial/split chunks"
+ },
+ "interpretation": "Pinning matters only if copies are pageable; ROCm pageable H2D stages through bounce buffers regardless of size, so A/B is warranted. Not executed: audit is static."
+}
