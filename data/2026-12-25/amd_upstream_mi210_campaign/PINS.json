@@ -1,0 +1,18 @@
+{
+ "rocm": "6.2.0-66",
+ "hip": "6.2.41133-dd7f95766",
+ "hip_clang": "AMD clang 18.0.0git roc-6.2.0 24292",
+ "arch": "gfx90a",
+ "llama_cpp_commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+ "llama_cpp_head_at_campaign": "0376b39f91ade6d482b3a863771cb18114c6fa9e",
+ "patch_compat": "g1_set_rows_compat_dd099a6bf.diff",
+ "patch_compat_sha256": "cfd7cb8f0d46961ca8f60f89178e4e161ef852430f935ae7f1f938c73003dcd5",
+ "patch_head": "g1_set_rows_upstream_head.diff",
+ "patch_head_sha256": "956ec0d1ca7abde969b09a84e95f4e74312b0fdbf1eaf4bca62fccb2fb4a7c4a",
+ "harness": "tools/set_rows_cell.cpp",
+ "harness_sha256": "b11a3d4705f6c2b70ac1e8febd7bb4f7ecc0fc9114f835117197fdcd9e8599a6",
+ "cmake_flags": "-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx90a -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF",
+ "hbm_gate_c": 62.0,
+ "abba": "ABBA x4 per shape, 200 timed iters/process, 20 warmup",
+ "g1_gate_max_blocks": 6144
+}
