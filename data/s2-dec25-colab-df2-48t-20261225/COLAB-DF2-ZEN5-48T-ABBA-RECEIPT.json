@@ -1,0 +1,123 @@
+{
+  "tasks": [
+    "COLAB-DF2-BLOCK16-SWEEP-1",
+    "COLAB-DF2-FT1-REALIGN-PILOT-1"
+  ],
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server (frozen v13.1@b50185a54)",
+  "target": "Qwen4-35B-A3B-Q8_0",
+  "incumbent_drafter": "Qwen4-35B-A3B-DFlash2-BF16.gguf (B8, n_max=7)",
+  "hardware": "AMD EPYC 9655 48T cool Nodes 2+3 (numactl --interleave=2,3 taskset -c 48-95)",
+  "protocol": "ABBA (A1, B1, B2, A2) across 4 chat+code prompts (n_predict=256, T=0.6, seed=100+idx) + greedy T=0 determinism check (A==A 4/4, B==B 4/4)",
+  "arms": {
+    "df2_ft1_w4_scaleup_n7": {
+      "note": "native_has_12_tok_keys;n_max=7",
+      "incumbent_mean_tps": 49.7745,
+      "challenger_mean_tps": 47.5047,
+      "delta_pct": -4.56,
+      "incumbent_acc_rate": 0.3026,
+      "challenger_acc_rate": 0.2845,
+      "determinism_AA": "4/4",
+      "determinism_BB": "4/4",
+      "A_runs_mean_tps": [
+        50.0967,
+        49.4523
+      ],
+      "B_runs_mean_tps": [
+        47.2748,
+        47.7346
+      ],
+      "A_draft_acc": [
+        "616/2036",
+        "616/2036"
+      ],
+      "B_draft_acc": [
+        "522/1835",
+        "522/1835"
+      ]
+    },
+    "df2_ft1_w5_dfusion_n7": {
+      "note": "native_has_12_tok_keys;n_max=7",
+      "incumbent_mean_tps": 51.66,
+      "challenger_mean_tps": 49.8518,
+      "delta_pct": -3.5,
+      "incumbent_acc_rate": 0.3026,
+      "challenger_acc_rate": 0.3028,
+      "determinism_AA": "4/4",
+      "determinism_BB": "4/4",
+      "A_runs_mean_tps": [
+        51.776,
+        51.5439
+      ],
+      "B_runs_mean_tps": [
+        48.2272,
+        51.4764
+      ],
+      "A_draft_acc": [
+        "616/2036",
+        "616/2036"
+      ],
+      "B_draft_acc": [
+        "556/1836",
+        "556/1836"
+      ]
+    },
+    "df2_block16_n7": {
+      "note": "native_missing_tokenizer_ggml_model;reused_s1_tokfixed;n_max=7",
+      "incumbent_mean_tps": 51.7981,
+      "challenger_mean_tps": 44.2205,
+      "delta_pct": -14.63,
+      "incumbent_acc_rate": 0.3026,
+      "challenger_acc_rate": 0.2398,
+      "determinism_AA": "4/4",
+      "determinism_BB": "4/4",
+      "A_runs_mean_tps": [
+        51.6483,
+        51.948
+      ],
+      "B_runs_mean_tps": [
+        43.816,
+        44.625
+      ],
+      "A_draft_acc": [
+        "616/2036",
+        "616/2036"
+      ],
+      "B_draft_acc": [
+        "537/2239",
+        "537/2239"
+      ]
+    },
+    "df2_block16_n15": {
+      "note": "native_missing_tokenizer_ggml_model;reused_s1_tokfixed;n_max=15",
+      "incumbent_mean_tps": 51.8685,
+      "challenger_mean_tps": 32.0002,
+      "delta_pct": -38.31,
+      "incumbent_acc_rate": 0.3026,
+      "challenger_acc_rate": 0.1137,
+      "determinism_AA": "4/4",
+      "determinism_BB": "4/4",
+      "A_runs_mean_tps": [
+        51.6622,
+        52.0748
+      ],
+      "B_runs_mean_tps": [
+        31.5739,
+        32.4265
+      ],
+      "A_draft_acc": [
+        "616/2036",
+        "616/2036"
+      ],
+      "B_draft_acc": [
+        "635/5584",
+        "635/5584"
+      ]
+    }
+  },
+  "verdicts": {
+    "COLAB-DF2-BLOCK16-SWEEP-1": "DROP (unanimous MI210 + Zen 5 CPU: block16_n7 -14.63%, block16_n15 -38.31% collapse)",
+    "COLAB-DF2-FT1-REALIGN-PILOT-1": "GO_MI210_ONLY (W4_n7 +12.5% MI210 per S1) / DO_NOT_PROMOTE_CPU (W4_n7 -4.56%, W5_n7 -3.50% vs incumbent BF16 B8_n7 on Zen 5 48T)"
+  }
+}
