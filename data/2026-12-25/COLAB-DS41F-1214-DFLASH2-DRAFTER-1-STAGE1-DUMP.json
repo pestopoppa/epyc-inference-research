@@ -1,0 +1,99 @@
+{
+  "schema": "epyc.colab.ds41f_dflash2_stage1_dump.v1",
+  "date_utc": "2026-12-25T15:32:11Z",
+  "binary": "v14@3be46ad2a + v14_ds41f_dflash_tap_dump.patch",
+  "hardware": "2x MI210 (15/40 MoE + 40/40 non-expert) + 48T EPYC 9655 Nodes 2+3 (48-95 --interleave=2,3)",
+  "kfd_vram_gib": [
+    [
+      "vram_57300",
+      54.42
+    ],
+    [
+      "vram_63484",
+      59.25
+    ]
+  ],
+  "config": {
+    "np": 4,
+    "b": 4096,
+    "ub": 2048,
+    "max_tokens": 1152,
+    "ggml_cuda_no_pinned": 1
+  },
+  "sequences_dumped": 900,
+  "sequences_skipped": 0,
+  "startup_dummy_dropped": [
+    [
+      "shard_00000.safetensors",
+      2
+    ]
+  ],
+  "total_tokens": 708807,
+  "total_shard_gb": 36.298,
+  "total_shard_gib": 33.805,
+  "dump_wall_s": 4832.26,
+  "effective_prefill_tps": 146.68,
+  "max_cpu_c": 0.0,
+  "max_gpu_c": 52.0,
+  "thermal_pauses": 0,
+  "sample_tap_rms": [
+    [
+      0.099,
+      0.1951,
+      0.662,
+      1.2728,
+      2.3775
+    ],
+    [
+      0.1018,
+      0.2008,
+      0.6936,
+      1.4193,
+      3.0293
+    ],
+    [
+      0.1054,
+      0.1942,
+      0.6855,
+      1.3767,
+      8.1946
+    ],
+    [
+      0.1008,
+      0.1981,
+      0.6837,
+      1.369,
+      2.9003
+    ],
+    [
+      0.0944,
+      0.2109,
+      0.722,
+      1.4234,
+      3.2145
+    ],
+    [
+      0.0981,
+      0.2074,
+      0.7046,
+      1.316,
+      2.7808
+    ],
+    [
+      0.1032,
+      0.1933,
+      0.6734,
+      1.3865,
+      2.7314
+    ],
+    [
+      0.0984,
+      0.2019,
+      0.6766,
+      1.3745,
+      2.8533
+    ]
+  ],
+  "validate_dump_errors": [],
+  "manifest_path": "/mnt/raid0/llm/tmp/ds41f_dflash2_dump/manifest.json"
+}
