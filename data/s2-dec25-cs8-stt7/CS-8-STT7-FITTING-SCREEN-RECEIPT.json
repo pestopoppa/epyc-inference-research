@@ -1,0 +1,633 @@
+{
+  "bonus_reference_arms": [
+    "openai-whisper-large-v3-turbo",
+    "nvidia-nemotron-speech-streaming-en-0.6b"
+  ],
+  "control_arm": "openai-whisper-large-v3",
+  "decision_rule": {
+    "combined_summary": {
+      "clean_both_scorers": [
+        "openai-whisper-large-v3",
+        "openai-whisper-large-v3-turbo",
+        "nvidia-nemotron-speech-streaming-en-0.6b"
+      ],
+      "flagged_both_scorers": [
+        "nvidia-parakeet-tdt-0.6b-v3",
+        "moondream-parakeet-ultra"
+      ],
+      "flagged_leaderboard_only": [
+        "nvidia-nemotron-3.5-asr-streaming-0.6b"
+      ],
+      "flagged_refdis_only": [],
+      "unmeasured": []
+    },
+    "combined_uses": [
+      "leaderboard",
+      "newwl4_3_panel"
+    ],
+    "cs8_stt6_holdout_note": "Use the CS-8.STT6 private holdout to assess flagged arms. This public English screen is reporting only.",
+    "point_estimate_strictly_greater_than": 0.1
+  },
+  "eir_fitting_screen_sha256": "9723ec81904fcd4be5a786b5831f1194a6b30d6d62e10bb5d66d9a9d0efd165e",
+  "full_split_consistency": {
+    "by_panel": {
+      "indep_4_panel": {
+        "nvidia-parakeet-tdt-0.6b-v3": {
+          "accept_ref_delta_full_minus_subset": -0.012852,
+          "label_consistent": true
+        },
+        "openai-whisper-large-v3": {
+          "accept_ref_delta_full_minus_subset": -0.008515,
+          "label_consistent": true
+        },
+        "openai-whisper-large-v3-turbo": {
+          "accept_ref_delta_full_minus_subset": -0.006853,
+          "label_consistent": true
+        }
+      },
+      "newwl4_3_panel": {
+        "nvidia-parakeet-tdt-0.6b-v3": {
+          "accept_ref_delta_full_minus_subset": -0.012805,
+          "label_consistent": true
+        },
+        "openai-whisper-large-v3": {
+          "accept_ref_delta_full_minus_subset": -0.004316,
+          "label_consistent": true
+        },
+        "openai-whisper-large-v3-turbo": {
+          "accept_ref_delta_full_minus_subset": -0.002926,
+          "label_consistent": true
+        }
+      }
+    },
+    "identical_overlap_hypotheses": {
+      "Qwen-Qwen3-ASR-0.6B": 598,
+      "kyutai-stt-2.6b-en": 593,
+      "mistralai-Voxtral-Mini-3B-2507": 618,
+      "nvidia-parakeet-tdt-0.6b-v3": 607,
+      "openai-whisper-large-v3": 577,
+      "openai-whisper-large-v3-turbo": 591,
+      "usefulsensors-moonshine-streaming-medium": 616
+    }
+  },
+  "gates": false,
+  "gpu_linkage_count": 0,
+  "hip_visible_devices": "-1",
+  "languages": {
+    "de": "unmeasured",
+    "en": "measured",
+    "fr": "unmeasured",
+    "it": "unmeasured"
+  },
+  "leaderboard": {
+    "moondream-parakeet-ultra": {
+      "accept_ref": 0.294444,
+      "accept_ref_ci": [
+        0.257562,
+        0.334231
+      ],
+      "label": "public WER not trustworthy; private set only",
+      "n_accept_ref": 159,
+      "n_eligible": 540,
+      "n_ref": 159,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 3.1,
+      "wer_official": 5.29
+    },
+    "nvidia-nemotron-3.5-asr-streaming-0.6b": {
+      "accept_ref": 0.151803,
+      "accept_ref_ci": [
+        0.123694,
+        0.184951
+      ],
+      "label": "public WER not trustworthy; private set only",
+      "n_accept_ref": 80,
+      "n_eligible": 527,
+      "n_ref": 80,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 4.24,
+      "wer_official": 7.8
+    },
+    "nvidia-nemotron-speech-streaming-en-0.6b": {
+      "accept_ref": 0.048736,
+      "accept_ref_ci": [
+        0.033708,
+        0.06998
+      ],
+      "label": null,
+      "n_accept_ref": 27,
+      "n_eligible": 554,
+      "n_ref": 27,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 2.4,
+      "wer_official": 7.29
+    },
+    "nvidia-parakeet-tdt-0.6b-v3": {
+      "accept_ref": 0.274953,
+      "accept_ref_ci": [
+        0.238695,
+        0.314444
+      ],
+      "label": "public WER not trustworthy; private set only",
+      "n_accept_ref": 146,
+      "n_eligible": 531,
+      "n_ref": 146,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 3.19,
+      "wer_official": 5.58
+    },
+    "openai-whisper-large-v3": {
+      "accept_ref": 0.071698,
+      "accept_ref_ci": [
+        0.052679,
+        0.096881
+      ],
+      "label": null,
+      "n_accept_ref": 38,
+      "n_eligible": 530,
+      "n_ref": 38,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 4.53,
+      "wer_official": 8.61
+    },
+    "openai-whisper-large-v3-turbo": {
+      "accept_ref": 0.055877,
+      "accept_ref_ci": [
+        0.039184,
+        0.079096
+      ],
+      "label": null,
+      "n_accept_ref": 29,
+      "n_eligible": 519,
+      "n_ref": 29,
+      "n_unparseable": 0,
+      "n_wer_clips": 628,
+      "wer_corrected": 7.02,
+      "wer_official": 11.28
+    }
+  },
+  "manifest_sha256": {
+    "bucket_preds/CohereLabs-cohere-transcribe-03-2026/MODEL_CohereLabs-cohere-transcribe-03-2026_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "a726c0e0186005612f8ee021feff7f0b4b2ed79f2f133d9f38d098ef69e887d3",
+    "bucket_preds/CohereLabs-cohere-transcribe-03-2026/MODEL_CohereLabs-cohere-transcribe-03-2026_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "2a117ea42d09eacfd547e902fd123fe8d31fd46c735ebcc56da30e76305192d8",
+    "bucket_preds/Qwen-Qwen3-ASR-0.6B/MODEL_Qwen-Qwen3-ASR-0.6B_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "6c72ffd56217ce89076d245d2a1b0bce785ae88eb5e45f1788b7dfc000f699b3",
+    "bucket_preds/Qwen-Qwen3-ASR-0.6B/MODEL_Qwen-Qwen3-ASR-0.6B_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "4e4570fb7570d95498db4408cec592f67c74965f326041ff989c55ea18422a7f",
+    "bucket_preds/Qwen-Qwen3-ASR-1.7B/MODEL_Qwen-Qwen3-ASR-1.7B_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "616321ede98b85f25bd3cdb5c5ded0d17b4215c6db243147f34360d79383a582",
+    "bucket_preds/Qwen-Qwen3-ASR-1.7B/MODEL_Qwen-Qwen3-ASR-1.7B_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "da26a251eb789ef554650e901bc7103106756967d789beaa764b60ada4d21642",
+    "bucket_preds/kyutai-stt-2.6b-en/MODEL_kyutai-stt-2.6b-en_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "f1ea1c62eba6c587e43fa84da97df8e56e22c86ae484d82e507f79ad95fbb378",
+    "bucket_preds/kyutai-stt-2.6b-en/MODEL_kyutai-stt-2.6b-en_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "49f77fc841edf24491095c328a98bcb75b6f6af781f8b7a57df6822b77ae02eb",
+    "bucket_preds/mistralai-Voxtral-Mini-3B-2507/MODEL_mistralai-Voxtral-Mini-3B-2507_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "2038dd12066b203fe838c75958902ed68d97acee2684d3003fa73e02db409610",
+    "bucket_preds/mistralai-Voxtral-Mini-3B-2507/MODEL_mistralai-Voxtral-Mini-3B-2507_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "5293fa4a28fd71f2dc307f4db9a87371cb41cbb2852777ad03c1559178244cf0",
+    "bucket_preds/moondream-parakeet-ultra/MODEL_moondream-parakeet-ultra_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "d19d262bc0476053062f0b48d79fc2df3a8ffe04b97315a6b8fabe1dbab8ba45",
+    "bucket_preds/nvidia-nemotron-3.5-asr-streaming-0.6b/MODEL_nvidia-nemotron-3.5-asr-streaming-0.6b_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "249768d13a5a2e70d9370d2f56df333cdfe218f3f28901a7f249830334d6daae",
+    "bucket_preds/nvidia-nemotron-speech-streaming-en-0.6b/MODEL_nvidia-nemotron-speech-streaming-en-0.6b_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "a6d4321be29563531cf27bdb898d901930287a9eae113325ae2c6a59329d3821",
+    "bucket_preds/nvidia-parakeet-tdt-0.6b-v3/MODEL_nvidia-parakeet-tdt-0.6b-v3_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "a5b2c08c34736575b65ff71db030f6efe024426de85877c2bb6a3b8d348ca554",
+    "bucket_preds/nvidia-parakeet-tdt-0.6b-v3/MODEL_nvidia-parakeet-tdt-0.6b-v3_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "407dd922caa1a6810d79f7a7bcc542dee8b6a1f5238512a19ae8225596a8d7a5",
+    "bucket_preds/openai-whisper-large-v3-turbo/MODEL_openai-whisper-large-v3-turbo_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "afdf272a3f85191714728fc16e83390e257d4d32e8dbf637bc8a6bd9778e1600",
+    "bucket_preds/openai-whisper-large-v3-turbo/MODEL_openai-whisper-large-v3-turbo_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "8da5a7f7b80afd499a96717f51fbd40bdf042886210a0edf0e856ed74ad7aebb",
+    "bucket_preds/openai-whisper-large-v3/MODEL_openai-whisper-large-v3_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "5a4b6e6dc9891b5cffa4a86c2bad3171286f330f00b95eec76fac590344fa67c",
+    "bucket_preds/openai-whisper-large-v3/MODEL_openai-whisper-large-v3_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "ff44b4fcd95003dfa8beca62f0988eb57234cd9d9c950ebb9bec4149169e2e32",
+    "bucket_preds/usefulsensors-moonshine-streaming-medium/MODEL_usefulsensors-moonshine-streaming-medium_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_cleaned_aa_test.jsonl": "0b6b8bc1c712820eab27a098c104c40f4386d9cebde0eb6d9733153fe666faa9",
+    "bucket_preds/usefulsensors-moonshine-streaming-medium/MODEL_usefulsensors-moonshine-streaming-medium_DATASET_hf-audio-open-asr-leaderboard_voxpopuli_test.jsonl": "bae9514eadcbd5f6283cd7a0d8537df6b0935a564a3f72b9f738dfaef99e7cd5"
+  },
+  "max_k10temp_c": 58.0,
+  "official_reference_join": {
+    "key": "audio_filepath",
+    "matched": 628,
+    "missing": 0
+  },
+  "per_item_artifacts": {
+    "leaderboard_voxpopuli_moondream-parakeet-ultra": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_moondream-parakeet-ultra.jsonl",
+      "sha256": "0d69acf90501ff30deb3ddf4510832575421e20bdd44b6b61caaeca9fb2b8ecd"
+    },
+    "leaderboard_voxpopuli_nvidia-nemotron-3.5-asr-streaming-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_nvidia-nemotron-3.5-asr-streaming-0.6b.jsonl",
+      "sha256": "845b472666d2fce749a1a967cede991baf2364d87914a753a8a7f9c042e1b5d6"
+    },
+    "leaderboard_voxpopuli_nvidia-nemotron-speech-streaming-en-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_nvidia-nemotron-speech-streaming-en-0.6b.jsonl",
+      "sha256": "9726554ee5f3695bca90f946008b1ee443b57a5ee2b902e0c0a90ebb74a870be"
+    },
+    "leaderboard_voxpopuli_nvidia-parakeet-tdt-0.6b-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_nvidia-parakeet-tdt-0.6b-v3.jsonl",
+      "sha256": "42ca3799d67f0b3f7a6ee740b41e9331faa2a42ab525da9084a2792dd7ba689f"
+    },
+    "leaderboard_voxpopuli_openai-whisper-large-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_openai-whisper-large-v3.jsonl",
+      "sha256": "8bd2d245fc3a5fd65403e88e900e64a865475f8aabd1ed098a64a617f4976e0c"
+    },
+    "leaderboard_voxpopuli_openai-whisper-large-v3-turbo": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/leaderboard_voxpopuli_openai-whisper-large-v3-turbo.jsonl",
+      "sha256": "69365a80190bdef9d7908ad64ed3721810a6de5ab472713650e7a5815d1b6450"
+    },
+    "refdis_1842_indep_4_panel_nvidia-parakeet-tdt-0.6b-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_indep_4_panel_nvidia-parakeet-tdt-0.6b-v3.jsonl",
+      "sha256": "08e2e88f0df54c5a92820da4f0b674bc92e3592b47b9dbfa923104edbb72344a"
+    },
+    "refdis_1842_indep_4_panel_openai-whisper-large-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_indep_4_panel_openai-whisper-large-v3.jsonl",
+      "sha256": "5b49ee4694b10db24eb82dfb0e424c5e4151f1877a13e41b72ccde0bdee37c7d"
+    },
+    "refdis_1842_indep_4_panel_openai-whisper-large-v3-turbo": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_indep_4_panel_openai-whisper-large-v3-turbo.jsonl",
+      "sha256": "6dca622f15aa28f1fffb4e229b08ffa2ecdb57dc44b7b6828cc7d64587512f39"
+    },
+    "refdis_1842_newwl4_3_panel_nvidia-parakeet-tdt-0.6b-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_newwl4_3_panel_nvidia-parakeet-tdt-0.6b-v3.jsonl",
+      "sha256": "cb2f565e03d46c94291947878f681c40ebd96b7017b27739ba1769739df14088"
+    },
+    "refdis_1842_newwl4_3_panel_openai-whisper-large-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_newwl4_3_panel_openai-whisper-large-v3.jsonl",
+      "sha256": "cee95e38347a0e09db491849ebc39f8dc3f82b29531f3ed9a119afc19511708e"
+    },
+    "refdis_1842_newwl4_3_panel_openai-whisper-large-v3-turbo": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_1842_newwl4_3_panel_openai-whisper-large-v3-turbo.jsonl",
+      "sha256": "eb5dd60103c8f9aa5dd1d27f76547e0340963211097505331496cb83edcb52dc"
+    },
+    "refdis_628_indep_4_panel_moondream-parakeet-ultra": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_moondream-parakeet-ultra.jsonl",
+      "sha256": "d2a6ed57762115747515a50624bf2af8f61eab0cab230f8ed0b2563dde00e9c6"
+    },
+    "refdis_628_indep_4_panel_nvidia-nemotron-3.5-asr-streaming-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_nvidia-nemotron-3.5-asr-streaming-0.6b.jsonl",
+      "sha256": "4011df697bdfbc5e5e76e0b97406b1a140bcf5849939621cc41ab2d051e2b11b"
+    },
+    "refdis_628_indep_4_panel_nvidia-nemotron-speech-streaming-en-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_nvidia-nemotron-speech-streaming-en-0.6b.jsonl",
+      "sha256": "9f22c2408c7bc5fa42a6b967d4379d083fd4a446d9608f14bf78252678a28d5b"
+    },
+    "refdis_628_indep_4_panel_nvidia-parakeet-tdt-0.6b-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_nvidia-parakeet-tdt-0.6b-v3.jsonl",
+      "sha256": "369db99632d24e42913a68316ecfff8ba09095e1b649a4c460ea410db7df1a28"
+    },
+    "refdis_628_indep_4_panel_openai-whisper-large-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_openai-whisper-large-v3.jsonl",
+      "sha256": "c019811325acd9f25129000fb321adfcddd5a3a7645b82f582470372e9e008c2"
+    },
+    "refdis_628_indep_4_panel_openai-whisper-large-v3-turbo": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_indep_4_panel_openai-whisper-large-v3-turbo.jsonl",
+      "sha256": "db3887955ebbaccab384e7eb306abdc69d4363ee0b53afda59f76666be806f71"
+    },
+    "refdis_628_newwl4_3_panel_moondream-parakeet-ultra": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_moondream-parakeet-ultra.jsonl",
+      "sha256": "c7ebc9388851991e37f4e688285d2d8e0b938df4f94e87cc720a056f769f2185"
+    },
+    "refdis_628_newwl4_3_panel_nvidia-nemotron-3.5-asr-streaming-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_nvidia-nemotron-3.5-asr-streaming-0.6b.jsonl",
+      "sha256": "6ff34d52d8523dc684cbcc10f79d54e7997f6024387e11288183374a794c036f"
+    },
+    "refdis_628_newwl4_3_panel_nvidia-nemotron-speech-streaming-en-0.6b": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_nvidia-nemotron-speech-streaming-en-0.6b.jsonl",
+      "sha256": "468103424cc0fd8dc73f630b3710e7b3debb96b26ebd6eceac25fea21ac5b7a0"
+    },
+    "refdis_628_newwl4_3_panel_nvidia-parakeet-tdt-0.6b-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_nvidia-parakeet-tdt-0.6b-v3.jsonl",
+      "sha256": "b41837b859ea25f7a0d322a32f9f907bf7355724e2a35bd85d6c36cd89a32668"
+    },
+    "refdis_628_newwl4_3_panel_openai-whisper-large-v3": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_openai-whisper-large-v3.jsonl",
+      "sha256": "b39ced01266db78002e4679846abc241ac517d8cc60f873afa984e0aa0f90073"
+    },
+    "refdis_628_newwl4_3_panel_openai-whisper-large-v3-turbo": {
+      "path": "/mnt/raid0/llm/tmp/cs8_stt7/per_item/refdis_628_newwl4_3_panel_openai-whisper-large-v3-turbo.jsonl",
+      "sha256": "72f4460bfa9a151ced1e92194a7b5127c4279165d1418e920fca5c5ddd9d7415"
+    }
+  },
+  "ref_disagreement": {
+    "full": {
+      "indep_4_panel": {
+        "arms": {
+          "nvidia-parakeet-tdt-0.6b-v3": {
+            "accept_ref": 0.154138,
+            "accept_ref_ci": [
+              0.135645,
+              0.174643
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 203,
+            "n_eligible": 1317,
+            "n_ref": 203,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3": {
+            "accept_ref": 0.038043,
+            "accept_ref_ci": [
+              0.028895,
+              0.049939
+            ],
+            "label": null,
+            "n_accept_ref": 49,
+            "n_eligible": 1288,
+            "n_ref": 49,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3-turbo": {
+            "accept_ref": 0.040964,
+            "accept_ref_ci": [
+              0.031293,
+              0.053459
+            ],
+            "label": null,
+            "n_accept_ref": 51,
+            "n_eligible": 1245,
+            "n_ref": 51,
+            "n_unparseable": 0
+          }
+        },
+        "n_clips": 1842,
+        "panel": [
+          "usefulsensors-moonshine-streaming-medium",
+          "Qwen-Qwen3-ASR-0.6B",
+          "mistralai-Voxtral-Mini-3B-2507",
+          "kyutai-stt-2.6b-en"
+        ],
+        "params": {
+          "include_middle": true,
+          "majority": 0.75,
+          "min_run_len": 1
+        },
+        "upstream_count_parity": true
+      },
+      "newwl4_3_panel": {
+        "arms": {
+          "nvidia-parakeet-tdt-0.6b-v3": {
+            "accept_ref": 0.121237,
+            "accept_ref_ci": [
+              0.103941,
+              0.140959
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 145,
+            "n_eligible": 1196,
+            "n_ref": 145,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3": {
+            "accept_ref": 0.017857,
+            "accept_ref_ci": [
+              0.011709,
+              0.027145
+            ],
+            "label": null,
+            "n_accept_ref": 21,
+            "n_eligible": 1176,
+            "n_ref": 21,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3-turbo": {
+            "accept_ref": 0.017528,
+            "accept_ref_ci": [
+              0.011375,
+              0.02692
+            ],
+            "label": null,
+            "n_accept_ref": 20,
+            "n_eligible": 1141,
+            "n_ref": 20,
+            "n_unparseable": 0
+          }
+        },
+        "n_clips": 1842,
+        "panel": [
+          "usefulsensors-moonshine-streaming-medium",
+          "Qwen-Qwen3-ASR-0.6B",
+          "mistralai-Voxtral-Mini-3B-2507"
+        ],
+        "params": {
+          "include_middle": true,
+          "majority": 1.0,
+          "min_run_len": 1
+        },
+        "upstream_count_parity": true
+      }
+    },
+    "subset": {
+      "indep_4_panel": {
+        "arms": {
+          "moondream-parakeet-ultra": {
+            "accept_ref": 0.172816,
+            "accept_ref_ci": [
+              0.142615,
+              0.207861
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 89,
+            "n_eligible": 515,
+            "n_ref": 89,
+            "n_unparseable": 0
+          },
+          "nvidia-nemotron-3.5-asr-streaming-0.6b": {
+            "accept_ref": 0.054475,
+            "accept_ref_ci": [
+              0.037955,
+              0.077604
+            ],
+            "label": null,
+            "n_accept_ref": 28,
+            "n_eligible": 514,
+            "n_ref": 28,
+            "n_unparseable": 0
+          },
+          "nvidia-nemotron-speech-streaming-en-0.6b": {
+            "accept_ref": 0.036893,
+            "accept_ref_ci": [
+              0.023744,
+              0.0569
+            ],
+            "label": null,
+            "n_accept_ref": 19,
+            "n_eligible": 515,
+            "n_ref": 19,
+            "n_unparseable": 0
+          },
+          "nvidia-parakeet-tdt-0.6b-v3": {
+            "accept_ref": 0.16699,
+            "accept_ref_ci": [
+              0.137269,
+              0.201643
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 86,
+            "n_eligible": 515,
+            "n_ref": 86,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3": {
+            "accept_ref": 0.046559,
+            "accept_ref_ci": [
+              0.031222,
+              0.068893
+            ],
+            "label": null,
+            "n_accept_ref": 23,
+            "n_eligible": 494,
+            "n_ref": 23,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3-turbo": {
+            "accept_ref": 0.047817,
+            "accept_ref_ci": [
+              0.032072,
+              0.070728
+            ],
+            "label": null,
+            "n_accept_ref": 23,
+            "n_eligible": 481,
+            "n_ref": 23,
+            "n_unparseable": 0
+          }
+        },
+        "n_clips": 628,
+        "panel": [
+          "usefulsensors-moonshine-streaming-medium",
+          "Qwen-Qwen3-ASR-0.6B",
+          "mistralai-Voxtral-Mini-3B-2507",
+          "kyutai-stt-2.6b-en"
+        ],
+        "params": {
+          "include_middle": true,
+          "majority": 0.75,
+          "min_run_len": 1
+        },
+        "upstream_count_parity": true
+      },
+      "newwl4_3_panel": {
+        "arms": {
+          "moondream-parakeet-ultra": {
+            "accept_ref": 0.144681,
+            "accept_ref_ci": [
+              0.115757,
+              0.179366
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 68,
+            "n_eligible": 470,
+            "n_ref": 68,
+            "n_unparseable": 0
+          },
+          "nvidia-nemotron-3.5-asr-streaming-0.6b": {
+            "accept_ref": 0.044776,
+            "accept_ref_ci": [
+              0.02947,
+              0.067479
+            ],
+            "label": null,
+            "n_accept_ref": 21,
+            "n_eligible": 469,
+            "n_ref": 21,
+            "n_unparseable": 0
+          },
+          "nvidia-nemotron-speech-streaming-en-0.6b": {
+            "accept_ref": 0.019149,
+            "accept_ref_ci": [
+              0.010106,
+              0.035988
+            ],
+            "label": null,
+            "n_accept_ref": 9,
+            "n_eligible": 470,
+            "n_ref": 9,
+            "n_unparseable": 0
+          },
+          "nvidia-parakeet-tdt-0.6b-v3": {
+            "accept_ref": 0.134043,
+            "accept_ref_ci": [
+              0.10619,
+              0.167829
+            ],
+            "label": "public WER not trustworthy; private set only",
+            "n_accept_ref": 63,
+            "n_eligible": 470,
+            "n_ref": 63,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3": {
+            "accept_ref": 0.022173,
+            "accept_ref_ci": [
+              0.012088,
+              0.040329
+            ],
+            "label": null,
+            "n_accept_ref": 10,
+            "n_eligible": 451,
+            "n_ref": 10,
+            "n_unparseable": 0
+          },
+          "openai-whisper-large-v3-turbo": {
+            "accept_ref": 0.020455,
+            "accept_ref_ci": [
+              0.010798,
+              0.038412
+            ],
+            "label": null,
+            "n_accept_ref": 9,
+            "n_eligible": 440,
+            "n_ref": 9,
+            "n_unparseable": 0
+          }
+        },
+        "n_clips": 628,
+        "panel": [
+          "usefulsensors-moonshine-streaming-medium",
+          "Qwen-Qwen3-ASR-0.6B",
+          "mistralai-Voxtral-Mini-3B-2507"
+        ],
+        "params": {
+          "include_middle": true,
+          "majority": 1.0,
+          "min_run_len": 1
+        },
+        "upstream_count_parity": true
+      }
+    }
+  },
+  "required_arms": [
+    "nvidia-parakeet-tdt-0.6b-v3",
+    "moondream-parakeet-ultra",
+    "nvidia-nemotron-3.5-asr-streaming-0.6b",
+    "openai-whisper-large-v3"
+  ],
+  "scorer_input_and_output_sha256": {
+    "1842/Qwen-Qwen3-ASR-0.6B.jsonl": "4ab5302d20fbda76d5efa4738dff78e463b59b2c6f05f4180dcb1f26b3b7457a",
+    "1842/kyutai-stt-2.6b-en.jsonl": "8034639c5227d878c45d38952ad9934686bad3ec6c66681e886fa28b7c377cec",
+    "1842/mistralai-Voxtral-Mini-3B-2507.jsonl": "45100f71df409b30ce1abb2dc717df1d5a43674791d68dddb5893dab0c6281fc",
+    "1842/nvidia-parakeet-tdt-0.6b-v3.jsonl": "a8d38e9960fd79df4c6bc8190380297f97531c7b75a21fd91232f2e22897efcb",
+    "1842/openai-whisper-large-v3-turbo.jsonl": "9085b202ff451f111582e0defc0a47aac20bb3d13b3ee578606f0dc038aac1bf",
+    "1842/openai-whisper-large-v3.jsonl": "4b6b6ae007ae4b9c861fbb9f38c7e5d4d7e037f027f702c5f3d2d51646294db4",
+    "1842/usefulsensors-moonshine-streaming-medium.jsonl": "b7f9a59fa4f82f7c8a4cb6e630b35ef144e97fd8830915eeec45f4496c8e1963",
+    "628/CohereLabs-cohere-transcribe-03-2026.jsonl": "45c2e64d201838a339c3273fad815fde5ece7c6e417b24e86655dd723d64e104",
+    "628/Qwen-Qwen3-ASR-0.6B.jsonl": "61ad52768e404af58562aae1847988deb63ad6a86997ff4aa4c156a2dd4687dc",
+    "628/Qwen-Qwen3-ASR-1.7B.jsonl": "12a8c04d23cc4d7cdbbceeb68074fad9289f1d53d78fc608354579db0a4c3433",
+    "628/kyutai-stt-2.6b-en.jsonl": "ff3dca011cc207f40e6b04288807d5f61dcbfe0428268e6ee019490c783d799e",
+    "628/mistralai-Voxtral-Mini-3B-2507.jsonl": "e276d593cd5a575dd62fce6c78b182b511a2df0963be0f7ade67eac97ce0fdea",
+    "628/moondream-parakeet-ultra.jsonl": "b688df758294cd138431139b9c8b0a1145cc15624d7638a9bdbfbac459338206",
+    "628/nvidia-nemotron-3.5-asr-streaming-0.6b.jsonl": "099a7888308ae59a812734fbf0068b3813f650dc2e6f9d5a36a4e517b726e380",
+    "628/nvidia-nemotron-speech-streaming-en-0.6b.jsonl": "15bdad271fc14e80e7c3b58ea4f85d4fc83dbbe080193097785e0a0d425aa6a5",
+    "628/nvidia-parakeet-tdt-0.6b-v3.jsonl": "e36b0d2dcdec53b6eb074184d4bf5597218e5d75184f1b4eaa10824e25404126",
+    "628/openai-whisper-large-v3-turbo.jsonl": "af53fa52271e852571f44d6d17855f031f563e7a20c0ecaaf47d902cc9be5353",
+    "628/openai-whisper-large-v3.jsonl": "c48f695d7448cbbaffb6195152a303f0ab367c72aa6c5062e39b7010b105cb8c",
+    "628/usefulsensors-moonshine-streaming-medium.jsonl": "44e8cc64577450219d30f89390e003b335b940de8a53d7160b649e74940809d5",
+    "edits_voxpopuli.jsonl": "f0a943295c72ff8f943be8ac89b9ebd3ce6cb35a4a2fdeb387d93ebdbc7443f3",
+    "out_refdis_1842_indep_4_panel.json": "bf4e882d8cc30257dc49508154db3b92f71118784a1c3f339ce91811a5a5e0ac",
+    "out_refdis_1842_newwl4_3_panel.json": "babb2c18434601cfea515a8ac1d2f6acda17045fc193cfa77822dd9f14c9906b",
+    "out_refdis_628_indep_4_panel.json": "ccc3833f222585f744ac2afe57ea64dfef7bea34ba1c42d1f6bf6de40de6e4c3",
+    "out_refdis_628_newwl4_3_panel.json": "5cc830943935af6d6841c7b06bc091daa9a24145338823a14edb1d153f7c20a6",
+    "ref_error_agreement_voxpopuli.csv": "b3f66fc09299bd1738c2ead88ba7a1001027686aaf1949e8e4e29afa5fcc952c"
+  },
+  "screen": "CS-8.STT7",
+  "tools": {
+    "asr-benchmark-optimization": {
+      "commit": "9b55a563c1356b8fc33ec8199698c54edb7305c1",
+      "entry_point_sha256": "89af1b2fe8684678f670f2bd34e4db918c72cafdc111fb3432871f90729b041c"
+    },
+    "open_asr_leaderboard": {
+      "commit": "8a1fd3247ede149d1bfa38a9b03b1e5293c9d34f",
+      "entry_point_sha256": "8c0d0753e43de76f899f8cf956b16e07c4dc47b53d1e94e39be3db854dc77cde"
+    }
+  }
+}
