@@ -1,0 +1,64 @@
+{
+  "task_id": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1",
+  "date_utc": "2026-12-25T02:32:25Z",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1])",
+  "gguf_sha256": "429788b0fe641af3b40be2c0b154df38b55c755f33b3fd4262ae01693e307716",
+  "safetensors_sha256": "6247d294dd5b759a55b63afd7a8d718ab578d7d25fd66d34476a9bf7fed3c2b9",
+  "gguf_tensors": {
+    "gate": {
+      "type": "F32",
+      "shape": [
+        256
+      ],
+      "nbytes": 1024
+    },
+    "input.bias": {
+      "type": "F32",
+      "shape": [
+        256
+      ],
+      "nbytes": 1024
+    },
+    "input.weight": {
+      "type": "Q8_0",
+      "shape": [
+        4096,
+        256
+      ],
+      "nbytes": 1114112
+    },
+    "output.weight": {
+      "type": "Q8_0",
+      "shape": [
+        256,
+        128
+      ],
+      "nbytes": 34816
+    }
+  },
+  "export_load_parity": true,
+  "row_parity_max_abs": {
+    "gate": 0.0,
+    "input.bias": 0.0,
+    "input.weight": 0.0004425235092639923,
+    "output.weight": 0.0005136951804161072
+  },
+  "row_parity_pass": true,
+  "hip_mi210_gate": {
+    "gpu_vs_fp64_max_err": 3.247164084e-07,
+    "zero_correction_max_err": 0.0,
+    "block7_eager_p50_us": 72.96,
+    "block7_eager_p95_us": 74.08,
+    "per_step_p50_us": 10.42
+  },
+  "llama_cpp_dspruce_loader_present": false,
+  "colab_p2_heldout_513bin_kld": {
+    "dflash2_incumbent": 5.5866,
+    "predecessor": 3.8463,
+    "recurrent": 3.7419,
+    "kld_reduction_pct": -33.02
+  },
+  "mi210_incumbent_qwen4_dflash2_ms_per_cycle_d7": 19.58,
+  "dspruce_7step_overhead_pct_of_cycle": 0.373,
+  "verdict": "PARITY_AND_KERNEL_COST_PASS__BLOCKED_ON_LLAMA_CPP_DSPRUCE_RUNTIME_PORT"
+}

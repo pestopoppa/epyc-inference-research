@@ -1,0 +1,200 @@
+{
+  "task_id": "DF2-SLOTMIX-CAPTURE-CONTRACT-1",
+  "date_utc": "2026-12-25T02:34:29Z",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1])",
+  "hip_64ch_tile_cases": [
+    {
+      "case": "B8_np1_identity",
+      "B_max": 8,
+      "D": 2048,
+      "n_seqs": 1,
+      "total_tok": 8,
+      "max_err_vs_fp64": 0.0,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 52.48,
+      "calls10_p95_us": 53.28,
+      "per_call_p50_us": 5.25
+    },
+    {
+      "case": "B8_np1_signed_cancel",
+      "B_max": 8,
+      "D": 2048,
+      "n_seqs": 1,
+      "total_tok": 8,
+      "max_err_vs_fp64": 0.0,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 52.64,
+      "calls10_p95_us": 53.44,
+      "per_call_p50_us": 5.26
+    },
+    {
+      "case": "B8_np1_full",
+      "B_max": 8,
+      "D": 2048,
+      "n_seqs": 1,
+      "total_tok": 8,
+      "max_err_vs_fp64": 3.577938203e-07,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 52.48,
+      "calls10_p95_us": 53.12,
+      "per_call_p50_us": 5.25
+    },
+    {
+      "case": "B8_np4_mixed_partial",
+      "B_max": 8,
+      "D": 2048,
+      "n_seqs": 4,
+      "total_tok": 23,
+      "max_err_vs_fp64": 3.577938203e-07,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 54.88,
+      "calls10_p95_us": 55.36,
+      "per_call_p50_us": 5.49
+    },
+    {
+      "case": "B16_np1_full",
+      "B_max": 16,
+      "D": 2048,
+      "n_seqs": 1,
+      "total_tok": 16,
+      "max_err_vs_fp64": 6.843647804e-07,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 261.6,
+      "calls10_p95_us": 262.72,
+      "per_call_p50_us": 26.16
+    },
+    {
+      "case": "B16_np4_mixed_partial",
+      "B_max": 16,
+      "D": 2048,
+      "n_seqs": 4,
+      "total_tok": 40,
+      "max_err_vs_fp64": 6.843647804e-07,
+      "seq_isolation_max_leak": 0.0,
+      "calls10_p50_us": 260.64,
+      "calls10_p95_us": 261.6,
+      "per_call_p50_us": 26.06
+    }
+  ],
+  "hipcc_resource_usage": [
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark: Function Name: _Z21k_slotmix_signed_64chILi8EEvPKfS1_PfPKiS4_i [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     SGPRs: 42 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     VGPRs: 54 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     ScratchSize [bytes/lane]: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     Occupancy [waves/SIMD]: 8 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     SGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     VGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     LDS Size [bytes/block]: 2048 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark: Function Name: _Z21k_slotmix_signed_64chILi16EEvPKfS1_PfPKiS4_i [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     SGPRs: 42 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     VGPRs: 64 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     ScratchSize [bytes/lane]: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     Occupancy [waves/SIMD]: 8 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     SGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     VGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_df2_slotmix_mi210/slotmix_hip_gate.hip:20:1: remark:     LDS Size [bytes/block]: 4096 [-Rpass-analysis=kernel-resource-usage]"
+  ],
+  "overhead_pct_of_19_58ms_cycle_b8_np1": 0.268,
+  "overhead_pct_of_19_58ms_cycle_b16_np1": 1.336,
+  "live_mi210_dfusion_w5_screen": {
+    "stock_bf16_n7": {
+      "ok": true,
+      "mean_tps": 212.379,
+      "acc_rate": 0.3766,
+      "tot_da": 551,
+      "tot_dn": 1463,
+      "per_prompt": {
+        "code": {
+          "tps": 348.718,
+          "dn": 197,
+          "da": 162,
+          "acc": 0.8223
+        },
+        "prose": {
+          "tps": 139.716,
+          "dn": 496,
+          "da": 120,
+          "acc": 0.2419
+        },
+        "math": {
+          "tps": 205.732,
+          "dn": 337,
+          "da": 142,
+          "acc": 0.4214
+        },
+        "reasoning": {
+          "tps": 155.348,
+          "dn": 433,
+          "da": 127,
+          "acc": 0.2933
+        }
+      }
+    },
+    "dfusion_w5_q8_n7": {
+      "ok": true,
+      "mean_tps": 226.083,
+      "acc_rate": 0.3668,
+      "tot_da": 548,
+      "tot_dn": 1494,
+      "per_prompt": {
+        "code": {
+          "tps": 377.627,
+          "dn": 192,
+          "da": 163,
+          "acc": 0.849
+        },
+        "prose": {
+          "tps": 146.318,
+          "dn": 508,
+          "da": 118,
+          "acc": 0.2323
+        },
+        "math": {
+          "tps": 216.902,
+          "dn": 351,
+          "da": 140,
+          "acc": 0.3989
+        },
+        "reasoning": {
+          "tps": 163.483,
+          "dn": 443,
+          "da": 127,
+          "acc": 0.2867
+        }
+      }
+    },
+    "dfusion_w5_q8_n15": {
+      "ok": true,
+      "mean_tps": 190.725,
+      "acc_rate": 0.2455,
+      "tot_da": 596,
+      "tot_dn": 2428,
+      "per_prompt": {
+        "code": {
+          "tps": 306.974,
+          "dn": 315,
+          "da": 168,
+          "acc": 0.5333
+        },
+        "prose": {
+          "tps": 185.147,
+          "dn": 551,
+          "da": 154,
+          "acc": 0.2795
+        },
+        "math": {
+          "tps": 145.792,
+          "dn": 723,
+          "da": 141,
+          "acc": 0.195
+        },
+        "reasoning": {
+          "tps": 124.986,
+          "dn": 839,
+          "da": 133,
+          "acc": 0.1585
+        }
+      }
+    }
+  }
+}
