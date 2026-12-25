@@ -1,0 +1,341 @@
+From 11a60b984aaab1e4f3bfa53209d421d94aab47ba Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 01:57:43 +0000
+Subject: [PATCH] feat(gdn-kvbuffer): wire opt-in live CPU
+ GGML_OP_GATED_DELTA_NET hook and Qwen4 parity
+ (GDN-KVBUFFER-VERIFY-AND-FOLD-1)
+
+---
+ ggml/include/ggml.h            |  6 +++
+ ggml/src/ggml-cpu/ggml-cpu.c   |  6 +++
+ ggml/src/ggml-cpu/ops.cpp      | 38 +++++++++++++++++++
+ ggml/src/ggml.cpp              | 17 +++++++++
+ src/llama-gdn-kvbuffer.cpp     | 68 +++++++++++++++++++++++++++++++++-
+ src/llama-gdn-kvbuffer.h       |  6 ++-
+ src/llama-memory-recurrent.cpp | 11 ++++--
+ src/llama-memory-recurrent.h   |  4 +-
+ src/models/delta-net-base.cpp  |  8 ++++
+ 9 files changed, 156 insertions(+), 8 deletions(-)
+
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index ce502eba6..e54ede5da 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -2782,6 +2782,12 @@ extern "C" {
+     // Backends that do not implement it must reject the op (op param 3 != 0).
+     GGML_API void ggml_gated_delta_net_set_raw_gates(struct ggml_tensor * dst, struct ggml_tensor * ssm_a, struct ggml_tensor * ssm_dt);
+ 
++    // A nonzero ith probes eligibility without reading or writing tensor data.
++    typedef bool (*ggml_gdn_kvbuffer_hook_t)(int ith, struct ggml_tensor * dst, void * ctx);
++    GGML_API void ggml_gated_delta_net_set_kvbuffer(struct ggml_tensor * gdn, void * ctx);
++    GGML_API void ggml_gated_delta_net_register_kvbuffer_hook(ggml_gdn_kvbuffer_hook_t hook);
++    GGML_API ggml_gdn_kvbuffer_hook_t ggml_gated_delta_net_kvbuffer_hook(const struct ggml_tensor * gdn);
++
+     GGML_API void ggml_gated_delta_net_set_snap_dst(
+             struct ggml_tensor  * gdn,
+             struct ggml_tensor  * snap_dst);
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index a7ce0c7a8..0f19876e0 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -4625,6 +4625,12 @@ static void ggml_cpu_gdn_fwd_setup(struct ggml_threadpool * tp, struct ggml_cgra
+             G->type != GGML_TYPE_F32 || G->src[0] == NULL || G->src[2] == NULL || G->src[5] == NULL) {
+             continue;
+         }
++        if (G->extra != NULL) {
++            ggml_gdn_kvbuffer_hook_t hook = ggml_gated_delta_net_kvbuffer_hook(G);
++            if (hook && hook(-1, G, G->extra)) {
++                continue;
++            }
++        }
+         const struct ggml_tensor * T = G->src[5];
+         if (T->type != GGML_TYPE_F32 || !ggml_is_contiguous(T)) {
+             continue;
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 3dd958a13..d70ddf112 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -24232,6 +24232,44 @@ static void ggml_compute_forward_gated_delta_net_f32(
+         const ggml_compute_params * params,
+         ggml_tensor * dst) {
+ 
++    if (dst->extra != nullptr &&
++            (dst->flags & GGML_CPU_TFLAG_GDN_FWD) == 0) {
++        void * ctx = dst->extra;
++        auto hook = ggml_gated_delta_net_kvbuffer_hook(dst);
++        if (hook && hook(-1, dst, ctx)) {
++            if (params->ith == 0) {
++                ggml_gdn_raw_gates raw(params, dst);
++                if (raw.on) {
++                    const int64_t H = dst->src[3]->ne[1];
++                    const int64_t T = dst->src[3]->ne[2];
++                    std::vector<float> gates(H * T), betas(H * T);
++                    for (int64_t h = 0; h < H; ++h) {
++                        raw.load(h, 0);
++                        for (int64_t t = 0; t < T; ++t) {
++                            gates[t * H + h] = raw.g[t];
++                            betas[t * H + h] = raw.beta[t];
++                        }
++                    }
++                    ggml_tensor g = ggml_gdn_raw_f32_tensor(gates.data(), H, T);
++                    ggml_tensor b = ggml_gdn_raw_f32_tensor(betas.data(), H, T);
++                    g.ne[0] = b.ne[0] = 1;
++                    g.ne[1] = b.ne[1] = H;
++                    g.ne[2] = b.ne[2] = T;
++                    g.nb[1] = b.nb[1] = sizeof(float);
++                    g.nb[2] = b.nb[2] = H * sizeof(float);
++                    g.nb[3] = b.nb[3] = H * T * sizeof(float);
++                    ggml_tensor node = *dst;
++                    node.src[3] = &g;
++                    node.src[4] = &b;
++                    GGML_ASSERT(hook(0, &node, ctx));
++                } else {
++                    GGML_ASSERT(hook(0, dst, ctx));
++                }
++            }
++            return;
++        }
++    }
++
+     if (ggml_get_op_params_i32(dst, 5) > 0 && ggml_compute_forward_gated_delta_net_deltalog(params, dst)) {
+         return;
+     }
+diff --git a/ggml/src/ggml.cpp b/ggml/src/ggml.cpp
+index 0d388d455..c8896a2df 100644
+--- a/ggml/src/ggml.cpp
++++ b/ggml/src/ggml.cpp
+@@ -1,3 +1,5 @@
++#include <atomic>
++
+ #include "ggml-impl.h"
+ 
+ #include <cstdlib>
+@@ -24,3 +26,18 @@ static bool ggml_uncaught_exception_init = []{
+     std::set_terminate(ggml_uncaught_exception);
+     return true;
+ }();
++
++static std::atomic<ggml_gdn_kvbuffer_hook_t> g_gdn_kvbuffer_hook{nullptr};
++
++void ggml_gated_delta_net_set_kvbuffer(ggml_tensor * gdn, void * ctx) {
++    GGML_ASSERT(gdn->op == GGML_OP_GATED_DELTA_NET && gdn->extra == nullptr);
++    gdn->extra = ctx;
++}
++
++void ggml_gated_delta_net_register_kvbuffer_hook(ggml_gdn_kvbuffer_hook_t hook) {
++    g_gdn_kvbuffer_hook.store(hook, std::memory_order_release);
++}
++
++ggml_gdn_kvbuffer_hook_t ggml_gated_delta_net_kvbuffer_hook(const ggml_tensor * gdn) {
++    return gdn->extra ? g_gdn_kvbuffer_hook.load(std::memory_order_acquire) : nullptr;
++}
+diff --git a/src/llama-gdn-kvbuffer.cpp b/src/llama-gdn-kvbuffer.cpp
+index 95d48fba1..21d2ca4c6 100644
+--- a/src/llama-gdn-kvbuffer.cpp
++++ b/src/llama-gdn-kvbuffer.cpp
+@@ -1,6 +1,10 @@
+ #include "llama-gdn-kvbuffer.h"
++#include "ggml.h"
++#include "llama-impl.h"
+ 
++#include <algorithm>
+ #include <cmath>
++#include <atomic>
+ #include <cstdlib>
+ #include <cstring>
+ #include <stdexcept>
+@@ -372,9 +376,11 @@ void llama_gdn_kvbuffer::accept(int s, int a) {
+     pends[s] = 0;
+ }
+ 
+-void llama_gdn_kvbuffer::materialize(int s, float * out) const {
++void llama_gdn_kvbuffer::materialize(int s, float * out, int prefix) const {
+     const kernels & kr = K();
+-    const int L = lens[s], dk = d.dk, dv = d.dv;
++    const int L = prefix < 0 ? lens[s] : prefix;
++    const int dk = d.dk, dv = d.dv;
++    GGML_ASSERT(L <= lens[s]);
+     std::vector<float> cu((size_t) L * dv + 1);
+     std::vector<float> cj(L + 1);
+     std::vector<const float *> kp(L + 1);
+@@ -482,3 +488,61 @@ bool llama_gdn_kvbuffer::load(int s, const uint8_t * data, size_t size) {
+     lens[s] = L; // may be >= m (saved before the deferred fold): the caller folds before the next verify
+     return true;
+ }
++
++// The recurrent cache owns committed state. This buffer holds factors for one graph op.
++static int32_t opi(const ggml_tensor * t, int i) { return t->op_params[i]; }
++
++bool llama_gdn_kvbuffer_cpu_hook(int ith, ggml_tensor * dst, void * ctx) {
++    auto * kvb = static_cast<llama_gdn_kvbuffer *>(ctx);
++    const auto & d = kvb->dims();
++    const ggml_tensor * q = dst->src[0], * k = dst->src[1], * v = dst->src[2], * g = dst->src[3], * b = dst->src[4], * st = dst->src[5];
++    if (!q || !k || !v || !g || !b || !st || dst->src[6] || opi(dst, 1) != 0 || opi(dst, 5) != 0) return false;
++    const bool raw = opi(dst, 4) == 1;
++    if (dst->type != GGML_TYPE_F32 || st->type != GGML_TYPE_F32 || q->type != GGML_TYPE_F32 || k->type != GGML_TYPE_F32 ||
++        v->type != GGML_TYPE_F32 || g->type != GGML_TYPE_F32 || b->type != GGML_TYPE_F32) return false;
++    const int64_t T = v->ne[2];
++    if (v->ne[3] != 1 || v->ne[0] != d.dv || d.dv != d.dk || v->ne[1] != d.H_v || q->ne[0] != d.dk || k->ne[0] != d.dk ||
++        q->ne[1] != d.H_k || k->ne[1] != d.H_k || q->ne[3] != 1 || k->ne[3] != 1 || q->ne[2] != T || k->ne[2] != T ||
++        T < 1 || T > d.W) return false;
++    if (g->ne[0] != 1 || b->ne[0] != 1 || g->ne[1] != d.H_v || b->ne[1] != d.H_v || g->ne[2] != T || b->ne[2] != T ||
++        g->ne[3] != 1 || b->ne[3] != 1 || g->nb[0] != 4 || b->nb[0] != 4 ||
++        (!raw && (g->nb[1] != 4 || b->nb[1] != 4))) return false;
++    if (q->nb[0] != 4 || q->nb[1] != (size_t) d.dk * 4 || k->nb[0] != 4 || k->nb[1] != (size_t) d.dk * 4 ||
++        v->nb[0] != 4 || v->nb[1] != (size_t) d.dv * 4) return false;
++    if (!ggml_is_contiguous(st) || (size_t) ggml_nelements(st) != d.state_floats()) return false;
++    const int32_t K = opi(dst, 0);
++    const ggml_tensor * snap = opi(dst, 3) != 0 ? dst->src[7] : nullptr;
++    if (K < 1 || (opi(dst, 3) != 0 && (!snap || snap->type != GGML_TYPE_F32 || snap->nb[0] != 4 ||
++            snap->ne[0] != (int64_t) d.state_floats() || snap->ne[1] != 1 || snap->ne[2] < std::min<int64_t>(T, K)))) return false;
++    if (ith != 0) return true;
++
++    static std::atomic_flag decode_logged = ATOMIC_FLAG_INIT;
++    static std::atomic_flag verify_logged = ATOMIC_FLAG_INIT;
++    if (!(T == 1 ? decode_logged : verify_logged).test_and_set(std::memory_order_relaxed)) {
++        LLAMA_LOG_INFO("%s: CPU graph hook active (tokens = %d, snapshots = %d)\n", __func__, (int) T, K);
++    }
++
++    auto token_row = [](const ggml_tensor * tensor, int64_t t) {
++        return (const float *) ((const char *) tensor->data + t * tensor->nb[2]);
++    };
++    llama_gdn_kvbuffer_tok tokens[64];
++    for (int64_t t = 0; t < T; ++t) {
++        tokens[t] = {token_row(q, t), token_row(k, t), token_row(v, t), token_row(g, t), token_row(b, t)};
++    }
++
++    constexpr int slot = 0;
++    const size_t attn_stride = (size_t) d.H_v * d.dv;
++    float * attn = (float *) dst->data;
++    float * state_out = attn + attn_stride * T;
++    kvb->reset(slot);
++    std::memcpy(kvb->base(slot), st->data, d.state_floats() * sizeof(float));
++
++    kvb->verify(slot, tokens, (int) T, attn);
++    kvb->accept(slot, (int) T);
++    for (int64_t ts = 0; ts < std::min<int64_t>(T, K); ++ts) {
++        float * out = snap ? (float *) ((char *) snap->data + ts * snap->nb[2])
++                           : state_out + ts * d.state_floats();
++        kvb->materialize(slot, out, (int) (T - ts));
++    }
++    return true;
++}
+diff --git a/src/llama-gdn-kvbuffer.h b/src/llama-gdn-kvbuffer.h
+index 78e3f67bd..455c5dbf1 100644
+--- a/src/llama-gdn-kvbuffer.h
++++ b/src/llama-gdn-kvbuffer.h
+@@ -22,6 +22,9 @@
+ 
+ bool     llama_gdn_kvbuffer_enabled();   // LLAMA_GDN_KVBUFFER=1
+ int      llama_gdn_kvbuffer_m_from_env(); // LLAMA_GDN_KVBUFFER_M, default 16, invalid values fall back to 16
++struct ggml_tensor;
++// Return false for unsupported graph nodes.
++bool     llama_gdn_kvbuffer_cpu_hook(int ith, ggml_tensor * dst, void * ctx);
+ bool     llama_gdn_kvbuffer_has_avx512(); // runtime-dispatched SIMD path in use
+ 
+ struct llama_gdn_kvbuffer_dims {
+@@ -69,11 +72,12 @@ public:
+     // keep candidates 0..a-1 (a in [0, pend]); O(1)
+     void accept(int s, int a);
+     // dense state S_len into out ([H_v][dv][dk]); S_0 untouched
+-    void materialize(int s, float * out) const;
++    void materialize(int s, float * out, int prefix = -1) const;
+     // S_0 <- S_len, len <- 0
+     void fold(int s);
+     bool maybe_fold(int s);
+ 
++    void reset(int s) { lens[s] = 0; pends[s] = 0; } // drop factors, keep memory (base is rewritten by the caller)
+     void clear(int s);
+     void clear_all();
+     void copy(int s_src, int s_dst);
+diff --git a/src/llama-memory-recurrent.cpp b/src/llama-memory-recurrent.cpp
+index b83e020e1..8458bd4e5 100644
+--- a/src/llama-memory-recurrent.cpp
++++ b/src/llama-memory-recurrent.cpp
+@@ -362,20 +362,21 @@ llama_memory_recurrent::llama_memory_recurrent(
+                              model.arch == LLM_ARCH_QWEN35MOE || model.arch == LLM_ARCH_QWEN4EXP;
+         const uint32_t H_v = hparams.ssm_dt_rank;
+         const uint32_t H_k = hparams.ssm_n_group;
+-        if (arch_ok && type_s == GGML_TYPE_F32 && H_v > 0 && H_k > 0 && H_v % H_k == 0 && hparams.ssm_d_inner % H_v == 0 &&
++        if (arch_ok && model.devices.empty() && type_s == GGML_TYPE_F32 && H_v > 0 && H_k > 0 && H_v % H_k == 0 && hparams.ssm_d_inner % H_v == 0 &&
+             (size_t) hparams.ssm_d_state * hparams.ssm_d_inner == hparams.n_embd_s()) {
+             llama_gdn_kvbuffer_dims kd;
+             kd.H_k = (int) H_k;
+             kd.H_v = (int) H_v;
+             kd.dk  = (int) hparams.ssm_d_state;
+             kd.dv  = (int) (hparams.ssm_d_inner / H_v);
+-            kd.W   = (int) std::max<uint32_t>(1, std::min<uint32_t>(64, n_rs_seq + 1));
++            kd.W   = (int) std::max<uint32_t>(8, std::min<uint32_t>(64, n_rs_seq + 1));
+             kd.m   = llama_gdn_kvbuffer_m_from_env();
+             gdn_kvb.resize(n_layer);
++            ggml_gated_delta_net_register_kvbuffer_hook(llama_gdn_kvbuffer_cpu_hook);
+             size_t bytes = 0;
+             for (int il = 0; il < n_layer; ++il) {
+                 if (hparams.is_recr(il) && !(filter && !filter(il))) {
+-                    gdn_kvb[il] = std::make_unique<llama_gdn_kvbuffer>(kd, (int) mem_size);
++                    gdn_kvb[il] = std::make_unique<llama_gdn_kvbuffer>(kd, 1);
+                     bytes += gdn_kvb[il]->pool_bytes();
+                 }
+             }
+@@ -2149,6 +2150,10 @@ bool llama_memory_recurrent_context::s_copy_is_identity(uint32_t n_seqs) const {
+     return true;
+ }
+ 
++llama_gdn_kvbuffer * llama_memory_recurrent_context::get_gdn_kvbuffer(int32_t il) const {
++    return mem->gdn_kvbuffer(il);
++}
++
+ uint32_t llama_memory_recurrent_context::get_deltalog_row() const {
+     return mem->dl.row;
+ }
+diff --git a/src/llama-memory-recurrent.h b/src/llama-memory-recurrent.h
+index d6a780e62..7141ee17c 100644
+--- a/src/llama-memory-recurrent.h
++++ b/src/llama-memory-recurrent.h
+@@ -202,8 +202,7 @@ public:
+     std::vector<ggml_tensor *> spv_l;
+     std::vector<ggml_tensor *> spgb_l;
+ 
+-    // [GDN-KVBUFFER-VERIFY-AND-FOLD-1] opt-in (LLAMA_GDN_KVBUFFER=1) host factor-buffer pools, one per GDN layer
+-    // (nullptr for non-GDN layers), one slot per cell. Empty when OFF: no behavior change.
++    // Opt-in host scratch space for one GDN graph op per layer.
+     std::vector<std::unique_ptr<llama_gdn_kvbuffer>> gdn_kvb;
+     llama_gdn_kvbuffer * gdn_kvbuffer(int32_t il) const {
+         return il >= 0 && (size_t) il < gdn_kvb.size() ? gdn_kvb[il].get() : nullptr;
+@@ -284,6 +283,7 @@ public:
+     ggml_tensor * get_spv_l (int32_t il) const;
+     ggml_tensor * get_spgb_l(int32_t il) const;
+ 
++    llama_gdn_kvbuffer * get_gdn_kvbuffer(int32_t il) const; // nullptr when LLAMA_GDN_KVBUFFER is off
+     uint32_t get_deltalog_row() const; // [GDN-DELTALOG] 0 = disabled
+ 
+     int32_t s_copy(int i) const;
+diff --git a/src/models/delta-net-base.cpp b/src/models/delta-net-base.cpp
+index f20783276..ad4c4c19f 100644
+--- a/src/models/delta-net-base.cpp
++++ b/src/models/delta-net-base.cpp
+@@ -817,6 +817,10 @@ ggml_tensor * llm_build_delta_net_base::build_recurrent_attn(
+         auto attn_out = build_delta_net(q, k, v, g, b, s, il, raw);
+         ggml_tensor * output    = attn_out.first;
+         ggml_tensor * new_state = attn_out.second;
++        if (auto * kvb = mctx_cur->get_gdn_kvbuffer(il); kvb && !ubatch.parent &&
++                new_state->op == GGML_OP_VIEW && new_state->src[0]->op == GGML_OP_GATED_DELTA_NET) {
++            ggml_gated_delta_net_set_kvbuffer(new_state->src[0], kvb);
++        }
+         cb(output, "attn_output", il);
+         cb(new_state, "new_state", il);
+ 
+@@ -884,6 +888,10 @@ ggml_tensor * llm_build_delta_net_base::build_recurrent_attn(
+         (size_t) mem_size * row_size,
+         (size_t) kv_head * row_size);
+ 
++    if (auto * kvb = mctx_cur->get_gdn_kvbuffer(il); kvb && !ubatch.parent) {
++        ggml_gated_delta_net_set_kvbuffer(gdn_out, kvb);
++    }
++
+     // chain and tree verify alike: the served MTP verify is the AK-DTREE-2 tree op with chain parents
+     if (gdn_out->type == GGML_TYPE_F32 && ssm_states_all->type == GGML_TYPE_F32 &&
+         llama_gdn_snap_inplace_for_layer(ssm_states_all)) {
+-- 
+2.56.0
+

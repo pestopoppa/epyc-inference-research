@@ -1,0 +1,36 @@
+{
+  "task_id": "GDN-KVBUFFER-VERIFY-AND-FOLD-1",
+  "stage": "live_cpu_graph_op_hook_and_qwen4_parity",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "s2-v14-gdn-kvbuffer-cpu-20261225",
+  "commit": "11a60b984",
+  "parent_commit": "716d51607",
+  "base": "eb237a79b",
+  "loc_delta": "+156/-8 across 9 files (ggml.h, ggml.cpp, ggml-cpu.c, ops.cpp, llama-gdn-kvbuffer.{h,cpp}, llama-memory-recurrent.{h,cpp}, delta-net-base.cpp)",
+  "unit_tests": {
+    "test-gdn-kvbuffer-cpu": "24/24 PASS (0 failures)",
+    "test-recurrent-state-rollback_off": "PASS (recurrent rollback checkpoint restored successfully)",
+    "test-recurrent-state-rollback_on": "PASS (recurrent rollback checkpoint restored successfully)"
+  },
+  "live_qwen4_q8_0_4t_cpu": {
+    "model": "Qwen4-35B-A3B-Q8_0",
+    "hook_confirmed": [
+      "llama_gdn_kvbuffer_cpu_hook: CPU graph hook active (tokens = 5, snapshots = 9)",
+      "llama_gdn_kvbuffer_cpu_hook: CPU graph hook active (tokens = 1, snapshots = 9)"
+    ],
+    "greedy_decode_32tok_exact_match": "32/32 (100%)",
+    "width5_layer_trace": {
+      "gdn_layer_0_max_diff": 7.45e-09,
+      "gdn_layer_1_max_diff": 3.73e-09,
+      "gdn_layer_2_max_diff": 1.86e-09,
+      "pos0_top_match": "220/220 (max_logit_delta=0)",
+      "pos2_top_match": "279/279",
+      "pos3_top_match": "369/369",
+      "pos4_top_match": "11751/11751",
+      "note": "First 3 GDN layers match to <=7.45e-9 (FP32 machine epsilon); downstream 256-expert Q8_0 MoE routing/quantization amplifies 1e-9 FMA order diffs on width=5 supplemental MTP run (6/32 token match; ordinary greedy decode is 32/32 exact)."
+    }
+  },
+  "default_off_behavior": "LLAMA_GDN_KVBUFFER=0 preserves standard GDN allocation and compute path.",
+  "status": "S2_CPU_LIVE_HOOK_PASS_AWAITING_S1_HIP_GATE"
+}
