@@ -1,0 +1,2830 @@
+{
+  "schema": "epyc.ds41f.dflash2.stage3.mi210.v1",
+  "stage": "all",
+  "status": "complete",
+  "timestamp_utc": "2026-12-25T19:30:08Z",
+  "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin/llama-server",
+  "binary_revision": "v14@3be46ad2a",
+  "drafter": {
+    "path": "/mnt/raid0/llm/tmp/colab_results/wave5_ds41f_dflash2_v1_20261225/ds41f_dflash2_drafter_q8_0.gguf",
+    "sha256": "b1c48c22fa76585cbe1481fcbf1d1bdfbf7360034e100b788a75d025fc5497ad"
+  },
+  "prior_ced_pred_tps": 18.31,
+  "resident_state": {
+    "vram_empty": {
+      "hip0_used_bytes": 13103104,
+      "hip0_used_gib": 0.012203216552734375,
+      "hip0_free_bytes": 68689596416,
+      "hip0_free_gib": 63.972171783447266,
+      "hip0_total_bytes": 68702699520,
+      "hip0_total_gib": 63.984375,
+      "hip1_used_bytes": 13103104,
+      "hip1_used_gib": 0.012203216552734375,
+      "hip1_free_bytes": 68689596416,
+      "hip1_free_gib": 63.972171783447266,
+      "hip1_total_bytes": 68702699520,
+      "hip1_total_gib": 63.984375,
+      "total_used_bytes": 26206208,
+      "total_used_gib": 0.02440643310546875
+    },
+    "servers": {
+      "qwen4": {
+        "pid": 3753186,
+        "port": 18310,
+        "start": "131377771",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/resident_qwen4.log",
+        "load_bytes": 2997,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [],
+          "block_size": 8,
+          "mask_token_id": 248077,
+          "draft_devices": [],
+          "draft_model_buffer_devices": [],
+          "draft_on_rocm1": false
+        },
+        "oom_count": 0
+      },
+      "lfm": {
+        "pid": 3755126,
+        "port": 18311,
+        "start": "131378133",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/resident_lfm.log",
+        "load_bytes": 1208,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [],
+          "block_size": null,
+          "mask_token_id": null,
+          "draft_devices": [],
+          "draft_model_buffer_devices": [],
+          "draft_on_rocm1": false
+        },
+        "oom_count": 0
+      },
+      "q27": {
+        "pid": 3755529,
+        "port": 18320,
+        "start": "131378233",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/resident_q27.log",
+        "load_bytes": 4461,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [],
+          "block_size": 8,
+          "mask_token_id": 248070,
+          "draft_devices": [],
+          "draft_model_buffer_devices": [],
+          "draft_on_rocm1": false
+        },
+        "oom_count": 0
+      }
+    },
+    "load_times_s": {
+      "qwen4": 3.6225954128894955,
+      "lfm": 1.001188853988424,
+      "q27": 5.080835144966841
+    },
+    "vram_resident_loaded": {
+      "hip0_used_bytes": 24625045504,
+      "hip0_used_gib": 22.933860778808594,
+      "hip0_free_bytes": 44077654016,
+      "hip0_free_gib": 41.050514221191406,
+      "hip0_total_bytes": 68702699520,
+      "hip0_total_gib": 63.984375,
+      "hip1_used_bytes": 36472672256,
+      "hip1_used_gib": 33.96782302856445,
+      "hip1_free_bytes": 32230027264,
+      "hip1_free_gib": 30.016551971435547,
+      "hip1_total_bytes": 68702699520,
+      "hip1_total_gib": 63.984375,
+      "total_used_bytes": 61097717760,
+      "total_used_gib": 56.90168380737305
+    },
+    "vram_delta": {
+      "hip0_used_bytes": 24611942400,
+      "hip0_used_gib": 22.92165756225586,
+      "hip1_used_bytes": 36459569152,
+      "hip1_used_gib": 33.95561981201172,
+      "total_used_bytes": 61071511552,
+      "total_used_gib": 56.87727737426758
+    },
+    "resident_baselines": {
+      "qwen4": {
+        "name": "qwen4",
+        "port": 18310,
+        "mean_pred_tps": 100.90823912683138,
+        "runs": [
+          {
+            "wall_s": 0.7104126680642366,
+            "pred_tps": 106.51328753261969,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 47,
+              "prompt_ms": 102.113,
+              "prompt_per_token_ms": 2.172617021276596,
+              "prompt_per_second": 460.2744018881043,
+              "predicted_n": 64,
+              "predicted_ms": 600.864,
+              "predicted_per_token_ms": 9.3885,
+              "predicted_per_second": 106.51328753261969,
+              "draft_n": 211,
+              "draft_n_accepted": 31,
+              "draft_rounds": 32,
+              "draft_nodes": 211,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0
+            }
+          },
+          {
+            "wall_s": 0.7810571510344744,
+            "pred_tps": 95.30319072104308,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 47,
+              "prompt_ms": 102.09,
+              "prompt_per_token_ms": 2.172127659574468,
+              "prompt_per_second": 460.3780977568811,
+              "predicted_n": 64,
+              "predicted_ms": 671.541,
+              "predicted_per_token_ms": 10.492828125,
+              "predicted_per_second": 95.30319072104308,
+              "draft_n": 211,
+              "draft_n_accepted": 31,
+              "draft_rounds": 32,
+              "draft_nodes": 211,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0
+            }
+          }
+        ]
+      },
+      "lfm": {
+        "name": "lfm",
+        "port": 18311,
+        "mean_pred_tps": 495.2468551395717,
+        "runs": [
+          {
+            "wall_s": 0.13550401479005814,
+            "pred_tps": 511.2760331370779,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 35,
+              "prompt_ms": 9.528,
+              "prompt_per_token_ms": 0.27222857142857143,
+              "prompt_per_second": 3673.383711167086,
+              "predicted_n": 64,
+              "predicted_ms": 125.177,
+              "predicted_per_token_ms": 1.955890625,
+              "predicted_per_second": 511.2760331370779
+            }
+          },
+          {
+            "wall_s": 0.14378869207575917,
+            "pred_tps": 479.2176771420656,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 35,
+              "prompt_ms": 9.476,
+              "prompt_per_token_ms": 0.2707428571428572,
+              "prompt_per_second": 3693.5415787252,
+              "predicted_n": 64,
+              "predicted_ms": 133.551,
+              "predicted_per_token_ms": 2.086734375,
+              "predicted_per_second": 479.2176771420656
+            }
+          }
+        ]
+      },
+      "q27": {
+        "name": "q27",
+        "port": 18320,
+        "mean_pred_tps": 49.29131119934502,
+        "runs": [
+          {
+            "wall_s": 1.3943457331042737,
+            "pred_tps": 50.66738445461311,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 36,
+              "prompt_ms": 114.723,
+              "prompt_per_token_ms": 3.18675,
+              "prompt_per_second": 313.7993253314506,
+              "predicted_n": 64,
+              "predicted_ms": 1263.14,
+              "predicted_per_token_ms": 19.7365625,
+              "predicted_per_second": 50.66738445461311,
+              "draft_n": 218,
+              "draft_n_accepted": 31,
+              "draft_rounds": 32,
+              "draft_nodes": 218,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0
+            }
+          },
+          {
+            "wall_s": 1.466266272123903,
+            "pred_tps": 47.91523794407693,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 36,
+              "prompt_ms": 115.023,
+              "prompt_per_token_ms": 3.1950833333333333,
+              "prompt_per_second": 312.98088208445273,
+              "predicted_n": 64,
+              "predicted_ms": 1335.692,
+              "predicted_per_token_ms": 20.8701875,
+              "predicted_per_second": 47.91523794407693,
+              "draft_n": 218,
+              "draft_n_accepted": 31,
+              "draft_rounds": 32,
+              "draft_nodes": 218,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "vram_before_ds41f": {
+    "hip0_used_bytes": 24718684160,
+    "hip0_used_gib": 23.021068572998047,
+    "hip0_free_bytes": 43984015360,
+    "hip0_free_gib": 40.96330642700195,
+    "hip0_total_bytes": 68702699520,
+    "hip0_total_gib": 63.984375,
+    "hip1_used_bytes": 36546875392,
+    "hip1_used_gib": 34.036930084228516,
+    "hip1_free_bytes": 32155824128,
+    "hip1_free_gib": 29.947444915771484,
+    "hip1_total_bytes": 68702699520,
+    "hip1_total_gib": 63.984375,
+    "total_used_bytes": 61265559552,
+    "total_used_gib": 57.05799865722656
+  },
+  "gpu_moe_layers": {
+    "rocm0": 4,
+    "rocm1": 2,
+    "total": 6,
+    "reserve_gib": 4.0,
+    "delta_layers_vs_prior_ced": 1
+  },
+  "arms": {
+    "base_ced_np1": {
+      "ctx": 40960,
+      "b": 36864,
+      "ub": 512,
+      "np": 1,
+      "n_max": null,
+      "status": "complete",
+      "vram_before": {
+        "hip0_used_bytes": 24718684160,
+        "hip0_used_gib": 23.021068572998047,
+        "hip0_free_bytes": 43984015360,
+        "hip0_free_gib": 40.96330642700195,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 36546875392,
+        "hip1_used_gib": 34.036930084228516,
+        "hip1_free_bytes": 32155824128,
+        "hip1_free_gib": 29.947444915771484,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 61265559552,
+        "total_used_gib": 57.05799865722656
+      },
+      "server": {
+        "pid": 3761577,
+        "port": 18330,
+        "start": "131380094",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/base_ced_np1.log",
+        "load_bytes": 33325,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [],
+          "block_size": null,
+          "mask_token_id": null,
+          "draft_devices": [],
+          "draft_model_buffer_devices": [],
+          "draft_on_rocm1": false
+        },
+        "oom_count": 0
+      },
+      "load_s": 11.096295941853896,
+      "vram_loaded": {
+        "hip0_used_bytes": 62848061440,
+        "hip0_used_gib": 58.53181838989258,
+        "hip0_free_bytes": 5854638080,
+        "hip0_free_gib": 5.452556610107422,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 56647114752,
+        "hip1_used_gib": 52.756736755371094,
+        "hip1_free_bytes": 12055584768,
+        "hip1_free_gib": 11.227638244628906,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 119495176192,
+        "total_used_gib": 111.28855514526367
+      },
+      "vram_delta": {
+        "hip0_used_bytes": 38129377280,
+        "hip0_used_gib": 35.51074981689453,
+        "hip1_used_bytes": 20100239360,
+        "hip1_used_gib": 18.719806671142578,
+        "total_used_bytes": 58229616640,
+        "total_used_gib": 54.23055648803711
+      },
+      "holdouts": {
+        "np": 1,
+        "n_predict": 128,
+        "rows": {
+          "python_async_lru": {
+            "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic time\n> - explain cancellation, failed loads and eviction interaction\n\n# Async LRU cache with TTL and single-flight loading\n\nHere's a complete implementation with careful handling of cancellation, failures, and eviction:\n\n```python\nimport asyncio\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Awaitable, Optional, Dict, Tuple\n\nclass AsyncLRUCache:\n    def __init__(",
+            "sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+            "pred_tps": 18.97725353773812,
+            "wall_s": 9.422239115927368,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 38,
+              "prompt_ms": 2674.43,
+              "prompt_per_token_ms": 70.37973684210526,
+              "prompt_per_second": 14.208635111033006,
+              "predicted_n": 128,
+              "predicted_ms": 6744.917,
+              "predicted_per_token_ms": 52.6946640625,
+              "predicted_per_second": 18.97725353773812,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "rust_lock_free_ring": {
+            "content": "\u6765\u8bf4\u8bf4\n\n## \u8bbe\u8ba1\u601d\u8def\n\n\u6838\u5fc3\u662f\u7ecf\u5178\u7684 **Lamport \u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09\u6709\u754c\u961f\u5217**\uff1a\u7528\u4e24\u4e2a\u539f\u5b50\u7d22\u5f15 `head`\uff08\u6d88\u8d39\u8005\u8bfb\u53d6\u4f4d\u7f6e\uff09\u548c `tail`\uff08\u751f\u4ea7\u8005\u5199\u5165\u4f4d\u7f6e\uff09\uff0c\u5bb9\u91cf\u56fa\u5b9a\u4e3a `N`\uff0c\u6570\u636e\u69fd\u4f4d\u7528 `MaybeUninit<T>` \u907f\u514d\u521d\u59cb\u5316\u5f00\u9500\u3002\u751f\u4ea7\u8005\u53ea\u5199 `tail`\uff0c\u6d88\u8d39\u8005\u53ea\u5199 `head`\uff0c\u56e0\u6b64\u4e0d\u9700\u8981 CAS \u5faa\u73af\u2014\u2014\u6bcf\u4e2a\u7d22\u5f15\u53ea\u6709\u4e00\u4e2a\u5199\u8005\uff0c\u8fd9\u662f SPSC \u7684\u5173\u952e\u7b80\u5316\u3002\n\n## \u5b9e\u73b0\n\n```rust\nuse std::cell::UnsafeCell;\nuse std::mem::MaybeUninit",
+            "sha256": "f6df87eb041bd8729b3f3ff95b4f1b6d3e7326357e01f26d2c8261527c42587b",
+            "pred_tps": 18.268609647481487,
+            "wall_s": 9.368805529084057,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 39,
+              "prompt_ms": 2359.873,
+              "prompt_per_token_ms": 60.509564102564106,
+              "prompt_per_second": 16.526313068542247,
+              "predicted_n": 128,
+              "predicted_ms": 7006.554,
+              "predicted_per_token_ms": 54.738703125,
+              "predicted_per_second": 18.268609647481487,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "numa_moe_bandwidth": {
+            "content": "\n**Assumptions** (state them explicitly):\n- 40 MoE layers, top-6 routing, hidden size 8192, FFN intermediate 14336, bf16 weights.\n- Hot experts: 6 per layer in HBM; cold experts: remaining 58 per layer in DDR5.\n- Routing skew: hot set covers 80% of tokens; cold 20%.\n- GPU HBM bandwidth: 3.35 TB/s; DDR5 per socket: 460 GB/s; dual-socket NUMA aggregate ~920 GB/s, but remote socket link ~64 GB/s per direction (NVLink",
+            "sha256": "71eb65b2d14db0cbf77780d8dcbb804f31d8b7d273d8eda77d6dd1e1e71086aa",
+            "pred_tps": 18.434546917002052,
+            "wall_s": 9.955787581158802,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 65,
+              "prompt_ms": 3009.59,
+              "prompt_per_token_ms": 46.30138461538462,
+              "prompt_per_second": 21.597626254739016,
+              "predicted_n": 128,
+              "predicted_ms": 6943.485,
+              "predicted_per_token_ms": 54.2459765625,
+              "predicted_per_second": 18.434546917002052,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "raft_log_compaction": {
+            "content": "\nWe need answer. Need parse question. Raft log compaction follower behind leader snapshot, receives overlapping InstallSnapshot, crashes after persisting snapshot before truncating log. State term,index,commit invariants and recovery rules. Need likely detailed. Need understand Raft InstallSnapshot RPC and log compaction. Need discuss invariants term/index/commit and recovery. Need be careful.\n\nQuestion wording: \"Analyze Raft log compaction when a follower is behind the leader snapshot, receives an overlapping InstallSnapshot, and crashes after persisting the snapshot but before truncating the log. State the term, index and commit invariants and recovery rules.\"\n\n",
+            "sha256": "690f716ca7092e7bb15524a74c842dece97ebaee0eca4ae59e3450d5167115a4",
+            "pred_tps": 18.42038307489152,
+            "wall_s": 10.214110229862854,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 50,
+              "prompt_ms": 3260.613,
+              "prompt_per_token_ms": 65.21226,
+              "prompt_per_second": 15.334539854929119,
+              "predicted_n": 128,
+              "predicted_ms": 6948.824,
+              "predicted_per_token_ms": 54.2876875,
+              "predicted_per_second": 18.42038307489152,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          }
+        },
+        "wall_s": 38.961226019077,
+        "mean_pred_tps": 18.525198294278297,
+        "wall_agg_pred_tps": 13.141270240040802
+      },
+      "depths": {
+        "d512": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "slot_0": {
+              "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+              "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+              "pred_tps": 18.179362418514202,
+              "wall_s": 12.76130408491008,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 5719.115,
+                "prompt_per_token_ms": 11.170146484375,
+                "prompt_per_second": 89.52434074153082,
+                "predicted_n": 128,
+                "predicted_ms": 7040.951,
+                "predicted_per_token_ms": 55.0074296875,
+                "predicted_per_second": 18.179362418514202,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            }
+          },
+          "wall_s": 12.761373026063666,
+          "mean_pred_tps": 18.179362418514202,
+          "wall_agg_pred_tps": 10.030268666120364
+        },
+        "d4096": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "slot_0": {
+              "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system combines **MI210 GPUs with HBM2e** and **EPYC CPUs with DDR5** to serve sparse Mixture-of-Experts (MoE) models. The primary bandwidth bottlenecks arise from three interacting factors:\n\n1. **HBM2e capacity and bandwidth limits** on MI210 for expert weights\n2. **PCIe Gen4 x16 interconnect** between CPU and GPU\n3. **NUMA topology effects** on CPU-side routing and expert placement\n\n---\n\n## 1. GPU HBM2e",
+              "sha256": "dd15968cd2d2d7a713999950a9f477ef6b96e8c86290bbbbb543a5e1d4b8afa0",
+              "pred_tps": 17.425482917309004,
+              "wall_s": 40.41897673695348,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 4096,
+                "prompt_ms": 33071.544,
+                "prompt_per_token_ms": 8.074107421875,
+                "prompt_per_second": 123.85269946876383,
+                "predicted_n": 128,
+                "predicted_ms": 7345.564,
+                "predicted_per_token_ms": 57.38721875,
+                "predicted_per_second": 17.425482917309004,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            }
+          },
+          "wall_s": 40.41916436003521,
+          "mean_pred_tps": 17.425482917309004,
+          "wall_agg_pred_tps": 3.166814604573099
+        },
+        "d16384": {
+          "np": 1,
+          "n_predict": 64,
+          "rows": {
+            "slot_0": {
+              "content": "\nThe system uses MI210 HBM2e and EPYC DDR5. Let's analyze the bandwidth bottlenecks.\n\nFirst, let's understand the hardware:\n- MI210 has HBM2e memory with 1.6 TB/s bandwidth per GPU.\n- EPYC has DDR5 memory with ~460 GB/s per",
+              "sha256": "332890c613dc7fd08ce96c9bc7eaa26c0089172c50e474a4868724d1d41d6ee2",
+              "pred_tps": 17.11224913509613,
+              "wall_s": 89.98506970400922,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 16384,
+                "prompt_ms": 86241.412,
+                "prompt_per_token_ms": 5.263758056640625,
+                "prompt_per_second": 189.97833662556454,
+                "predicted_n": 64,
+                "predicted_ms": 3740.011,
+                "predicted_per_token_ms": 58.437671875,
+                "predicted_per_second": 17.11224913509613,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            }
+          },
+          "wall_s": 89.98567331000231,
+          "mean_pred_tps": 17.11224913509613,
+          "wall_agg_pred_tps": 0.711224327671793
+        }
+      }
+    },
+    "dflash2_sweep_np1": {
+      "3": {
+        "ctx": 40960,
+        "b": 36864,
+        "ub": 512,
+        "np": 1,
+        "n_max": 3,
+        "status": "complete",
+        "vram_before": {
+          "hip0_used_bytes": 24718684160,
+          "hip0_used_gib": 23.021068572998047,
+          "hip0_free_bytes": 43984015360,
+          "hip0_free_gib": 40.96330642700195,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 36546875392,
+          "hip1_used_gib": 34.036930084228516,
+          "hip1_free_bytes": 32155824128,
+          "hip1_free_gib": 29.947444915771484,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 61265559552,
+          "total_used_gib": 57.05799865722656
+        },
+        "server": {
+          "pid": 3825832,
+          "port": 18330,
+          "start": "131400292",
+          "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_np1_n3.log",
+          "load_bytes": 45329,
+          "load_report": {
+            "load_error_count": 0,
+            "load_error_lines": [],
+            "extract_layers": [
+              4,
+              13,
+              21,
+              30,
+              39
+            ],
+            "block_size": 8,
+            "mask_token_id": 128799,
+            "draft_devices": [
+              "ROCm1"
+            ],
+            "draft_model_buffer_devices": [
+              "ROCm1"
+            ],
+            "draft_on_rocm1": true
+          },
+          "oom_count": 0
+        },
+        "load_s": 11.316114861983806,
+        "vram_loaded": {
+          "hip0_used_bytes": 62848086016,
+          "hip0_used_gib": 58.53184127807617,
+          "hip0_free_bytes": 5854613504,
+          "hip0_free_gib": 5.452533721923828,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 59926462464,
+          "hip1_used_gib": 55.81086730957031,
+          "hip1_free_bytes": 8776237056,
+          "hip1_free_gib": 8.173507690429688,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 122774548480,
+          "total_used_gib": 114.34270858764648
+        },
+        "vram_delta": {
+          "hip0_used_bytes": 38129401856,
+          "hip0_used_gib": 35.510772705078125,
+          "hip1_used_bytes": 23379587072,
+          "hip1_used_gib": 21.773937225341797,
+          "total_used_bytes": 61508988928,
+          "total_used_gib": 57.28470993041992
+        },
+        "holdouts": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "python_async_lru": {
+              "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic time\n> - explain cancellation, failed loads and eviction interaction\n\n# Async LRU cache with TTL and single-flight loading\n\nHere's a complete implementation with careful handling of cancellation, failures, and eviction:\n\n```python\nimport asyncio\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Awaitable, Optional, Dict, Tuple\n\nclass AsyncLRUCache:\n    def __init__(",
+              "sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+              "pred_tps": 9.679744152262376,
+              "wall_s": 15.897085522999987,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 38,
+                "prompt_ms": 2671.139,
+                "prompt_per_token_ms": 70.29313157894737,
+                "prompt_per_second": 14.226140983303376,
+                "predicted_n": 128,
+                "predicted_ms": 13223.49,
+                "predicted_per_token_ms": 103.308515625,
+                "predicted_per_second": 9.679744152262376,
+                "draft_n": 357,
+                "draft_n_accepted": 6,
+                "draft_rounds": 120,
+                "draft_nodes": 357,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 6,
+                "draft_accept_rate": 0.01680672268907563,
+                "mean_accept_len": 0.05042016806722689,
+                "tokens_per_verify": 1.050420168067227
+              }
+            },
+            "rust_lock_free_ring": {
+              "content": "\u6765\u8bf4\u8bf4\n\n## \u8bbe\u8ba1\u601d\u8def\n\n\u6838\u5fc3\u662f\u7ecf\u5178\u7684 **Lamport \u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09\u6709\u754c\u961f\u5217**\uff1a\u7528\u4e24\u4e2a\u539f\u5b50\u7d22\u5f15 `head`\uff08\u6d88\u8d39\u8005\u8bfb\u53d6\u4f4d\u7f6e\uff09\u548c `tail`\uff08\u751f\u4ea7\u8005\u5199\u5165\u4f4d\u7f6e\uff09\uff0c\u5bb9\u91cf\u56fa\u5b9a\u4e3a `N`\uff0c\u6570\u636e\u69fd\u4f4d\u7528 `MaybeUninit<T>` \u907f\u514d\u521d\u59cb\u5316\u5f00\u9500\u3002\u751f\u4ea7\u8005\u53ea\u5199 `tail`\uff0c\u6d88\u8d39\u8005\u53ea\u5199 `head`\uff0c\u56e0\u6b64\u4e0d\u9700\u8981 CAS \u5faa\u73af\u2014\u2014\u6bcf\u4e2a\u7d22\u5f15\u53ea\u6709\u4e00\u4e2a\u5199\u8005\u3002\n\n\u5173\u952e\u70b9\uff1a\u7d22\u5f15\u6309 `N+1` \u53d6\u6a21\uff0c\u7528\u591a\u51fa\u6765\u7684\u4e00\u4e2a\u69fd\u4f4d\u533a\u5206\u201c\u7a7a\u201d\u548c\u201c\u6ee1\u201d\uff0c\u4ece\u800c\u907f\u514d\u989d\u5916\u7684",
+              "sha256": "9cf7c565b8683c5885d6adc7017a02c42adeaaa3d07fe12e7bda5068291a71a1",
+              "pred_tps": 9.04472957954444,
+              "wall_s": 16.50579370604828,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 39,
+                "prompt_ms": 2351.216,
+                "prompt_per_token_ms": 60.28758974358974,
+                "prompt_per_second": 16.587161706963546,
+                "predicted_n": 128,
+                "predicted_ms": 14151.888,
+                "predicted_per_token_ms": 110.561625,
+                "predicted_per_second": 9.04472957954444,
+                "draft_n": 363,
+                "draft_n_accepted": 4,
+                "draft_rounds": 122,
+                "draft_nodes": 363,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 4,
+                "draft_accept_rate": 0.011019283746556474,
+                "mean_accept_len": 0.03305785123966942,
+                "tokens_per_verify": 1.0330578512396693
+              }
+            },
+            "numa_moe_bandwidth": {
+              "content": "\nWe need answer. Need parse. User asks derive decode bandwidth bound for 40-layer MoE top-6 routing, hot expert weights in GPU HBM and cold weights in dual-socket NUMA DDR5. Account routing skew, parallel DDR channels, PCIe traffic and remote NUMA link. Give worked numerical example.\n\nWe need formulate. Need understand architecture. Decode bandwidth bound. MoE top-6 routing. Hot expert weights in GPU HBM, cold weights in dual-socket NUMA DDR5. Need account routing skew, parallel DDR channels, PCIe traffic, remote NUMA link. Worked numerical example.\n\n",
+              "sha256": "e095d50f4ee5ca7a75cbd8e512cce7b70d6727129bdb4afe471c561ecf43de53",
+              "pred_tps": 9.446364098148608,
+              "wall_s": 16.551242710091174,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 65,
+                "prompt_ms": 2997.675,
+                "prompt_per_token_ms": 46.11807692307693,
+                "prompt_per_second": 21.683471356968315,
+                "predicted_n": 128,
+                "predicted_ms": 13550.187,
+                "predicted_per_token_ms": 105.8608359375,
+                "predicted_per_second": 9.446364098148608,
+                "draft_n": 363,
+                "draft_n_accepted": 4,
+                "draft_rounds": 122,
+                "draft_nodes": 363,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 4,
+                "draft_accept_rate": 0.011019283746556474,
+                "mean_accept_len": 0.03305785123966942,
+                "tokens_per_verify": 1.0330578512396693
+              }
+            },
+            "raft_log_compaction": {
+              "content": "\nWe need answer. Need parse question. Raft log compaction follower behind leader snapshot, receives overlapping InstallSnapshot, crashes after persisting snapshot before truncating log. State term,index,commit invariants and recovery rules. Need likely discuss Raft InstallSnapshot RPC and safety. Need be precise. Let's recall Raft paper.\n\nRaft log compaction: each server discards obsolete log entries. Snapshot includes last included index/term. InstallSnapshot RPC leader to follower lagging. Receiver rules:\n1 If snapshot's last included index <= commitIndex? Actually receiver:\n- If snapshot lastIncludedIndex <= commitIndex,",
+              "sha256": "92ba7aa0fc1f6d267b02fd1f3079088a1bc3b981d70e519ca597a4e79349f4e3",
+              "pred_tps": 9.91631328825491,
+              "wall_s": 15.505713991820812,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 50,
+                "prompt_ms": 2595.465,
+                "prompt_per_token_ms": 51.9093,
+                "prompt_per_second": 19.264370738961997,
+                "predicted_n": 128,
+                "predicted_ms": 12908.023,
+                "predicted_per_token_ms": 100.8439296875,
+                "predicted_per_second": 9.91631328825491,
+                "draft_n": 351,
+                "draft_n_accepted": 8,
+                "draft_rounds": 118,
+                "draft_nodes": 351,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 8,
+                "draft_accept_rate": 0.022792022792022793,
+                "mean_accept_len": 0.06837606837606838,
+                "tokens_per_verify": 1.0683760683760684
+              }
+            }
+          },
+          "wall_s": 64.46013897494413,
+          "mean_pred_tps": 9.521787779552584,
+          "wall_agg_pred_tps": 7.9428932072116085
+        },
+        "depths": {
+          "d512": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+                "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+                "pred_tps": 9.957318111498159,
+                "wall_s": 18.72395624103956,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 512,
+                  "prompt_ms": 5868.124,
+                  "prompt_per_token_ms": 11.4611796875,
+                  "prompt_per_second": 87.25105331789172,
+                  "predicted_n": 128,
+                  "predicted_ms": 12854.867,
+                  "predicted_per_token_ms": 100.4286484375,
+                  "predicted_per_second": 9.957318111498159,
+                  "draft_n": 336,
+                  "draft_n_accepted": 13,
+                  "draft_rounds": 113,
+                  "draft_nodes": 336,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 13,
+                  "draft_accept_rate": 0.03869047619047619,
+                  "mean_accept_len": 0.11607142857142858,
+                  "tokens_per_verify": 1.1160714285714286
+                }
+              }
+            },
+            "wall_s": 18.724021662957966,
+            "mean_pred_tps": 9.957318111498159,
+            "wall_agg_pred_tps": 6.836138213470692
+          },
+          "d4096": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system pairs **AMD Instinct MI210** accelerators (HBM2e) with **AMD EPYC** host processors (DDR5) to serve sparse Mixture-of-Experts (MoE) models. The primary bandwidth bottlenecks arise from three interacting factors:\n\n1. **HBM2e capacity and bandwidth limits** on the MI210 for expert weights and KV cache.\n2. **PCIe Gen4 x16 host-device interconnect** for expert offloading and activation transfers.\n3. **NUMA topology and DDR",
+                "sha256": "c720fe4b97f461ef5545a3ec4a8c03fa100e07562e47352d01ad3cd552b1d1ea",
+                "pred_tps": 8.98734841134223,
+                "wall_s": 50.990963608026505,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 4096,
+                  "prompt_ms": 36747.034,
+                  "prompt_per_token_ms": 8.97144384765625,
+                  "prompt_per_second": 111.46477835462856,
+                  "predicted_n": 128,
+                  "predicted_ms": 14242.243,
+                  "predicted_per_token_ms": 111.2675234375,
+                  "predicted_per_second": 8.98734841134223,
+                  "draft_n": 366,
+                  "draft_n_accepted": 3,
+                  "draft_rounds": 123,
+                  "draft_nodes": 366,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 3,
+                  "draft_accept_rate": 0.00819672131147541,
+                  "mean_accept_len": 0.02459016393442623,
+                  "tokens_per_verify": 1.0245901639344261
+                }
+              }
+            },
+            "wall_s": 50.99115298013203,
+            "mean_pred_tps": 8.98734841134223,
+            "wall_agg_pred_tps": 2.510239375247572
+          }
+        }
+      },
+      "4": {
+        "ctx": 40960,
+        "b": 36864,
+        "ub": 512,
+        "np": 1,
+        "n_max": 4,
+        "status": "complete",
+        "vram_before": {
+          "hip0_used_bytes": 24718684160,
+          "hip0_used_gib": 23.021068572998047,
+          "hip0_free_bytes": 43984015360,
+          "hip0_free_gib": 40.96330642700195,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 36546875392,
+          "hip1_used_gib": 34.036930084228516,
+          "hip1_free_bytes": 32155824128,
+          "hip1_free_gib": 29.947444915771484,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 61265559552,
+          "total_used_gib": 57.05799865722656
+        },
+        "server": {
+          "pid": 3837534,
+          "port": 18330,
+          "start": "131415780",
+          "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_np1_n4.log",
+          "load_bytes": 45329,
+          "load_report": {
+            "load_error_count": 0,
+            "load_error_lines": [],
+            "extract_layers": [
+              4,
+              13,
+              21,
+              30,
+              39
+            ],
+            "block_size": 8,
+            "mask_token_id": 128799,
+            "draft_devices": [
+              "ROCm1"
+            ],
+            "draft_model_buffer_devices": [
+              "ROCm1"
+            ],
+            "draft_on_rocm1": true
+          },
+          "oom_count": 0
+        },
+        "load_s": 11.301006442168728,
+        "vram_loaded": {
+          "hip0_used_bytes": 62848086016,
+          "hip0_used_gib": 58.53184127807617,
+          "hip0_free_bytes": 5854613504,
+          "hip0_free_gib": 5.452533721923828,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 59926339584,
+          "hip1_used_gib": 55.810752868652344,
+          "hip1_free_bytes": 8776359936,
+          "hip1_free_gib": 8.173622131347656,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 122774425600,
+          "total_used_gib": 114.34259414672852
+        },
+        "vram_delta": {
+          "hip0_used_bytes": 38129401856,
+          "hip0_used_gib": 35.510772705078125,
+          "hip1_used_bytes": 23379464192,
+          "hip1_used_gib": 21.773822784423828,
+          "total_used_bytes": 61508866048,
+          "total_used_gib": 57.28459548950195
+        },
+        "holdouts": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "python_async_lru": {
+              "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic time\n> - explain cancellation, failed loads and eviction interaction\n\n# Async LRU cache with TTL and single-flight loading\n\nHere's a complete implementation with careful handling of cancellation, failures, and eviction:\n\n```python\nimport asyncio\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Awaitable, Optional, Dict, Tuple\n\nclass AsyncLRUCache:\n    def __init__(",
+              "sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+              "pred_tps": 7.74068792219254,
+              "wall_s": 19.076424948871136,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 38,
+                "prompt_ms": 2537.3,
+                "prompt_per_token_ms": 66.77105263157895,
+                "prompt_per_second": 14.976549875852283,
+                "predicted_n": 128,
+                "predicted_ms": 16535.998,
+                "predicted_per_token_ms": 129.187484375,
+                "predicted_per_second": 7.74068792219254,
+                "draft_n": 478,
+                "draft_n_accepted": 5,
+                "draft_rounds": 121,
+                "draft_nodes": 478,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 5,
+                "draft_accept_rate": 0.010460251046025104,
+                "mean_accept_len": 0.04184100418410042,
+                "tokens_per_verify": 1.0418410041841004
+              }
+            },
+            "rust_lock_free_ring": {
+              "content": "\u6765\u8bf4\u8bf4\n\n## \u8bbe\u8ba1\u601d\u8def\n\n\u6838\u5fc3\u662f\u7ecf\u5178\u7684 **Lamport \u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09\u6709\u754c\u961f\u5217**\uff1a\u7528\u4e24\u4e2a\u539f\u5b50\u7d22\u5f15 `head`\uff08\u6d88\u8d39\u8005\u8bfb\u53d6\u4f4d\u7f6e\uff09\u548c `tail`\uff08\u751f\u4ea7\u8005\u5199\u5165\u4f4d\u7f6e\uff09\uff0c\u5bb9\u91cf\u56fa\u5b9a\u4e3a `N`\uff0c\u6570\u636e\u69fd\u4f4d\u7528 `MaybeUninit<T>` \u907f\u514d\u521d\u59cb\u5316\u5f00\u9500\u3002\u7d22\u5f15\u6309 `N+1` \u53d6\u6a21\uff0c\u4ece\u800c\u533a\u5206\u201c\u7a7a\u201d\u548c\u201c\u6ee1\u201d\u3002\n\n\u5173\u952e\u70b9\uff1a\n- \u751f\u4ea7\u8005\u53ea\u5199 `tail`\uff0c\u6d88\u8d39\u8005\u53ea\u5199 `head`\uff0c\u56e0\u6b64\u5404\u81ea\u662f\u5355\u5199\u8005\u3002\n- \u7528 `Acquire`/`Release`",
+              "sha256": "8f9165fc7c7ca5b7687e0076b45d7eff83846ca10c0be1f93b8530647d6adf19",
+              "pred_tps": 8.174328801391782,
+              "wall_s": 17.94438855093904,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 39,
+                "prompt_ms": 2282.903,
+                "prompt_per_token_ms": 58.53597435897435,
+                "prompt_per_second": 17.083511651612007,
+                "predicted_n": 128,
+                "predicted_ms": 15658.778,
+                "predicted_per_token_ms": 122.334203125,
+                "predicted_per_second": 8.174328801391782,
+                "draft_n": 482,
+                "draft_n_accepted": 5,
+                "draft_rounds": 121,
+                "draft_nodes": 482,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 5,
+                "draft_accept_rate": 0.01037344398340249,
+                "mean_accept_len": 0.04149377593360996,
+                "tokens_per_verify": 1.04149377593361
+              }
+            },
+            "numa_moe_bandwidth": {
+              "content": "\nWe need answer. Need parse. User asks derive decode bandwidth bound for 40-layer MoE top-6 routing, hot expert weights in GPU HBM and cold weights in dual-socket NUMA DDR5. Account routing skew, parallel DDR channels, PCIe traffic, remote NUMA link. Worked numerical example.\n\nWe need formulate. Need understand architecture. Decode token generation memory bandwidth bound. MoE layer: top-6 experts per token? 40 layers. Hot expert weights in GPU HBM, cold in CPU DDR5 dual socket NUMA. Need account routing skew, parallel DDR channels, PCIe traffic,",
+              "sha256": "5304681818ff023cd54a32b0a92bca721ac38387f523dc378254a39846e1844d",
+              "pred_tps": 8.303278276976346,
+              "wall_s": 18.41375726694241,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 65,
+                "prompt_ms": 2995.757,
+                "prompt_per_token_ms": 46.08856923076923,
+                "prompt_per_second": 21.69735395761405,
+                "predicted_n": 128,
+                "predicted_ms": 15415.598,
+                "predicted_per_token_ms": 120.434359375,
+                "predicted_per_second": 8.303278276976346,
+                "draft_n": 474,
+                "draft_n_accepted": 6,
+                "draft_rounds": 120,
+                "draft_nodes": 474,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 6,
+                "draft_accept_rate": 0.012658227848101266,
+                "mean_accept_len": 0.05063291139240506,
+                "tokens_per_verify": 1.0506329113924051
+              }
+            },
+            "raft_log_compaction": {
+              "content": "\nWe need answer. Need parse question. Raft log compaction follower behind leader snapshot, receives overlapping InstallSnapshot, crashes after persisting snapshot before truncating log. State term,index,commit invariants and recovery rules. Need likely discuss Raft InstallSnapshot RPC and safety. Need be precise. Let's recall Raft paper.\n\nRaft log compaction: each server discards obsolete log entries. Snapshot includes last included index/term. InstallSnapshot RPC leader to follower. If follower log shorter than snapshot? Actually InstallSnapshot sent when leader thinks follower needs snapshot. RPC includes lastIncludedIndex/Term, data.",
+              "sha256": "a82033f413dc95103cf21c82fe17e00b72770173a7844332c94966b22a8ec2ce",
+              "pred_tps": 8.46970327585625,
+              "wall_s": 17.638328077970073,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 50,
+                "prompt_ms": 2522.108,
+                "prompt_per_token_ms": 50.44216,
+                "prompt_per_second": 19.824686333812824,
+                "predicted_n": 128,
+                "predicted_ms": 15112.69,
+                "predicted_per_token_ms": 118.067890625,
+                "predicted_per_second": 8.46970327585625,
+                "draft_n": 461,
+                "draft_n_accepted": 10,
+                "draft_rounds": 116,
+                "draft_nodes": 461,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 10,
+                "draft_accept_rate": 0.021691973969631236,
+                "mean_accept_len": 0.08676789587852494,
+                "tokens_per_verify": 1.086767895878525
+              }
+            }
+          },
+          "wall_s": 73.07323085796088,
+          "mean_pred_tps": 8.17199956910423,
+          "wall_agg_pred_tps": 7.006669802177233
+        },
+        "depths": {
+          "d512": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+                "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+                "pred_tps": 8.646247562332352,
+                "wall_s": 20.59955723793246,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 512,
+                  "prompt_ms": 5794.145,
+                  "prompt_per_token_ms": 11.316689453125,
+                  "prompt_per_second": 88.36506507862678,
+                  "predicted_n": 128,
+                  "predicted_ms": 14804.11,
+                  "predicted_per_token_ms": 115.657109375,
+                  "predicted_per_second": 8.646247562332352,
+                  "draft_n": 447,
+                  "draft_n_accepted": 13,
+                  "draft_rounds": 113,
+                  "draft_nodes": 447,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 13,
+                  "draft_accept_rate": 0.029082774049217,
+                  "mean_accept_len": 0.116331096196868,
+                  "tokens_per_verify": 1.116331096196868
+                }
+              }
+            },
+            "wall_s": 20.599622137844563,
+            "mean_pred_tps": 8.646247562332352,
+            "wall_agg_pred_tps": 6.2137062099233855
+          },
+          "d4096": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system combines **MI210 GPUs with HBM2e** and **EPYC CPUs with DDR5** to serve sparse Mixture-of-Experts (MoE) models. The primary bandwidth bottlenecks arise from three interacting factors:\n\n1. **HBM2e capacity and bandwidth on MI210** \u2014 limits how many experts can reside on GPU and how fast they can be fetched.\n2. **PCIe Gen4 x16 interconnect** \u2014 the transfer path between CPU DDR5 and GPU HBM2e for routed experts.\n3",
+                "sha256": "2a69c97988ef311842b53068615afaff77322cc3610c735aa2a75c60e7935f95",
+                "pred_tps": 7.724804794786336,
+                "wall_s": 53.318299907958135,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 4096,
+                  "prompt_ms": 36746.681,
+                  "prompt_per_token_ms": 8.971357666015624,
+                  "prompt_per_second": 111.46584911981576,
+                  "predicted_n": 128,
+                  "predicted_ms": 16569.998,
+                  "predicted_per_token_ms": 129.453109375,
+                  "predicted_per_second": 7.724804794786336,
+                  "draft_n": 486,
+                  "draft_n_accepted": 3,
+                  "draft_rounds": 123,
+                  "draft_nodes": 486,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 3,
+                  "draft_accept_rate": 0.006172839506172839,
+                  "mean_accept_len": 0.024691358024691357,
+                  "tokens_per_verify": 1.0246913580246915
+                }
+              }
+            },
+            "wall_s": 53.318486500997096,
+            "mean_pred_tps": 7.724804794786336,
+            "wall_agg_pred_tps": 2.400668293493408
+          }
+        }
+      },
+      "5": {
+        "ctx": 40960,
+        "b": 36864,
+        "ub": 512,
+        "np": 1,
+        "n_max": 5,
+        "status": "complete",
+        "vram_before": {
+          "hip0_used_bytes": 24718684160,
+          "hip0_used_gib": 23.021068572998047,
+          "hip0_free_bytes": 43984015360,
+          "hip0_free_gib": 40.96330642700195,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 36546875392,
+          "hip1_used_gib": 34.036930084228516,
+          "hip1_free_bytes": 32155824128,
+          "hip1_free_gib": 29.947444915771484,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 61265559552,
+          "total_used_gib": 57.05799865722656
+        },
+        "server": {
+          "pid": 3841856,
+          "port": 18330,
+          "start": "131432657",
+          "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_np1_n5.log",
+          "load_bytes": 45329,
+          "load_report": {
+            "load_error_count": 0,
+            "load_error_lines": [],
+            "extract_layers": [
+              4,
+              13,
+              21,
+              30,
+              39
+            ],
+            "block_size": 8,
+            "mask_token_id": 128799,
+            "draft_devices": [
+              "ROCm1"
+            ],
+            "draft_model_buffer_devices": [
+              "ROCm1"
+            ],
+            "draft_on_rocm1": true
+          },
+          "oom_count": 0
+        },
+        "load_s": 10.697504297830164,
+        "vram_loaded": {
+          "hip0_used_bytes": 62848086016,
+          "hip0_used_gib": 58.53184127807617,
+          "hip0_free_bytes": 5854613504,
+          "hip0_free_gib": 5.452533721923828,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 59926478848,
+          "hip1_used_gib": 55.810882568359375,
+          "hip1_free_bytes": 8776220672,
+          "hip1_free_gib": 8.173492431640625,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 122774564864,
+          "total_used_gib": 114.34272384643555
+        },
+        "vram_delta": {
+          "hip0_used_bytes": 38129401856,
+          "hip0_used_gib": 35.510772705078125,
+          "hip1_used_bytes": 23379603456,
+          "hip1_used_gib": 21.77395248413086,
+          "total_used_bytes": 61509005312,
+          "total_used_gib": 57.284725189208984
+        },
+        "holdouts": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "python_async_lru": {
+              "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic time\n> - explain cancellation, failed loads and eviction interaction\n\n# Async LRU cache with TTL and single-flight loading\n\nHere's a complete implementation with careful handling of cancellation, failures, and eviction:\n\n```python\nimport asyncio\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Awaitable, Optional, Tuple\n\nclass AsyncLRUCache:\n    def __init__(self,",
+              "sha256": "e15d65538e5f3d09dc96b85491d92ec25974a24f29e5915f152e6519d9b4a2d5",
+              "pred_tps": 7.63042467307356,
+              "wall_s": 19.318865429144353,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 38,
+                "prompt_ms": 2541.768,
+                "prompt_per_token_ms": 66.88863157894737,
+                "prompt_per_second": 14.950223623871258,
+                "predicted_n": 128,
+                "predicted_ms": 16774.951,
+                "predicted_per_token_ms": 131.0543046875,
+                "predicted_per_second": 7.63042467307356,
+                "draft_n": 590,
+                "draft_n_accepted": 7,
+                "draft_rounds": 119,
+                "draft_nodes": 590,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 7,
+                "draft_accept_rate": 0.011864406779661017,
+                "mean_accept_len": 0.059322033898305086,
+                "tokens_per_verify": 1.0593220338983051
+              }
+            },
+            "rust_lock_free_ring": {
+              "content": "\u6765\u8bf4\u8bf4\n\n## \u8bbe\u8ba1\u601d\u8def\n\n\u6838\u5fc3\u662f\u7ecf\u5178\u7684 **Lamport \u6709\u754c\u961f\u5217**\uff1a\u7528\u4e24\u4e2a\u539f\u5b50\u7d22\u5f15 `head`\uff08\u6d88\u8d39\u8005\u8bfb\u53d6\u4f4d\u7f6e\uff09\u548c `tail`\uff08\u751f\u4ea7\u8005\u5199\u5165\u4f4d\u7f6e\uff09\uff0c\u914d\u5408 `UnsafeCell<MaybeUninit<T>>` \u5b58\u50a8\u69fd\u4f4d\u3002\u5bb9\u91cf\u5fc5\u987b\u662f 2 \u7684\u5e42\uff0c\u8fd9\u6837\u7d22\u5f15\u56de\u7ed5\u53ef\u4ee5\u7528\u4f4d\u63a9\u7801\u5b8c\u6210\uff0c\u907f\u514d\u9664\u6cd5\u3002\n\n\u5173\u952e\u70b9\u5728\u4e8e\uff1a**\u7d22\u5f15\u672c\u8eab\u4e0d\u7f16\u7801\u201c\u6ee1\u201d\u72b6\u6001**\uff0c\u800c\u662f\u7528 `head` \u548c `tail` \u7684\u5dee\u503c\u5224\u65ad\u3002\u7531\u4e8e `tail` \u53ea\u7531\u751f\u4ea7\u8005\u5199\u3001`head` \u53ea\u7531\u6d88\u8d39\u8005\u5199\uff0c",
+              "sha256": "c3b87f9e46becc69cad207bbad6f12d0e5a2ec7018ecabb0f000fe8ef2c0922c",
+              "pred_tps": 7.687527473151159,
+              "wall_s": 18.934590375050902,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 39,
+                "prompt_ms": 2281.384,
+                "prompt_per_token_ms": 58.497025641025644,
+                "prompt_per_second": 17.094886262023405,
+                "predicted_n": 128,
+                "predicted_ms": 16650.347,
+                "predicted_per_token_ms": 130.0808359375,
+                "predicted_per_second": 7.687527473151159,
+                "draft_n": 605,
+                "draft_n_accepted": 3,
+                "draft_rounds": 123,
+                "draft_nodes": 605,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 3,
+                "draft_accept_rate": 0.0049586776859504135,
+                "mean_accept_len": 0.024793388429752067,
+                "tokens_per_verify": 1.024793388429752
+              }
+            },
+            "numa_moe_bandwidth": {
+              "content": "\nWe need answer. Need parse. User asks derive decode bandwidth bound for 40-layer MoE top-6 routing, hot expert weights in GPU HBM and cold weights in dual-socket NUMA DDR5. Account routing skew, parallel DDR channels, PCIe traffic and remote NUMA link. Give worked numerical example.\n\nWe need formulate. Need understand architecture. Decode bandwidth bound. MoE top-6 routing. Hot expert weights in GPU HBM, cold weights in dual-socket NUMA DDR5. Need account routing skew, parallel DDR channels, PCIe traffic, remote NUMA link. Worked numerical example.\n\n",
+              "sha256": "e095d50f4ee5ca7a75cbd8e512cce7b70d6727129bdb4afe471c561ecf43de53",
+              "pred_tps": 7.630839992135465,
+              "wall_s": 19.70946494396776,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 65,
+                "prompt_ms": 2933.079,
+                "prompt_per_token_ms": 45.12429230769231,
+                "prompt_per_second": 22.161012369595227,
+                "predicted_n": 128,
+                "predicted_ms": 16774.038,
+                "predicted_per_token_ms": 131.047171875,
+                "predicted_per_second": 7.630839992135465,
+                "draft_n": 603,
+                "draft_n_accepted": 4,
+                "draft_rounds": 122,
+                "draft_nodes": 603,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 4,
+                "draft_accept_rate": 0.006633499170812604,
+                "mean_accept_len": 0.03316749585406302,
+                "tokens_per_verify": 1.033167495854063
+              }
+            },
+            "raft_log_compaction": {
+              "content": "\nWe need answer. Need parse scenario. Raft log compaction follower behind leader snapshot, receives overlapping InstallSnapshot, crashes after persisting snapshot before truncating log. Need state term,index,commit invariants and recovery rules. Need likely discuss Raft InstallSnapshot RPC and persistence ordering. Need be precise.\n\nQuestion wording: \"Analyze Raft log compaction when a follower is behind the leader snapshot, receives an overlapping InstallSnapshot, and crashes after persisting the snapshot but before truncating the log. State the term, index and commit invariants and recovery rules.\"\n\nNeed infer maybe from Raft paper. Need analyze edge case.",
+              "sha256": "f4313228e06a144743eff5a06c37323ebff3682add948cfe743077687114afab",
+              "pred_tps": 8.20287346657534,
+              "wall_s": 18.14227345609106,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 50,
+                "prompt_ms": 2534.706,
+                "prompt_per_token_ms": 50.694120000000005,
+                "prompt_per_second": 19.7261536446436,
+                "predicted_n": 128,
+                "predicted_ms": 15604.288,
+                "predicted_per_token_ms": 121.9085,
+                "predicted_per_second": 8.20287346657534,
+                "draft_n": 555,
+                "draft_n_accepted": 13,
+                "draft_rounds": 113,
+                "draft_nodes": 555,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 13,
+                "draft_accept_rate": 0.023423423423423424,
+                "mean_accept_len": 0.11711711711711711,
+                "tokens_per_verify": 1.117117117117117
+              }
+            }
+          },
+          "wall_s": 76.1055040480569,
+          "mean_pred_tps": 7.787916401233881,
+          "wall_agg_pred_tps": 6.727502910652784
+        },
+        "depths": {
+          "d512": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+                "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+                "pred_tps": 7.699979444664248,
+                "wall_s": 22.41201885812916,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 512,
+                  "prompt_ms": 5785.005,
+                  "prompt_per_token_ms": 11.298837890625,
+                  "prompt_per_second": 88.5046771783257,
+                  "predicted_n": 128,
+                  "predicted_ms": 16623.421,
+                  "predicted_per_token_ms": 129.8704765625,
+                  "predicted_per_second": 7.699979444664248,
+                  "draft_n": 562,
+                  "draft_n_accepted": 12,
+                  "draft_rounds": 114,
+                  "draft_nodes": 562,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 12,
+                  "draft_accept_rate": 0.021352313167259787,
+                  "mean_accept_len": 0.10676156583629892,
+                  "tokens_per_verify": 1.1067615658362988
+                }
+              }
+            },
+            "wall_s": 22.41208622790873,
+            "mean_pred_tps": 7.699979444664248,
+            "wall_agg_pred_tps": 5.711204155577786
+          },
+          "d4096": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system pairs **MI210 (HBM2e)** accelerators with **EPYC (DDR5)** host memory to serve sparse Mixture-of-Experts models. The primary bandwidth bottlenecks arise from three sources:\n\n1. **Host\u2194Device interconnect** (PCIe Gen4 x16) \u2014 the dominant bottleneck for expert weights that don't fit in HBM.\n2. **NUMA interleaving** \u2014 cross-socket traffic when routed experts are placed on remote memory.\n3. **HBM2e capacity vs",
+                "sha256": "ad9f55d483e33a62f630086c0305fc543aa5d95b7b2658c8a03e3b9426789878",
+                "pred_tps": 7.322917132096214,
+                "wall_s": 54.23013186897151,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 4096,
+                  "prompt_ms": 36749.125,
+                  "prompt_per_token_ms": 8.971954345703125,
+                  "prompt_per_second": 111.45843608521291,
+                  "predicted_n": 128,
+                  "predicted_ms": 17479.373,
+                  "predicted_per_token_ms": 136.5576015625,
+                  "predicted_per_second": 7.322917132096214,
+                  "draft_n": 610,
+                  "draft_n_accepted": 2,
+                  "draft_rounds": 124,
+                  "draft_nodes": 610,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 2,
+                  "draft_accept_rate": 0.003278688524590164,
+                  "mean_accept_len": 0.01639344262295082,
+                  "tokens_per_verify": 1.0163934426229508
+                }
+              }
+            },
+            "wall_s": 54.230319902068004,
+            "mean_pred_tps": 7.322917132096214,
+            "wall_agg_pred_tps": 2.360303244221115
+          }
+        }
+      },
+      "7": {
+        "ctx": 40960,
+        "b": 36864,
+        "ub": 512,
+        "np": 1,
+        "n_max": 7,
+        "status": "complete",
+        "vram_before": {
+          "hip0_used_bytes": 24718684160,
+          "hip0_used_gib": 23.021068572998047,
+          "hip0_free_bytes": 43984015360,
+          "hip0_free_gib": 40.96330642700195,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 36546875392,
+          "hip1_used_gib": 34.036930084228516,
+          "hip1_free_bytes": 32155824128,
+          "hip1_free_gib": 29.947444915771484,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 61265559552,
+          "total_used_gib": 57.05799865722656
+        },
+        "server": {
+          "pid": 3862984,
+          "port": 18330,
+          "start": "131450199",
+          "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_np1_n7.log",
+          "load_bytes": 45329,
+          "load_report": {
+            "load_error_count": 0,
+            "load_error_lines": [],
+            "extract_layers": [
+              4,
+              13,
+              21,
+              30,
+              39
+            ],
+            "block_size": 8,
+            "mask_token_id": 128799,
+            "draft_devices": [
+              "ROCm1"
+            ],
+            "draft_model_buffer_devices": [
+              "ROCm1"
+            ],
+            "draft_on_rocm1": true
+          },
+          "oom_count": 0
+        },
+        "load_s": 11.812490036012605,
+        "vram_loaded": {
+          "hip0_used_bytes": 62848094208,
+          "hip0_used_gib": 58.5318489074707,
+          "hip0_free_bytes": 5854605312,
+          "hip0_free_gib": 5.452526092529297,
+          "hip0_total_bytes": 68702699520,
+          "hip0_total_gib": 63.984375,
+          "hip1_used_bytes": 59926360064,
+          "hip1_used_gib": 55.81077194213867,
+          "hip1_free_bytes": 8776339456,
+          "hip1_free_gib": 8.173603057861328,
+          "hip1_total_bytes": 68702699520,
+          "hip1_total_gib": 63.984375,
+          "total_used_bytes": 122774454272,
+          "total_used_gib": 114.34262084960938
+        },
+        "vram_delta": {
+          "hip0_used_bytes": 38129410048,
+          "hip0_used_gib": 35.510780334472656,
+          "hip1_used_bytes": 23379484672,
+          "hip1_used_gib": 21.773841857910156,
+          "total_used_bytes": 61508894720,
+          "total_used_gib": 57.28462219238281
+        },
+        "holdouts": {
+          "np": 1,
+          "n_predict": 128,
+          "rows": {
+            "python_async_lru": {
+              "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic clock\n> - cancellation-safe\n> - explain interactions\n\nLet me think through the design carefully.\n\nKey requirements:\n1. Async get-or-load API\n2. Per-entry TTL\n3. Single-flight loading per key (concurrent callers share one load)\n4. LRU eviction\n5. Monotonic clock\n6. Cancellation-safe\n\nLet me design this.\n\nThe core challenge: single-flight + cancellation. If the",
+              "sha256": "09d199f579c413fe26e6a482575e9edc91dd29b40ce4b4b05dc203f6a2ab26df",
+              "pred_tps": 6.144628620086349,
+              "wall_s": 23.379501997027546,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 38,
+                "prompt_ms": 2546.907,
+                "prompt_per_token_ms": 67.02386842105264,
+                "prompt_per_second": 14.920057936940767,
+                "predicted_n": 128,
+                "predicted_ms": 20831.202,
+                "predicted_per_token_ms": 162.743765625,
+                "predicted_per_second": 6.144628620086349,
+                "draft_n": 825,
+                "draft_n_accepted": 6,
+                "draft_rounds": 120,
+                "draft_nodes": 825,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 6,
+                "draft_accept_rate": 0.007272727272727273,
+                "mean_accept_len": 0.05090909090909091,
+                "tokens_per_verify": 1.050909090909091
+              }
+            },
+            "rust_lock_free_ring": {
+              "content": "\u6765\u8bf4\u8bf4\u8fd9\u4e2a\u5b9e\u73b0\n\n# \u6709\u754c\u65e0\u9501 SPSC \u73af\u5f62\u7f13\u51b2\u533a\n\n\u4e0b\u9762\u7ed9\u51fa\u4e00\u4e2a\u5b8c\u6574\u7684 Rust \u5b9e\u73b0\uff0c\u4f7f\u7528\u539f\u5b50\u64cd\u4f5c\u548c `MaybeUninit`\uff0c\u5e76\u89e3\u91ca Acquire/Release \u5185\u5b58\u5e8f\u4ee5\u53ca\u56de\u7ed5\u5904\u7406\u3002\n\n## \u8bbe\u8ba1\u8981\u70b9\n\n- **\u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09**\uff1a\u53ea\u6709\u4e00\u4e2a\u7ebf\u7a0b\u5199\u3001\u4e00\u4e2a\u7ebf\u7a0b\u8bfb\uff0c\u56e0\u6b64\u4e0d\u9700\u8981 CAS \u5faa\u73af\u3002\n- **\u6709\u754c**\uff1a\u5bb9\u91cf\u56fa\u5b9a\u4e3a `N`\uff0c\u7528 `head`/`tail` \u7d22\u5f15\u3002\n- **\u65e0\u9501**\uff1a\u901a\u8fc7 `AtomicUsize` \u548c `UnsafeCell<MaybeUninit<T>>",
+              "sha256": "03951e37113b4a5a34da11f6931ec57722402b84059fb51713811cc3f9f85e68",
+              "pred_tps": 7.176377875765238,
+              "wall_s": 20.185743720969185,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 39,
+                "prompt_ms": 2346.718,
+                "prompt_per_token_ms": 60.17225641025641,
+                "prompt_per_second": 16.618954642185386,
+                "predicted_n": 128,
+                "predicted_ms": 17836.296,
+                "predicted_per_token_ms": 139.3460625,
+                "predicted_per_second": 7.176377875765238,
+                "draft_n": 791,
+                "draft_n_accepted": 10,
+                "draft_rounds": 116,
+                "draft_nodes": 791,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 10,
+                "draft_accept_rate": 0.012642225031605562,
+                "mean_accept_len": 0.08849557522123894,
+                "tokens_per_verify": 1.0884955752212389
+              }
+            },
+            "numa_moe_bandwidth": {
+              "content": "\nWe need answer. Need parse. User asks derive decode bandwidth bound for 40-layer MoE top-6 routing, hot expert weights in GPU HBM and cold weights in dual-socket NUMA DDR5. Account routing skew, parallel DDR channels, PCIe traffic, remote NUMA link. Worked numerical example.\n\nWe need formulate. Need understand architecture. Decode bandwidth bound. MoE top-6 routing. Hot expert weights in GPU HBM, cold weights in dual-socket NUMA DDR5. Need account routing skew, parallel DDR channels, PCIe traffic, remote NUMA link. Give worked numerical example.\n\n",
+              "sha256": "9688e05fe1e72547a485b46fc69fa17b71a59668a16f87105027bfecd4dd8bca",
+              "pred_tps": 7.059487432678411,
+              "wall_s": 21.131487822858617,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 65,
+                "prompt_ms": 2996.765,
+                "prompt_per_token_ms": 46.104076923076924,
+                "prompt_per_second": 21.690055776812663,
+                "predicted_n": 128,
+                "predicted_ms": 18131.628,
+                "predicted_per_token_ms": 141.65334375,
+                "predicted_per_second": 7.059487432678411,
+                "draft_n": 791,
+                "draft_n_accepted": 10,
+                "draft_rounds": 116,
+                "draft_nodes": 791,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 10,
+                "draft_accept_rate": 0.012642225031605562,
+                "mean_accept_len": 0.08849557522123894,
+                "tokens_per_verify": 1.0884955752212389
+              }
+            },
+            "raft_log_compaction": {
+              "content": "\nWe need answer. Need parse scenario. Raft log compaction follower behind leader snapshot, receives overlapping InstallSnapshot, crashes after persisting snapshot before truncating log. Need state term,index,commit invariants and recovery rules. Need likely discuss Raft InstallSnapshot RPC and persistence ordering. Need be precise.\n\nQuestion: \"Analyze Raft log compaction when a follower is behind the leader snapshot, receives an overlapping InstallSnapshot, and crashes after persisting the snapshot but before truncating the log. State the term, index and commit invariants and recovery rules.\"\n\nNeed understand Raft. Leader has snapshot at index S term T?",
+              "sha256": "d0b2e7e833428c35a8b78094037bc2a79da9ba20c1cd89b8afcd40993df5d608",
+              "pred_tps": 6.893109254866198,
+              "wall_s": 21.106660172110423,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 50,
+                "prompt_ms": 2534.887,
+                "prompt_per_token_ms": 50.69774,
+                "prompt_per_second": 19.724745126705844,
+                "predicted_n": 128,
+                "predicted_ms": 18569.269,
+                "predicted_per_token_ms": 145.0724140625,
+                "predicted_per_second": 6.893109254866198,
+                "draft_n": 763,
+                "draft_n_accepted": 14,
+                "draft_rounds": 112,
+                "draft_nodes": 763,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 14,
+                "draft_accept_rate": 0.01834862385321101,
+                "mean_accept_len": 0.12844036697247707,
+                "tokens_per_verify": 1.1284403669724772
+              }
+            }
+          },
+          "wall_s": 85.80368136707693,
+          "mean_pred_tps": 6.818400795849049,
+          "wall_agg_pred_tps": 5.967109940302113
+        },
+        "depths": {
+          "d512": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+                "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+                "pred_tps": 6.648830140933901,
+                "wall_s": 25.038180431816727,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 512,
+                  "prompt_ms": 5785.577,
+                  "prompt_per_token_ms": 11.299955078125,
+                  "prompt_per_second": 88.49592702681167,
+                  "predicted_n": 128,
+                  "predicted_ms": 19251.507,
+                  "predicted_per_token_ms": 150.4023984375,
+                  "predicted_per_second": 6.648830140933901,
+                  "draft_n": 774,
+                  "draft_n_accepted": 13,
+                  "draft_rounds": 113,
+                  "draft_nodes": 774,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 13,
+                  "draft_accept_rate": 0.016795865633074936,
+                  "mean_accept_len": 0.11757105943152454,
+                  "tokens_per_verify": 1.1175710594315245
+                }
+              }
+            },
+            "wall_s": 25.03824603301473,
+            "mean_pred_tps": 6.648830140933901,
+            "wall_agg_pred_tps": 5.112179177056683
+          },
+          "d4096": {
+            "np": 1,
+            "n_predict": 128,
+            "rows": {
+              "slot_0": {
+                "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system pairs **AMD Instinct MI210** accelerators (HBM2e) with **AMD EPYC** host processors (DDR5) to serve sparse Mixture-of-Experts (MoE) models. The primary bandwidth bottlenecks arise from three interacting factors:\n\n1. **HBM2e capacity and bandwidth limits** on the MI210 for expert weights and KV cache.\n2. **PCIe Gen4 x16 host-device interconnect** for expert offloading and activation transfers.\n3. **NUMA topology and DDR",
+                "sha256": "c720fe4b97f461ef5545a3ec4a8c03fa100e07562e47352d01ad3cd552b1d1ea",
+                "pred_tps": 6.6632007611457515,
+                "wall_s": 56.10337406909093,
+                "timings": {
+                  "cache_n": 0,
+                  "prompt_n": 4096,
+                  "prompt_ms": 36891.432,
+                  "prompt_per_token_ms": 9.006697265625,
+                  "prompt_per_second": 111.02849030094576,
+                  "predicted_n": 128,
+                  "predicted_ms": 19209.987,
+                  "predicted_per_token_ms": 150.0780234375,
+                  "predicted_per_second": 6.6632007611457515,
+                  "draft_n": 833,
+                  "draft_n_accepted": 4,
+                  "draft_rounds": 122,
+                  "draft_nodes": 833,
+                  "tree_rrs_rounds": 0,
+                  "tree_rrs_noq": 0,
+                  "tree_rrs_alt": 0,
+                  "draft_acc": 4,
+                  "draft_accept_rate": 0.004801920768307323,
+                  "mean_accept_len": 0.03361344537815126,
+                  "tokens_per_verify": 1.0336134453781514
+                }
+              }
+            },
+            "wall_s": 56.10356390103698,
+            "mean_pred_tps": 6.6632007611457515,
+            "wall_agg_pred_tps": 2.2814949906887136
+          }
+        }
+      }
+    },
+    "dflash2_winner_np1": {
+      "ctx": 40960,
+      "b": 36864,
+      "ub": 512,
+      "np": 1,
+      "n_max": 3,
+      "status": "complete",
+      "vram_before": {
+        "hip0_used_bytes": 24718684160,
+        "hip0_used_gib": 23.021068572998047,
+        "hip0_free_bytes": 43984015360,
+        "hip0_free_gib": 40.96330642700195,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 36546875392,
+        "hip1_used_gib": 34.036930084228516,
+        "hip1_free_bytes": 32155824128,
+        "hip1_free_gib": 29.947444915771484,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 61265559552,
+        "total_used_gib": 57.05799865722656
+      },
+      "server": {
+        "pid": 3866700,
+        "port": 18330,
+        "start": "131469156",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_winner_np1.log",
+        "load_bytes": 45329,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [
+            4,
+            13,
+            21,
+            30,
+            39
+          ],
+          "block_size": 8,
+          "mask_token_id": 128799,
+          "draft_devices": [
+            "ROCm1"
+          ],
+          "draft_model_buffer_devices": [
+            "ROCm1"
+          ],
+          "draft_on_rocm1": true
+        },
+        "oom_count": 0
+      },
+      "load_s": 11.209027824923396,
+      "vram_loaded": {
+        "hip0_used_bytes": 62848094208,
+        "hip0_used_gib": 58.5318489074707,
+        "hip0_free_bytes": 5854605312,
+        "hip0_free_gib": 5.452526092529297,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 59926364160,
+        "hip1_used_gib": 55.81077575683594,
+        "hip1_free_bytes": 8776335360,
+        "hip1_free_gib": 8.173599243164062,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 122774458368,
+        "total_used_gib": 114.34262466430664
+      },
+      "vram_delta": {
+        "hip0_used_bytes": 38129410048,
+        "hip0_used_gib": 35.510780334472656,
+        "hip1_used_bytes": 23379488768,
+        "hip1_used_gib": 21.773845672607422,
+        "total_used_bytes": 61508898816,
+        "total_used_gib": 57.28462600708008
+      },
+      "depths": {
+        "d16384": {
+          "np": 1,
+          "n_predict": 64,
+          "rows": {
+            "slot_0": {
+              "content": "\nThe system uses MI210 HBM2e and EPYC DDR5. The bottleneck is likely the interconnect between the GPUs and the host memory, as well as the NUMA interleaving. Let me analyze the bandwidth hierarchy.\n\nFirst, let's understand the hardware:\n- MI210 has HBM2e",
+              "sha256": "5d423bc540592030733634f171cdb4b406a2fe66513fa5e82efaeb5c37486035",
+              "pred_tps": 9.878590578263365,
+              "wall_s": 171.32027454604395,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 16384,
+                "prompt_ms": 164838.016,
+                "prompt_per_token_ms": 10.0609140625,
+                "prompt_per_second": 99.39454743255342,
+                "predicted_n": 64,
+                "predicted_ms": 6478.657,
+                "predicted_per_token_ms": 101.229015625,
+                "predicted_per_second": 9.878590578263365,
+                "draft_n": 171,
+                "draft_n_accepted": 5,
+                "draft_rounds": 58,
+                "draft_nodes": 171,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 5,
+                "draft_accept_rate": 0.029239766081871343,
+                "mean_accept_len": 0.08771929824561403,
+                "tokens_per_verify": 1.087719298245614
+              }
+            }
+          },
+          "wall_s": 171.32110534515232,
+          "mean_pred_tps": 9.878590578263365,
+          "wall_agg_pred_tps": 0.3735675173882535
+        }
+      }
+    },
+    "dflash2_np4": {
+      "ctx": 32768,
+      "b": 36864,
+      "ub": 512,
+      "np": 4,
+      "n_max": 3,
+      "status": "complete",
+      "vram_before": {
+        "hip0_used_bytes": 24718688256,
+        "hip0_used_gib": 23.021072387695312,
+        "hip0_free_bytes": 43984011264,
+        "hip0_free_gib": 40.96330261230469,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 36546875392,
+        "hip1_used_gib": 34.036930084228516,
+        "hip1_free_bytes": 32155824128,
+        "hip1_free_gib": 29.947444915771484,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 61265563648,
+        "total_used_gib": 57.05800247192383
+      },
+      "server": {
+        "pid": 3870757,
+        "port": 18330,
+        "start": "131489098",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/dflash2_np4.log",
+        "load_bytes": 45558,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [
+            4,
+            13,
+            21,
+            30,
+            39
+          ],
+          "block_size": 8,
+          "mask_token_id": 128799,
+          "draft_devices": [
+            "ROCm1"
+          ],
+          "draft_model_buffer_devices": [
+            "ROCm1"
+          ],
+          "draft_on_rocm1": true
+        },
+        "oom_count": 0
+      },
+      "load_s": 11.222348785027862,
+      "vram_loaded": {
+        "hip0_used_bytes": 62965547008,
+        "hip0_used_gib": 58.6412353515625,
+        "hip0_free_bytes": 5737152512,
+        "hip0_free_gib": 5.3431396484375,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 59837931520,
+        "hip1_used_gib": 55.728416442871094,
+        "hip1_free_bytes": 8864768000,
+        "hip1_free_gib": 8.255958557128906,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 122803478528,
+        "total_used_gib": 114.3696517944336
+      },
+      "vram_delta": {
+        "hip0_used_bytes": 38246858752,
+        "hip0_used_gib": 35.62016296386719,
+        "hip1_used_bytes": 23291056128,
+        "hip1_used_gib": 21.691486358642578,
+        "total_used_bytes": 61537914880,
+        "total_used_gib": 57.311649322509766
+      },
+      "holdouts": {
+        "np": 4,
+        "n_predict": 128,
+        "rows": {
+          "python_async_lru": {
+            "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic clock\n> - cancellation-safe\n> - explain interactions\n\nLet me think through the design carefully.\n\nKey requirements:\n1. Async get-or-load API\n2. Per-entry TTL\n3. Single-flight loading per key (concurrent callers for same key share one load)\n4. LRU eviction\n5. Monotonic clock\n6. Cancellation-safe\n\nLet me design this.\n\nThe core challenge: single-flight + cancellation",
+            "sha256": "b106322b37488cb2ce0944b6c83c497813b4f72ea8e1c625309fadbb2cae5b45",
+            "pred_tps": 1.8452060933029901,
+            "wall_s": 75.40262188902125,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 38,
+              "prompt_ms": 6023.248,
+              "prompt_per_token_ms": 158.50652631578947,
+              "prompt_per_second": 6.3088884933843,
+              "predicted_n": 128,
+              "predicted_ms": 69368.945,
+              "predicted_per_token_ms": 541.9448828125,
+              "predicted_per_second": 1.8452060933029901,
+              "draft_n": 366,
+              "draft_n_accepted": 3,
+              "draft_rounds": 123,
+              "draft_nodes": 366,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0,
+              "draft_acc": 3,
+              "draft_accept_rate": 0.00819672131147541,
+              "mean_accept_len": 0.02459016393442623,
+              "tokens_per_verify": 1.0245901639344261
+            }
+          },
+          "rust_lock_free_ring": {
+            "content": "\u6765\u8bf4\u8bf4\n\n## \u6574\u4f53\u8bbe\u8ba1\n\n\u8fd9\u662f\u4e00\u4e2a\u56fa\u5b9a\u5bb9\u91cf\u3001\u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09\u7684\u65e0\u9501\u73af\u5f62\u7f13\u51b2\u533a\u3002\u6838\u5fc3\u601d\u8def\u662f\uff1a\n\n- \u7528 `AtomicUsize` <br>\u7ef4\u62a4 `head`\uff08\u6d88\u8d39\u8005\u8bfb\u53d6\u4f4d\u7f6e\uff09\u548c `tail`\uff08\u751f\u4ea7\u8005\u5199\u5165\u4f4d\u7f6e\uff09\u3002\n- \u7528 `UnsafeCell<MaybeUninit<T>>` \u5b58\u50a8\u69fd\u4f4d\u3002\n- \u751f\u4ea7\u8005\u53ea\u4fee\u6539 `tail`\uff0c\u6d88\u8d39\u8005\u53ea\u4fee\u6539 `head`\uff0c\u56e0\u6b64\u4e0d\u9700\u8981 CAS \u5faa\u73af\uff0c\u53ea\u9700\u6b63\u786e\u7684\u5185\u5b58\u5e8f\u3002\n- \u5bb9\u91cf\u5fc5\u987b\u662f 2 \u7684\u5e42\uff0c\u8fd9\u6837\u53ef\u4ee5\u7528\u4f4d\u63a9\u7801\u4ee3\u66ff\u53d6\u6a21\uff0c\u907f\u514d\u9664\u6cd5\u3002\n\n\u4e0b\u9762",
+            "sha256": "ee87436b69d84ddca2ef78bca12307faab7abbc890d12f5ea97cb197f3d61c37",
+            "pred_tps": 1.8521380061019557,
+            "wall_s": 75.14358324417844,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 39,
+              "prompt_ms": 6024.051,
+              "prompt_per_token_ms": 154.46284615384616,
+              "prompt_per_second": 6.474048775483475,
+              "predicted_n": 128,
+              "predicted_ms": 69109.321,
+              "predicted_per_token_ms": 539.9165703125,
+              "predicted_per_second": 1.8521380061019557,
+              "draft_n": 360,
+              "draft_n_accepted": 5,
+              "draft_rounds": 121,
+              "draft_nodes": 360,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0,
+              "draft_acc": 5,
+              "draft_accept_rate": 0.013888888888888888,
+              "mean_accept_len": 0.041666666666666664,
+              "tokens_per_verify": 1.0416666666666667
+            }
+          },
+          "numa_moe_bandwidth": {
+            "content": " by 40-layer MoE with top-6 routing, hot expert weights in GPU HBM and cold weights in dual-socket NUMA DDR5. Account for routing skew, parallel DDR channels, PCIe traffic and a remote NUMA link. Give a worked numerical example.\n\n## 1. Model and assumptions\n\nLet the model have \\(L=40\\) MoE layers, top-\\(k=6\\) experts per token, and expert FFN weight size \\(W\\) bytes per expert. Assume:\n\n- **Hot experts** reside in GPU HBM; **cold experts** reside in host DDR5.\n- Each layer has",
+            "sha256": "90fc74cf99ad7606d5a51b769d8ff2b12366120a64f27998cd1f09d741039d11",
+            "pred_tps": 1.8474678310024761,
+            "wall_s": 75.31738938600756,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 65,
+              "prompt_ms": 6024.853,
+              "prompt_per_token_ms": 92.69004615384615,
+              "prompt_per_second": 10.788644967769338,
+              "predicted_n": 128,
+              "predicted_ms": 69284.021,
+              "predicted_per_token_ms": 541.2814140625,
+              "predicted_per_second": 1.8474678310024761,
+              "draft_n": 363,
+              "draft_n_accepted": 4,
+              "draft_rounds": 122,
+              "draft_nodes": 363,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0,
+              "draft_acc": 4,
+              "draft_accept_rate": 0.011019283746556474,
+              "mean_accept_len": 0.03305785123966942,
+              "tokens_per_verify": 1.0330578512396693
+            }
+          },
+          "raft_log_compaction": {
+            "content": "\nThe scenario is a follower that is behind the leader's snapshot. It receives an InstallSnapshot RPC with an overlapping snapshot, persists the snapshot, then crashes before truncating its log. We need to analyze the invariants and recovery rules.\n\nLet me think about this carefully.\n\nIn Raft, InstallSnapshot RPC is sent by leader to a follower that is behind. The RPC contains:\n- term\n- leaderId\n- lastIncludedIndex\n- lastIncludedTerm\n- data (snapshot)\n\nThe follower receives it. The scenario says \"overlapping snapshot\" - meaning the snapshot's lastIncludedIndex overlaps",
+            "sha256": "96e20683b3560c640bbb651249c14114768c3adea377c8192f209683b68eae6c",
+            "pred_tps": 2.1090439660861775,
+            "wall_s": 66.72475545294583,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 50,
+              "prompt_ms": 6022.433,
+              "prompt_per_token_ms": 120.44866,
+              "prompt_per_second": 8.302292445594663,
+              "predicted_n": 128,
+              "predicted_ms": 60691.006,
+              "predicted_per_token_ms": 474.148484375,
+              "predicted_per_second": 2.1090439660861775,
+              "draft_n": 357,
+              "draft_n_accepted": 6,
+              "draft_rounds": 120,
+              "draft_nodes": 357,
+              "tree_rrs_rounds": 0,
+              "tree_rrs_noq": 0,
+              "tree_rrs_alt": 0,
+              "draft_acc": 6,
+              "draft_accept_rate": 0.01680672268907563,
+              "mean_accept_len": 0.05042016806722689,
+              "tokens_per_verify": 1.050420168067227
+            }
+          }
+        },
+        "wall_s": 75.40388233191334,
+        "mean_pred_tps": 1.9134639741233999,
+        "wall_agg_pred_tps": 6.790101307334214
+      },
+      "depths": {
+        "d512": {
+          "np": 4,
+          "n_predict": 128,
+          "rows": {
+            "slot_0": {
+              "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+              "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+              "pred_tps": 1.3054064202376179,
+              "wall_s": 115.34580007917248,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17197.263,
+                "prompt_per_token_ms": 33.588404296875,
+                "prompt_per_second": 29.772179445066346,
+                "predicted_n": 128,
+                "predicted_ms": 98053.754,
+                "predicted_per_token_ms": 766.044953125,
+                "predicted_per_second": 1.3054064202376179,
+                "draft_n": 348,
+                "draft_n_accepted": 9,
+                "draft_rounds": 117,
+                "draft_nodes": 348,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 9,
+                "draft_accept_rate": 0.02586206896551724,
+                "mean_accept_len": 0.07758620689655173,
+                "tokens_per_verify": 1.0775862068965518
+              }
+            },
+            "slot_1": {
+              "content": ", decode throughput.\nSection 0009 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 1. Heterogeneous inference",
+              "sha256": "c739bd02c60b5d6c38609be941f2720491f0640cb93c4fba53bcdb7ff1cc1aff",
+              "pred_tps": 1.3057124153103963,
+              "wall_s": 115.32294398592785,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17198.016,
+                "prompt_per_token_ms": 33.589875,
+                "prompt_per_second": 29.770875896382467,
+                "predicted_n": 128,
+                "predicted_ms": 98030.775,
+                "predicted_per_token_ms": 765.8654296875,
+                "predicted_per_second": 1.3057124153103963,
+                "draft_n": 348,
+                "draft_n_accepted": 9,
+                "draft_rounds": 117,
+                "draft_nodes": 348,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 9,
+                "draft_accept_rate": 0.02586206896551724,
+                "mean_accept_len": 0.07758620689655173,
+                "tokens_per_verify": 1.0775862068965518
+              }
+            },
+            "slot_2": {
+              "content": ", decode throughput.\nSection 0009 for stream 2. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 2. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 2. Heterogeneous inference",
+              "sha256": "72bf88e89c3552e95bb4bdea1e0c2e49dc51aa67b8b5857cb5ca4a7bc3d25b41",
+              "pred_tps": 1.5901847041773185,
+              "wall_s": 97.78579094307497,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17195.733,
+                "prompt_per_token_ms": 33.585416015625,
+                "prompt_per_second": 29.77482844145114,
+                "predicted_n": 128,
+                "predicted_ms": 80493.794,
+                "predicted_per_token_ms": 628.857765625,
+                "predicted_per_second": 1.5901847041773185,
+                "draft_n": 339,
+                "draft_n_accepted": 12,
+                "draft_rounds": 114,
+                "draft_nodes": 339,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 12,
+                "draft_accept_rate": 0.035398230088495575,
+                "mean_accept_len": 0.10619469026548672,
+                "tokens_per_verify": 1.1061946902654867
+              }
+            },
+            "slot_3": {
+              "content": ", decode throughput.\nSection 0009 for stream 3. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 3. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 3. Heterogeneous inference",
+              "sha256": "0e3a58e8ba4c845a7da9c2f2d343e75a1f402edab8a858888173b4ee454d4649",
+              "pred_tps": 1.3011985014096858,
+              "wall_s": 115.66354820714332,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17196.497,
+                "prompt_per_token_ms": 33.586908203125,
+                "prompt_per_second": 29.773505615707666,
+                "predicted_n": 128,
+                "predicted_ms": 98370.848,
+                "predicted_per_token_ms": 768.52225,
+                "predicted_per_second": 1.3011985014096858,
+                "draft_n": 357,
+                "draft_n_accepted": 6,
+                "draft_rounds": 120,
+                "draft_nodes": 357,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 6,
+                "draft_accept_rate": 0.01680672268907563,
+                "mean_accept_len": 0.05042016806722689,
+                "tokens_per_verify": 1.050420168067227
+              }
+            }
+          },
+          "wall_s": 115.66428847587667,
+          "mean_pred_tps": 1.3756255102837547,
+          "wall_agg_pred_tps": 4.426603982497022
+        },
+        "d4096": {
+          "np": 4,
+          "n_predict": 128,
+          "rows": {
+            "slot_0": {
+              "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## 1. System Architecture Overview\n\nThe system is a heterogeneous inference cluster combining:\n- **AMD Instinct MI210** accelerators with **HBM2e** memory\n- **AMD EPYC** host processors with **DDR5** memory\n- Sparse **Mixture-of-Experts (MoE)** models\n\nThe key architectural tension is that MoE models activate only a subset of experts per token, but the routing decisions and expert placement interact with both memory tiers and NUMA topology.\n\n## 2. Primary Bandwidth Bottlenecks",
+              "sha256": "7d4ea5a07d021b33203003057f6401dda04efc3ddca9c7822d7c6853e819340a",
+              "pred_tps": 0.46392616516497087,
+              "wall_s": 415.0785102630034,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 4096,
+                "prompt_ms": 139086.433,
+                "prompt_per_token_ms": 33.95664868164062,
+                "prompt_per_second": 29.449313722784165,
+                "predicted_n": 128,
+                "predicted_ms": 275905.973,
+                "predicted_per_token_ms": 2155.5154140625,
+                "predicted_per_second": 0.46392616516497087,
+                "draft_n": 363,
+                "draft_n_accepted": 4,
+                "draft_rounds": 122,
+                "draft_nodes": 363,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 4,
+                "draft_accept_rate": 0.011019283746556474,
+                "mean_accept_len": 0.03305785123966942,
+                "tokens_per_verify": 1.0330578512396693
+              }
+            },
+            "slot_1": {
+              "content": ", decode throughput.\nSection 0073 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0074 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0075 for stream 1. Heterogeneous inference",
+              "sha256": "c5ce36c47d87298515f8432723b7caa2c14053aeb7b57c0cc415f46d3cf1c118",
+              "pred_tps": 0.6548591235077967,
+              "wall_s": 334.6334807649255,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 4096,
+                "prompt_ms": 139088.493,
+                "prompt_per_token_ms": 33.95715161132812,
+                "prompt_per_second": 29.44887755739794,
+                "predicted_n": 128,
+                "predicted_ms": 195461.887,
+                "predicted_per_token_ms": 1527.0459921875,
+                "predicted_per_second": 0.6548591235077967,
+                "draft_n": 351,
+                "draft_n_accepted": 8,
+                "draft_rounds": 118,
+                "draft_nodes": 351,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 8,
+                "draft_accept_rate": 0.022792022792022793,
+                "mean_accept_len": 0.06837606837606838,
+                "tokens_per_verify": 1.0683760683760684
+              }
+            },
+            "slot_2": {
+              "content": "\n\nThe text is a repetitive template with no actual data. I can't analyze it. Please provide the real content or a specific question.</think>The repeated text describes a heterogeneous inference cluster using MI210 (AMD Instinct GPU with HBM2e) and EPYC (CPU with DDR5), serving sparse MoE models, where expert placement and NUMA interleaving affect prefill latency and decode throughput. But it contains no actual measurements, so I can only explain the general bottlenecks:\n\n1. **HBM2e capacity/bandwidth on MI210** \u2014 sparse MoE models activate only a subset of experts per token,",
+              "sha256": "85e8223531d77044c6c281e552022c025d6729e0f7ad9c0873297e69327121d5",
+              "pred_tps": 0.46412519301353217,
+              "wall_s": 414.95991595694795,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 4096,
+                "prompt_ms": 139087.102,
+                "prompt_per_token_ms": 33.95681201171875,
+                "prompt_per_second": 29.449172073482412,
+                "predicted_n": 128,
+                "predicted_ms": 275787.658,
+                "predicted_per_token_ms": 2154.591078125,
+                "predicted_per_second": 0.46412519301353217,
+                "draft_n": 360,
+                "draft_n_accepted": 5,
+                "draft_rounds": 121,
+                "draft_nodes": 360,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 5,
+                "draft_accept_rate": 0.013888888888888888,
+                "mean_accept_len": 0.041666666666666664,
+                "tokens_per_verify": 1.0416666666666667
+              }
+            },
+            "slot_3": {
+              "content": "\n\n# Bandwidth Bottlenecks in Heterogeneous Sparse MoE Inference\n\n## Executive Summary\n\nThe system combines **MI210 GPUs** (HBM2e, ~1.6 TB/s per GPU) with **EPYC CPUs** (DDR5, ~460 GB/s per socket) to serve sparse Mixture-of-Experts models. The primary bandwidth bottlenecks are:\n\n1. **Host\u2194Device PCIe Gen4 x16** (~32 GB/s per GPU) \u2014 the dominant bottleneck for expert offloading and KV-cache transfers.\n2. **NUMA cross-socket DDR5** (~230 GB/s",
+              "sha256": "d1c43dfd83607b5423fef74824c0260853733e19d79ee6de64c3ea50466f8ae9",
+              "pred_tps": 0.6547380152277945,
+              "wall_s": 334.6690050950274,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 4096,
+                "prompt_ms": 139087.704,
+                "prompt_per_token_ms": 33.956958984375,
+                "prompt_per_second": 29.449044611448905,
+                "predicted_n": 128,
+                "predicted_ms": 195498.042,
+                "predicted_per_token_ms": 1527.328453125,
+                "predicted_per_second": 0.6547380152277945,
+                "draft_n": 351,
+                "draft_n_accepted": 8,
+                "draft_rounds": 118,
+                "draft_nodes": 351,
+                "tree_rrs_rounds": 0,
+                "tree_rrs_noq": 0,
+                "tree_rrs_alt": 0,
+                "draft_acc": 8,
+                "draft_accept_rate": 0.022792022792022793,
+                "mean_accept_len": 0.06837606837606838,
+                "tokens_per_verify": 1.0683760683760684
+              }
+            }
+          },
+          "wall_s": 415.07897715689614,
+          "mean_pred_tps": 0.5594121242285236,
+          "wall_agg_pred_tps": 1.2335001967745252
+        }
+      }
+    },
+    "base_ced_np4": {
+      "ctx": 32768,
+      "b": 36864,
+      "ub": 512,
+      "np": 4,
+      "n_max": null,
+      "status": "complete",
+      "vram_before": {
+        "hip0_used_bytes": 24718688256,
+        "hip0_used_gib": 23.021072387695312,
+        "hip0_free_bytes": 43984011264,
+        "hip0_free_gib": 40.96330261230469,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 36546875392,
+        "hip1_used_gib": 34.036930084228516,
+        "hip1_free_bytes": 32155824128,
+        "hip1_free_gib": 29.947444915771484,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 61265563648,
+        "total_used_gib": 57.05800247192383
+      },
+      "server": {
+        "pid": 4096538,
+        "port": 18330,
+        "start": "131551806",
+        "log": "/mnt/raid0/llm/tmp/s1_ds41f_dflash2_stage3/base_ced_np4.log",
+        "load_bytes": 33552,
+        "load_report": {
+          "load_error_count": 0,
+          "load_error_lines": [],
+          "extract_layers": [],
+          "block_size": null,
+          "mask_token_id": null,
+          "draft_devices": [],
+          "draft_model_buffer_devices": [],
+          "draft_on_rocm1": false
+        },
+        "oom_count": 0
+      },
+      "load_s": 15.279418649850413,
+      "vram_loaded": {
+        "hip0_used_bytes": 62965518336,
+        "hip0_used_gib": 58.64120864868164,
+        "hip0_free_bytes": 5737181184,
+        "hip0_free_gib": 5.343166351318359,
+        "hip0_total_bytes": 68702699520,
+        "hip0_total_gib": 63.984375,
+        "hip1_used_bytes": 56726573056,
+        "hip1_used_gib": 52.83073806762695,
+        "hip1_free_bytes": 11976126464,
+        "hip1_free_gib": 11.153636932373047,
+        "hip1_total_bytes": 68702699520,
+        "hip1_total_gib": 63.984375,
+        "total_used_bytes": 119692091392,
+        "total_used_gib": 111.4719467163086
+      },
+      "vram_delta": {
+        "hip0_used_bytes": 38246830080,
+        "hip0_used_gib": 35.62013626098633,
+        "hip1_used_bytes": 20179697664,
+        "hip1_used_gib": 18.793807983398438,
+        "total_used_bytes": 58426527744,
+        "total_used_gib": 54.413944244384766
+      },
+      "holdouts": {
+        "np": 4,
+        "n_predict": 128,
+        "rows": {
+          "python_async_lru": {
+            "content": ">\n> Requirements:\n> - async get-or-load API\n> - per-entry TTL\n> - single-flight loading per key\n> - LRU eviction\n> - monotonic clock\n> - explain cancellation, failed loads and eviction interaction\n\n# Async LRU + TTL + single-flight cache\n\nHere's a complete implementation with careful handling of cancellation, failures, and eviction:\n\n```python\nimport asyncio\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Awaitable, Callable, Dict, Generic, Optional, TypeVar\n\nK = TypeVar(\"K\")\nV =",
+            "sha256": "f71e70455749333d4fa6596d66d8f0a5023d43fb7ae80c7ccc3e3b2d08b82214",
+            "pred_tps": 8.105635170553645,
+            "wall_s": 23.567129616159946,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 38,
+              "prompt_ms": 7769.956,
+              "prompt_per_token_ms": 204.47252631578948,
+              "prompt_per_second": 4.890632585306789,
+              "predicted_n": 128,
+              "predicted_ms": 15791.483,
+              "predicted_per_token_ms": 123.3709609375,
+              "predicted_per_second": 8.105635170553645,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "rust_lock_free_ring": {
+            "content": "\u6765\u8bf4\u8bf4\u8fd9\u4e2a\u5b9e\u73b0\n\n# \u6709\u754c\u65e0\u9501 SPSC \u73af\u5f62\u7f13\u51b2\u533a\n\n\u4e0b\u9762\u662f\u4e00\u4e2a\u5b8c\u6574\u7684 Rust \n\u5b9e\u73b0\uff0c\u4f7f\u7528\u539f\u5b50\u64cd\u4f5c\u548c `MaybeUninit` \u6765\u6784\u5efa\u4e00\u4e2a\u6709\u754c\u5355\u751f\u4ea7\u8005\u5355\u6d88\u8d39\u8005\uff08SPSC\uff09\u73af\u5f62\u7f13\u51b2\u533a\u3002\n\n## \u8bbe\u8ba1\u8981\u70b9\n\n- **\u5bb9\u91cf\u56fa\u5b9a**\uff1a\u7f13\u51b2\u533a\u5927\u5c0f\u5728\u6784\u9020\u65f6\u786e\u5b9a\uff0c\u4e4b\u540e\u4e0d\u518d\u6539\u53d8\u3002\n- **\u65e0\u9501**\uff1a\u751f\u4ea7\u8005\u53ea\u5199 `head`\uff0c\u6d88\u8d39\u8005\u53ea\u5199 `tail`\uff0c\u4e24\u8005\u901a\u8fc7\u539f\u5b50\u64cd\u4f5c\u534f\u8c03\u3002\n- **Acquire/Release \u8bed\u4e49**\uff1a\u786e\u4fdd\u6570\u636e\u53ef\u89c1\u6027\u3002\n- **\u56de\u7ed5\u5904\u7406**\uff1a\u4f7f\u7528\u4f4d\u63a9\u7801\uff08\u8981\u6c42\u5bb9\u91cf\u4e3a",
+            "sha256": "ebb32bf623c244ee0dc1d79321d660c4295b29959d018d67d441fd5677b978a3",
+            "pred_tps": 8.107669855683476,
+            "wall_s": 23.563290914986283,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 39,
+              "prompt_ms": 7770.659,
+              "prompt_per_token_ms": 199.24766666666665,
+              "prompt_per_second": 5.018879351159278,
+              "predicted_n": 128,
+              "predicted_ms": 15787.52,
+              "predicted_per_token_ms": 123.34,
+              "predicted_per_second": 8.107669855683476,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "numa_moe_bandwidth": {
+            "content": "\n**Assumptions** (state them explicitly):\n- 40 MoE layers, top-6 routing, hidden size 4096, FFN intermediate 14336, bf16 weights.\n- Hot experts in HBM, cold experts in DDR5 across 2 sockets.\n- Routing skew: Zipf-like, say 80% of token-expert assignments hit top 20% of experts.\n- PCIe Gen5 x16 (~64 GB/s), remote NUMA link (~32 GB/s per direction? or ~50 GB/s).\n- Batch size 512 tokens, decode step.\n\nLet me work through this carefully.\n\n",
+            "sha256": "c78e40d5bf8a15acb8637d9b5feed95f18bbfd37b81454ffef89bd7aec2ea590",
+            "pred_tps": 8.105009003208634,
+            "wall_s": 23.568682574201375,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 65,
+              "prompt_ms": 7770.28,
+              "prompt_per_token_ms": 119.54276923076922,
+              "prompt_per_second": 8.36520691661047,
+              "predicted_n": 128,
+              "predicted_ms": 15792.703,
+              "predicted_per_token_ms": 123.3804921875,
+              "predicted_per_second": 8.105009003208634,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          },
+          "raft_log_compaction": {
+            "content": "\nThe scenario is a follower that is behind the leader's snapshot, receives an overlapping InstallSnapshot, and crashes after persisting the snapshot but before truncating the log. I need to understand the invariants around term, index, and commitIndex, and the recovery rules.\n\nLet me think through this carefully.\n\nFirst, let me recall the Raft paper's rules on InstallSnapshot RPC and log compaction.\n\nIn Raft, snapshots are taken at `lastIncludedIndex` and `lastIncludedTerm`. The InstallSnapshot RPC has fields:\n- term\n- leaderId\n- lastIncludedIndex\n- lastIn",
+            "sha256": "37cb395f103685e76a28c6b1584e0f97042b0b9884c0d329a6f964f5ff55130d",
+            "pred_tps": 8.106598219955696,
+            "wall_s": 23.56486609298736,
+            "timings": {
+              "cache_n": 0,
+              "prompt_n": 50,
+              "prompt_ms": 7770.315,
+              "prompt_per_token_ms": 155.4063,
+              "prompt_per_second": 6.434745566942911,
+              "predicted_n": 128,
+              "predicted_ms": 15789.607,
+              "predicted_per_token_ms": 123.3563046875,
+              "predicted_per_second": 8.106598219955696,
+              "draft_n": 0,
+              "draft_acc": 0,
+              "draft_accept_rate": null,
+              "mean_accept_len": null,
+              "tokens_per_verify": null
+            }
+          }
+        },
+        "wall_s": 23.569389168173075,
+        "mean_pred_tps": 8.106228062350363,
+        "wall_agg_pred_tps": 21.7230916060981
+      },
+      "depths": {
+        "d512": {
+          "np": 4,
+          "n_predict": 128,
+          "rows": {
+            "slot_0": {
+              "content": ", decode throughput.\nSection 0009 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 0. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 0. Heterogeneous inference",
+              "sha256": "37b4a09dc2ed6e8098300590c924c99e5da58b5b3b32e98da5186c5f204a0969",
+              "pred_tps": 13.203242881492232,
+              "wall_s": 26.986096274107695,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17281.856,
+                "prompt_per_token_ms": 33.753625,
+                "prompt_per_second": 29.626447529709772,
+                "predicted_n": 128,
+                "predicted_ms": 9694.588,
+                "predicted_per_token_ms": 75.73896875,
+                "predicted_per_second": 13.203242881492232,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            },
+            "slot_1": {
+              "content": ", decode throughput.\nSection 0009 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 1. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 1. Heterogeneous inference",
+              "sha256": "c739bd02c60b5d6c38609be941f2720491f0640cb93c4fba53bcdb7ff1cc1aff",
+              "pred_tps": 13.200139797730545,
+              "wall_s": 26.987872713943943,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17281.457,
+                "prompt_per_token_ms": 33.752845703125,
+                "prompt_per_second": 29.627131554937762,
+                "predicted_n": 128,
+                "predicted_ms": 9696.867,
+                "predicted_per_token_ms": 75.7567734375,
+                "predicted_per_second": 13.200139797730545,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            },
+            "slot_2": {
+              "content": ", decode throughput.\nSection 0009 for stream 2. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 2. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 2. Heterogeneous inference",
+              "sha256": "72bf88e89c3552e95bb4bdea1e0c2e49dc51aa67b8b5857cb5ca4a7bc3d25b41",
+              "pred_tps": 13.197894069784072,
+              "wall_s": 26.98929228214547,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17281.103,
+                "prompt_per_token_ms": 33.752154296875,
+                "prompt_per_second": 29.62773846090727,
+                "predicted_n": 128,
+                "predicted_ms": 9698.517,
+                "predicted_per_token_ms": 75.7696640625,
+                "predicted_per_second": 13.197894069784072,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            },
+            "slot_3": {
+              "content": ", decode throughput.\nSection 0009 for stream 3. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0010 for stream 3. Heterogeneous inference clusters use MI210 HBM2e and EPYC DDR5 to serve sparse Mixture-of-Experts models. Consequently, routed expert placement and NUMA interleaving affect prefill latency and steady-state decode throughput.\nSection 0011 for stream 3. Heterogeneous inference",
+              "sha256": "0e3a58e8ba4c845a7da9c2f2d343e75a1f402edab8a858888173b4ee454d4649",
+              "pred_tps": 13.195132192029995,
+              "wall_s": 26.991183452075347,
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 512,
+                "prompt_ms": 17280.759,
+                "prompt_per_token_ms": 33.751482421875,
+                "prompt_per_second": 29.628328246461862,
+                "predicted_n": 128,
+                "predicted_ms": 9700.547,
+                "predicted_per_token_ms": 75.7855234375,
+                "predicted_per_second": 13.195132192029995,
+                "draft_n": 0,
+                "draft_acc": 0,
+                "draft_accept_rate": null,
+                "mean_accept_len": null,
+                "tokens_per_verify": null
+              }
+            }
+          },
+          "wall_s": 26.99192680604756,
+          "mean_pred_tps": 13.199102235259211,
+          "wall_agg_pred_tps": 18.968634721004285
+        }
+      }
+    }
+  },
+  "greedy_parity": {
+    "3": {
+      "rows": {
+        "python_async_lru": {
+          "base_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "draft_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "exact": true
+        },
+        "rust_lock_free_ring": {
+          "base_sha256": "f6df87eb041bd8729b3f3ff95b4f1b6d3e7326357e01f26d2c8261527c42587b",
+          "draft_sha256": "9cf7c565b8683c5885d6adc7017a02c42adeaaa3d07fe12e7bda5068291a71a1",
+          "exact": false
+        },
+        "numa_moe_bandwidth": {
+          "base_sha256": "71eb65b2d14db0cbf77780d8dcbb804f31d8b7d273d8eda77d6dd1e1e71086aa",
+          "draft_sha256": "e095d50f4ee5ca7a75cbd8e512cce7b70d6727129bdb4afe471c561ecf43de53",
+          "exact": false
+        },
+        "raft_log_compaction": {
+          "base_sha256": "690f716ca7092e7bb15524a74c842dece97ebaee0eca4ae59e3450d5167115a4",
+          "draft_sha256": "92ba7aa0fc1f6d267b02fd1f3079088a1bc3b981d70e519ca597a4e79349f4e3",
+          "exact": false
+        }
+      },
+      "parity_exact_count": 1
+    },
+    "4": {
+      "rows": {
+        "python_async_lru": {
+          "base_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "draft_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "exact": true
+        },
+        "rust_lock_free_ring": {
+          "base_sha256": "f6df87eb041bd8729b3f3ff95b4f1b6d3e7326357e01f26d2c8261527c42587b",
+          "draft_sha256": "8f9165fc7c7ca5b7687e0076b45d7eff83846ca10c0be1f93b8530647d6adf19",
+          "exact": false
+        },
+        "numa_moe_bandwidth": {
+          "base_sha256": "71eb65b2d14db0cbf77780d8dcbb804f31d8b7d273d8eda77d6dd1e1e71086aa",
+          "draft_sha256": "5304681818ff023cd54a32b0a92bca721ac38387f523dc378254a39846e1844d",
+          "exact": false
+        },
+        "raft_log_compaction": {
+          "base_sha256": "690f716ca7092e7bb15524a74c842dece97ebaee0eca4ae59e3450d5167115a4",
+          "draft_sha256": "a82033f413dc95103cf21c82fe17e00b72770173a7844332c94966b22a8ec2ce",
+          "exact": false
+        }
+      },
+      "parity_exact_count": 1
+    },
+    "5": {
+      "rows": {
+        "python_async_lru": {
+          "base_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "draft_sha256": "e15d65538e5f3d09dc96b85491d92ec25974a24f29e5915f152e6519d9b4a2d5",
+          "exact": false
+        },
+        "rust_lock_free_ring": {
+          "base_sha256": "f6df87eb041bd8729b3f3ff95b4f1b6d3e7326357e01f26d2c8261527c42587b",
+          "draft_sha256": "c3b87f9e46becc69cad207bbad6f12d0e5a2ec7018ecabb0f000fe8ef2c0922c",
+          "exact": false
+        },
+        "numa_moe_bandwidth": {
+          "base_sha256": "71eb65b2d14db0cbf77780d8dcbb804f31d8b7d273d8eda77d6dd1e1e71086aa",
+          "draft_sha256": "e095d50f4ee5ca7a75cbd8e512cce7b70d6727129bdb4afe471c561ecf43de53",
+          "exact": false
+        },
+        "raft_log_compaction": {
+          "base_sha256": "690f716ca7092e7bb15524a74c842dece97ebaee0eca4ae59e3450d5167115a4",
+          "draft_sha256": "f4313228e06a144743eff5a06c37323ebff3682add948cfe743077687114afab",
+          "exact": false
+        }
+      },
+      "parity_exact_count": 0
+    },
+    "7": {
+      "rows": {
+        "python_async_lru": {
+          "base_sha256": "08c491616b3d177c82e08eb72bff457a2a153cd792752cde9ed6d40eec1d47cd",
+          "draft_sha256": "09d199f579c413fe26e6a482575e9edc91dd29b40ce4b4b05dc203f6a2ab26df",
+          "exact": false
+        },
+        "rust_lock_free_ring": {
+          "base_sha256": "f6df87eb041bd8729b3f3ff95b4f1b6d3e7326357e01f26d2c8261527c42587b",
+          "draft_sha256": "03951e37113b4a5a34da11f6931ec57722402b84059fb51713811cc3f9f85e68",
+          "exact": false
+        },
+        "numa_moe_bandwidth": {
+          "base_sha256": "71eb65b2d14db0cbf77780d8dcbb804f31d8b7d273d8eda77d6dd1e1e71086aa",
+          "draft_sha256": "9688e05fe1e72547a485b46fc69fa17b71a59668a16f87105027bfecd4dd8bca",
+          "exact": false
+        },
+        "raft_log_compaction": {
+          "base_sha256": "690f716ca7092e7bb15524a74c842dece97ebaee0eca4ae59e3450d5167115a4",
+          "draft_sha256": "d0b2e7e833428c35a8b78094037bc2a79da9ba20c1cd89b8afcd40993df5d608",
+          "exact": false
+        }
+      },
+      "parity_exact_count": 0
+    }
+  },
+  "n_max_sweep": {
+    "3": {
+      "mean_parity_pred_tps": 9.521787779552584,
+      "parity_exact_count": 1,
+      "speedup_vs_arm1": 0.5139911394359264,
+      "speedup_vs_prior_ced": 0.5200321015593984
+    },
+    "4": {
+      "mean_parity_pred_tps": 8.17199956910423,
+      "parity_exact_count": 1,
+      "speedup_vs_arm1": 0.4411288580715618,
+      "speedup_vs_prior_ced": 0.4463134663628744
+    },
+    "5": {
+      "mean_parity_pred_tps": 7.787916401233881,
+      "parity_exact_count": 0,
+      "speedup_vs_arm1": 0.42039584556777787,
+      "speedup_vs_prior_ced": 0.42533677778448287
+    },
+    "7": {
+      "mean_parity_pred_tps": 6.818400795849049,
+      "parity_exact_count": 0,
+      "speedup_vs_arm1": 0.3680608805118693,
+      "speedup_vs_prior_ced": 0.37238671741392954
+    }
+  },
+  "best_n_max": 3,
+  "depth_scaling": {
+    "d512": {
+      "base_pred_tps": 18.179362418514202,
+      "draft_pred_tps": 9.957318111498159,
+      "speedup_vs_arm1": 0.5477264758943053,
+      "speedup_vs_prior_ced": 0.5438185751773982
+    },
+    "d4096": {
+      "base_pred_tps": 17.425482917309004,
+      "draft_pred_tps": 8.98734841134223,
+      "speedup_vs_arm1": 0.5157589292641616,
+      "speedup_vs_prior_ced": 0.49084371443704156
+    },
+    "d16384": {
+      "base_pred_tps": 17.11224913509613,
+      "draft_pred_tps": 9.878590578263365,
+      "speedup_vs_arm1": 0.5772818348000209,
+      "speedup_vs_prior_ced": 0.5395188737445858
+    }
+  },
+  "np4_comparison": {
+    "holdouts": {
+      "draft_wall_agg_pred_tps": 6.790101307334214,
+      "base_wall_agg_pred_tps": 21.7230916060981,
+      "speedup": 0.31257527383570477
+    },
+    "d512": {
+      "draft_wall_agg_pred_tps": 4.426603982497022,
+      "base_wall_agg_pred_tps": 18.968634721004285,
+      "speedup": 0.23336439588851215
+    },
+    "holdout_parity": {
+      "rows": {
+        "python_async_lru": {
+          "base_sha256": "f71e70455749333d4fa6596d66d8f0a5023d43fb7ae80c7ccc3e3b2d08b82214",
+          "draft_sha256": "b106322b37488cb2ce0944b6c83c497813b4f72ea8e1c625309fadbb2cae5b45",
+          "exact": false
+        },
+        "rust_lock_free_ring": {
+          "base_sha256": "ebb32bf623c244ee0dc1d79321d660c4295b29959d018d67d441fd5677b978a3",
+          "draft_sha256": "ee87436b69d84ddca2ef78bca12307faab7abbc890d12f5ea97cb197f3d61c37",
+          "exact": false
+        },
+        "numa_moe_bandwidth": {
+          "base_sha256": "c78e40d5bf8a15acb8637d9b5feed95f18bbfd37b81454ffef89bd7aec2ea590",
+          "draft_sha256": "90fc74cf99ad7606d5a51b769d8ff2b12366120a64f27998cd1f09d741039d11",
+          "exact": false
+        },
+        "raft_log_compaction": {
+          "base_sha256": "37cb395f103685e76a28c6b1584e0f97042b0b9884c0d329a6f964f5ff55130d",
+          "draft_sha256": "96e20683b3560c640bbb651249c14114768c3adea377c8192f209683b68eae6c",
+          "exact": false
+        }
+      },
+      "parity_exact_count": 0
+    }
+  },
+  "coresident_live_probes": {
+    "qwen4": {
+      "name": "qwen4",
+      "port": 18310,
+      "mean_pred_tps": 100.32239057719019,
+      "runs": [
+        {
+          "wall_s": 0.7816926462110132,
+          "pred_tps": 95.17223944740618,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 101.919,
+            "prompt_per_token_ms": 2.1684893617021275,
+            "prompt_per_second": 461.15052149255786,
+            "predicted_n": 64,
+            "predicted_ms": 672.465,
+            "predicted_per_token_ms": 10.507265625,
+            "predicted_per_second": 95.17223944740618,
+            "draft_n": 211,
+            "draft_n_accepted": 31,
+            "draft_rounds": 32,
+            "draft_nodes": 211,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        {
+          "wall_s": 0.7232971908524632,
+          "pred_tps": 105.47254170697421,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 102.267,
+            "prompt_per_token_ms": 2.1758936170212766,
+            "prompt_per_second": 459.5812921079136,
+            "predicted_n": 64,
+            "predicted_ms": 606.793,
+            "predicted_per_token_ms": 9.481140625,
+            "predicted_per_second": 105.47254170697421,
+            "draft_n": 211,
+            "draft_n_accepted": 31,
+            "draft_rounds": 32,
+            "draft_nodes": 211,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        }
+      ],
+      "baseline_pred_tps": 100.90823912683138,
+      "delta_pred_tps": -0.5858485496411845,
+      "regression_pct": 0.58057553546726
+    },
+    "lfm": {
+      "name": "lfm",
+      "port": 18311,
+      "mean_pred_tps": 511.97134143280334,
+      "runs": [
+        {
+          "wall_s": 0.13526788400486112,
+          "pred_tps": 511.89352614656156,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 35,
+            "prompt_ms": 9.506,
+            "prompt_per_token_ms": 0.2716,
+            "prompt_per_second": 3681.8851251840942,
+            "predicted_n": 64,
+            "predicted_ms": 125.026,
+            "predicted_per_token_ms": 1.95353125,
+            "predicted_per_second": 511.89352614656156
+          }
+        },
+        {
+          "wall_s": 0.1352650742046535,
+          "pred_tps": 512.0491567190451,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 35,
+            "prompt_ms": 9.509,
+            "prompt_per_token_ms": 0.2716857142857143,
+            "prompt_per_second": 3680.723525081502,
+            "predicted_n": 64,
+            "predicted_ms": 124.988,
+            "predicted_per_token_ms": 1.9529375,
+            "predicted_per_second": 512.0491567190451
+          }
+        }
+      ],
+      "baseline_pred_tps": 495.2468551395717,
+      "delta_pred_tps": 16.72448629323162,
+      "regression_pct": -3.3769999990243824
+    },
+    "q27": {
+      "name": "q27",
+      "port": 18320,
+      "mean_pred_tps": 49.07901950242163,
+      "runs": [
+        {
+          "wall_s": 1.405268844915554,
+          "pred_tps": 50.25607038362657,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 36,
+            "prompt_ms": 115.879,
+            "prompt_per_token_ms": 3.2188611111111114,
+            "prompt_per_second": 310.6688873738986,
+            "predicted_n": 64,
+            "predicted_ms": 1273.478,
+            "predicted_per_token_ms": 19.89809375,
+            "predicted_per_second": 50.25607038362657,
+            "draft_n": 218,
+            "draft_n_accepted": 31,
+            "draft_rounds": 32,
+            "draft_nodes": 218,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        {
+          "wall_s": 1.468044948996976,
+          "pred_tps": 47.90196862121668,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 36,
+            "prompt_ms": 116.248,
+            "prompt_per_token_ms": 3.229111111111111,
+            "prompt_per_second": 309.6827472300599,
+            "predicted_n": 64,
+            "predicted_ms": 1336.062,
+            "predicted_per_token_ms": 20.87596875,
+            "predicted_per_second": 47.90196862121668,
+            "draft_n": 218,
+            "draft_n_accepted": 31,
+            "draft_rounds": 32,
+            "draft_nodes": 218,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        }
+      ],
+      "baseline_pred_tps": 49.29131119934502,
+      "delta_pred_tps": -0.212291696923387,
+      "regression_pct": 0.43068786720814184
+    }
+  },
+  "errors": [],
+  "speedup_vs_arm1": 0.5139911394359264,
+  "speedup_vs_prior_ced": 0.5200321015593984,
+  "max_cpu_temp_c": 67.0,
+  "thermal_failure": null,
+  "load_error_count": 0,
+  "load_errors": [],
+  "oom_count": 0,
+  "oom_events": [],
+  "checks": {
+    "completed": true,
+    "zero_load_errors": true,
+    "zero_oom": true,
+    "exact_greedy_parity": false,
+    "faster_than_arm1": false,
+    "thermal_under_80c": true,
+    "resident_regressions_under_5pct": true
+  },
+  "verdict": "NO_GO",
+  "coresidency_verdict": "GO",
+  "drafter_v1_verdict": "NO_GO",
+  "root_cause": {
+    "v14_runtime_or_gguf_bug": false,
+    "exact_q8_0_cpu_replay_val_accept_len": 4.0944,
+    "colab_val_accept_len": 4.0972,
+    "s1_numpy_shard_00655_anchor0_exact": "7/7",
+    "summary": "Zero bugs in sealed v14@3be46ad2a (dflash.cpp/speculative.cpp/deepseek41.cpp) or GGUF export (59/59 tensors verified). Live acceptance collapse (0.5%-3.9%, accL 0.025-0.128) was caused by a 3-part Stage-1 training-data defect.",
+    "defects": [
+      "Stage-1 supervision bug (v14_ds41f_dflash_tap_dump.patch:276-282): loss_mask=1 on every token including boilerplate prompts (271/360 val anchors were prompt-only).",
+      "Train/val boilerplate leakage (run_stage1_tap_dump.py:311-313): random shard split leaked verbatim prompt prefixes (272/360 val 7-tok windows in train -> memorized accL=5.309 vs unseen response accL=0.397).",
+      "Chat-template mismatch + truncation: Stage-1 used literal 'User:'/'Assistant:' instead of DeepSeek control tokens (<|User|>/<|Assistant|>) and truncated 117/900 sequences at 1152 tokens before assistant response."
+    ],
+    "remediation": "Keep COLAB-DS41F-1214-DFLASH2-DRAFTER-1 open for a clean post-v14 v2 Stage-1 redump (DeepSeek control-token template, assistant-only loss_mask=1, prompt-family dedup, 2K-5K diverse assistant sequences). Zero C++ rebuild required to drop v2 drafter onto sealed v14@3be46ad2a."
+  }
+}
