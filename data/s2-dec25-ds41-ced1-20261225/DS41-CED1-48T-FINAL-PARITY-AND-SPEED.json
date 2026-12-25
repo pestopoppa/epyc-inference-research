@@ -1,0 +1,281 @@
+{
+  "task_id": "DS41-CED.1",
+  "stage": "stage2_final_48t_exact_and_bounded_replay_parity_and_speed",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4 (40L, L_ced=20, n_swa=128)",
+  "binary": "wt-s2-dspark-anchor-cpu/build-dspark-cpu/bin/llama-server (eb237a79b, -c 16384 -b 8192 -ub 512 --no-jinja --chat-template chatml)",
+  "AA_mean_prefill_ts": 191.954,
+  "AA_floor_max_abs_logprob_diff": 0.0,
+  "arms": [
+    {
+      "arm": "AA0",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "0"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 44240.3,
+      "prompt_per_second": 189.601,
+      "speedup_vs_AA_mean": 0.9877,
+      "delta_pct_vs_AA_mean": -1.23,
+      "layer_count_bound_x": 1.0,
+      "predicted_per_second": 9.147,
+      "sha256": "2f7462d88686cd8ba982d406471f742e63d03ab1ed6599dda5713afa1c5c404c",
+      "greedy128_exact_match_AA0": true,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.0,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.81951
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.3029
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.22907
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.34043
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.00909
+        }
+      ]
+    },
+    {
+      "arm": "AA1",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "0"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 43168.91,
+      "prompt_per_second": 194.306,
+      "speedup_vs_AA_mean": 1.0123,
+      "delta_pct_vs_AA_mean": 1.23,
+      "layer_count_bound_x": 1.0,
+      "predicted_per_second": 9.708,
+      "sha256": "2f7462d88686cd8ba982d406471f742e63d03ab1ed6599dda5713afa1c5c404c",
+      "greedy128_exact_match_AA0": true,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.0,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.81951
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.3029
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.22907
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.34043
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.00909
+        }
+      ]
+    },
+    {
+      "arm": "a_exact_2688",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "2688"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 29419.09,
+      "prompt_per_second": 285.121,
+      "speedup_vs_AA_mean": 1.4854,
+      "delta_pct_vs_AA_mean": 48.54,
+      "layer_count_bound_x": 1.5146,
+      "predicted_per_second": 9.671,
+      "sha256": "2f7462d88686cd8ba982d406471f742e63d03ab1ed6599dda5713afa1c5c404c",
+      "greedy128_exact_match_AA0": true,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.0,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.81951
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.3029
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.22907
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.34043
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.00909
+        }
+      ]
+    },
+    {
+      "arm": "b_134",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "134"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 21380.62,
+      "prompt_per_second": 392.318,
+      "speedup_vs_AA_mean": 2.0438,
+      "delta_pct_vs_AA_mean": 104.38,
+      "layer_count_bound_x": 1.9686,
+      "predicted_per_second": 9.726,
+      "sha256": "7fb5a5a00b62a526dcaee954c4a70899e9916089b7e3e6f9ebf14f3517c6350e",
+      "greedy128_exact_match_AA0": false,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.19312,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.76648
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.41393
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.18882
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.14731
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.19281
+        }
+      ]
+    },
+    {
+      "arm": "b_140",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "140"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 21493.72,
+      "prompt_per_second": 390.253,
+      "speedup_vs_AA_mean": 2.0331,
+      "delta_pct_vs_AA_mean": 103.31,
+      "layer_count_bound_x": 1.9672,
+      "predicted_per_second": 9.29,
+      "sha256": "7fb5a5a00b62a526dcaee954c4a70899e9916089b7e3e6f9ebf14f3517c6350e",
+      "greedy128_exact_match_AA0": false,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.22155,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.74682
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.41648
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.22855
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.16451
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.23064
+        }
+      ]
+    },
+    {
+      "arm": "a_exact_L36",
+      "env": {
+        "LLAMA_DSV41_CED_TAIL": "640",
+        "LLAMA_DSV41_CED_LAYER": "36"
+      },
+      "prompt_n": 8388,
+      "prompt_ms": 42869.15,
+      "prompt_per_second": 195.665,
+      "speedup_vs_AA_mean": 1.0193,
+      "delta_pct_vs_AA_mean": 1.93,
+      "layer_count_bound_x": 1.8582,
+      "predicted_per_second": 9.712,
+      "sha256": "2f7462d88686cd8ba982d406471f742e63d03ab1ed6599dda5713afa1c5c404c",
+      "greedy128_exact_match_AA0": true,
+      "common_prefix_chars_of_300": 300,
+      "first_tok_top5_max_abs_logprob_diff": 0.0,
+      "first_tok_top5": [
+        {
+          "id": 15,
+          "token": "-",
+          "logprob": -0.81951
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logprob": -1.3029
+        },
+        {
+          "id": 19,
+          "token": "1",
+          "logprob": -2.22907
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logprob": -3.34043
+        },
+        {
+          "id": 372,
+          "token": "##",
+          "logprob": -4.00909
+        }
+      ]
+    }
+  ],
+  "paired_stage1_bench_receipt": "EIR@6aaa512f2 (llama-bench pp8192/pp32768: b_134 +91.1%/+88.1%, b_140 +87.9%/+89.2%)",
+  "verdict": "PASS_GO_DEFAULT_OFF_EXACT_2688_BIT_EXACT_1_485X",
+  "summary": "Arm (a) exact tail=2688 (with -b 8192) is 100% BIT-EXACT vs A/A floor (0.000000 top-5 first-token logprob diff, 128/128 identical greedy SHA-256) while delivering +48.54% (1.485x, 98.0% of 1.515x layer-count bound) prefill speedup (191.95 -> 285.12 t/s). Arms (b) bounded replay tail=134/140 deliver +104.38% / +103.31% (2.044x / 2.033x, 392.3 / 390.3 t/s), matching 300/300 prefix chars & exact top-5 token rank order (|delta_lp| 0.04-0.22), and remain strictly default-OFF pending DS41-CED.2 quality gate."
+}
