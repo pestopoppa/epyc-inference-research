@@ -1,5 +1,6 @@
-import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "benchmark"))
 import ds41f_pinned_expert_ab as m
 
 NS = """Per-node process memory usage (in MBs) for PID 1 (x)

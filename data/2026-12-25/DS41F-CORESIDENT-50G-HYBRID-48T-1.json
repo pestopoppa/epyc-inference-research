@@ -1,0 +1,551 @@
+{
+  "schema": "epyc.ds41f.coresident_50g_hybrid_48t.v1",
+  "date_utc": "2026-12-25T12:47:40Z",
+  "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin/llama-server (v14@3be46ad2a)",
+  "hardware": "2x MI210 gfx90a (co-resident ~50 GiB) + 48T EPYC Nodes 2+3 (48-95, --interleave=2,3)",
+  "resident_state": {
+    "timestamp_utc": "2026-12-25T12:47:37Z",
+    "pids": {
+      "qwen4": 1833133,
+      "lfm": 1833411,
+      "q27": 1833646
+    },
+    "load_times_s": {
+      "qwen4": 5.13,
+      "lfm": 1.0,
+      "q27": 5.55
+    },
+    "vram_empty": {
+      "hip0_used_gib": 0.012,
+      "hip0_free_gib": 63.972,
+      "hip0_total_gib": 63.984,
+      "hip1_used_gib": 0.012,
+      "hip1_free_gib": 63.972,
+      "hip1_total_gib": 63.984,
+      "total_used_gib": 0.024
+    },
+    "vram_resident_loaded": {
+      "hip0_used_gib": 39.844,
+      "hip0_free_gib": 24.14,
+      "hip0_total_gib": 63.984,
+      "hip1_used_gib": 32.085,
+      "hip1_free_gib": 31.899,
+      "hip1_total_gib": 63.984,
+      "total_used_gib": 71.929
+    },
+    "resident_baselines": {
+      "qwen4": {
+        "name": "qwen4",
+        "port": 18310,
+        "mean_pred_tps": 89.38,
+        "runs": [
+          {
+            "wall_s": 0.925,
+            "pred_n": 64,
+            "pred_tps": 79.66,
+            "prompt_tps": 431.74,
+            "draft_n": 210,
+            "draft_acc": 31
+          },
+          {
+            "wall_s": 0.767,
+            "pred_n": 64,
+            "pred_tps": 99.1,
+            "prompt_tps": 432.28,
+            "draft_n": 210,
+            "draft_acc": 31
+          }
+        ]
+      },
+      "lfm": {
+        "name": "lfm",
+        "port": 18311,
+        "mean_pred_tps": 515.63,
+        "runs": [
+          {
+            "wall_s": 0.136,
+            "pred_n": 64,
+            "pred_tps": 515.86,
+            "prompt_tps": 3408.57,
+            "draft_n": 0,
+            "draft_acc": 0
+          },
+          {
+            "wall_s": 0.136,
+            "pred_n": 64,
+            "pred_tps": 515.4,
+            "prompt_tps": 3414.23,
+            "draft_n": 0,
+            "draft_acc": 0
+          }
+        ]
+      },
+      "q27": {
+        "name": "q27",
+        "port": 18320,
+        "mean_pred_tps": 54.46,
+        "runs": [
+          {
+            "wall_s": 1.378,
+            "pred_n": 64,
+            "pred_tps": 53.03,
+            "prompt_tps": 245.17,
+            "draft_n": 198,
+            "draft_acc": 34
+          },
+          {
+            "wall_s": 1.327,
+            "pred_n": 64,
+            "pred_tps": 55.89,
+            "prompt_tps": 235.33,
+            "draft_n": 198,
+            "draft_acc": 34
+          }
+        ]
+      }
+    }
+  },
+  "vram_before_ds41f": {
+    "hip0_used_gib": 39.933,
+    "hip0_free_gib": 24.051,
+    "hip0_total_gib": 63.984,
+    "hip1_used_gib": 32.153,
+    "hip1_free_gib": 31.832,
+    "hip1_total_gib": 63.984,
+    "total_used_gib": 72.086
+  },
+  "arms": {
+    "raw": {
+      "gpu_moe_layers": {
+        "rocm0": 2,
+        "rocm1": 3,
+        "total": 5
+      },
+      "load_s": 10.15,
+      "vram_loaded": {
+        "hip0_used_gib": 62.08,
+        "hip0_free_gib": 1.904,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 57.684,
+        "hip1_free_gib": 6.3,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 119.764
+      },
+      "ds41f_vram_delta_gib": 47.68,
+      "peak_vram": {
+        "hip0_used_gib": 63.0,
+        "hip0_free_gib": 0.985,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 58.013,
+        "hip1_free_gib": 5.971,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 121.013
+      },
+      "max_cpu_temp_c": 58.25,
+      "thermal_tripped": false,
+      "np1_d512": {
+        "np": 1,
+        "approx_prompt_toks": 512,
+        "n_predict": 128,
+        "batch_wall_s": 20.151,
+        "total_prompt_n": 788,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 61.94,
+        "sum_pred_tps": 17.25,
+        "wall_agg_pred_tps": 6.35,
+        "per_slot_pred_tps": 17.25,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 20.149,
+            "prompt_n": 788,
+            "prompt_ms": 12722.7,
+            "prompt_tps": 61.94,
+            "pred_n": 128,
+            "pred_ms": 7420.4,
+            "pred_tps": 17.25,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference\n\n## 1. System Architecture "
+          }
+        ]
+      },
+      "np1_d4096": {
+        "np": 1,
+        "approx_prompt_toks": 4096,
+        "n_predict": 128,
+        "batch_wall_s": 70.562,
+        "total_prompt_n": 6413,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 101.11,
+        "sum_pred_tps": 17.95,
+        "wall_agg_pred_tps": 1.81,
+        "per_slot_pred_tps": 17.95,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 70.562,
+            "prompt_n": 6413,
+            "prompt_ms": 63425.7,
+            "prompt_tps": 101.11,
+            "pred_n": 128,
+            "pred_ms": 7129.1,
+            "pred_tps": 17.95,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference\n\n## 1. System Architecture "
+          }
+        ]
+      },
+      "np4_d512": {
+        "np": 4,
+        "approx_prompt_toks": 512,
+        "n_predict": 128,
+        "batch_wall_s": 42.331,
+        "total_prompt_n": 3152,
+        "total_pred_n": 512,
+        "mean_prompt_tps": 28.27,
+        "sum_pred_tps": 35.44,
+        "wall_agg_pred_tps": 12.1,
+        "per_slot_pred_tps": 8.86,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 42.329,
+            "prompt_n": 788,
+            "prompt_ms": 27876.5,
+            "prompt_tps": 28.27,
+            "pred_n": 128,
+            "pred_ms": 14446.6,
+            "pred_tps": 8.86,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference Clusters\n\n## 1. System Arch"
+          },
+          {
+            "wall_s": 42.326,
+            "prompt_n": 788,
+            "prompt_ms": 27876.4,
+            "prompt_tps": 28.27,
+            "pred_n": 128,
+            "pred_ms": 14445.1,
+            "pred_tps": 8.86,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": " \nThe prompt contains 10 identical sections. I should analyze the technical content, not repeat it. Let me provide a det"
+          },
+          {
+            "wall_s": 42.329,
+            "prompt_n": 788,
+            "prompt_ms": 27876.6,
+            "prompt_tps": 28.27,
+            "pred_n": 128,
+            "pred_ms": 14447.6,
+            "pred_tps": 8.86,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": "\n\n<answer>\nThe repeated text describes a heterogeneous inference cluster where AMD Instinct MI210 accelerators (HBM2e) a"
+          },
+          {
+            "wall_s": 42.323,
+            "prompt_n": 788,
+            "prompt_ms": 27876.1,
+            "prompt_tps": 28.27,
+            "pred_n": 128,
+            "pred_ms": 14443.2,
+            "pred_tps": 8.86,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": " \nThe prompt contains 10 identical sections. I should not repeat the analysis 10 times; instead provide one consolidated"
+          }
+        ]
+      },
+      "coresident_live_probes": {
+        "qwen4": {
+          "name": "qwen4",
+          "port": 18310,
+          "mean_pred_tps": 99.7,
+          "runs": [
+            {
+              "wall_s": 0.767,
+              "pred_n": 64,
+              "pred_tps": 99.28,
+              "prompt_tps": 426.81,
+              "draft_n": 210,
+              "draft_acc": 31
+            },
+            {
+              "wall_s": 0.761,
+              "pred_n": 64,
+              "pred_tps": 100.13,
+              "prompt_tps": 427.26,
+              "draft_n": 210,
+              "draft_acc": 31
+            }
+          ]
+        },
+        "lfm": {
+          "name": "lfm",
+          "port": 18311,
+          "mean_pred_tps": 516.02,
+          "runs": [
+            {
+              "wall_s": 0.136,
+              "pred_n": 64,
+              "pred_tps": 515.92,
+              "prompt_tps": 3418.96,
+              "draft_n": 0,
+              "draft_acc": 0
+            },
+            {
+              "wall_s": 0.135,
+              "pred_n": 64,
+              "pred_tps": 516.13,
+              "prompt_tps": 3426.56,
+              "draft_n": 0,
+              "draft_acc": 0
+            }
+          ]
+        },
+        "q27": {
+          "name": "q27",
+          "port": 18320,
+          "mean_pred_tps": 56.14,
+          "runs": [
+            {
+              "wall_s": 1.312,
+              "pred_n": 64,
+              "pred_tps": 56.13,
+              "prompt_tps": 243.94,
+              "draft_n": 198,
+              "draft_acc": 34
+            },
+            {
+              "wall_s": 1.311,
+              "pred_n": 64,
+              "pred_tps": 56.15,
+              "prompt_tps": 243.97,
+              "draft_n": 198,
+              "draft_acc": 34
+            }
+          ]
+        }
+      }
+    },
+    "ced_tail2688": {
+      "gpu_moe_layers": {
+        "rocm0": 2,
+        "rocm1": 3,
+        "total": 5
+      },
+      "ced_tail": 2688,
+      "batch_b": 36864,
+      "ubatch_ub": 512,
+      "load_s": 10.09,
+      "vram_loaded": {
+        "hip0_used_gib": 61.971,
+        "hip0_free_gib": 2.014,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 57.611,
+        "hip1_free_gib": 6.374,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 119.582
+      },
+      "ds41f_vram_delta_gib": 47.5,
+      "peak_vram": {
+        "hip0_used_gib": 62.887,
+        "hip0_free_gib": 1.098,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 57.898,
+        "hip1_free_gib": 6.086,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 120.785
+      },
+      "max_cpu_temp_c": 61.88,
+      "thermal_tripped": false,
+      "np1_d4096": {
+        "np": 1,
+        "approx_prompt_toks": 4096,
+        "n_predict": 128,
+        "batch_wall_s": 54.497,
+        "total_prompt_n": 6413,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 135.01,
+        "sum_pred_tps": 18.31,
+        "wall_agg_pred_tps": 2.35,
+        "per_slot_pred_tps": 18.31,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 54.497,
+            "prompt_n": 6413,
+            "prompt_ms": 47499.9,
+            "prompt_tps": 135.01,
+            "pred_n": 128,
+            "pred_ms": 6992.4,
+            "pred_tps": 18.31,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference\n\n## 1. System Architecture "
+          }
+        ]
+      },
+      "np1_d8192": {
+        "np": 1,
+        "approx_prompt_toks": 8192,
+        "n_predict": 128,
+        "batch_wall_s": 82.944,
+        "total_prompt_n": 12788,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 169.65,
+        "sum_pred_tps": 16.94,
+        "wall_agg_pred_tps": 1.54,
+        "per_slot_pred_tps": 16.94,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 82.944,
+            "prompt_n": 12788,
+            "prompt_ms": 75378.0,
+            "prompt_tps": 169.65,
+            "pred_n": 128,
+            "pred_ms": 7556.7,
+            "pred_tps": 16.94,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": ", we need answer. Need parse request. They provide repeated text sections 0000-0169. Ask \"Write a detailed technical ana"
+          }
+        ]
+      },
+      "np1_d16384": {
+        "np": 1,
+        "approx_prompt_toks": 16384,
+        "n_predict": 64,
+        "batch_wall_s": 147.997,
+        "total_prompt_n": 25613,
+        "total_pred_n": 64,
+        "mean_prompt_tps": 177.49,
+        "sum_pred_tps": 17.42,
+        "wall_agg_pred_tps": 0.43,
+        "per_slot_pred_tps": 17.42,
+        "draft_n": 0,
+        "draft_acc": 0,
+        "draft_accept_rate": null,
+        "rows": [
+          {
+            "wall_s": 147.996,
+            "prompt_n": 25613,
+            "prompt_ms": 144308.5,
+            "prompt_tps": 177.49,
+            "pred_n": 64,
+            "pred_ms": 3674.6,
+            "pred_tps": 17.42,
+            "draft_n": 0,
+            "draft_acc": 0,
+            "text_head": ", we need to produce a technical analysis. The user asks: \"Write a detailed technical analysis of the memory-bandwidth a"
+          }
+        ]
+      }
+    },
+    "dspark_ced": {
+      "status": "PASS",
+      "gpu_moe_layers": {
+        "rocm0": 2,
+        "rocm1": 1,
+        "total": 3
+      },
+      "dspark_model": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+      "load_s": 12.28,
+      "vram_loaded": {
+        "hip0_used_gib": 62.178,
+        "hip0_free_gib": 1.807,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 53.742,
+        "hip1_free_gib": 10.242,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 115.92
+      },
+      "ds41f_plus_dspark_vram_delta_gib": 43.83,
+      "peak_vram": {
+        "hip0_used_gib": 62.573,
+        "hip0_free_gib": 1.412,
+        "hip0_total_gib": 63.984,
+        "hip1_used_gib": 54.251,
+        "hip1_free_gib": 9.733,
+        "hip1_total_gib": 63.984,
+        "total_used_gib": 116.824
+      },
+      "max_cpu_temp_c": 49.88,
+      "thermal_tripped": false,
+      "np1_d512": {
+        "np": 1,
+        "approx_prompt_toks": 512,
+        "n_predict": 128,
+        "batch_wall_s": 19.273,
+        "total_prompt_n": 788,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 68.01,
+        "sum_pred_tps": 16.66,
+        "wall_agg_pred_tps": 6.64,
+        "per_slot_pred_tps": 16.66,
+        "draft_n": 437,
+        "draft_acc": 17,
+        "draft_accept_rate": 0.0389,
+        "rows": [
+          {
+            "wall_s": 19.273,
+            "prompt_n": 788,
+            "prompt_ms": 11586.0,
+            "prompt_tps": 68.01,
+            "pred_n": 128,
+            "pred_ms": 7683.2,
+            "pred_tps": 16.66,
+            "draft_n": 437,
+            "draft_acc": 17,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference\n\n## 1. System Architecture "
+          }
+        ]
+      },
+      "np1_d4096": {
+        "np": 1,
+        "approx_prompt_toks": 4096,
+        "n_predict": 128,
+        "batch_wall_s": 73.807,
+        "total_prompt_n": 6413,
+        "total_pred_n": 128,
+        "mean_prompt_tps": 97.65,
+        "sum_pred_tps": 15.75,
+        "wall_agg_pred_tps": 1.73,
+        "per_slot_pred_tps": 15.75,
+        "draft_n": 174,
+        "draft_acc": 82,
+        "draft_accept_rate": 0.4713,
+        "rows": [
+          {
+            "wall_s": 73.806,
+            "prompt_n": 6413,
+            "prompt_ms": 65676.2,
+            "prompt_tps": 97.65,
+            "pred_n": 128,
+            "pred_ms": 8125.3,
+            "pred_tps": 15.75,
+            "draft_n": 174,
+            "draft_acc": 82,
+            "text_head": "\n\n# Technical Analysis: Memory-Bandwidth and PCIe Bottlenecks in Heterogeneous MoE Inference\n\n## 1. System Architecture "
+          }
+        ]
+      },
+      "np4_note": "draft-dspark requires --parallel 1 on v14@3be46ad2a (llama.cpp issue #26741)."
+    }
+  }
+}
