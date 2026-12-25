@@ -502,8 +502,8 @@ class SubprocessRunner:
        tail's.
     4. **Kill by captured pid only.** The child gets its own session
        (`start_new_session=True`), so the only pgid this module ever signals is
-       one it created. SIGTERM, then SIGKILL, then VERIFY — and a survivor is
-       causes an infrastructure refusal rather than a clean orphan list.
+       one it created. The owned worktree path uses shared group escalation
+       with a live-member census. A survivor causes an infrastructure refusal.
     """
 
     def __init__(self, *, term_grace_s: float = 10.0, kill_grace_s: float = 5.0,
@@ -3972,10 +3972,9 @@ def audit_process_discipline(source: Optional[str] = None) -> schemas.Check:
        either take a name or hand a command line to a shell.
     2. **No `shell=True`.** A shell turns argv into a string, and a string can
        carry a pipeline.
-    3. **Signals go to a captured pid.** `os.kill` / `os.killpg` are permitted
-       (they are how a launched child is stopped) and every call site is
-       reported, so a reader can check by eye that the argument is a pid this
-       module captured rather than one it discovered.
+    3. **Signals go to a captured pid.** Report direct signal calls and the
+       owned communication and cleanup calls that can escalate through the
+       shared group helper.
 
     COULD_NOT_CHECK when the source cannot be read: an unreadable module is not
     an audited one.
@@ -4005,7 +4004,7 @@ def audit_process_discipline(source: Optional[str] = None) -> schemas.Check:
                     f"line {node.lineno}: call to {name!r} — a name-pattern or shell-bearing "
                     "process call. Capture the pid you spawned and signal only that "
                     "(INC-20260731).")
-            if name in ("kill", "killpg"):
+            if name in ("kill", "killpg", "_communicate_owned", "abort_known"):
                 signal_sites.append(f"line {node.lineno}: {name}")
             for keyword in node.keywords:
                 if keyword.arg == "shell" and isinstance(keyword.value, ast.Constant) \

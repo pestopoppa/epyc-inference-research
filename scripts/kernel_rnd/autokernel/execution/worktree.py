@@ -156,6 +156,7 @@ from typing import Any, ClassVar, Iterable, Mapping, Optional, Sequence
 
 from .. import schemas, storage
 from ..evaluator import integrity
+from . import _process_group
 from . import sandbox as process_sandbox
 
 __all__ = [
@@ -1312,36 +1313,19 @@ class _OwnedPipes:
 def _terminate_owned(session: _OwnedSession, *, grace_s: float,
                      pipes: Optional[_OwnedPipes] = None) -> tuple:
     """TERM → grace → KILL, even when the reserved leader has already exited."""
-    sent = []
     session.termination_attempted = True
     pgid = session.pid
     term_grace = grace_s if session.term_grace_s is None else session.term_grace_s
-    for sig, phase_grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, grace_s)):
-        if session.verified_empty():
-            return tuple(sent)
-        session.validate()
-        try:
-            os.killpg(pgid, sig)
-            sent.append(sig.name)
-        except ProcessLookupError:
-            # Absence from killpg alone is not a group-cleanup proof.
-            pass
-        except PermissionError as exc:
-            raise ProcessEscalationFailed(f"not permitted to signal owned group {pgid}") from exc
-        deadline = time.monotonic() + phase_grace
-        while True:
-            if session.verified_empty():
-                return tuple(sent)
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            if pipes is None:
-                time.sleep(min(0.05, remaining))
-            else:
-                pipes.pump(min(0.05, remaining))
-    if not session.verified_empty():
-        raise ProcessEscalationFailed(f"owned group {pgid} survived {sent}")
-    return tuple(sent)
+    try:
+        return _process_group.terminate_process_group(
+            pgid, grace_s=term_grace, kill_grace_s=grace_s,
+            verified_empty=session.verified_empty, validate=session.validate,
+            pump=time.sleep if pipes is None else pipes.pump,
+        )
+    except PermissionError as exc:
+        raise ProcessEscalationFailed(f"not permitted to signal owned group {pgid}") from exc
+    except _process_group.ProcessGroupSurvived as exc:
+        raise ProcessEscalationFailed(str(exc)) from exc
 
 
 def _communicate_owned(session: _OwnedSession, *, timeout_s: float,
@@ -3367,9 +3351,7 @@ def build_identity(result: BuildResult, *, candidate_id: str, campaign_id: str,
 # never asks a shell to re-interpret an argv it validated.
 # =============================================================================
 
-#: The only expression allowed as `os.killpg`'s first argument. It is a local
-#: assigned from `os.getpgid(proc.pid)` on a child started with
-#: `start_new_session=True`, so the group is exactly the child we launched.
+#: The local used to pass the reserved session leader's PID to group signalling.
 _OWNED_PGID_NAMES = ("pgid",)
 
 
@@ -3397,9 +3379,8 @@ def audit_no_name_pattern_process_ops(source: Optional[str] = None, *,
 
     * `NAME_PATTERN_BINARY_IN_ARGV` — a `pkill`/`pgrep`/`killall`/… literal used
       as a command. INC-20260731 in one rule.
-    * `UNOWNED_SIGNAL` — `os.kill(...)` at all, or `os.killpg(x, …)` where `x`
-      is not the owned-pgid local. Signalling something we did not launch is
-      denial 8's second clause.
+    * `UNOWNED_SIGNAL` — `os.kill(...)` at all, or group signalling (directly
+      or through the shared helper) without the owned-pgid local.
     * `SHELL_TRUE` — `shell=True` anywhere; it hands a validated argv back to a
       word-splitter.
     * `SUBPROCESS_OUTSIDE_RUN_OWNED` — a `subprocess.*` call outside
@@ -3451,11 +3432,11 @@ def audit_no_name_pattern_process_ops(source: Optional[str] = None, *,
                 findings.append(
                     f"UNOWNED_SIGNAL: os.kill at line {node.lineno}; signal the process "
                     "GROUP this module created, never a bare pid")
-            if name == "os.killpg":
+            if name in {"os.killpg", "_process_group.terminate_process_group"}:
                 first = node.args[0] if node.args else None
                 if not (isinstance(first, ast.Name) and first.id in _OWNED_PGID_NAMES):
                     findings.append(
-                        f"UNOWNED_SIGNAL: os.killpg at line {node.lineno} whose first "
+                        f"UNOWNED_SIGNAL: {name} at line {node.lineno} whose first "
                         f"argument is not one of {list(_OWNED_PGID_NAMES)}")
             for kw in node.keywords:
                 if kw.arg == "shell" and isinstance(kw.value, ast.Constant) \
