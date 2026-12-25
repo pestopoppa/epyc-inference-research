@@ -1,0 +1,350 @@
+{
+  "schema": "epyc.receipt.v1",
+  "date_utc": "2026-12-25T04:27:07Z",
+  "boxes": [
+    "MODEL-GLIMMER15-30B-V14-PORT-AND-EVAL-1",
+    "QUANT-GLIMMER15-RCO-ARM-1"
+  ],
+  "verdicts": {
+    "MODEL-GLIMMER15-30B-V14-PORT-AND-EVAL-1": {
+      "overall": "GO_CANDIDATE_SPECIALIST_Q8_0_ONLY (Q4_K_M NO_KEEP on KLD; Q8_0 + dflash-Q8_0 clears all 3 gates on 1x MI210)",
+      "q8_0_plus_dflash_q8_n15": "GO (candidate specialist; KLD=0 ref, ABBA cold 142.05 / prefix 123.19 / n7 112.40 t/s >= 110, 12/12 chat vs 11/12 Qwen4 & 9/12 Q38; 32.94 GiB VRAM on 1x MI210; NOT a :8070 replacement \u2014 Qwen4 is 2.03x faster chat tok/s & 1.60x faster wall)",
+      "q4_k_m_plus_dflash_q8_n15": "NO_KEEP (fails KLD <= 0.01 gate: Mean KLD 0.024899 +/- 0.000923 vs Q8_0 [2.49x over limit], AND strictly slower than Q8_0 on DFlash2 ABBA: 127.29 vs 142.05 cold, 112.08 vs 123.19 prefix)"
+    },
+    "QUANT-GLIMMER15-RCO-ARM-1": {
+      "overall": "NO_KEEP (fails both KLD <= 0.01 [0.098455 +/- 0.003464, 9.85x over limit] and MI210 DFlash2 >= 110 t/s [83.23 cold / 52.29 prefix, -41.4%/-57.6% vs Q8_0])"
+    }
+  },
+  "build": {
+    "branch": "experimental/v14-glimmer15-20261221",
+    "commit": "4ad48b4e1",
+    "phase_a_receipt": "EIR@c7264afc8",
+    "hardware": "1x AMD Instinct MI210 (gfx90a, 64 GiB HBM2e, ROCm HIP) + bounded EPYC 9655 Node-0 16T CPU screen",
+    "production_untouched": true
+  },
+  "artifacts_stock_unedited": {
+    "repo": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+    "excluded_uncensored_intake_4435": true,
+    "reference_precision_note": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF ships Q8_0 (29.613 GB) as its highest-precision text GGUF (no BF16/F16 text GGUF in repo); Q8_0 is used as the full-precision KLD reference.",
+    "files": {
+      "Q8_0": {
+        "size_gb": 29.613,
+        "sha256_verified": true
+      },
+      "Q4_K_M": {
+        "size_gb": 16.935,
+        "sha256_prefix": "0e9c64737b4d",
+        "tensors": "731 (313 F32 + 365 Q4_K + 53 Q6_K)"
+      },
+      "RCO_10650M_IQ3_S_RCO": {
+        "size_gb": 10.65,
+        "sha256_prefix": "cbbe93b37864",
+        "tensors": "731 (313 F32 + 418 standard IQ/K matrices; 204/418 RCO-allocated; 0 custom kernels)"
+      },
+      "dflash_Q8_0": {
+        "size_gb": 2.96,
+        "sha256_verified": true
+      },
+      "dflash_Q4_0": {
+        "size_gb": 1.574,
+        "sha256_prefix": "ade49be1cfe1"
+      }
+    }
+  },
+  "kld_wikitext2_16chunks_c512": {
+    "q8_0_ppl": {
+      "ppl": 7.7966,
+      "se": 0.32988
+    },
+    "q8_0_aa_floor": {
+      "mean_kld": 0.0,
+      "se": 0.0,
+      "same_top_p_pct": 99.975,
+      "rms_dp_pct": 0.001,
+      "ear_full_vocab_pct": 99.998881,
+      "ear_pinsker_pct": 99.996467
+    },
+    "q4_k_m_vs_q8_0": {
+      "ppl": 7.9684,
+      "mean_kld": 0.024899,
+      "se": 0.000923,
+      "median_kld": 0.010907,
+      "p99_kld": 0.217098,
+      "max_kld": 2.090416,
+      "same_top_p_pct": 93.431,
+      "rms_dp_pct": 4.194,
+      "ear_full_vocab_pct": 94.066432,
+      "ear_pinsker_pct": 88.842222,
+      "gate_le_0_01": false
+    },
+    "rco_iq3_s_vs_q8_0": {
+      "ppl": 8.3528,
+      "mean_kld": 0.098455,
+      "se": 0.003464,
+      "median_kld": 0.038417,
+      "p99_kld": 1.037998,
+      "max_kld": 3.747779,
+      "same_top_p_pct": 87.696,
+      "rms_dp_pct": 8.939,
+      "ear_full_vocab_pct": 88.24765,
+      "ear_pinsker_pct": 77.812784,
+      "gate_le_0_01": false
+    }
+  },
+  "mi210_bench_and_kv_scaling": {
+    "q8_0": {
+      "llama_bench": {
+        "pp512_tps": 1165.69,
+        "pp512_sd": 17.98,
+        "tg128_tps": 36.45,
+        "tg128_sd": 0.36
+      },
+      "kv_13layer_q8kv": {
+        "d0": {
+          "tg128_tps": 34.98,
+          "sd": 0.32
+        },
+        "d4096": {
+          "tg128_tps": 33.74,
+          "sd": 0.24
+        },
+        "d16384": {
+          "tg128_tps": 30.27,
+          "sd": 0.11
+        },
+        "d32768": {
+          "tg128_tps": 23.13,
+          "sd": 0.57
+        },
+        "d65536": {
+          "tg128_tps": 16.06,
+          "sd": 2.87
+        }
+      }
+    },
+    "q4_k_m": {
+      "llama_bench": {
+        "base_pp512_tg128": {
+          "pp512": {
+            "avg_ts": 1013.275,
+            "stddev_ts": 13.698,
+            "samples": [
+              997.458,
+              1021.3,
+              1021.07
+            ]
+          },
+          "tg128": {
+            "avg_ts": 41.812,
+            "stddev_ts": 0.376,
+            "samples": [
+              42.09,
+              41.384,
+              41.962
+            ]
+          }
+        },
+        "kv_depth_scaling_tg128": {
+          "d0": {
+            "avg_ts": 41.366,
+            "stddev_ts": 0.533,
+            "samples": [
+              41.084,
+              41.98,
+              41.033
+            ]
+          },
+          "d4096": {
+            "avg_ts": 38.823,
+            "stddev_ts": 0.423,
+            "samples": [
+              39.311,
+              38.581,
+              38.575
+            ]
+          },
+          "d16384": {
+            "avg_ts": 35.35,
+            "stddev_ts": 0.501,
+            "samples": [
+              35.072,
+              35.049,
+              35.928
+            ]
+          },
+          "d32768": {
+            "avg_ts": 27.382,
+            "stddev_ts": 3.113,
+            "samples": [
+              23.943,
+              28.196,
+              30.006
+            ]
+          },
+          "d65536": {
+            "avg_ts": 24.418,
+            "stddev_ts": 2.701,
+            "samples": [
+              21.458,
+              25.046,
+              26.749
+            ]
+          }
+        }
+      },
+      "kv_13layer_q8kv": null
+    },
+    "rco_iq3_s": {
+      "llama_bench": {
+        "base_pp512_tg128": {
+          "pp512": {
+            "avg_ts": 1014.851,
+            "stddev_ts": 12.948,
+            "samples": [
+              999.9,
+              1022.19,
+              1022.46
+            ]
+          },
+          "tg128": {
+            "avg_ts": 49.13,
+            "stddev_ts": 0.691,
+            "samples": [
+              49.529,
+              48.332,
+              49.529
+            ]
+          }
+        },
+        "kv_depth_scaling_tg128": {
+          "d0": {
+            "avg_ts": 48.57,
+            "stddev_ts": 0.0,
+            "samples": []
+          },
+          "d4096": {
+            "avg_ts": 45.279,
+            "stddev_ts": 0.0,
+            "samples": []
+          },
+          "d16384": {
+            "avg_ts": 42.317,
+            "stddev_ts": 0.0,
+            "samples": []
+          },
+          "d32768": {
+            "avg_ts": 36.697,
+            "stddev_ts": 0.0,
+            "samples": []
+          },
+          "d65536": {
+            "avg_ts": 30.8,
+            "stddev_ts": 0.0,
+            "samples": []
+          }
+        }
+      },
+      "kv_13layer_q8kv": null
+    }
+  },
+  "epyc_node0_16t_cpu_sanity_q4_k_m": {
+    "pp128_tps": 72.35,
+    "pp128_sd": 2.14,
+    "tg32_tps": 5.36,
+    "tg32_sd": 0.09,
+    "note": "Bounded 1-node (cores 0-15) sanity screen preserving S2 48-95 isolation."
+  },
+  "mi210_abba_dflash2": {
+    "q8_0_dflash_q8": {
+      "plain_cold_tps": 33.962,
+      "dflash_n15_cold_tps": 142.053,
+      "dflash_n15_cold_speedup": 4.1827,
+      "dflash_n15_cold_acc": 0.3794,
+      "plain_prefix_tps": 32.655,
+      "dflash_n15_prefix_tps": 123.194,
+      "dflash_n15_prefix_speedup": 3.7726,
+      "dflash_n7_cold_tps": 112.4,
+      "dflash_n7_cold_acc": 0.5653,
+      "greedy_exact_match_plain_vs_df15": "3/4",
+      "vram_mib": {
+        "plain": 29494.4,
+        "dflash_n15": 32935.3,
+        "dflash_n7": 32919.2
+      },
+      "gate_dflash_ge_110": true
+    },
+    "q4_k_m_dflash_q8": null,
+    "rco_iq3_s_dflash_q8": null,
+    "dflash_q4_0_vs_q8_0_on_q4_k_m": {
+      "raw_4p_tps": {
+        "dflash_q8_0": 129.03,
+        "dflash_q4_0": 112.97,
+        "delta_pct": -12.45
+      },
+      "chat_256tok_tps": {
+        "dflash_q8_0": 100.8,
+        "dflash_q4_0": 85.54,
+        "delta_pct": -15.14,
+        "acc_delta_pp": -6.3
+      },
+      "recommendation": "Always use dflash-Q8_0 (2.96 GB), not dflash-Q4_0 (1.57 GB)."
+    }
+  },
+  "apples_to_apples_chat_12items_max1536": {
+    "glimmer15_q4km_dfq8_n15": {
+      "label": "Muse-Glimmer-1.5-30B-Q4_K_M + dflash-Q8_0 (n=15, v14-glimmer15@4ad48b4e1)",
+      "summary": {
+        "coding_agentic_pass": "6/6",
+        "knowledge_pass": "6/6",
+        "total_pass": "12/12",
+        "mean_tps": 105.2,
+        "mean_acc": 0.296,
+        "total_tokens": 8943,
+        "total_wall_s": 99.15
+      }
+    },
+    "qwen4_35b_q4km_dfbf16_n7": {
+      "label": "Qwen4-35B-A3B-Q4_K_M + DFlash2-BF16 (n=7, frozen v13.1 :8070 comparator)",
+      "summary": {
+        "coding_agentic_pass": "5/6",
+        "knowledge_pass": "5/6",
+        "total_pass": "10/12",
+        "mean_tps": 195.99,
+        "mean_acc": 0.3968,
+        "total_tokens": 9083,
+        "total_wall_s": 63.82,
+        "raw_regex_pass": "10/12",
+        "human_audited_pass": "11/12 (5/6 coding/agentic [code_lru truncated at 1536 tok], 6/6 knowledge [know_euler gave exact \\frac{\\pi^{2}}{6}/Leonhard Euler/1734; regex missed curly braces in \\pi^{2}])"
+      }
+    },
+    "q38_27b_q8_dfq8_n7": {
+      "label": "Qwen3.8-27B-Q8_0 + DFlash2-Q8_0 (n=7, frozen v13.1 :8083 comparator)",
+      "summary": {
+        "coding_agentic_pass": "3/6",
+        "knowledge_pass": "6/6",
+        "total_pass": "9/12",
+        "mean_tps": 111.25,
+        "mean_acc": 0.5871,
+        "total_tokens": 6745,
+        "total_wall_s": 68.53
+      }
+    },
+    "glimmer15_q8_dfq8_n15": {
+      "label": "Muse-Glimmer-1.5-30B-Q8_0 + dflash-Q8_0 (n=15, v14-glimmer15@4ad48b4e1)",
+      "summary": {
+        "coding_agentic_pass": "6/6",
+        "knowledge_pass": "6/6",
+        "total_pass": "12/12",
+        "mean_tps": 96.54,
+        "mean_acc": 0.2778,
+        "total_tokens": 8473,
+        "total_wall_s": 101.9
+      }
+    }
+  },
+  "operational_caveats": [
+    "Stock AtomicChat GGUF embedded chat template uses `is not sameas false` which fails minja parsing (`Expected %} (Got false)`). Always pass `--jinja --chat-template-file models/templates/muse-glimmer.jinja` shipped in Phase A (4ad48b4e1).",
+    "Q8_0 + dflash-Q8_0 beats Q4_K_M + dflash-Q8_0 by +11.6% cold / +9.9% warm-prefix on MI210 because CDNA2 native Q8_0 MFMA M=16 verification (+15% prefill/verify) outweighs smaller Q4_K weight reads while maintaining zero quant KLD.",
+    "On full 12-item reasoning chat, :8070 Qwen4-35B-A3B-Q4_K_M + DFlash2-BF16 remains 2.03x faster tok/s (195.99 vs 96.54 t/s) and 1.60x faster wall (63.82s vs 101.90s), and Q8_0 13-layer KV decode drops 34.98 -> 16.06 t/s by 64K. Keep Glimmer-1.5 Q8_0 strictly as a candidate coding/concise-reasoning specialist, not a :8070 replacement."
+  ]
+}
