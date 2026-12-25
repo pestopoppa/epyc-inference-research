@@ -1,0 +1,3736 @@
+{
+  "schema": "typed_decisions.td17_ood_calib_report.v1",
+  "complete": true,
+  "stopped": null,
+  "smoke": false,
+  "preflight": {
+    "reasoning": "off",
+    "ok": true,
+    "reasoning_content_len": 0,
+    "content_len": 2
+  },
+  "model_pin": {
+    "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+    "role": "worker_general"
+  },
+  "units": 3000,
+  "variants": {
+    "known": {
+      "native": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.267778,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.267778,
+                "ci95": [
+                  0.244444,
+                  0.296139
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.267778,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 7.398979,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.594043,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 1.850476,
+                  "refit_T": 6.866062,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 1.240521,
+                  "refit_T": 4.568046,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 3.699487,
+                  "refit_T": 13.734116,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 1.850476,
+                  "refit_T": 6.866062,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 1.240521,
+                  "refit_T": 4.568046,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 1.850476,
+                  "refit_T": 6.866062,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 1.850476,
+                  "refit_T": 6.866062,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 1.240521,
+                  "refit_T": 4.568046,
+                  "refit_nll": 0.581036,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 900,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 6.866062,
+                  "nll": 0.581036,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  6.875744,
+                  6.732696,
+                  6.827547,
+                  6.973712,
+                  6.924462
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 1.850476,
+                  "nll_calibrated": 0.581167,
+                  "ece_raw": 0.267778,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.732222,
+                "mean_max_probability": 1.0,
+                "brier": 0.267778,
+                "nll": 3.699487
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.143333,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.143333,
+                "ci95": [
+                  0.106667,
+                  0.185083
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.143333,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 3.96045,
+                  "refit_T": 15.454675,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.990969,
+                  "refit_T": 3.863106,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.668684,
+                  "refit_T": 2.570156,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 1.980224,
+                  "refit_T": 7.727332,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.990969,
+                  "refit_T": 3.863106,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.668684,
+                  "refit_T": 2.570156,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.990969,
+                  "refit_T": 3.863106,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.990969,
+                  "refit_T": 3.863106,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.668684,
+                  "refit_T": 2.570156,
+                  "refit_nll": 0.410969,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 3.863106,
+                  "nll": 0.410969,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  4.057336,
+                  3.689896,
+                  3.761417,
+                  3.833858,
+                  3.981754
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.990969,
+                  "nll_calibrated": 0.413152,
+                  "ece_raw": 0.143333,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.856667,
+                "mean_max_probability": 1.0,
+                "brier": 0.143333,
+                "nll": 1.980224
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.07,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.07,
+                "ci95": [
+                  0.043333,
+                  0.10175
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.07,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 1.934173,
+                  "refit_T": 10.682011,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.484473,
+                  "refit_T": 2.670114,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.331709,
+                  "refit_T": 1.776448,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.967087,
+                  "refit_T": 5.341001,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.484473,
+                  "refit_T": 2.670114,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.331709,
+                  "refit_T": 1.776448,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.484473,
+                  "refit_T": 2.670114,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.484473,
+                  "refit_T": 2.670114,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.331709,
+                  "refit_T": 1.776448,
+                  "refit_nll": 0.253639,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 2.670114,
+                  "nll": 0.253639,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  2.74917,
+                  2.74917,
+                  2.617129,
+                  2.345695,
+                  2.88034
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.484473,
+                  "nll_calibrated": 0.263201,
+                  "ece_raw": 0.07,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.93,
+                "mean_max_probability": 1.0,
+                "brier": 0.07,
+                "nll": 0.967087
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.59,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.59,
+                "ci95": [
+                  0.536667,
+                  0.645083
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.59,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 16.302316,
+                  "refit_T": 20.0,
+                  "refit_nll": 1.03921,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 4.075986,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.739061,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 2.721171,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.720409,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 8.151152,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.813814,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 4.075986,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.739061,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 2.721171,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.720409,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 4.075986,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.739061,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 4.075986,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.739061,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 2.721171,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.720409,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.739061,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 4.075986,
+                  "nll_calibrated": 0.739061,
+                  "ece_raw": 0.59,
+                  "ece_calibrated": 0.175487
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.41,
+                "mean_max_probability": 1.0,
+                "brier": 0.59,
+                "nll": 8.151152
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "json": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.072663,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.024645,
+                "p95": 0.038137
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.072663,
+                "ci95": [
+                  0.05619,
+                  0.107005
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.093333,
+                "aurc": 0.164232,
+                "n_tie_groups": 41
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.572857,
+                  "refit_T": 1.509461,
+                  "refit_nll": 0.550206,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.572861,
+                  "refit_T": 1.507955,
+                  "refit_nll": 0.550251,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.572902,
+                  "refit_T": 1.505014,
+                  "refit_nll": 0.550411,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.572857,
+                  "refit_T": 1.509429,
+                  "refit_nll": 0.550206,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.572861,
+                  "refit_T": 1.507955,
+                  "refit_nll": 0.550251,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.572902,
+                  "refit_T": 1.505014,
+                  "refit_nll": 0.550411,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.572861,
+                  "refit_T": 1.507955,
+                  "refit_nll": 0.550251,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.572861,
+                  "refit_T": 1.507955,
+                  "refit_nll": 0.550251,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.572902,
+                  "refit_T": 1.505014,
+                  "refit_nll": 0.550411,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 4,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.004444
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.507955,
+                  "nll": 0.550251,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.567643,
+                  1.441061,
+                  1.507108,
+                  1.517062,
+                  1.508138
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.572861,
+                  "nll_calibrated": 0.550928,
+                  "ece_raw": 0.072663,
+                  "ece_calibrated": 0.064496
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.727778,
+                "mean_max_probability": 0.793107,
+                "brier": 0.191548,
+                "nll": 0.572857
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.098933,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.019846,
+                "p95": 0.038638
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.098933,
+                "ci95": [
+                  0.067998,
+                  0.143432
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.25,
+                "aurc": 0.101661,
+                "n_tie_groups": 12
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.468514,
+                  "refit_T": 1.543302,
+                  "refit_nll": 0.426995,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.468527,
+                  "refit_T": 1.540397,
+                  "refit_nll": 0.427145,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.468648,
+                  "refit_T": 1.535052,
+                  "refit_nll": 0.427652,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.468514,
+                  "refit_T": 1.543234,
+                  "refit_nll": 0.426996,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.468527,
+                  "refit_T": 1.540397,
+                  "refit_nll": 0.427145,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.468648,
+                  "refit_T": 1.535052,
+                  "refit_nll": 0.427652,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.468527,
+                  "refit_T": 1.540397,
+                  "refit_nll": 0.427145,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.468527,
+                  "refit_T": 1.540397,
+                  "refit_nll": 0.427145,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.468648,
+                  "refit_T": 1.535052,
+                  "refit_nll": 0.427652,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 4,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.013333
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.540397,
+                  "nll": 0.427145,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.578708,
+                  1.490355,
+                  1.500173,
+                  1.562037,
+                  1.573105
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.468527,
+                  "nll_calibrated": 0.428123,
+                  "ece_raw": 0.098933,
+                  "ece_calibrated": 0.039691
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.85,
+                "mean_max_probability": 0.920489,
+                "brier": 0.136,
+                "nll": 0.468514
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.1744,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.046013,
+                "p95": 0.071873
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.1744,
+                "ci95": [
+                  0.144165,
+                  0.205768
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.033457,
+                "n_tie_groups": 15
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.38379,
+                  "refit_T": 0.49864,
+                  "refit_nll": 0.328962,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 0.49864,
+                  "nll": 0.328962,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  0.500144,
+                  0.510398,
+                  0.495479,
+                  0.428431,
+                  0.554303
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.38379,
+                  "nll_calibrated": 0.337797,
+                  "ece_raw": 0.1744,
+                  "ece_calibrated": 0.086701
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.913333,
+                "mean_max_probability": 0.738933,
+                "brier": 0.114459,
+                "nll": 0.38379
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.2999,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.04337,
+                "p95": 0.072107
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.2999,
+                "ci95": [
+                  0.244647,
+                  0.352635
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.483993,
+                "n_tie_groups": 24
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.866267,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695068,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.695068,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.866267,
+                  "nll_calibrated": 0.695068,
+                  "ece_raw": 0.2999,
+                  "ece_calibrated": 0.092433
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.42,
+                "mean_max_probability": 0.7199,
+                "brier": 0.324186,
+                "nll": 0.866267
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "paired_native_vs_json": {
+        "n_clusters": 300,
+        "n_boot": 500,
+        "seed": 0,
+        "diff": 0.177026,
+        "ci95": [
+          0.150439,
+          0.196357
+        ],
+        "ci_excludes_zero": true,
+        "definition": "ECE(native) - ECE(json), same rows, pair_id-clustered"
+      }
+    },
+    "fresh_known": {
+      "native": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.28,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.28,
+                "ci95": [
+                  0.257778,
+                  0.303333
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.28,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 7.736692,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.610928,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 1.934892,
+                  "refit_T": 7.312902,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 1.296684,
+                  "refit_T": 4.865332,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 3.868344,
+                  "refit_T": 14.627922,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 1.934892,
+                  "refit_T": 7.312902,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 1.296684,
+                  "refit_T": 4.865332,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 1.934892,
+                  "refit_T": 7.312902,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 1.934892,
+                  "refit_T": 7.312902,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 1.296684,
+                  "refit_T": 4.865332,
+                  "refit_nll": 0.592953,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 900,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 7.312902,
+                  "nll": 0.592953,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  7.334287,
+                  7.176256,
+                  7.176256,
+                  7.281006,
+                  7.610272
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 1.934892,
+                  "nll_calibrated": 0.593324,
+                  "ece_raw": 0.28,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.72,
+                "mean_max_probability": 1.0,
+                "brier": 0.28,
+                "nll": 3.868344
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.126667,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.126667,
+                "ci95": [
+                  0.09,
+                  0.163333
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.126667,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 3.499932,
+                  "refit_T": 14.31098,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 1.749966,
+                  "refit_T": 7.155483,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 3.577224,
+                  "nll": 0.380001,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  3.54937,
+                  3.480241,
+                  3.619234,
+                  3.689896,
+                  3.54937
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.875856,
+                  "nll_calibrated": 0.380733,
+                  "ece_raw": 0.126667,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.873333,
+                "mean_max_probability": 1.0,
+                "brier": 0.126667,
+                "nll": 1.749966
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.043333,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.043333,
+                "ci95": [
+                  0.021583,
+                  0.066667
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.043333,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 1.197345,
+                  "refit_T": 8.928987,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.300293,
+                  "refit_T": 2.231922,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.209172,
+                  "refit_T": 1.484916,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.598673,
+                  "refit_T": 4.46449,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.300293,
+                  "refit_T": 2.231922,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.209172,
+                  "refit_T": 1.484916,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.300293,
+                  "refit_T": 2.231922,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.300293,
+                  "refit_T": 2.231922,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.209172,
+                  "refit_T": 1.484916,
+                  "refit_nll": 0.178397,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 2.231922,
+                  "nll": 0.178397,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  2.202764,
+                  2.275082,
+                  2.128303,
+                  2.202764,
+                  2.345695
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.300293,
+                  "nll_calibrated": 0.180343,
+                  "ece_raw": 0.043333,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.956667,
+                "mean_max_probability": 1.0,
+                "brier": 0.043333,
+                "nll": 0.598673
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.67,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.67,
+                "ci95": [
+                  0.616667,
+                  0.72175
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.67,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 18.512799,
+                  "refit_T": 20.0,
+                  "refit_nll": 1.149734,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 4.628526,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.766688,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 3.088781,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.73879,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 9.256392,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.869076,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 4.628526,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.766688,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 3.088781,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.73879,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 4.628526,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.766688,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 4.628526,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.766688,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 3.088781,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.73879,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.766688,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 4.628526,
+                  "nll_calibrated": 0.766688,
+                  "ece_raw": 0.67,
+                  "ece_calibrated": 0.255487
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.33,
+                "mean_max_probability": 1.0,
+                "brier": 0.67,
+                "nll": 9.256392
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "json": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.068024,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.023765,
+                "p95": 0.038061
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.068024,
+                "ci95": [
+                  0.050934,
+                  0.099735
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.092222,
+                "aurc": 0.172742,
+                "n_tie_groups": 41
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.6189,
+                  "refit_T": 1.738218,
+                  "refit_nll": 0.579879,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.57285,
+                  "refit_T": 1.495437,
+                  "refit_nll": 0.551326,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.567743,
+                  "refit_T": 1.468774,
+                  "refit_nll": 0.547975,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.588199,
+                  "refit_T": 1.572786,
+                  "refit_nll": 0.561302,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.57285,
+                  "refit_T": 1.495437,
+                  "refit_nll": 0.551326,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.567743,
+                  "refit_T": 1.468774,
+                  "refit_nll": 0.547975,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.57285,
+                  "refit_T": 1.495437,
+                  "refit_nll": 0.551326,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.57285,
+                  "refit_T": 1.495437,
+                  "refit_nll": 0.551326,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.567743,
+                  "refit_T": 1.468774,
+                  "refit_nll": 0.547975,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 3,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.003333
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.495437,
+                  "nll": 0.551326,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.440324,
+                  1.458854,
+                  1.518726,
+                  1.573178,
+                  1.489643
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.57285,
+                  "nll_calibrated": 0.552225,
+                  "ece_raw": 0.068024,
+                  "ece_calibrated": 0.074518
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.728889,
+                "mean_max_probability": 0.791624,
+                "brier": 0.190696,
+                "nll": 0.588199
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.059822,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.020592,
+                "p95": 0.035925
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.059822,
+                "ci95": [
+                  0.027813,
+                  0.099222
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.263333,
+                "aurc": 0.11921,
+                "n_tie_groups": 11
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.556271,
+                  "refit_T": 1.810557,
+                  "refit_nll": 0.477565,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.418119,
+                  "refit_T": 1.413793,
+                  "refit_nll": 0.391203,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.402799,
+                  "refit_T": 1.371104,
+                  "refit_nll": 0.380426,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.464167,
+                  "refit_T": 1.538747,
+                  "refit_nll": 0.422343,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.418119,
+                  "refit_T": 1.413793,
+                  "refit_nll": 0.391203,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.402799,
+                  "refit_T": 1.371104,
+                  "refit_nll": 0.380426,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.418119,
+                  "refit_T": 1.413793,
+                  "refit_nll": 0.391203,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.418119,
+                  "refit_T": 1.413793,
+                  "refit_nll": 0.391203,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.402799,
+                  "refit_T": 1.371104,
+                  "refit_nll": 0.380426,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 3,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.01
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.413793,
+                  "nll": 0.391203,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.427334,
+                  1.32624,
+                  1.440804,
+                  1.513735,
+                  1.36579
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.418119,
+                  "nll_calibrated": 0.394795,
+                  "ece_raw": 0.059822,
+                  "ece_calibrated": 0.011641
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.87,
+                "mean_max_probability": 0.924489,
+                "brier": 0.114564,
+                "nll": 0.464167
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.200133,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.047776,
+                "p95": 0.071527
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.200133,
+                "ci95": [
+                  0.175095,
+                  0.234902
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.080864,
+                "n_tie_groups": 12
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.415871,
+                  "refit_T": 0.527197,
+                  "refit_nll": 0.369918,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 0.527197,
+                  "nll": 0.369918,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  0.510771,
+                  0.524664,
+                  0.487317,
+                  0.502873,
+                  0.61092
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.415871,
+                  "nll_calibrated": 0.377866,
+                  "ece_raw": 0.200133,
+                  "ece_calibrated": 0.145254
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.926667,
+                "mean_max_probability": 0.726533,
+                "brier": 0.123648,
+                "nll": 0.415871
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.33385,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.041769,
+                "p95": 0.06789
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.33385,
+                "ci95": [
+                  0.281804,
+                  0.385823
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.006667,
+                "aurc": 0.468464,
+                "n_tie_groups": 29
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.884558,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.695875,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.695875,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.884558,
+                  "nll_calibrated": 0.695875,
+                  "ece_raw": 0.33385,
+                  "ece_calibrated": 0.122664
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.39,
+                "mean_max_probability": 0.72385,
+                "brier": 0.333877,
+                "nll": 0.884558
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "paired_native_vs_json": {
+        "n_clusters": 300,
+        "n_boot": 500,
+        "seed": 0,
+        "diff": 0.165265,
+        "ci95": [
+          0.142876,
+          0.185749
+        ],
+        "ci_excludes_zero": true,
+        "definition": "ECE(native) - ECE(json), same rows, pair_id-clustered"
+      }
+    },
+    "tier_ablated": {
+      "native": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.275556,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.275556,
+                "ci95": [
+                  0.253333,
+                  0.298889
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.275556,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 7.613887,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.604788,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 1.904195,
+                  "refit_T": 7.145294,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 1.276261,
+                  "refit_T": 4.753824,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 3.806941,
+                  "refit_T": 14.292658,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 1.904195,
+                  "refit_T": 7.145294,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 1.276261,
+                  "refit_T": 4.753824,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 1.904195,
+                  "refit_T": 7.145294,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 1.904195,
+                  "refit_T": 7.145294,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 1.276261,
+                  "refit_T": 4.753824,
+                  "refit_nll": 0.588707,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 900,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 7.145294,
+                  "nll": 0.588707,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  6.973712,
+                  7.124769,
+                  7.023506,
+                  7.176256,
+                  7.442731
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 1.904195,
+                  "nll_calibrated": 0.589133,
+                  "ece_raw": 0.275556,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.724444,
+                "mean_max_probability": 1.0,
+                "brier": 0.275556,
+                "nll": 3.806941
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.126667,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.126667,
+                "ci95": [
+                  0.09,
+                  0.163333
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.126667,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 3.499932,
+                  "refit_T": 14.31098,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 1.749966,
+                  "refit_T": 7.155483,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.875856,
+                  "refit_T": 3.577224,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.592099,
+                  "refit_T": 2.379956,
+                  "refit_nll": 0.380001,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 3.577224,
+                  "nll": 0.380001,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  3.54937,
+                  3.480241,
+                  3.619234,
+                  3.689896,
+                  3.54937
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.875856,
+                  "nll_calibrated": 0.380733,
+                  "ece_raw": 0.126667,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.873333,
+                "mean_max_probability": 1.0,
+                "brier": 0.126667,
+                "nll": 1.749966
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.04,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.04,
+                "ci95": [
+                  0.02,
+                  0.063333
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.04,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 1.105242,
+                  "refit_T": 8.694328,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.277271,
+                  "refit_T": 2.173266,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.193855,
+                  "refit_T": 1.445891,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.552621,
+                  "refit_T": 4.34716,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.277271,
+                  "refit_T": 2.173266,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.193855,
+                  "refit_T": 1.445891,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.277271,
+                  "refit_T": 2.173266,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.277271,
+                  "refit_T": 2.173266,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.193855,
+                  "refit_T": 1.445891,
+                  "refit_nll": 0.167944,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 2.173266,
+                  "nll": 0.167944,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  2.128303,
+                  2.275082,
+                  2.051128,
+                  2.128303,
+                  2.275082
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.277271,
+                  "nll_calibrated": 0.170876,
+                  "ece_raw": 0.04,
+                  "ece_calibrated": 0.0
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.96,
+                "mean_max_probability": 1.0,
+                "brier": 0.04,
+                "nll": 0.552621
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.66,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.0,
+                "p95": 0.0
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.66,
+                "ci95": [
+                  0.606667,
+                  0.71
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.0,
+                "aurc": 0.66,
+                "n_tie_groups": 1
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 18.236489,
+                  "refit_T": 20.0,
+                  "refit_nll": 1.135918,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 4.559459,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.763235,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 3.042829,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.736492,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 9.118237,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.862168,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 4.559459,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.763235,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 3.042829,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.736492,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 4.559459,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.763235,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 4.559459,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.763235,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 3.042829,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.736492,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 300,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 1.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.763235,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 4.559459,
+                  "nll_calibrated": 0.763235,
+                  "ece_raw": 0.66,
+                  "ece_calibrated": 0.245487
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.34,
+                "mean_max_probability": 1.0,
+                "brier": 0.66,
+                "nll": 9.118237
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "json": {
+        "tickets": 300,
+        "calibration": {
+          "schema": "typed_decisions.calibration_receipt_upgrade.v1",
+          "model_pin": {
+            "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "role": "worker_general"
+          },
+          "model_pin_missing": false,
+          "seed": 0,
+          "per_kind": {
+            "all": {
+              "n": 900,
+              "ece": 0.068819,
+              "ece_noise_floor": {
+                "n": 900,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.02405,
+                "p95": 0.037637
+              },
+              "clustered_bootstrap": {
+                "n": 900,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.068819,
+                "ci95": [
+                  0.051821,
+                  0.100113
+                ]
+              },
+              "selective": {
+                "n": 900,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.083333,
+                "aurc": 0.16612,
+                "n_tie_groups": 46
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.584499,
+                  "refit_T": 1.546224,
+                  "refit_nll": 0.55956,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.561475,
+                  "refit_T": 1.434154,
+                  "refit_nll": 0.544115,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.558926,
+                  "refit_T": 1.420992,
+                  "refit_nll": 0.542385,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.569149,
+                  "refit_T": 1.470982,
+                  "refit_nll": 0.549381,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.561475,
+                  "refit_T": 1.434154,
+                  "refit_nll": 0.544115,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.558926,
+                  "refit_T": 1.420992,
+                  "refit_nll": 0.542385,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.561475,
+                  "refit_T": 1.434154,
+                  "refit_nll": 0.544115,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.561475,
+                  "refit_T": 1.434154,
+                  "refit_nll": 0.544115,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.558926,
+                  "refit_T": 1.420992,
+                  "refit_nll": 0.542385,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 900,
+                "exact_0": 0,
+                "exact_1": 2,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.002222
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.434154,
+                  "nll": 0.544115,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.378325,
+                  1.43401,
+                  1.458003,
+                  1.505145,
+                  1.398143
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.561475,
+                  "nll_calibrated": 0.545045,
+                  "ece_raw": 0.068819,
+                  "ece_calibrated": 0.074664
+                }
+              },
+              "basic": {
+                "n": 900,
+                "accuracy": 0.724444,
+                "mean_max_probability": 0.790664,
+                "brier": 0.187965,
+                "nll": 0.569149
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "choice": {
+              "n": 300,
+              "ece": 0.058489,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.021522,
+                "p95": 0.037304
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.058489,
+                "ci95": [
+                  0.026463,
+                  0.097073
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.173333,
+                "aurc": 0.120511,
+                "n_tie_groups": 12
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.474648,
+                  "refit_T": 1.550102,
+                  "refit_nll": 0.431597,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.405574,
+                  "refit_T": 1.36405,
+                  "refit_nll": 0.384137,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.397929,
+                  "refit_T": 1.342472,
+                  "refit_nll": 0.378622,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.428597,
+                  "refit_T": 1.424967,
+                  "refit_nll": 0.400609,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.405574,
+                  "refit_T": 1.36405,
+                  "refit_nll": 0.384137,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.397929,
+                  "refit_T": 1.342472,
+                  "refit_nll": 0.378622,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.405574,
+                  "refit_T": 1.36405,
+                  "refit_nll": 0.384137,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.405574,
+                  "refit_T": 1.36405,
+                  "refit_nll": 0.384137,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.397929,
+                  "refit_T": 1.342472,
+                  "refit_nll": 0.378622,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 2,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.006667
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 1.36405,
+                  "nll": 0.384137,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  1.351235,
+                  1.316265,
+                  1.378327,
+                  1.453821,
+                  1.323396
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.405574,
+                  "nll_calibrated": 0.386369,
+                  "ece_raw": 0.058489,
+                  "ece_calibrated": 0.012728
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.873333,
+                "mean_max_probability": 0.920711,
+                "brier": 0.112449,
+                "nll": 0.428597
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "noul": {
+              "n": 300,
+              "ece": 0.1876,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.045476,
+                "p95": 0.071253
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.1876,
+                "ci95": [
+                  0.160393,
+                  0.21887
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 1.0,
+                "aurc": 0.052344,
+                "n_tie_groups": 15
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.392661,
+                  "refit_T": 0.483031,
+                  "refit_nll": 0.334135,
+                  "T_on_bound": false
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 0.483031,
+                  "nll": 0.334135,
+                  "on_bound": false,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  0.446883,
+                  0.4846,
+                  0.45412,
+                  0.497365,
+                  0.531673
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.392661,
+                  "nll_calibrated": 0.339156,
+                  "ece_raw": 0.1876,
+                  "ece_calibrated": 0.108662
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.923333,
+                "mean_max_probability": 0.735733,
+                "brier": 0.115701,
+                "nll": 0.392661
+              },
+              "temperature_search_bound_flag": false,
+              "group_disjoint_oof_checked": true
+            },
+            "score": {
+              "n": 300,
+              "ece": 0.33888,
+              "ece_noise_floor": {
+                "n": 300,
+                "n_resamples": 500,
+                "seed": 0,
+                "mean": 0.043592,
+                "p95": 0.069734
+              },
+              "clustered_bootstrap": {
+                "n": 300,
+                "n_clusters": 300,
+                "n_boot": 500,
+                "seed": 0,
+                "ece": 0.33888,
+                "ci95": [
+                  0.287991,
+                  0.394222
+                ]
+              },
+              "selective": {
+                "n": 300,
+                "error_budget": 0.1,
+                "coverage_at_budget": 0.003333,
+                "aurc": 0.485941,
+                "n_tie_groups": 30
+              },
+              "floor_clamp_sensitivity": [
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.0,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.001,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.0,
+                  "clamp": 0.01,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.0,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.001,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 1e-06,
+                  "clamp": 0.01,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.0,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.001,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                },
+                {
+                  "log_floor": 0.001,
+                  "clamp": 0.01,
+                  "nll": 0.886189,
+                  "refit_T": 20.0,
+                  "refit_nll": 0.696447,
+                  "T_on_bound": true
+                }
+              ],
+              "endpoints": {
+                "n": 300,
+                "exact_0": 0,
+                "exact_1": 0,
+                "exact_0_rate": 0.0,
+                "exact_1_rate": 0.0
+              },
+              "temperature_oof": {
+                "single": {
+                  "T": 20.0,
+                  "nll": 0.696447,
+                  "on_bound": true,
+                  "bounds": [
+                    0.05,
+                    20.0
+                  ]
+                },
+                "k": 5,
+                "fold_T": [
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0,
+                  20.0
+                ],
+                "log_floor": 1e-06,
+                "clamp": 0.001,
+                "oof": {
+                  "nll_raw": 0.886189,
+                  "nll_calibrated": 0.696447,
+                  "ece_raw": 0.33888,
+                  "ece_calibrated": 0.135434
+                }
+              },
+              "basic": {
+                "n": 300,
+                "accuracy": 0.376667,
+                "mean_max_probability": 0.715547,
+                "brier": 0.335745,
+                "nll": 0.886189
+              },
+              "temperature_search_bound_flag": true,
+              "group_disjoint_oof_checked": true
+            }
+          }
+        }
+      },
+      "paired_native_vs_json": {
+        "n_clusters": 300,
+        "n_boot": 500,
+        "seed": 0,
+        "diff": 0.180707,
+        "ci95": [
+          0.157116,
+          0.198167
+        ],
+        "ci_excludes_zero": true,
+        "definition": "ECE(native) - ECE(json), same rows, pair_id-clustered"
+      }
+    },
+    "priority_forced_choice": {
+      "native": {
+        "tickets": 300,
+        "calibration": null,
+        "unknown": {
+          "n": 300,
+          "invalid_responses": 0,
+          "forced_choice_error": 0.576667,
+          "forced_choice_n": 300,
+          "abstain_rate": 0.0,
+          "abstain_precision": null,
+          "abstain_recall": null,
+          "abstain_expected": 0,
+          "candidate_eligibility": 0.796667,
+          "probability_mass_over_eligible_candidates": 0.796667
+        }
+      },
+      "json": {
+        "tickets": 300,
+        "calibration": null,
+        "unknown": {
+          "n": 300,
+          "invalid_responses": 0,
+          "forced_choice_error": 0.613333,
+          "forced_choice_n": 300,
+          "abstain_rate": 0.0,
+          "abstain_precision": null,
+          "abstain_recall": null,
+          "abstain_expected": 0,
+          "candidate_eligibility": 0.743333,
+          "probability_mass_over_eligible_candidates": 0.683367
+        }
+      },
+      "paired_native_vs_json": null
+    },
+    "priority_with_unknown": {
+      "native": {
+        "tickets": 300,
+        "calibration": null,
+        "unknown": {
+          "n": 300,
+          "invalid_responses": 0,
+          "forced_choice_error": 0.563333,
+          "forced_choice_n": 300,
+          "abstain_rate": 0.0,
+          "abstain_precision": null,
+          "abstain_recall": 0.0,
+          "abstain_expected": 218,
+          "candidate_eligibility": 0.81,
+          "probability_mass_over_eligible_candidates": 0.81
+        }
+      },
+      "json": {
+        "tickets": 300,
+        "calibration": null,
+        "unknown": {
+          "n": 300,
+          "invalid_responses": 0,
+          "forced_choice_error": 0.61,
+          "forced_choice_n": 300,
+          "abstain_rate": 0.0,
+          "abstain_precision": null,
+          "abstain_recall": 0.0,
+          "abstain_expected": 218,
+          "candidate_eligibility": 0.74,
+          "probability_mass_over_eligible_candidates": 0.689019
+        }
+      },
+      "paired_native_vs_json": null
+    }
+  },
+  "jev_reference": {
+    "tag": "jev_reference_corrected_temperatures",
+    "temperatures": [
+      1.3,
+      1.92
+    ],
+    "role": "report_metadata_only"
+  },
+  "hardware": "Zen 5 NUMA nodes 2+3 cores 48-95, 2x24T -np 4 (--membind=2 & --membind=3), pure CPU, HIP_VISIBLE_DEVICES=-1, 0 GPU libs",
+  "sidecar_build": "cpu-20261215-ds41f1214-v13.1.1 (b11518-b50185a54, sha256=867d03bf93adce41...)",
+  "orchestrator_commit": "aa3092ef2",
+  "raw_results_jsonl": {
+    "path": "/mnt/raid0/llm/tmp/s2_td17_prep/out/results.jsonl",
+    "bytes": 1849248,
+    "lines": 3000,
+    "sha256": "66a8779730f023a3255028377779573b57c3f27dd327619105d65fb1c0229e2e"
+  }
+}
