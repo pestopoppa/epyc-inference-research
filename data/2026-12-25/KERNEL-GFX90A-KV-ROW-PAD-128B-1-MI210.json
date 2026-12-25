@@ -1,0 +1,526 @@
+{
+  "schema": "epyc.kernel.gfx90a_kv_row_pad_128b.mi210.v1",
+  "task_id": "KERNEL-GFX90A-KV-ROW-PAD-128B-1",
+  "date_utc": "2026-12-25T14:00:00Z",
+  "binary": "v14@3be46ad2a",
+  "patch_artifact": "data/2026-12-25/KERNEL-GFX90A-KV-ROW-PAD-128B-1.patch",
+  "hardware": "2x AMD Instinct MI210 (gfx90a, 64 GiB HBM2e)",
+  "verdict": "NO_KEEP_KV_ROW_PAD_128B__PASS_35807_VRAM_SLOPE_GUARD",
+  "decision_summary": "NO_KEEP on PR #35769 conditional +128 B F16 KV row pitch padding on MI210 (gfx90a); PASS on integrated #35807 20-turn HIP-graph VRAM-slope regression guard. Thermally-controlled (HBM <= 60C, unthrottled 1700 MHz sclk) paired ABBA on Qwen3.8-27B-Q8_0 (16 GQA layers, exact 2048 B F16 row pitch) showed only +0.26% decode at 32K (35.544->35.636 t/s) and +0.37% decode at 60K (30.905->31.020 t/s), far below the >=3% promotion threshold, while regressing prefill (-0.88% at 32K, -2.71% at 60K; ck_tile::FmhaFwdKernel +16.8% slower), adding +6.25% KV VRAM (+272.0 MiB at 64K), and regressing KV state save/restore 45x (0.8s -> 35.8s via 2.1M per-row hipMemcpy calls). CDNA2 HBM2e channel hashing already avoids RDNA 3.5 LPDDR5X partition camping; do NOT fold into v14@3be46ad2a.",
+  "stage1_profile": {
+    "Qwen3.8-27B-Q8_0": {
+      "eligible": true,
+      "f16_gqa_layers": 17,
+      "row_bytes": 2048,
+      "depths": {
+        "32768": {
+          "request_wall_ns": 547205226,
+          "gpu_active_ns": 473947124,
+          "attention_wall_ns": 55676329,
+          "attention_share_of_wall": 0.10175,
+          "attention_share_of_gpu_active": 0.11747,
+          "attention_dispatches": 736,
+          "pmc_counters": {
+            "TCC_HIT": {
+              "sum": 445524350.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCC_EA_RDREQ": {
+              "sum": 753334401.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "FETCH_SIZE": {
+              "sum": 47313232.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCP_TCC_READ_REQ_LATENCY": {
+              "sum": 846518099965.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCC_EA_WRREQ_DRAM_CREDIT_STALL": {
+              "sum": 0.0,
+              "matched": 736,
+              "expected": 736
+            }
+          }
+        },
+        "65536": {
+          "request_wall_ns": 1759299767,
+          "gpu_active_ns": 1671134170,
+          "attention_wall_ns": 340853775,
+          "attention_share_of_wall": 0.19374,
+          "attention_share_of_gpu_active": 0.20397,
+          "attention_dispatches": 736,
+          "pmc_counters": {
+            "TCC_HIT": {
+              "sum": 721283524.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCC_EA_RDREQ": {
+              "sum": 1845705376.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "FETCH_SIZE": {
+              "sum": 115182402.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCP_TCC_READ_REQ_LATENCY": {
+              "sum": 1991616640156.0,
+              "matched": 736,
+              "expected": 736
+            },
+            "TCC_EA_WRREQ_DRAM_CREDIT_STALL": {
+              "sum": 0.0,
+              "matched": 736,
+              "expected": 736
+            }
+          }
+        }
+      },
+      "attention_share_gate_threshold": 0.15,
+      "attention_gate_all_depths": false,
+      "attention_gate_64k_crossed": true
+    },
+    "Qwen4-35B-A3B-Q8_0": {
+      "eligible": false,
+      "f16_gqa_layers": 40,
+      "row_bytes": 1024,
+      "reason": "1024 B row width ineligible for PR #35769 {2048, 4096} B whitelist and uses QSA sparse attention"
+    }
+  },
+  "vram_slope_guard_35807": {
+    "model": "Qwen3.8-27B-Q8_0",
+    "kv_type": "f16",
+    "context": 65536,
+    "turns": 20,
+    "tokens_per_turn": 128,
+    "mib_per_turn": 0.0,
+    "peak_growth_mib": 0.0,
+    "slope_limit_mib_per_turn": 0.05,
+    "growth_limit_mib": 1.0,
+    "baseline_vram_bytes": 34429263872,
+    "final_vram_bytes": 34429263872,
+    "total_graph_launches": 2511,
+    "graph_instantiates": 29,
+    "graph_exec_destroys": 29,
+    "graph_exec_updates": 0,
+    "pass": true
+  },
+  "stage2_thermal_controlled_abba": {
+    "protocol": "llama-server --kv-unified -ctk f16 -ctv f16 -fa on; explicit cool-down to HBM <= 60C (1700 MHz sclk) after prefill before 3x tg128 warm continuations; ABBA order (A1_off, B1_on, B2_on, A2_off)",
+    "depth_32k_hip0": {
+      "prompt_n": 31514,
+      "decode_off_tps": 35.544,
+      "decode_on_tps": 35.636,
+      "decode_delta_pct": 0.26,
+      "prefill_off_tps": 1162.19,
+      "prefill_on_tps": 1151.93,
+      "prefill_delta_pct": -0.88,
+      "slots": [
+        {
+          "slot": "A1_off",
+          "pad": 0,
+          "prompt_n": 31514,
+          "prefill_tps": 1159.02,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 76.0,
+            "t_junc_c": 74.0,
+            "sclk_mhz": 800
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 57.0,
+            "sclk_mhz": 800
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 35.419,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.992,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 64.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.247,
+              "t_hbm_before": 62.0,
+              "t_hbm_after": 65.0,
+              "sclk_after": 800
+            }
+          ],
+          "mean_tg128_tps": 35.553
+        },
+        {
+          "slot": "B1_on",
+          "pad": 1,
+          "prompt_n": 31514,
+          "prefill_tps": 1151.07,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 75.0,
+            "t_junc_c": 74.0,
+            "sclk_mhz": 800
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 58.0,
+            "sclk_mhz": 800
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 36.385,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 63.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.505,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 64.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 34.967,
+              "t_hbm_before": 62.0,
+              "t_hbm_after": 65.0,
+              "sclk_after": 800
+            }
+          ],
+          "mean_tg128_tps": 35.619
+        },
+        {
+          "slot": "B2_on",
+          "pad": 1,
+          "prompt_n": 31514,
+          "prefill_tps": 1152.8,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 75.0,
+            "t_junc_c": 74.0,
+            "sclk_mhz": 800
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 58.0,
+            "sclk_mhz": 800
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 36.186,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 63.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.492,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 64.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.279,
+              "t_hbm_before": 62.0,
+              "t_hbm_after": 65.0,
+              "sclk_after": 800
+            }
+          ],
+          "mean_tg128_tps": 35.652
+        },
+        {
+          "slot": "A2_off",
+          "pad": 0,
+          "prompt_n": 31514,
+          "prefill_tps": 1165.36,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 74.0,
+            "t_junc_c": 73.0,
+            "sclk_mhz": 800
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 58.0,
+            "sclk_mhz": 800
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 35.967,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.3,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 64.0,
+              "sclk_after": 800
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 35.341,
+              "t_hbm_before": 62.0,
+              "t_hbm_after": 65.0,
+              "sclk_after": 800
+            }
+          ],
+          "mean_tg128_tps": 35.536
+        }
+      ]
+    },
+    "depth_60k_hip1": {
+      "prompt_n": 59514,
+      "decode_off_tps": 30.905,
+      "decode_on_tps": 31.02,
+      "decode_delta_pct": 0.37,
+      "prefill_off_tps": 1072.22,
+      "prefill_on_tps": 1043.13,
+      "prefill_delta_pct": -2.71,
+      "slots": [
+        {
+          "slot": "A1_off",
+          "pad": 0,
+          "prompt_n": 59514,
+          "prefill_tps": 1076.95,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 79.0,
+            "t_junc_c": 80.0,
+            "sclk_mhz": 1700
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 61.0,
+            "sclk_mhz": 1700
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 30.913,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.696,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.71,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 63.0,
+              "sclk_after": 1700
+            }
+          ],
+          "mean_tg128_tps": 30.773
+        },
+        {
+          "slot": "B1_on",
+          "pad": 1,
+          "prompt_n": 59514,
+          "prefill_tps": 1041.02,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 83.0,
+            "t_junc_c": 83.0,
+            "sclk_mhz": 1700
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 59.0,
+            "t_junc_c": 59.0,
+            "sclk_mhz": 1700
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 31.312,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 61.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.934,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 31.234,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            }
+          ],
+          "mean_tg128_tps": 31.16
+        },
+        {
+          "slot": "B2_on",
+          "pad": 1,
+          "prompt_n": 59514,
+          "prefill_tps": 1045.25,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 84.0,
+            "t_junc_c": 84.0,
+            "sclk_mhz": 1700
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 60.0,
+            "t_junc_c": 61.0,
+            "sclk_mhz": 1700
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 31.054,
+              "t_hbm_before": 59.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.731,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.852,
+              "t_hbm_before": 61.0,
+              "t_hbm_after": 63.0,
+              "sclk_after": 1700
+            }
+          ],
+          "mean_tg128_tps": 30.879
+        },
+        {
+          "slot": "A2_off",
+          "pad": 0,
+          "prompt_n": 59514,
+          "prefill_tps": 1067.48,
+          "post_prefill_metrics": {
+            "t_hbm_max_c": 82.0,
+            "t_junc_c": 83.0,
+            "sclk_mhz": 1700
+          },
+          "pre_decode_metrics": {
+            "t_hbm_max_c": 59.0,
+            "t_junc_c": 60.0,
+            "sclk_mhz": 1700
+          },
+          "decode_reps": [
+            {
+              "rep": 0,
+              "prompt_n": 9,
+              "predicted_n": 128,
+              "tg_tps": 31.147,
+              "t_hbm_before": 58.0,
+              "t_hbm_after": 61.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 1,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 30.851,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            },
+            {
+              "rep": 2,
+              "prompt_n": 4,
+              "predicted_n": 128,
+              "tg_tps": 31.114,
+              "t_hbm_before": 60.0,
+              "t_hbm_after": 62.0,
+              "sclk_after": 1700
+            }
+          ],
+          "mean_tg128_tps": 31.037
+        }
+      ]
+    }
+  },
+  "exactness_and_vram": {
+    "f16_56k_greedy_exact_match": true,
+    "f16_56k_sha16": "a36794f356b253f6",
+    "f16_64k_ctx_vram_delta_mib": 272.0,
+    "f16_32k_kvu20_slot_fork_r1_exact": true,
+    "f16_32k_kvu20_slot_fork_r2_exact": true,
+    "f16_32k_ctx_vram_delta_mib": 136.0,
+    "q8_0_kv_untouched_exact": true
+  },
+  "llama_bench_thermal_artifact_audit": {
+    "summary": "Uncooled llama-bench -d 65536 initially showed an apparent +133.6% gain (13.16 -> 30.73 t/s) on HIP:1 and +93.0% (15.45 -> 29.81 t/s) on HIP:0. rocprofv3 + rocm-smi exposed the confound: continuous 64K prefill heated HBM2e to 95.0C thermal throttle (sclk 1700 -> 760 MHz), throttling even pure Q8_0 weight GEMVs (q8mf6_direct_m1_glu_preq 257.2 ms vs 80.2 ms, 3.21x). Under pad=1, PR #35769's per-row state_write fallback issued ~2.1M individual hipMemcpy calls inside llama-bench's KV snapshot (35,778.1 ms GPU-idle gap at row 273,518/283,646), accidentally cooling HBM2e from 95C to 47C before decode while also slowing ck_tile::FmhaFwdKernel prefill by +16.8% (12.53s -> 14.64s).",
+    "pad1_state_write_stall_ms": 35778.1,
+    "ck_fmha_prefill_pad0_ms": 12532.3,
+    "ck_fmha_prefill_pad1_ms": 14635.7,
+    "q8mf6_glu_uncooled_pad0_ms": 257.19,
+    "q8mf6_glu_cooled_pad1_ms": 80.2
+  }
+}

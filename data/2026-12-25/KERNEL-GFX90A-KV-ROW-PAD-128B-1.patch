@@ -1,0 +1,261 @@
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -211,6 +211,10 @@
+     GGML_ASSERT(kv_size % n_pad == 0);
+ 
+     const uint32_t n_layer = hparams.n_layer_all;
++    const char * pad_env = getenv("LLAMA_KV_PADDING");
++    const bool pad_requested = pad_env && strcmp(pad_env, "1") == 0 &&
++        offload && !other && !reuse && !share && !v_trans && !n_swa &&
++        type_k == GGML_TYPE_F16 && type_v == GGML_TYPE_F16;
+ 
+     // define a comparator for the buft -> ctx map to ensure that the order is well-defined:
+     struct ggml_backend_buft_comparator {
+@@ -425,11 +429,21 @@
+ 
+         ggml_backend_buffer_type_t buft = ggml_backend_cpu_buffer_type();
+ 
++        bool pad_layer = false;
+         if (offload) {
+             auto * dev = model.dev_layer(il);
+             buft = ggml_backend_dev_buffer_type(dev);
+ 
+             dev_name = ggml_backend_dev_name(dev);
++            if (pad_requested && !head_major && !is_mla && !hparams.is_recr(il) && !hparams.is_swa(il) &&
++                    hparams.n_embd_head_k(il)*hparams.n_head_kv(il) == n_embd_k_gqa &&
++                    hparams.n_embd_head_v(il)*hparams.n_head_kv(il) == n_embd_v_gqa) {
++                auto reg = ggml_backend_dev_backend_reg(dev);
++                using query_fn = bool (*)(ggml_backend_dev_t);
++                auto query = reg ? reinterpret_cast<query_fn>(
++                    ggml_backend_reg_get_proc_address(reg, "ggml_backend_dev_supports_kv_padding")) : nullptr;
++                pad_layer = query && query(dev);
++            }
+         }
+ 
+         LLAMA_LOG_DEBUG("%s: layer %3d: dev = %s\n", __func__, il, dev_name);
+@@ -442,8 +456,18 @@
+         const bool has_k = true;
+         const bool has_v = !is_mla && n_embd_v_gqa > 0;
+ 
+-        ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
+-        ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
++        auto alloc_cache = [&](ggml_type type, uint32_t width) {
++            const uint64_t stride = uint64_t(width) + 64;
++            if (!pad_layer || (width != 1024 && width != 2048) ||
++                    uint64_t(kv_size)*n_stream > INT32_MAX/stride) {
++                return ggml_new_tensor_3d(ctx, type, width, kv_size, n_stream);
++            }
++            auto * backing = ggml_new_tensor_3d(ctx, type, stride, kv_size, n_stream);
++            return ggml_view_3d(ctx, backing, width, kv_size, n_stream, backing->nb[1], backing->nb[2], 0);
++        };
++
++        ggml_tensor * k = has_k ? alloc_cache(type_k, n_embd_k_gqa) : nullptr;
++        ggml_tensor * v = has_v ? alloc_cache(type_v, n_embd_v_gqa) : nullptr;
+ 
+         has_k && ggml_format_name(k, "cache_%sk_l%d", name_tag, il);
+         has_v && ggml_format_name(v, "cache_%sv_l%d", name_tag, il);
+@@ -2051,7 +2075,8 @@
+     const auto mm = std::minmax_element(idxs.begin(), idxs.end());
+     const size_t lo = *mm.first;
+     const size_t n  = *mm.second - lo + 1;
+-    const bool dense = n <= 2*idxs.size(); // one bulk read instead of many small ones
++    const size_t pitch = head_major ? row_h : t->nb[1];
++    const bool dense = pitch == row_h && n <= 2*idxs.size(); // one bulk read instead of many small ones
+ 
+     std::vector<uint8_t> tmp(dense ? n*row_h : row_h);
+     for (size_t h = 0; h < n_h; ++h) {
+@@ -2063,7 +2088,7 @@
+             if (dense) {
+                 memcpy(out.data() + i*row + h*row_h, tmp.data() + (idxs[i] - lo)*row_h, row_h);
+             } else {
+-                ggml_backend_tensor_get(t, out.data() + i*row + h*row_h, slab + idxs[i]*row_h, row_h);
++                ggml_backend_tensor_get(t, out.data() + i*row + h*row_h, slab + idxs[i]*pitch, row_h);
+             }
+         }
+     }
+@@ -2076,6 +2101,13 @@
+     const size_t base  = strm*t->nb[2];
+ 
+     GGML_ASSERT(in.size() == idxs.size()*row);
++
++    if (!head_major && t->nb[1] != row) {
++        for (size_t i = 0; i < idxs.size(); ++i) {
++            ggml_backend_tensor_set(t, in.data() + i*row, base + idxs[i]*t->nb[1], row);
++        }
++        return;
++    }
+ 
+     std::vector<uint8_t> tmp;
+     for (size_t h = 0; h < n_h; ++h) {
+@@ -2364,9 +2396,7 @@
+     return ggml_view_4d(ctx, k,
+             hparams.n_embd_head_k(il), hparams.n_head_kv(il), n_kv, ns,
+             ggml_row_size(k->type, hparams.n_embd_head_k(il)),
+-            ggml_row_size(k->type, n_embd_k_gqa),
+-            ggml_row_size(k->type, n_embd_k_gqa*kv_size),
+-            ggml_row_size(k->type, n_embd_k_gqa*kv_size)*sinfo.s0);
++            k->nb[1], k->nb[2], k->nb[2]*sinfo.s0);
+ }
+ 
+ ggml_tensor * llama_kv_cache::get_v(ggml_context * ctx, int32_t il, uint32_t n_kv, const slot_info & sinfo) const {
+@@ -2421,9 +2451,7 @@
+         return ggml_view_4d(ctx, v,
+                 hparams.n_embd_head_v(il), hparams.n_head_kv(il), n_kv, ns,
+                 ggml_row_size(v->type, hparams.n_embd_head_v(il)),          // v->nb[1]
+-                ggml_row_size(v->type, n_embd_v_gqa),                   // v->nb[2]
+-                ggml_row_size(v->type, n_embd_v_gqa*kv_size),           // v->nb[3]
+-                ggml_row_size(v->type, n_embd_v_gqa*kv_size)*sinfo.s0);
++                v->nb[1], v->nb[2], v->nb[2]*sinfo.s0);
+     }
+ 
+     // note: v->nb[1] > v->nb[2]
+@@ -2474,7 +2502,9 @@
+         assert(kv_size    == k->ne[1]);
+ 
+         // merge the buffer across all streams because the idxs are global
+-        k = ggml_reshape_2d(ctx, k, n_embd_gqa, kv_size*n_stream);
++        k = ggml_is_contiguous(k) ?
++            ggml_reshape_2d(ctx, k, n_embd_gqa, kv_size*n_stream) :
++            ggml_view_2d(ctx, k, n_embd_gqa, kv_size*n_stream, k->nb[1], 0);
+     }
+ 
+     // store the current K values into the cache
+@@ -2519,7 +2549,9 @@
+             assert(kv_size    == v->ne[1]);
+ 
+             // merge the buffer across all streams because the idxs are global
+-            v = ggml_reshape_2d(ctx, v, n_embd_gqa, kv_size*n_stream);
++            v = ggml_is_contiguous(v) ?
++                ggml_reshape_2d(ctx, v, n_embd_gqa, kv_size*n_stream) :
++                ggml_view_2d(ctx, v, n_embd_gqa, kv_size*n_stream, v->nb[1], 0);
+         }
+ 
+         return ggml_set_rows(ctx, v, v_cur, v_idxs);
+@@ -4095,8 +4127,6 @@
+         const uint32_t il = layer.il;
+ 
+         const int64_t n_head_kv    = hparams.n_head_kv(il);
+-        const int64_t n_embd_k_gqa = hparams.n_embd_k_gqa(il);
+-
+         const auto n_rot         = hparams.n_rot(il);
+         const auto n_embd_head_k = hparams.n_embd_head_k(il);
+         const auto n_embd_nope   = hparams.n_lora_kv > 0 ? n_embd_head_k - n_rot : 0;
+@@ -4122,7 +4152,7 @@
+             ggml_view_3d(ctx, layer.k,
+                 n_view, n_head_kv, get_size()*n_stream,
+                 ggml_row_size(layer.k->type, n_embd_head_k),
+-                ggml_row_size(layer.k->type, n_embd_k_gqa),
++                layer.k->nb[1],
+                 ggml_row_size(layer.k->type, n_embd_nope));
+ 
+         ggml_tensor * cur = build_rope_shift(cparams, ctx, k, inp->k_shift, inp->k_rot, rope_factors, freq_base_l, freq_scale_l, il);
+@@ -4466,7 +4496,7 @@
+         std::vector<uint8_t> buf(k_row);
+         for (size_t p = 0; p < n_pos; ++p) {
+             if (k_out) {
+-                ggml_backend_tensor_get(k, buf.data(), (size_t) idx[p]*k_row, k_row);
++                ggml_backend_tensor_get(k, buf.data(), (size_t) idx[p]*k->nb[1], k_row);
+                 to_f32(k->type, buf.data(), k_out + n_k, n_embd_k_gqa);
+             }
+             n_k += n_embd_k_gqa;
+@@ -4477,7 +4507,7 @@
+                 const size_t v_row = ggml_row_size(v->type, n_embd_v_gqa);
+                 std::vector<uint8_t> vb(v_row);
+                 for (size_t p = 0; p < n_pos; ++p) {
+-                    ggml_backend_tensor_get(v, vb.data(), (size_t) idx[p]*v_row, v_row);
++                    ggml_backend_tensor_get(v, vb.data(), (size_t) idx[p]*v->nb[1], v_row);
+                     to_f32(v->type, vb.data(), v_out + n_v + p*n_embd_v_gqa, n_embd_v_gqa);
+                 }
+             } else {
+@@ -4937,9 +4967,13 @@
+                 state_write_rows_head_major(io, k, hparams.n_head_kv(il), range.first, range.second);
+                 continue;
+             }
+-            const size_t range_size = range.second - range.first;
+-            const size_t buf_size = range_size * k_size_row;
+-            io.write_tensor(k, range.first * k_size_row, buf_size);
++            if (k->nb[1] == k_size_row) {
++                io.write_tensor(k, range.first * k_size_row, (range.second - range.first) * k_size_row);
++            } else {
++                for (size_t cell = range.first; cell < range.second; ++cell) {
++                    io.write_tensor(k, cell * k->nb[1], k_size_row);
++                }
++            }
+         }
+     }
+ 
+@@ -4968,9 +5002,13 @@
+                     state_write_rows_head_major(io, v, hparams.n_head_kv(il), range.first, range.second);
+                     continue;
+                 }
+-                const size_t range_size = range.second - range.first;
+-                const size_t buf_size = range_size * v_size_row;
+-                io.write_tensor(v, range.first * v_size_row, buf_size);
++                if (v->nb[1] == v_size_row) {
++                    io.write_tensor(v, range.first * v_size_row, (range.second - range.first) * v_size_row);
++                } else {
++                    for (size_t cell = range.first; cell < range.second; ++cell) {
++                        io.write_tensor(v, cell * v->nb[1], v_size_row);
++                    }
++                }
+             }
+         }
+     } else {
+@@ -5262,13 +5300,13 @@
+         if (cell_count && head_major) {
+             state_read_rows_head_major(io, k, hparams.n_head_kv(il), cell_count, sinfo);
+         } else if (cell_count) {
+-            if (sinfo.is_contiguous()) {
++            if (sinfo.is_contiguous() && k->nb[1] == k_size_row) {
+                 // Fast path: contiguous cells, single memcpy
+                 io.read_tensor(k, sinfo.head() * k_size_row, cell_count * k_size_row);
+             } else {
+                 // Slow path: scatter to non-contiguous positions
+                 for (uint32_t i = 0; i < cell_count; ++i) {
+-                    const size_t dst_offset = sinfo.idxs[0][i] * k_size_row;
++                    const size_t dst_offset = sinfo.idxs[0][i] * k->nb[1];
+                     io.read_tensor(k, dst_offset, k_size_row);
+                 }
+             }
+@@ -5307,13 +5345,13 @@
+             if (cell_count && head_major) {
+                 state_read_rows_head_major(io, v, hparams.n_head_kv(il), cell_count, sinfo);
+             } else if (cell_count) {
+-                if (sinfo.is_contiguous()) {
++                if (sinfo.is_contiguous() && v->nb[1] == v_size_row) {
+                     // Fast path: contiguous cells, single memcpy
+                     io.read_tensor(v, sinfo.head() * v_size_row, cell_count * v_size_row);
+                 } else {
+                     // Slow path: scatter to non-contiguous positions
+                     for (uint32_t i = 0; i < cell_count; ++i) {
+-                        const size_t dst_offset = sinfo.idxs[0][i] * v_size_row;
++                        const size_t dst_offset = sinfo.idxs[0][i] * v->nb[1];
+                         io.read_tensor(v, dst_offset, v_size_row);
+                     }
+                 }
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -9494,6 +9494,21 @@
+ 
+ static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, const char * name) {
+     GGML_UNUSED(reg);
++#if defined(GGML_USE_HIP)
++    if (strcmp(name, "ggml_backend_dev_supports_kv_padding") == 0) {
++        using query_fn = bool (*)(ggml_backend_dev_t);
++        const query_fn query = [](ggml_backend_dev_t dev) {
++            const auto * ctx = static_cast<const ggml_backend_cuda_device_context *>(dev->context);
++            cudaDeviceProp prop;
++            if (cudaGetDeviceProperties(&prop, ctx->device) != cudaSuccess) {
++                return false;
++            }
++            return strncmp(prop.gcnArchName, "gfx90a", 6) == 0 &&
++                (prop.gcnArchName[6] == '\0' || prop.gcnArchName[6] == ':');
++        };
++        return (void *) query;
++    }
++#endif
+     if (strcmp(name, "ggml_backend_comm_init") == 0) {
+         return (void *)ggml_backend_cuda_comm_init;
+     }
