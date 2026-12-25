@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from . import resolved_recipe as rr, serving
-from .test_resolved_recipe import _artifacts, _policy, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _policy, _resolve
 from .test_serving_residency import _proof, _sampler_class
 
 

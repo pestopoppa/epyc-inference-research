@@ -6,9 +6,9 @@ import copy
 import pytest
 
 from . import campaign_control, scheduling, unified_driver as driver
-from .test_campaign_control import _command
-from .test_unified_driver import runtime_driver
-from .test_unified_planner import profile, scheduler
+from ..loop_test_support.campaign_control_fixtures import _command
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import profile, scheduler
 
 
 def _profile_driver(tmp_path):

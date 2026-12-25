@@ -16,7 +16,7 @@ from .. import journal as journal_module
 from . import campaign_control as control
 from . import campaign_service as service
 from . import worker_lifecycle as lifecycle
-from .test_campaign_control import _command, _resolved
+from ..loop_test_support.campaign_control_fixtures import _command, _resolved
 from .test_worker_lifecycle import MockProvider, ReceiptProvider
 
 

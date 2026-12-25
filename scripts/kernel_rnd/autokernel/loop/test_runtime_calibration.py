@@ -124,7 +124,7 @@ def test_explicit_calibration_without_bounded_statistics_refuses_before_claim(mo
 
 def test_positive_control_keeps_original_glm_requests_and_distinct_control_anchor():
     from .test_glm_frozen_requests import _canonical_launch, _manifest, _request
-    from .test_resolved_recipe import _policy
+    from ..loop_test_support.resolved_recipe_fixtures import _policy
     from . import resolved_recipe as rr
     _template, original = _canonical_launch(18311)
     original = rr.resolve_canonical_launch(original.template, build_dir=original.build_dir,

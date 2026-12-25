@@ -9,7 +9,7 @@ import pytest
 
 from . import archive, serving, serving_beliefs as beliefs
 from ..controller import experiment_capture
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
 
 def test_missing_root_is_a_lazy_diagnostic_failure(tmp_path, monkeypatch):

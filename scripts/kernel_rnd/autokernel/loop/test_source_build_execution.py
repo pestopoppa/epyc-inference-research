@@ -22,14 +22,20 @@ from . import (actor_lifecycle, actor_preparation, campaign, campaign_control,
                unified_driver, worker_lifecycle)
 from . import source_build_execution as execution
 from . import source_build_worker as worker
-from .test_campaign_control import _command
+from ..loop_test_support.campaign_control_fixtures import _command
 from .test_actor_preparation import _budgets, _profile
 from .test_profile_preparation_runtime import (
     SyntheticSelectedProfileProvider, _fixture as profile_fixture, _start)
 from .test_standalone_inputs import FullHeldProvider, _verifier
 from .test_source_build_preparation import advice
-from .test_unified_driver import runtime_driver
-from .test_unified_planner import opportunity, prepared, profile, runtime_anchor, scheduler
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import (
+    opportunity,
+    prepared,
+    profile,
+    runtime_anchor,
+    scheduler,
+)
 from .test_worker_lifecycle import ReceiptProvider
 
 
@@ -46,7 +52,7 @@ class _BuildReceiptProvider(ReceiptProvider):
 
     @staticmethod
     def container_type(root, container_id):
-        from .test_worker_lifecycle import MockOwnedContainer
+        from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
         return MockOwnedContainer(root, container_id)
 
 

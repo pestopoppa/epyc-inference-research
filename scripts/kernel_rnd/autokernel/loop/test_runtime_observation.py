@@ -7,7 +7,7 @@ import threading
 import pytest
 
 from . import campaign_control as cc, standalone_runtime as sr
-from .test_driver_execution import _owned_stack
+from ..loop_test_support.driver_execution_fixtures import _owned_stack
 from .test_standalone_runtime import _runtime, _reopen_runtime
 from .test_discovery_runtime_guard import _discovery, _reason
 from .test_profile_preparation_runtime import _fixture, _start

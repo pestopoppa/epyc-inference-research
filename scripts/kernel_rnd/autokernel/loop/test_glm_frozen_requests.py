@@ -12,7 +12,7 @@ import pytest
 from .. import schemas
 from . import planned_serving as ps, resolved_recipe as rr, serving
 from .test_planned_serving import _prompts
-from .test_resolved_recipe import BUILD, _artifacts, _policy
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _artifacts, _policy
 from .test_serving_residency import _proof, _sampler_class
 
 

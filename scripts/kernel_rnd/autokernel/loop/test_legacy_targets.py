@@ -10,7 +10,7 @@ import pytest
 
 from . import campaign, campaign_cli, legacy_targets as lt, planned_serving, run
 from . import scheduling, serial_run, serial_scheduling
-from .test_campaign import _manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 from .test_glm_frozen_requests import _canonical_launch, _manifest as _prompts, _request
 from . import test_promotion_targets as promotion_fixture
 

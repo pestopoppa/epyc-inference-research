@@ -14,7 +14,7 @@ from . import a2_unit_transport as T
 from . import campaign_control, scheduling, serving
 from . import unified_worker as worker
 from . import worker_lifecycle as wl
-from .test_driver_execution import _as_observed_v2, _owned_stack, _resume
+from ..loop_test_support.driver_execution_fixtures import _as_observed_v2, _owned_stack, _resume
 from .test_planned_unit_selection import _six_unit_transport
 
 

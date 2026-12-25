@@ -10,7 +10,7 @@ import pytest
 from . import campaign, campaign_cli
 from . import production_enrollment as pe
 from .production_enrollment import CAMPAIGN_CONFIG_SCHEMA, EXPORT_SCHEMA
-from .test_campaign import _manifest, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _target
 
 
 def _file_artifact(tmp_path, kind: str, ref: str, content: bytes) -> dict:

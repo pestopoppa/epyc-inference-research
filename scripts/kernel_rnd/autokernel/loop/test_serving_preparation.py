@@ -10,8 +10,8 @@ from . import scheduling, serving_preparation as prep
 from . import experiment_plan as ep, measurement_capture as mc, observation_binding as ob
 from . import planned_serving as ps, serving
 from .resolved_recipe import resolve_canonical_launch
-from .test_experiment_plan import plan_dict
-from .test_unified_planner import canonical_recipe
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe
 from .test_unified_worker import _prompt
 
 

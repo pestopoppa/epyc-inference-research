@@ -13,7 +13,8 @@ from . import provider_factories
 from . import standalone_inputs as inputs
 from . import worker_lifecycle as wl
 from .test_standalone_inputs import _document
-from .test_worker_lifecycle import Harness, MockOwnedContainer
+from .test_worker_lifecycle import Harness
+from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
 
 BOOT = "00000000-0000-4000-8000-000000000000"
 

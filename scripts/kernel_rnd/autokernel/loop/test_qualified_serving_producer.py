@@ -21,7 +21,7 @@ from . import qualified_serving_producer as Q
 from . import validation_consumer as vc
 from . import validation_semantic_adapter as sa
 from .measurement_capture import StoredArtifact
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 from .test_candidate_manifest import _state
 from .test_feed_root_projection import actual_final as actual_final  # noqa: F401 (fixture)
 from .test_validation_final_receipt import _qualified_service, real as real  # noqa: F401 (fixture)

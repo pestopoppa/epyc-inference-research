@@ -17,7 +17,7 @@ from . import campaign_command_v2
 from . import campaign_cli
 from . import campaign_service
 from . import standalone_cli as cli
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 
 
 class RunningService:
@@ -314,8 +314,8 @@ def test_snapshot_dispatches_v3_only_to_an_installed_closed_validator(
 def test_actual_v3_controller_snapshot_roundtrips_over_real_loopback(
         tmp_path, capsys, monkeypatch):
     from . import scheduling
-    from .test_unified_driver import runtime_driver
-    from .test_unified_planner import scheduler
+    from ..loop_test_support.unified_driver_fixtures import runtime_driver
+    from ..loop_test_support.unified_planner_fixtures import scheduler
 
     _instance, _engine, enrolled, _target, _digest = runtime_driver()
     base_config, _ = scheduler()

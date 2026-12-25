@@ -11,10 +11,15 @@ import pytest
 from . import campaign, campaign_control, experiment_plan as ep, measurement_capture as mc
 from . import planned_serving as ps, scheduling, scoped_evidence, serving
 from . import unified_driver as driver, unified_planner as planner, unified_worker as worker
-from .test_experiment_plan import plan_dict
-from .test_unified_driver import _prompt_manifest
-from .test_unified_planner import (
-    campaign_for_recipe, canonical_recipe, dimension, profile, runtime_anchor, scheduler,
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
+from ..loop_test_support.unified_driver_fixtures import _prompt_manifest
+from ..loop_test_support.unified_planner_fixtures import (
+    campaign_for_recipe,
+    canonical_recipe,
+    dimension,
+    profile,
+    runtime_anchor,
+    scheduler,
 )
 
 

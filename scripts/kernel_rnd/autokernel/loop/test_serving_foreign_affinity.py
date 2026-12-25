@@ -137,7 +137,7 @@ def test_gpu_sampling_context_starts_and_closes_attached_cpu_collector():
 def test_real_serving_export_retains_smt_overlap_without_new_gpu_veto(tmp_path):
     import json
     from . import serving
-    from .test_resolved_recipe import BUILD, _resolve
+    from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
     sysfs, procfs = tmp_path / "sys", tmp_path / "proc"
     topology(sysfs)

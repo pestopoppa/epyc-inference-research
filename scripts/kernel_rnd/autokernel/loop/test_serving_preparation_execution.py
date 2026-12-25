@@ -19,8 +19,10 @@ from . import measurement_capture as mc, observation_binding as ob, planned_serv
 from . import serving_preparation as prep, unified_driver as driver, unified_worker as worker
 from . import worker_lifecycle as lifecycle
 from . import lifecycle_observation as observation
-from .test_driver_execution import _owned_stack
-from .test_driver_execution import _observation_configuration as _base_observation_configuration
+from ..loop_test_support.driver_execution_fixtures import _owned_stack
+from ..loop_test_support.driver_execution_fixtures import (
+    _observation_configuration as _base_observation_configuration,
+)
 from .test_serving_preparation import neutral_copy, request
 
 
@@ -99,7 +101,7 @@ def observed_measure(template, build_dir, port, **kwargs):
 
 def install_observation_fixture(tmp_path, monkeypatch, *, contaminate_initial=False,
                                 installed_measure=False):
-    from .test_worker_lifecycle import MockOwnedContainer
+    from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
 
     def original_container_identity(self):
         info = self.path.stat()

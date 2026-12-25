@@ -16,7 +16,7 @@ from . import a2_unit_transport as T
 from . import campaign_control
 from .test_a2_execution_state import FRAME, PLAN, _transition
 from .test_a2_unit_permit import EXEC, PRODUCER, RESULT, _chain
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 
 K = J.KIND_A2_RUNTIME_EXECUTION
 

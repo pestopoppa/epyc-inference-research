@@ -24,7 +24,7 @@ from . import planned_serving as ps
 from . import worker_lifecycle as wl
 from . import test_native_parent_evidence as native_fixture
 from .test_planned_serving import _prompts
-from .test_resolved_recipe import _resolve, _policy
+from ..loop_test_support.resolved_recipe_fixtures import _resolve, _policy
 
 
 def _server_source_record():

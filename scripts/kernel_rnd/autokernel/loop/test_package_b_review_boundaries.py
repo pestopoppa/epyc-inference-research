@@ -15,7 +15,7 @@ from .test_worker_lifecycle import MockProvider
 from .test_actor_lifecycle import test_actual_worker_lifecycle_runs_backend_and_retains_native_journal as _run_owned_actor
 from .test_actor_lifecycle import _profile_receipt
 from .test_actor_preparation import _resolved
-from .test_campaign_control import _command
+from ..loop_test_support.campaign_control_fixtures import _command
 
 
 def test_cancel_after_actual_owned_terminal_before_cost_retrieval(tmp_path, monkeypatch):

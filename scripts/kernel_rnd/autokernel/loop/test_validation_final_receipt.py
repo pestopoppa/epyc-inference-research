@@ -24,7 +24,7 @@ from . import validation_projection_source as current
 from . import validation_semantic_adapter as sa
 from .test_evidence_feed import _root_repo
 from .test_feed_root_projection import actual_final as actual_final
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 from .test_candidate_manifest import _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_validation_consumer import _candidate_chain, _row
@@ -342,7 +342,8 @@ def _eligibility(plan, view, verifier, pair, use=None):
 
 def _complete(**overrides):
     """Hermetic structural plan/view (fixture): the reopened pair is relabelled onto it."""
-    from .test_experiment_plan import complete_rows, plan_dict
+    from .test_experiment_plan import complete_rows
+    from ..loop_test_support.experiment_plan_fixtures import plan_dict
     plan = ep.ExperimentPlan.from_dict(plan_dict(**({"intended_use": "validate", "n": 1,
                                                      "calibration_ref": "cal-1"} | overrides)))
     return plan, ep.admissible_units(plan, complete_rows(plan))

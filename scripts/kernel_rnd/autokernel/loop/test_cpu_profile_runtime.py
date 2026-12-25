@@ -22,9 +22,9 @@ from . import measurement_capture as mc
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
 from .test_profile_preparation_runtime import SyntheticSelectedProfileProvider, _start
 from .test_standalone_inputs import _document, _verifier
-from .test_unified_driver import runtime_driver, _prompt_manifest
-from .test_unified_planner import runtime_anchor
-from . import test_unified_planner as planner_fixture
+from ..loop_test_support.unified_driver_fixtures import runtime_driver, _prompt_manifest
+from ..loop_test_support.unified_planner_fixtures import runtime_anchor
+from ..loop_test_support import unified_planner_fixtures as planner_fixture
 
 
 def sha(path):

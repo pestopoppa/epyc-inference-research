@@ -11,7 +11,7 @@ import pytest
 
 from . import actors, archive, gates, loop, runtime_identity, serial_scheduling
 from ..controller import experiments
-from .test_unified_planner import canonical_recipe
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe
 
 KEYS = ("OMP_WAIT_POLICY", "OMP_PROC_BIND")
 REQUESTS = "e" * 64

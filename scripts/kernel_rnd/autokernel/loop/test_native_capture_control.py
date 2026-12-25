@@ -17,10 +17,11 @@ from . import native_capture_control as native
 from . import lifecycle_observation as lo
 from . import observation_binding as ob
 from . import planned_serving as ps
-from .test_campaign_control import _command, _resolved
+from ..loop_test_support.campaign_control_fixtures import _command, _resolved
 from .test_measurement_capture import _context
 from .test_planned_serving import _measure, _plan, _prompts, _recipes
-from .test_lifecycle_observation import Clock, _budgets, _fixture, _resolver, _write_process
+from .test_lifecycle_observation import Clock, _fixture, _resolver, _write_process
+from ..loop_test_support.lifecycle_observation_fixtures import _budgets
 
 
 class _Provider:

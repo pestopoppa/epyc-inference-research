@@ -21,9 +21,14 @@ from .test_candidate_manifest import _base, _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_retention_consumer import _node, _policy, _view
 from . import retention_consumer
-from .test_unified_planner import (campaign_for_recipe, canonical_recipe, prepared,
-                                   runtime_anchor, scheduler)
-from .test_unified_driver import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import (
+    campaign_for_recipe,
+    canonical_recipe,
+    prepared,
+    runtime_anchor,
+    scheduler,
+)
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from .test_worker_lifecycle import MockProvider
 
 

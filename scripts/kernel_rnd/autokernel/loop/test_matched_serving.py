@@ -11,7 +11,7 @@ from unittest import mock
 import pytest
 
 from . import archive, bench, claim, cpu_profile, loop, pool, run, serving
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 from .test_legacy_cpu_serving import _requests, _server
 from .test_serving_residency import _proof, _sampler_class
 

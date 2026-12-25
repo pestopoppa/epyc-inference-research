@@ -16,7 +16,7 @@ from . import candidate_transactions as transactions
 from . import campaign_control as control
 from . import kernel_mutation_guard
 from . import measurement_capture as mc
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 from .test_candidate_manifest import (
     _base, _batch, _loo_kwargs, _manifest, _next, _receipt, _row, _source, _state,
 )

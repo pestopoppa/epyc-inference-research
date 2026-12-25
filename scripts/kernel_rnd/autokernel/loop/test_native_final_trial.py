@@ -14,7 +14,7 @@ from ..execution.test_t0_provider import candidate_build, evaluation_request, ex
 from . import experiment_plan as ep
 from . import campaign
 from . import campaign_control
-from . import test_unified_driver as driver_fixtures
+from ..loop_test_support import unified_planner_fixtures as driver_fixtures
 from . import lifecycle_observation as lo
 from . import measurement_capture as mc
 from . import native_capture_control as nc
@@ -27,12 +27,14 @@ from . import native_server_t0_witness as server
 from . import resolved_recipe as rr
 from . import unified_worker as uw
 from . import worker_lifecycle as wl
-from .test_driver_execution import _run_real_controller_child_v2_capture_and_restart
+from ..loop_test_support.driver_execution_fixtures import (
+    _run_real_controller_child_v2_capture_and_restart,
+)
 from .test_native_model_preparation import _inventory
 from .test_native_server_response import _CONTAINED_HTTP_FIXTURE
 from .test_native_server_t0_witness import _owning_run
-from .test_unified_planner import canonical_recipe
-from .test_experiment_plan import plan_dict
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
 
 
 def _prefix_reference(reference, *, prepared, start, terminal, fence, store):

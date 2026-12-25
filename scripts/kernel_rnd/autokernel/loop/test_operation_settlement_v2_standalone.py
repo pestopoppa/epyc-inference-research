@@ -11,7 +11,7 @@ import pytest
 from .. import journal
 from . import (campaign_control, driver_execution as de, operation_accounting as oa,
                scheduling, standalone_runtime, unified_driver as ud)
-from .test_driver_execution import _owned_stack
+from ..loop_test_support.driver_execution_fixtures import _owned_stack
 from .test_operation_accounting import engine_and_selection
 from .test_operation_accounting_v2_children import _Crash, _settle_request
 from .test_operation_settlement_v2 import (SHA, _close, _execute, _fixture, _receipt_dict,

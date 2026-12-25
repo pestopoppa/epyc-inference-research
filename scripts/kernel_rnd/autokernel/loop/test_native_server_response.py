@@ -18,7 +18,7 @@ from . import planned_serving as ps
 from . import serving
 from .test_native_parent_evidence import _case
 from .test_planned_serving import _plan, _prompts, _recipes, Provider
-from .test_resolved_recipe import _resolve
+from ..loop_test_support.resolved_recipe_fixtures import _resolve
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
 from .test_serving_residency import _proof, _sampler_class
 
@@ -228,8 +228,10 @@ def test_actual_controller_child_socket_http_capture_and_restart(tmp_path, monke
     from . import native_parent_receipt_replay as replay
     from . import native_capture_control as nc
     from . import resolved_recipe as rr
-    from . import test_unified_driver as driver_fixtures
-    from .test_driver_execution import _run_real_controller_child_v2_capture_and_restart
+    from ..loop_test_support import unified_planner_fixtures as driver_fixtures
+    from ..loop_test_support.driver_execution_fixtures import (
+        _run_real_controller_child_v2_capture_and_restart,
+    )
     text_writer = Path.write_text
     fixture_patch = pytest.MonkeyPatch()
     services = []

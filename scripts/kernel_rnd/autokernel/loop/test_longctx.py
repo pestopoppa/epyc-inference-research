@@ -20,7 +20,7 @@ import pytest
 from . import actor_context, actors, cpu_profile, gates, longctx, longctx_tools
 from . import resolved_recipe as rr, serial_run, serving
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
-from .test_resolved_recipe import _artifacts, _policy
+from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _policy
 from .test_serving_residency import _proof, _sampler_class
 
 DEPTH, TAIL = 128, 16
@@ -307,7 +307,7 @@ def test_floor_window_never_reopens_a_floor_measured_on_another_anchor(tmp_path,
     `on_written`; the keep path (`require_anchor=False`) still falls back to the flat floor."""
     spec = _spec(tmp_path)
     surface = longctx.Surface(spec, store=tmp_path / "store")
-    from .test_resolved_recipe import _artifact
+    from ..loop_test_support.resolved_recipe_fixtures import _artifact
 
     def arm(name, digit):
         build = tmp_path / name
@@ -587,7 +587,7 @@ def test_identity_receipt_is_keyed_on_the_slot_and_verified(tmp_path):
     spec = _spec(tmp_path)
     surface = longctx.Surface(spec, store=tmp_path / "store")
     anchor = surface.launch_for(_launch(tmp_path / "anchor"))
-    from .test_resolved_recipe import _artifact
+    from ..loop_test_support.resolved_recipe_fixtures import _artifact
     other = surface.launch_for(_launch(tmp_path / "other", artifacts={
         **_artifacts(_template(), build=tmp_path / "other"),
         "executable": _artifact("executable", str(tmp_path / "other" / "bin" / "llama-server"), "e")}))

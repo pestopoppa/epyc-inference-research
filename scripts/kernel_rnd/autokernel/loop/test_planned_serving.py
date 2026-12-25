@@ -11,9 +11,9 @@ from . import experiment_plan as ep
 from . import measurement_capture as mc
 from . import planned_serving as ps
 from . import serving
-from .test_experiment_plan import plan_dict
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from .test_experiment_plan import _v2_plan_dict
-from .test_resolved_recipe import _policy, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import _policy, _resolve
 
 
 def _prompt(prompt_id: str, text: str, recipe: serving.Recipe) -> dict:

@@ -23,7 +23,7 @@ from . import campaign_control, standalone_inputs as S, startup_factory, unified
 from .test_evidence_feed import _root_repo, _native_event, _prospective_fixture_finding
 from .test_scoped_evidence import claim_dict, finding, trusted_index, invalidation
 from .test_standalone_inputs import _management_document, FullHeldProvider
-from .test_unified_driver import runtime_driver
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
 
 def binding(root=None, **kwargs):

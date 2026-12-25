@@ -12,7 +12,11 @@ import pytest
 from . import campaign, campaign_cli, claim, cpu_profile, gates, pool, resolved_recipe as rr, run, serving
 from . import measurement_capture as mc, runtime_calibration as runtime_cal
 from .test_glm_frozen_requests import _canonical_launch, _manifest, _request
-from .test_campaign import _manifest as _campaign_manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import (
+    _manifest as _campaign_manifest,
+    _registry,
+    _target,
+)
 from . import test_promotion_targets as promotion_fixture
 
 # Exercise the native in-process seam unless a caller intentionally patches main.

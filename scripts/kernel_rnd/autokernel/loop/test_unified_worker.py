@@ -24,9 +24,12 @@ from . import unified_planner as up
 from . import unified_worker as uw
 from . import worker_lifecycle as wl
 from .test_worker_lifecycle import Harness
-from .test_lifecycle_observation import _budgets, _fixture, _write_process
-from .test_experiment_plan import plan_dict, raw_dict
-from . import test_unified_planner as fixtures
+from .test_lifecycle_observation import _fixture, _write_process
+from ..loop_test_support.lifecycle_observation_fixtures import _budgets
+from .test_experiment_plan import raw_dict
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
+from ..loop_test_support import unified_planner_fixtures as fixtures
+from ..loop_test_support.unified_worker_fixtures import _measure
 
 
 def _prompt(template):
@@ -162,16 +165,6 @@ class Authority:
         return True
 
 
-def _measure(template, build_dir, port, **kwargs):
-    prompt_id, body = kwargs["frozen_requests"][0]
-    kwargs["observation"].append({
-        "schema": "epyc.autokernel.serving_observation.v1", "process_pid": os.getpid(),
-        "requests": [{"phase": "measurement", "slot_index": 0,
-            "prompt_id": prompt_id, "request_sha256": hashlib.sha256(body).hexdigest(),
-            "predicted_n": template.n_predict, "predicted_per_second": 10.0,
-            "terminal": True, "error": None}],
-        "residency": {"status": "mocked"}, "teardown": "terminated", "failure": None})
-    return 10.0
 
 
 def _observed_measure(template, build_dir, port, **kwargs):

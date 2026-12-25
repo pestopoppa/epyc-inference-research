@@ -17,9 +17,9 @@ import pytest
 
 from . import scheduling, scoped_evidence, standalone_inputs as inputs, worker_lifecycle
 from . import unified_driver
-from .test_driver_execution import HeldProvider
-from .test_unified_driver import runtime_driver
-from .test_unified_planner import canonical_recipe, runtime_anchor
+from ..loop_test_support.driver_execution_fixtures import HeldProvider
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe, runtime_anchor
 
 
 def _verifier(rule="fixture-rule"):

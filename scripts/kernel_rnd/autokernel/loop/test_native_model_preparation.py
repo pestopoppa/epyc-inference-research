@@ -17,8 +17,10 @@ from . import native_parent_service as service
 from . import native_scientific_witness as scientific
 from . import observation_binding as ob
 from . import worker_lifecycle as wl
-from .test_driver_execution import _run_real_controller_child_v2_capture_and_restart
-from .test_unified_planner import canonical_recipe
+from ..loop_test_support.driver_execution_fixtures import (
+    _run_real_controller_child_v2_capture_and_restart,
+)
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe
 
 
 def _inventory(tmp_path: Path):

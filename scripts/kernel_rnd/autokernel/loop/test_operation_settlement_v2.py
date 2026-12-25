@@ -291,7 +291,7 @@ def _reopen(materialized, registry):
     """Reopen without requiring `recovered`: a durable unsettled issue is expected."""
     from types import SimpleNamespace
     from . import standalone_inputs as si
-    from .test_campaign_control import _command
+    from ..loop_test_support.campaign_control_fixtures import _command
     config = materialized.manifest.driver_config
     controller, runtime = si.runtime_factory(materialized, registry)(
         materialized.resolved, SimpleNamespace(
@@ -472,7 +472,7 @@ def _deny_driver(controller, denial_class):
 def test_driver_runtime_typed_denial_cancels_only_when_terminal(tmp_path, monkeypatch,
                                                                 denial_class):
     from . import driver_execution as de
-    from .test_driver_execution import _owned_stack
+    from ..loop_test_support.driver_execution_fixtures import _owned_stack
     driver, controller, _lifecycle, engine = _owned_stack(tmp_path, monkeypatch)
     connector = de.UnifiedDriverExecution(driver=driver, controller=controller)
     try:

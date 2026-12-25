@@ -28,7 +28,7 @@ from .test_runtime_treatment import _fixture
 from .test_runtime_calibration import original_claim
 from .test_serving_preparation import statistics
 from .test_glm_frozen_requests import _manifest
-from .test_resolved_recipe import _policy
+from ..loop_test_support.resolved_recipe_fixtures import _policy
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions
 
 _LAUNCHES = []

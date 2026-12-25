@@ -11,10 +11,10 @@ from types import SimpleNamespace
 import pytest
 
 from . import actor_wire_gate, campaign, claim, legacy_targets, run, serial_roster, serial_run as sr, resolved_recipe as rr
-from .test_campaign import _manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 from .test_glm_frozen_requests import _recipe, _manifest as _prompts, _request
 from .test_legacy_targets import _forbid_execution
-from .test_resolved_recipe import _artifacts, _policy
+from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _policy
 from .test_serial_run import CHILD
 
 

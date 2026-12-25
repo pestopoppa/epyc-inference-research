@@ -19,9 +19,9 @@ from . import target_profile_execution as tp, unified_driver as ud
 from . import worker_lifecycle as wl
 from .settlement_test_support import settled_receipt
 from .test_standalone_inputs import _document, _verifier, FullHeldProvider
-from .test_campaign_control import _command
-from .test_unified_driver import runtime_driver
-from .test_unified_planner import canonical_recipe, runtime_anchor
+from ..loop_test_support.campaign_control_fixtures import _command
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe, runtime_anchor
 
 
 class SyntheticSelectedProfileProvider(FullHeldProvider):

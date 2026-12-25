@@ -14,8 +14,8 @@ import pytest
 
 from . import discovery_screen, experiment_plan as ep, standalone_inputs as inputs
 from . import unified_driver as driver, unified_planner as planner
-from .test_driver_execution import _command
-from .test_experiment_plan import plan_dict
+from ..loop_test_support.driver_execution_fixtures import _command
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from .test_feed_runtime import binding as feed_binding
 from .test_standalone_inputs import FullHeldProvider
 from .test_standalone_native_inputs import native_document

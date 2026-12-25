@@ -13,7 +13,7 @@ import pytest
 
 from . import accumulate, epoch_aliases, measurement_capture as mc, resolved_recipe as rr
 from . import run, runtime_arms as ra, serial_run, serving
-from .test_resolved_recipe import _artifacts, _policy
+from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _policy
 
 KEYS = ("GGML_IQK", "GGML_IQK_Q8_0", "GGML_REPACK_THREADS", "OMP_PLACES")
 

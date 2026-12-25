@@ -16,7 +16,7 @@ from .. import journal as journal_module, schemas, storage
 from . import candidate_transactions as ct
 from . import maintenance_execution as me
 from . import retention_consumer as rc
-from .test_campaign_control import _command
+from ..loop_test_support.campaign_control_fixtures import _command
 from .test_candidate_transactions import FakeGitBackend, _manager
 from .test_retention_consumer import NOW, _policy, _view
 

@@ -4,7 +4,7 @@ import copy
 import pytest
 
 from . import campaign, campaign_control
-from .test_campaign import _manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 
 
 @pytest.mark.parametrize("explicit_null", [False, True])

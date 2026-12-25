@@ -18,7 +18,7 @@ from . import actor_preparation as preparation
 from . import actors
 from . import campaign
 from . import worker_lifecycle
-from .test_campaign import _manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 
 
 @dataclass(frozen=True)

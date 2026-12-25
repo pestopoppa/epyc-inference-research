@@ -12,8 +12,10 @@ from . import planned_unit_selection as selected, unified_worker as worker
 from . import observation_binding as ob, serving
 from . import native_capture_control as capture_control, measurement_capture as capture
 from .test_unified_worker import _prepared, _start, Authority
-from .test_driver_execution import (_as_observed_v2,
-    _run_real_controller_child_v2_capture_and_restart)
+from ..loop_test_support.driver_execution_fixtures import (
+    _as_observed_v2,
+    _run_real_controller_child_v2_capture_and_restart,
+)
 from .test_discovery_screen import _pair, _plan
 
 

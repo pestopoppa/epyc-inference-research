@@ -13,7 +13,7 @@ from . import unified_driver as ud
 from .test_profile_preparation_runtime import (
     SyntheticSelectedProfileProvider, _fixture, _start)
 from .test_standalone_inputs import _verifier
-from .test_campaign_control import _command
+from ..loop_test_support.campaign_control_fixtures import _command
 
 DEBT = "profile_refresh_unavailable:original_request_consumed:fresh_predeclared_request_required"
 

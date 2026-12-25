@@ -6,7 +6,7 @@ import pytest
 from . import host_claim_provider as hcp
 from . import worker_lifecycle as wl
 from .test_host_claim_provider import BOOT, Clock, FakeLockBackend, _request
-from .test_worker_lifecycle import MockOwnedContainer
+from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
 
 
 class PhaseBackend(FakeLockBackend):

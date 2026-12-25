@@ -9,7 +9,7 @@ import pytest
 
 from . import residency, serving
 from .test_cpu_serving_recipe import _launch
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 from .test_serving_residency import _proof, _sampler_class
 
 

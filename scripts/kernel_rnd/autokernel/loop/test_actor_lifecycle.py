@@ -12,7 +12,7 @@ import pytest
 from .. import journal as journal_module
 from . import actor_lifecycle, actor_preparation, campaign_control, scheduling, worker_lifecycle
 from .test_actor_preparation import _budgets, _fake_executable, _profiles, _request, _resolved
-from .test_campaign_control import _command
+from ..loop_test_support.campaign_control_fixtures import _command
 from .test_worker_lifecycle import MockProvider, ReceiptProvider
 
 

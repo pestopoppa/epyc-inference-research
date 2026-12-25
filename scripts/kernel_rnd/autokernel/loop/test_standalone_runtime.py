@@ -15,8 +15,12 @@ from .. import journal as journal_module
 from . import (campaign_control, driver_execution, scheduling, standalone_runtime as sr,
                unified_driver, unified_worker, worker_lifecycle)
 from .settlement_test_support import SETTLE, settled_receipt
-from .test_driver_execution import (_command, _owned_stack, _measure,
-                                    DirectUnitAuthority)
+from ..loop_test_support.unified_worker_fixtures import _measure
+from ..loop_test_support.driver_execution_fixtures import (
+    _command,
+    _owned_stack,
+    DirectUnitAuthority,
+)
 
 
 def _runtime(tmp_path, monkeypatch, *, return_code=0, config=None):
@@ -325,7 +329,7 @@ def test_requires_recovery_then_crosses_driver_journal_lifecycle_and_settlement(
 
 
 def test_default_provider_waits_and_backoff_is_bounded(tmp_path):
-    from .test_unified_driver import runtime_driver
+    from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
     seed, _engine, enrolled, _target, _digest = runtime_driver(git_source=True)
     config = scheduling.SchedulerConfig.from_dict(
@@ -691,7 +695,7 @@ def test_runtime_close_is_idempotent_after_controller_close(tmp_path, monkeypatc
 
 
 def test_stop_event_interrupts_bounded_wait(tmp_path):
-    from .test_unified_driver import runtime_driver
+    from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
     seed, _engine, enrolled, _target, _digest = runtime_driver(git_source=True)
     config = scheduling.SchedulerConfig.from_dict(
@@ -737,8 +741,8 @@ def test_stop_event_interrupts_bounded_wait(tmp_path):
 
 
 def test_paused_journal_restart_recovers_before_remaining_closed(tmp_path):
-    from .test_driver_execution import HeldProvider
-    from .test_unified_driver import runtime_driver
+    from ..loop_test_support.driver_execution_fixtures import HeldProvider
+    from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
     seed, _engine, enrolled, _target, _digest = runtime_driver(git_source=True)
     scheduler_config = scheduling.SchedulerConfig.from_dict(

@@ -4,7 +4,7 @@ import json
 import pytest
 
 from . import claim, clock_policy as cp, residency, serving
-from .test_resolved_recipe import BUILD
+from ..loop_test_support.resolved_recipe_fixtures import BUILD
 from .test_serving_degraded_block import MODE, REQUESTS, _inputs
 
 #: Test fixture values only; the real band is the operator's to ratify.

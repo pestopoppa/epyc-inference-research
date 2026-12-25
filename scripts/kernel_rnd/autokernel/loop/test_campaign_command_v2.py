@@ -15,7 +15,7 @@ import pytest
 from .. import journal
 from . import campaign_command_v2 as command_v2
 from . import campaign_control as control
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 
 
 def _command(controller, request_id="fenced", operation="pause"):

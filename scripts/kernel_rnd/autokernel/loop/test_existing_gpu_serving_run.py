@@ -10,9 +10,9 @@ import pytest
 
 from . import (campaign, gates, legacy_targets, pool, resolved_recipe as rr, run, scheduling,
                serial_run, serial_scheduling, serving)
-from .test_campaign import _manifest as _campaign, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest as _campaign, _registry, _target
 from .test_glm_frozen_requests import _manifest, _request
-from .test_resolved_recipe import _policy
+from ..loop_test_support.resolved_recipe_fixtures import _policy
 from . import test_promotion_targets as fixture_module
 
 

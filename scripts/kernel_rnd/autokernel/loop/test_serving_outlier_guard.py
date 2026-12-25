@@ -27,7 +27,7 @@ Synthetic rates only: `serving._measure_once` is replaced, no server is launched
 import pytest
 
 from . import claim, serving
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
 MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}
 REQUESTS = (("p", b'{"prompt":[1],"n_predict":8}'),)

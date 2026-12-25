@@ -236,10 +236,10 @@ def test_zero_duration_and_post_close_host_samples_cannot_supply_coverage(tmp_pa
 @pytest.mark.parametrize("cpus", [48, 96])
 def test_actual_parent_poll_loop_uses_zero_queue_wait_between_bounded_reads(tmp_path, monkeypatch, cpus):
     """Actual owner/parent loop, synthetic latency only; no receipt or grant issued."""
-    from .test_driver_execution import _as_observed_v2
-    from .test_unified_worker import _measure
+    from ..loop_test_support.driver_execution_fixtures import _as_observed_v2
+    from ..loop_test_support.unified_worker_fixtures import _measure
     from .test_worker_lifecycle import Harness
-    from .test_lifecycle_observation import _budgets
+    from ..loop_test_support.lifecycle_observation_fixtures import _budgets
     ids = tuple(range(cpus))
     config = configuration(tmp_path, ids)
     prepared, instrument = _as_observed_v2(_prepared(tmp_path), _measure,

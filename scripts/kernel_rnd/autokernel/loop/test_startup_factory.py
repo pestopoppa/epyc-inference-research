@@ -15,7 +15,7 @@ import pytest
 from . import campaign, campaign_cli, scheduling, scoped_evidence, startup_factory as factory
 from . import standalone_inputs, unified_driver
 from .test_production_enrollment import _campaign_config, _export, _policy, _seal_recipe_artifacts
-from .test_unified_planner import canonical_recipe, profile, scheduler
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe, profile, scheduler
 from .test_planned_serving import _prompts
 
 

@@ -29,7 +29,7 @@ from autokernel.loop import worker_lifecycle as wl
 from autokernel.loop.test_experiment_plan import plan_dict
 from autokernel.loop.test_lifecycle_observation import _fixture, _write_process, _budgets
 from autokernel.loop.test_planned_serving import _prompts
-from autokernel.loop.test_resolved_recipe import _resolve, _policy
+from autokernel.loop_test_support.resolved_recipe_fixtures import _resolve, _policy
 
 
 def _case(tmp_path, *, capture=True, thp="0", required=(), status_field="THP_enabled",

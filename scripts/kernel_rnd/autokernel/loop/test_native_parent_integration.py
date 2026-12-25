@@ -26,7 +26,9 @@ from . import worker_lifecycle as wl
 from .. import journal as journal_module
 from .test_native_parent_evidence import _case, _result
 from .test_unified_worker import _prepared, _start
-from .test_driver_execution import _run_real_controller_child_v2_capture_and_restart
+from ..loop_test_support.driver_execution_fixtures import (
+    _run_real_controller_child_v2_capture_and_restart,
+)
 
 
 @pytest.fixture

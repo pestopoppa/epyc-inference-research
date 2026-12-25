@@ -10,7 +10,7 @@ import time
 import pytest
 
 from . import claim, run, serving
-from .test_resolved_recipe import _artifacts, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _resolve
 
 MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}
 REQUESTS = (("p", b'{"prompt":[1],"n_predict":8}'),)

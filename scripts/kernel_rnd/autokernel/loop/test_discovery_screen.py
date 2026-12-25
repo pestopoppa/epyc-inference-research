@@ -7,8 +7,9 @@ import pytest
 from . import discovery_screen as D
 from . import experiment_plan as E
 from . import unified_planner as U
-from .test_experiment_plan import plan_dict, raw_dict
-from .test_unified_planner import canonical_recipe, dimension
+from .test_experiment_plan import raw_dict
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
+from ..loop_test_support.unified_planner_fixtures import canonical_recipe, dimension
 
 
 def _pair(*, kind="threads", anchor=4, candidate=8, backend="cpu"):

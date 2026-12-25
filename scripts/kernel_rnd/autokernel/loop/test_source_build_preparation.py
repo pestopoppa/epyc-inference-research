@@ -13,9 +13,15 @@ from .. import test_source_candidate as source_fixture
 from ..test_source_candidate import PATH, SYMBOL
 from . import actor_preparation as actor, campaign, campaign_control, scheduling
 from . import source_build_preparation as bridge, unified_driver as driver
-from .test_campaign_control import _command
-from .test_unified_driver import runtime_driver
-from .test_unified_planner import opportunity, prepared, profile, runtime_anchor, scheduler
+from ..loop_test_support.campaign_control_fixtures import _command
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
+from ..loop_test_support.unified_planner_fixtures import (
+    opportunity,
+    prepared,
+    profile,
+    runtime_anchor,
+    scheduler,
+)
 
 
 @pytest.fixture

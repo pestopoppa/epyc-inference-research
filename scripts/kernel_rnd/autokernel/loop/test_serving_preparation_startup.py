@@ -5,9 +5,9 @@ import pytest
 
 from . import serving_preparation as prep, serving_preparation_startup as startup
 from . import unified_driver
-from .test_experiment_plan import plan_dict
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from .test_serving_preparation import request
-from .test_unified_driver import runtime_driver
+from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
 
 def configuration(tmp_path):
@@ -114,7 +114,7 @@ def factory_request(tmp_path, monkeypatch, *, neutral=False, synthetic_measure=T
     from .test_production_enrollment import _seal_recipe_artifacts
     from .test_startup_factory import pin, request_for
     from .test_standalone_native_inputs import _budgets
-    from .test_unified_planner import profile
+    from ..loop_test_support.unified_planner_fixtures import profile
     from .test_unified_worker import _prompt
     from .test_serving_preparation import declaration
     from .test_serving_preparation_execution import install_observation_fixture
@@ -254,7 +254,7 @@ def test_actual_factory_materialize_runtime_tick_and_restart_preserve_preissued_
     from . import driver_execution, worker_lifecycle as wl
     from .test_feed_runtime import binding
     from .test_standalone_inputs import FullHeldProvider
-    from .test_driver_execution import _resume
+    from ..loop_test_support.driver_execution_fixtures import _resume
 
     request, pid_log = factory_request(tmp_path, monkeypatch, neutral=neutral)
     output = tmp_path / "bundle"
@@ -290,7 +290,7 @@ def test_actual_factory_materialize_runtime_tick_and_restart_preserve_preissued_
 
     monkeypatch.setattr(provider, "close_held_receipt", close_calibration)
     # Actual active-claim shape from the fixture resource owner, not a witness.
-    from .test_driver_execution import HeldProvider
+    from ..loop_test_support.driver_execution_fixtures import HeldProvider
     monkeypatch.setattr(provider, "describe_active_observation_claim",
                         HeldProvider.describe_active_observation_claim.__get__(provider))
     registry = inputs.ProviderRegistry({

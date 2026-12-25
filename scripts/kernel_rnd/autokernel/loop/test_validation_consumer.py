@@ -15,7 +15,7 @@ from . import measurement_capture as mc
 from . import native_capture_control as nc
 from . import planned_serving as ps
 from . import validation_consumer as vc
-from .test_campaign_control import _resolved
+from ..loop_test_support.campaign_control_fixtures import _resolved
 from .test_candidate_manifest import _manifest, _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_experiment_plan import receipt_dict

@@ -10,7 +10,7 @@ import pytest
 
 from . import bench, cpu_screen, futility, gates, loop, run, serving
 from .test_matched_serving import _floor, _isolated_gpu_exclusion  # noqa: F401
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
 FIXTURE = Path(__file__).parent / "fixtures" / "futility_replay_20261124.json"
 

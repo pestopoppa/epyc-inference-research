@@ -19,7 +19,7 @@ import pytest
 
 from . import campaign, campaign_control as control, campaign_service as service
 from . import standalone_runtime as runtime_module
-from .test_campaign import _manifest, _registry, _target
+from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 
 
 def _resolved():

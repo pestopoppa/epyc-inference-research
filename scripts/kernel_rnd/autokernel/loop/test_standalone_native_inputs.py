@@ -18,11 +18,11 @@ from . import production_enrollment, startup_factory, unified_driver, unified_pl
 from . import search_window, serving, unified_worker, worker_lifecycle as wl
 from ..execution import microbench
 from .test_feed_runtime import binding as feed_binding, config as feed_config
-from .test_driver_execution import _command
+from ..loop_test_support.driver_execution_fixtures import _command
 from .test_standalone_inputs import FullHeldProvider, _document
 from .test_startup_factory import pin, request_for
-from .test_unified_driver import _prompt_manifest
-from .test_unified_planner import dimension, experiment, profile
+from ..loop_test_support.unified_driver_fixtures import _prompt_manifest
+from ..loop_test_support.unified_planner_fixtures import dimension, experiment, profile
 
 
 def _budgets():

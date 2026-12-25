@@ -15,7 +15,7 @@ import pytest
 
 from ..controller import experiments
 from . import anchor, claim, run, serving
-from .test_resolved_recipe import BUILD, _artifacts, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _artifacts, _resolve
 
 MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}
 TIP = "a1faab471e83be12398fc4da57a4c7a7e3f75d77"

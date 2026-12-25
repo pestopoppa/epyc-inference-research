@@ -8,7 +8,7 @@ import pytest
 from . import archive, loop, residency, serving
 from .test_cpu_lifecycle_facts import _fixture, _proc
 from .test_loop import _Critic, _Planner, _hypothesis, drive_single_lane
-from .test_resolved_recipe import BUILD, _resolve
+from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
 
 def _host(root):
