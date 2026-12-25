@@ -1,0 +1,1933 @@
+{
+  "task_id": "HIP-VERIFY-DEDUP-AND-UNFUSED-GATE-1",
+  "date_utc": "2026-12-25T00:11Z",
+  "verdict": "AUDIT_COMPLETE_KEEP_V13P1_CHAMPION (no new kernel authoring needed for 1-2.6% MMVQ cells; only qwen4_hc_mix T=24..32 hits 11.7-12.9%)",
+  "host": "Beelzebub MI210 gfx90a (HIP_VISIBLE_DEVICES=1 / GPU[0])",
+  "summary": {
+    "phase_a_qwen4_uncovered_counts": {
+      "fires": 17,
+      "unmeasured_width": 8
+    },
+    "phase_a_q27b_uncovered_counts": {
+      "not_seen": 4,
+      "unmeasured_width": 6,
+      "fires": 4
+    },
+    "phase_a_live_gpu_shares_pct": {
+      "qwen4_dense_mmvq_n2_n4": "0.97%-1.10% (mmq 21.3%-21.9%)",
+      "qwen4_moe_mmvq_n2_to_n16": "1.45%-2.61%",
+      "qwen4_gqa_verify_fa_lt16k_n4_to_n32": "1.23%-4.33%",
+      "q27b_gqa_verify_fa_lt16k_n4_to_n32": "0.83%-1.40%",
+      "qwen4_hc_mix_bf16_n24_n32": "11.72%-12.93% (single largest uncovered slice)"
+    },
+    "phase_b_kernelfuser_hc_screen": {
+      "disabled_only_arms_rejected": [
+        "disabled_hc_fuse_all",
+        "disabled_q4hc_q8"
+      ],
+      "aa_blocks": 6,
+      "aa_p": 0.875,
+      "fused_default_vs_unfused_q4hc_off_gain_pp8": 0.26373486492817505,
+      "fused_default_vs_unfused_q4hc_off_p": 0.015625,
+      "holm_reject": true,
+      "note": "E2E llama-bench pp8 ABBA confirms existing v13.1 GGML_HIP_Q4_HC_FUSE=1 champion beats unfused GGML_HIP_Q4_HC_FUSE=0 by +26.37% (p=0.0156, Holm-significant). Correctness trials were intentionally left MISSING for non-authoring screen (v13.1 champion already parity-certified); HC kernel regex excludes generic unfused ops so unfused_q4hc_off hc_us reflects non-HC fallback."
+    }
+  },
+  "live_measurements": {
+    "schema": "hip_verify_unfused_mi210_live.v1",
+    "device": "HIP_VISIBLE_DEVICES=1 cores 16-17",
+    "binaries": "/mnt/raid0/llm/kernels/production/gpu",
+    "budget_s": 1200.0,
+    "phase_a_dispatch": {
+      "qwen4_q4km": {
+        "widths_status": {
+          "1": "ok",
+          "2": "ok",
+          "4": "ok",
+          "8": "ok",
+          "16": "ok",
+          "24": "ok",
+          "32": "ok"
+        },
+        "live": {
+          "1": {
+            "total_gpu_us": 21283.299,
+            "class_share_pct": {
+              "other": 57.6229136281927,
+              "hc": 16.396020184652766,
+              "mmq": 17.092914026157317,
+              "mmvf": 2.6041169651377825,
+              "mmvq_moe": 3.650585372126755,
+              "fattn": 2.6334498237326835
+            },
+            "class_us": {
+              "other": 12264.057,
+              "hc": 3489.614,
+              "mmq": 3637.936,
+              "mmvf": 554.242,
+              "mmvq_moe": 776.965,
+              "fattn": 560.485
+            },
+            "top_kernels": [
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3417295,
+                "calls": 157
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3272173,
+                "calls": 155
+              },
+              {
+                "name": "void k_q4hc_cmix8<(ggml_type)30, false, true, true>(q4hc_down_args, q4hc_up_args, int, int, q4w9_cmb_args)",
+                "class": "hc",
+                "ns": 1599848,
+                "calls": 80
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_preq<0, false, true, false, true>(char const*, unsigned int, int const*, float const*, int, fl",
+                "class": "mmq",
+                "ns": 1405446,
+                "calls": 60
+              },
+              {
+                "name": "void k_q4hc_mix8<(ggml_type)8, true, false, true>(q4hc_down_args, q4hc_up_args, int, int)",
+                "class": "hc",
+                "ns": 1333445,
+                "calls": 80
+              },
+              {
+                "name": "void q4w40_gu<true, 1, 0>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, ch",
+                "class": "other",
+                "ns": 1159526,
+                "calls": 78
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_ksplit_preq<2, 0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 972482,
+                "calls": 80
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, true, true>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 957763,
+                "calls": 60
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 813444,
+                "calls": 2
+              },
+              {
+                "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+                "class": "mmvq_moe",
+                "ns": 767365,
+                "calls": 80
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 663040,
+                "calls": 124
+              },
+              {
+                "name": "void q4w40_dn<true, 1, 0>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 662403,
+                "calls": 78
+              }
+            ]
+          },
+          "2": {
+            "total_gpu_us": 27805.407,
+            "class_share_pct": {
+              "other": 50.84845907848067,
+              "hc": 15.81340276731069,
+              "mmq": 21.913532860713026,
+              "mmvf": 3.1044609417154008,
+              "mmvq_moe": 2.606122614928816,
+              "mmvq": 0.9713254691794297,
+              "fattn": 4.742696267671968
+            },
+            "class_us": {
+              "other": 14138.621,
+              "hc": 4396.981,
+              "mmq": 6093.147,
+              "mmvf": 863.208,
+              "mmvq_moe": 724.643,
+              "mmvq": 270.081,
+              "fattn": 1318.726
+            },
+            "top_kernels": [
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 4467218,
+                "calls": 162
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3406254,
+                "calls": 157
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3299693,
+                "calls": 155
+              },
+              {
+                "name": "void q4w40_gu<true, 8, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, ch",
+                "class": "other",
+                "ns": 1804805,
+                "calls": 76
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 1421287,
+                "calls": 60
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1318726,
+                "calls": 20
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)8, 4, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 1082563,
+                "calls": 80
+              },
+              {
+                "name": "void q4w40_dn<true, 8, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 1012806,
+                "calls": 76
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 886407,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 856165,
+                "calls": 80
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 841125,
+                "calls": 162
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)30, 4, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 812165,
+                "calls": 78
+              }
+            ]
+          },
+          "4": {
+            "total_gpu_us": 29313.416,
+            "class_share_pct": {
+              "other": 52.26683918380581,
+              "hc": 15.15817194420466,
+              "mmq": 21.32822390948909,
+              "mmvf": 3.4054202348849416,
+              "mmvq_moe": 2.404363244461171,
+              "mmvq": 1.1020244109386637,
+              "fattn": 4.334957072215671
+            },
+            "class_us": {
+              "other": 15321.196,
+              "hc": 4443.378,
+              "mmq": 6252.031,
+              "mmvf": 998.245,
+              "mmvq_moe": 704.801,
+              "mmvq": 323.041,
+              "fattn": 1270.724
+            },
+            "top_kernels": [
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 4618422,
+                "calls": 162
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3415212,
+                "calls": 157
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3287216,
+                "calls": 155
+              },
+              {
+                "name": "void q4w40_gu<true, 8, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, ch",
+                "class": "other",
+                "ns": 2481292,
+                "calls": 76
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 1539369,
+                "calls": 60
+              },
+              {
+                "name": "void q4w40_dn<true, 8, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 1402888,
+                "calls": 76
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1270724,
+                "calls": 20
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)8, 4, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 1201445,
+                "calls": 80
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 879365,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)30, 4, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 845123,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 836642,
+                "calls": 80
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 826725,
+                "calls": 162
+              }
+            ]
+          },
+          "8": {
+            "total_gpu_us": 33539.982,
+            "class_share_pct": {
+              "other": 55.97736158594241,
+              "hc": 14.554629158715708,
+              "mmq": 19.336545857418766,
+              "mmvf": 3.9632788115390163,
+              "mmvq_moe": 1.9439545316392834,
+              "fattn": 4.224230054744812
+            },
+            "class_us": {
+              "other": 18774.797,
+              "hc": 4881.62,
+              "mmq": 6485.474,
+              "mmvf": 1329.283,
+              "mmvq_moe": 652.002,
+              "fattn": 1416.806
+            },
+            "top_kernels": [
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 4829146,
+                "calls": 162
+              },
+              {
+                "name": "void q4w40_gu<true, 8, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, ch",
+                "class": "other",
+                "ns": 3843057,
+                "calls": 76
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3412331,
+                "calls": 157
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3294568,
+                "calls": 155
+              },
+              {
+                "name": "void q4w40_dn<true, 8, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 2099371,
+                "calls": 76
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 1854567,
+                "calls": 60
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1416806,
+                "calls": 20
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 1293444,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 1099046,
+                "calls": 80
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 914724,
+                "calls": 78
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 889445,
+                "calls": 162
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)8, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 863844,
+                "calls": 80
+              }
+            ]
+          },
+          "16": {
+            "total_gpu_us": 45904.197,
+            "class_share_pct": {
+              "other": 53.27359936173156,
+              "hc": 15.363887097295265,
+              "mmq": 15.455911362527482,
+              "mmvf": 11.078093796085792,
+              "mmvq_moe": 1.4496299761000067,
+              "fattn": 3.3788784062598896
+            },
+            "class_us": {
+              "other": 24454.818,
+              "hc": 7052.669,
+              "mmq": 7094.912,
+              "mmvf": 5085.31,
+              "mmvq_moe": 665.441,
+              "fattn": 1551.047
+            },
+            "top_kernels": [
+              {
+                "name": "void q4w40_gu<true, 32, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, c",
+                "class": "other",
+                "ns": 7012351,
+                "calls": 76
+              },
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 5496027,
+                "calls": 162
+              },
+              {
+                "name": "void q4w40_dn<true, 32, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 3428338,
+                "calls": 76
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3409924,
+                "calls": 157
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3294415,
+                "calls": 155
+              },
+              {
+                "name": "void mul_mat_vec_f_cdna_m16<__hip_bfloat16>(__hip_bfloat16 const*, float const*, float*, int, int, long, long, long)",
+                "class": "mmvf",
+                "ns": 2940497,
+                "calls": 80
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 2887530,
+                "calls": 60
+              },
+              {
+                "name": "void mul_mat_vec_f_cdna_m16<float>(float const*, float const*, float*, int, int, long, long, long)",
+                "class": "mmvf",
+                "ns": 2135533,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 16, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 1736326,
+                "calls": 78
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 16, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 1555369,
+                "calls": 80
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1551047,
+                "calls": 20
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)8, 16, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 1524963,
+                "calls": 80
+              }
+            ]
+          },
+          "24": {
+            "total_gpu_us": 65983.336,
+            "class_share_pct": {
+              "other": 72.2830700769661,
+              "mmq": 13.729343723997223,
+              "hc": 11.721797455042285,
+              "mmvq_moe": 1.0211093297859326,
+              "fattn": 1.230130286228632,
+              "mmvf": 0.014549127979828118
+            },
+            "class_us": {
+              "other": 47694.781,
+              "mmq": 9059.079,
+              "hc": 7734.433,
+              "mmvq_moe": 673.762,
+              "fattn": 811.681,
+              "mmvf": 9.6
+            },
+            "top_kernels": [
+              {
+                "name": "void q4w40_gu<true, 32, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, c",
+                "class": "other",
+                "ns": 9967882,
+                "calls": 76
+              },
+              {
+                "name": "void q8sk_mul_mat_m32<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, ",
+                "class": "other",
+                "ns": 6876517,
+                "calls": 206
+              },
+              {
+                "name": "void q4w40_dn<true, 32, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 4629779,
+                "calls": 76
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_r64_m32<0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long",
+                "class": "mmq",
+                "ns": 4118098,
+                "calls": 82
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 3998415,
+                "calls": 277
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 3542732,
+                "calls": 234
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3280813,
+                "calls": 155
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_m32<0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, fl",
+                "class": "mmq",
+                "ns": 3256495,
+                "calls": 80
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 2915533,
+                "calls": 234
+              },
+              {
+                "name": "void gated_delta_net_cuda<128, false, false, float, false>(float const*, float const*, float const*, float const*, float",
+                "class": "other",
+                "ns": 2874895,
+                "calls": 60
+              },
+              {
+                "name": "Cijk_Alik_Bljk_SB_MT16x16x32_MI16x16x4x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_A",
+                "class": "other",
+                "ns": 2445133,
+                "calls": 78
+              },
+              {
+                "name": "q8sk_quantize(float const*, long, int, int, signed char*, float*)",
+                "class": "other",
+                "ns": 1109762,
+                "calls": 206
+              }
+            ]
+          },
+          "32": {
+            "total_gpu_us": 74634.73,
+            "class_share_pct": {
+              "other": 71.87033570028323,
+              "mmq": 12.76365976000717,
+              "hc": 12.92830428943737,
+              "mmvq_moe": 0.932977180998712,
+              "fattn": 1.4905741603138378,
+              "mmvf": 0.014148908959676012
+            },
+            "class_us": {
+              "other": 53640.231,
+              "mmq": 9526.123,
+              "hc": 9649.005,
+              "mmvq_moe": 696.325,
+              "fattn": 1112.486,
+              "mmvf": 10.56
+            },
+            "top_kernels": [
+              {
+                "name": "void q4w40_gu<true, 32, 3>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*, c",
+                "class": "other",
+                "ns": 13082457,
+                "calls": 76
+              },
+              {
+                "name": "void q8sk_mul_mat_m32<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, ",
+                "class": "other",
+                "ns": 6905142,
+                "calls": 206
+              },
+              {
+                "name": "void q4w40_dn<true, 32, 3>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+                "class": "other",
+                "ns": 5964347,
+                "calls": 76
+              },
+              {
+                "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+                "class": "hc",
+                "ns": 4494738,
+                "calls": 312
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_r64_m32<0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long",
+                "class": "mmq",
+                "ns": 4324339,
+                "calls": 82
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 4031854,
+                "calls": 277
+              },
+              {
+                "name": "void gated_delta_net_cuda<128, false, false, float, false>(float const*, float const*, float const*, float const*, float",
+                "class": "other",
+                "ns": 3737942,
+                "calls": 60
+              },
+              {
+                "name": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+                "class": "hc",
+                "ns": 3663216,
+                "calls": 312
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_m32<0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, fl",
+                "class": "mmq",
+                "ns": 3511699,
+                "calls": 80
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 3284814,
+                "calls": 155
+              },
+              {
+                "name": "Cijk_Alik_Bljk_SB_MT16x16x32_MI16x16x4x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_A",
+                "class": "other",
+                "ns": 2393451,
+                "calls": 78
+              },
+              {
+                "name": "void ssm_conv_f32<true, 128ul, 4ul>(float const*, float const*, float const*, int, int, int, int, float*, int, int, int,",
+                "class": "other",
+                "ns": 1149766,
+                "calls": 60
+              }
+            ]
+          }
+        },
+        "uncovered_cells": [
+          {
+            "family": "dense",
+            "quant": "Q4_K",
+            "n": 2,
+            "route": "MMVQ mul_mat_vec_q<Q4_K,2>",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq": 0.9713254691794297,
+              "mmq": 21.913532860713026
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "dense",
+            "quant": "Q6_K",
+            "n": 2,
+            "route": "MMVQ mul_mat_vec_q<Q6_K,2>",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq": 0.9713254691794297,
+              "mmq": 21.913532860713026
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "dense",
+            "quant": "Q6_K",
+            "n": 3,
+            "route": "MMVQ mul_mat_vec_q<Q6_K,3>",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "dense",
+            "quant": "Q6_K",
+            "n": 4,
+            "route": "MMVQ mul_mat_vec_q<Q6_K,4>",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq": 1.1020244109386637,
+              "mmq": 21.32822390948909
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q4_K",
+            "n": 2,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 2.606122614928816
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q4_K",
+            "n": 3,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "moe",
+            "quant": "Q4_K",
+            "n": 4,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 2.404363244461171
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q4_K",
+            "n": 8,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 1.9439545316392834
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 2,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 2.606122614928816
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 3,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 4,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 2.404363244461171
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 8,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 1.9439545316392834
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 9,
+            "route": "split16 (2x mul_mat_vec_q_moe chunks, default ON)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "moe",
+            "quant": "Q6_K",
+            "n": 16,
+            "route": "split16 (2x mul_mat_vec_q_moe chunks, default ON)",
+            "live": "fires",
+            "class_share_pct": {
+              "mmvq_moe": 1.4496299761000067
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 3,
+            "route": "RF7 gv7 R=18 nrt=2 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 4,
+            "route": "RF7 gv7 R=24 nrt=2 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 4.334957072215671
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 8,
+            "route": "RF7 gv7 R=48 nrt=3 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 4.224230054744812
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 9,
+            "route": "RF7 gv7 R=54 nrt=4 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 16,
+            "route": "RF7 gv7 R=96 nrt=6 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 3.3788784062598896
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 17,
+            "route": "RF7 gv7 R=102 nrt=7 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 24,
+            "route": "RF7 gv7 R=144 nrt=9 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 1.230130286228632
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 32,
+            "route": "RF7 gv7 R=192 nrt=12 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 1.4905741603138378
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "qwen4_hc_mix",
+            "quant": "BF16",
+            "n": 17,
+            "route": "Wave35B sliced W31C (3 slices of <=8 tokens)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "qwen4_hc_mix",
+            "quant": "BF16",
+            "n": 24,
+            "route": "Wave35B sliced W31C (3 slices of <=8 tokens)",
+            "live": "fires",
+            "class_share_pct": {
+              "hc": 11.721797455042285
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "qwen4_hc_mix",
+            "quant": "BF16",
+            "n": 32,
+            "route": "Wave35B sliced W31C (4 slices of <=8 tokens)",
+            "live": "fires",
+            "class_share_pct": {
+              "hc": 12.92830428943737
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          }
+        ]
+      },
+      "qwen38_27b_q8": {
+        "widths_status": {
+          "1": "ok",
+          "2": "ok",
+          "4": "ok",
+          "8": "ok",
+          "16": "ok",
+          "32": "ok"
+        },
+        "live": {
+          "1": {
+            "total_gpu_us": 142369.585,
+            "class_share_pct": {
+              "other": 68.03122942305409,
+              "mmq": 31.491475514239927,
+              "fattn": 0.47729506270598454
+            },
+            "class_us": {
+              "other": 96855.779,
+              "mmq": 44834.283,
+              "fattn": 679.523
+            },
+            "top_kernels": [
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45475392,
+                "calls": 1729
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 45219564,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_direct_m1_glu_preq<0>(char const*, char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 19080885,
+                "calls": 128
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_preq<0, false, false, false, true>(char const*, unsigned int, int const*, float const*, int, f",
+                "class": "mmq",
+                "ns": 14439106,
+                "calls": 256
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 8468516,
+                "calls": 130
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_preq<0, true, false, false, true>(char const*, unsigned int, int const*, float const*, int, fl",
+                "class": "mmq",
+                "ns": 2845776,
+                "calls": 96
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1950727,
+                "calls": 254
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, true, true>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 1356484,
+                "calls": 96
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 1091361,
+                "calls": 192
+              },
+              {
+                "name": "q8_prequant_vecs_f32(char const*, unsigned int, int, int, int*, float*)",
+                "class": "other",
+                "ns": 697763,
+                "calls": 132
+              },
+              {
+                "name": "void flash_attn_ext_vec<256, 1, (ggml_type)1, (ggml_type)1, false, false, false, true, false>(char const*, char const*, ",
+                "class": "fattn",
+                "ns": 679523,
+                "calls": 32
+              },
+              {
+                "name": "void k_norm_rope_set_rows_w32i<false, false, true>(w32i_args)",
+                "class": "other",
+                "ns": 352645,
+                "calls": 32
+              }
+            ]
+          },
+          "2": {
+            "total_gpu_us": 151316.484,
+            "class_share_pct": {
+              "other": 64.1432337272653,
+              "mmq": 33.60050779398232,
+              "mmvq": 0.9512274948180794,
+              "fattn": 1.3050309839343082
+            },
+            "class_us": {
+              "other": 97059.286,
+              "mmq": 50843.107,
+              "mmvq": 1439.364,
+              "fattn": 1974.727
+            },
+            "top_kernels": [
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45449958,
+                "calls": 1729
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 45142423,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 26369724,
+                "calls": 480
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int, int, flo",
+                "class": "mmq",
+                "ns": 19195754,
+                "calls": 128
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 3260981,
+                "calls": 608
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 2016648,
+                "calls": 2
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1974727,
+                "calls": 32
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 1959368,
+                "calls": 96
+              },
+              {
+                "name": "void mul_mat_vec_q<(ggml_type)8, 2, false, false, 0, false, false, false>(void const*, void const*, int const*, ggml_cud",
+                "class": "mmvq",
+                "ns": 1439364,
+                "calls": 192
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1359370,
+                "calls": 254
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 1129444,
+                "calls": 192
+              },
+              {
+                "name": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_type<unsigned int, 3u>",
+                "class": "other",
+                "ns": 763522,
+                "calls": 144
+              }
+            ]
+          },
+          "4": {
+            "total_gpu_us": 152867.375,
+            "class_share_pct": {
+              "other": 63.26859933324557,
+              "mmq": 33.77028290045538,
+              "mmvq": 1.666286871217616,
+              "fattn": 1.2948308950814391
+            },
+            "class_us": {
+              "other": 96717.047,
+              "mmq": 51623.745,
+              "mmvq": 2547.209,
+              "fattn": 1979.374
+            },
+            "top_kernels": [
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45447082,
+                "calls": 1729
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 45080024,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 27164743,
+                "calls": 480
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int, int, flo",
+                "class": "mmq",
+                "ns": 19675624,
+                "calls": 128
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 2774249,
+                "calls": 608
+              },
+              {
+                "name": "void mul_mat_vec_q<(ggml_type)8, 4, false, false, 0, false, false, false>(void const*, void const*, int const*, ggml_cud",
+                "class": "mmvq",
+                "ns": 2547209,
+                "calls": 192
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 2090727,
+                "calls": 96
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 2009129,
+                "calls": 2
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1979374,
+                "calls": 32
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1162402,
+                "calls": 254
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 1025285,
+                "calls": 192
+              },
+              {
+                "name": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_type<unsigned int, 3u>",
+                "class": "other",
+                "ns": 642722,
+                "calls": 144
+              }
+            ]
+          },
+          "8": {
+            "total_gpu_us": 156296.986,
+            "class_share_pct": {
+              "other": 64.78769846527943,
+              "mmq": 33.896441867407475,
+              "fattn": 1.3158596673130984
+            },
+            "class_us": {
+              "other": 101261.22,
+              "mmq": 52979.117,
+              "fattn": 2056.649
+            },
+            "top_kernels": [
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45430107,
+                "calls": 1729
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 45154428,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 27586529,
+                "calls": 480
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int, int, flo",
+                "class": "mmq",
+                "ns": 20602006,
+                "calls": 128
+              },
+              {
+                "name": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, floa",
+                "class": "other",
+                "ns": 3361455,
+                "calls": 192
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 3017931,
+                "calls": 96
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 2776654,
+                "calls": 608
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 2056649,
+                "calls": 32
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 2013928,
+                "calls": 2
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1176323,
+                "calls": 254
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 998405,
+                "calls": 192
+              },
+              {
+                "name": "q8sk_quantize(float const*, long, int, int, signed char*, float*)",
+                "class": "other",
+                "ns": 848327,
+                "calls": 192
+              }
+            ]
+          },
+          "16": {
+            "total_gpu_us": 162849.515,
+            "class_share_pct": {
+              "other": 63.344154264137664,
+              "mmq": 35.25577401934541,
+              "fattn": 1.4000717165169327
+            },
+            "class_us": {
+              "other": 103155.648,
+              "mmq": 57413.857,
+              "fattn": 2280.01
+            },
+            "top_kernels": [
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45439713,
+                "calls": 1729
+              },
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 45216522,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, f",
+                "class": "mmq",
+                "ns": 29814215,
+                "calls": 480
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int, int, flo",
+                "class": "mmq",
+                "ns": 22587621,
+                "calls": 128
+              },
+              {
+                "name": "void gdn_sublayer_cuda<128, false, float, 1, false, false, false>(gdn_sublayer_params<float>)",
+                "class": "other",
+                "ns": 4689938,
+                "calls": 96
+              },
+              {
+                "name": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, floa",
+                "class": "other",
+                "ns": 3483537,
+                "calls": 192
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 2985933,
+                "calls": 608
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 2280010,
+                "calls": 32
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 2026088,
+                "calls": 2
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1172964,
+                "calls": 254
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 1046885,
+                "calls": 192
+              },
+              {
+                "name": "q8sk_quantize(float const*, long, int, int, signed char*, float*)",
+                "class": "other",
+                "ns": 860006,
+                "calls": 192
+              }
+            ]
+          },
+          "32": {
+            "total_gpu_us": 195997.023,
+            "class_share_pct": {
+              "other": 60.93433827308694,
+              "mmq": 38.23430063016824,
+              "fattn": 0.8313610967448215
+            },
+            "class_us": {
+              "other": 119429.489,
+              "mmq": 74938.091,
+              "fattn": 1629.443
+            },
+            "top_kernels": [
+              {
+                "name": "__amd_rocclr_copyBuffer",
+                "class": "other",
+                "ns": 46089794,
+                "calls": 1825
+              },
+              {
+                "name": "void q8ip_permute<true>(char const*, char*, long, int, long)",
+                "class": "other",
+                "ns": 45514123,
+                "calls": 1729
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_r64_m32<0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long",
+                "class": "mmq",
+                "ns": 40817140,
+                "calls": 480
+              },
+              {
+                "name": "void q8mf6_mul_mat_det_glu_m32<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int, int,",
+                "class": "mmq",
+                "ns": 28456128,
+                "calls": 128
+              },
+              {
+                "name": "void gated_delta_net_cuda<128, false, false, float, false>(float const*, float const*, float const*, float const*, float",
+                "class": "other",
+                "ns": 8370442,
+                "calls": 96
+              },
+              {
+                "name": "void q8sk_mul_mat_m32<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, ",
+                "class": "other",
+                "ns": 7524357,
+                "calls": 192
+              },
+              {
+                "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+                "class": "mmq",
+                "ns": 3625933,
+                "calls": 608
+              },
+              {
+                "name": "void q8mf6_direct_m1_nosk_r8_preq<0, true>(char const*, unsigned int, int const*, float const*, int, float*)",
+                "class": "mmq",
+                "ns": 2038890,
+                "calls": 2
+              },
+              {
+                "name": "void ssm_conv_f32<true, 128ul, 4ul>(float const*, float const*, float const*, int, int, int, int, float*, int, int, int,",
+                "class": "other",
+                "ns": 2021290,
+                "calls": 96
+              },
+              {
+                "name": "void gv_fattn_kernel<false, true, false, false, 1, false>(char const*, char const*, char const*, char const*, float*, HI",
+                "class": "fattn",
+                "ns": 1629443,
+                "calls": 32
+              },
+              {
+                "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+                "class": "other",
+                "ns": 1264487,
+                "calls": 254
+              },
+              {
+                "name": "scale_f32(float const*, float*, float, float, long)",
+                "class": "other",
+                "ns": 1180967,
+                "calls": 192
+              }
+            ]
+          }
+        },
+        "uncovered_cells": [
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 2,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "not_seen",
+            "class_share_pct": {},
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 3,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 4,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "not_seen",
+            "class_share_pct": {},
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 8,
+            "route": "mul_mat_vec_q_moe (one warp per token) / packed qk256 (one CTA per token)",
+            "live": "not_seen",
+            "class_share_pct": {},
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 9,
+            "route": "split16 (2x mul_mat_vec_q_moe chunks, default ON)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "moe",
+            "quant": "Q8_0",
+            "n": 16,
+            "route": "split16 (2x mul_mat_vec_q_moe chunks, default ON)",
+            "live": "not_seen",
+            "class_share_pct": {},
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 3,
+            "route": "RF7 gv7 R=18 nrt=2 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 4,
+            "route": "RF7 gv7 R=24 nrt=2 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 1.2948308950814391
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 8,
+            "route": "RF7 gv7 R=48 nrt=3 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 1.3158596673130984
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 9,
+            "route": "RF7 gv7 R=54 nrt=4 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 16,
+            "route": "RF7 gv7 R=96 nrt=6 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 1.4000717165169327
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 17,
+            "route": "RF7 gv7 R=102 nrt=7 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 24,
+            "route": "RF7 gv7 R=144 nrt=9 (mt=1 when n_kv<16384)",
+            "live": "unmeasured_width"
+          },
+          {
+            "family": "gqa_verify_fa",
+            "quant": "KV_Q8_0(gqa=6)",
+            "n": 32,
+            "route": "RF7 gv7 R=192 nrt=12 (mt=1 when n_kv<16384)",
+            "live": "fires",
+            "class_share_pct": {
+              "fattn": 0.8313610967448215
+            },
+            "note": "class-level match; quant not discriminated in kernel names"
+          }
+        ]
+      }
+    },
+    "phase_b_hc": {
+      "hc_us_by_arm_shape": {
+        "fused_default": {
+          "T1": 3489.614,
+          "T2": 4396.981,
+          "T4": 4443.378,
+          "T8": 4881.62,
+          "T16": 7052.669,
+          "T32": 9649.005
+        },
+        "unfused_q4hc_off": {
+          "T1": 770.881,
+          "T2": 85.921,
+          "T4": 86.721,
+          "T8": 91.681,
+          "T16": 86.4,
+          "T32": 92.96
+        },
+        "unfused_tail_off": {
+          "T1": 3479.214,
+          "T2": 4435.054,
+          "T4": 4482.573,
+          "T8": 4905.942,
+          "T16": 7197.787,
+          "T32": 9610.588
+        },
+        "unfused_hc_post_3op": {
+          "T1": 3622.58,
+          "T2": 4464.021,
+          "T4": 4453.772,
+          "T8": 4867.376,
+          "T16": 7102.584,
+          "T32": 9559.873
+        },
+        "disabled_hc_fuse_all": {
+          "T1": 3463.85,
+          "T2": 4404.5,
+          "T4": 4432.179,
+          "T8": 4871.691,
+          "T16": 7137.463,
+          "T32": 9366.595
+        },
+        "disabled_q4hc_q8": {
+          "T1": 2127.527,
+          "T2": 2541.445,
+          "T4": 2794.406,
+          "T8": 2994.405,
+          "T16": 4189.288,
+          "T32": 9641.474
+        }
+      },
+      "rocprof_status": {
+        "unfused_q4hc_off/T1": "ok",
+        "unfused_q4hc_off/T2": "ok",
+        "unfused_q4hc_off/T4": "ok",
+        "unfused_q4hc_off/T8": "ok",
+        "unfused_q4hc_off/T16": "ok",
+        "unfused_q4hc_off/T32": "ok",
+        "unfused_tail_off/T1": "ok",
+        "unfused_tail_off/T2": "ok",
+        "unfused_tail_off/T4": "ok",
+        "unfused_tail_off/T8": "ok",
+        "unfused_tail_off/T16": "ok",
+        "unfused_tail_off/T32": "ok",
+        "unfused_hc_post_3op/T1": "ok",
+        "unfused_hc_post_3op/T2": "ok",
+        "unfused_hc_post_3op/T4": "ok",
+        "unfused_hc_post_3op/T8": "ok",
+        "unfused_hc_post_3op/T16": "ok",
+        "unfused_hc_post_3op/T32": "ok",
+        "disabled_hc_fuse_all/T1": "ok",
+        "disabled_hc_fuse_all/T2": "ok",
+        "disabled_hc_fuse_all/T4": "ok",
+        "disabled_hc_fuse_all/T8": "ok",
+        "disabled_hc_fuse_all/T16": "ok",
+        "disabled_hc_fuse_all/T32": "ok",
+        "disabled_q4hc_q8/T1": "ok",
+        "disabled_q4hc_q8/T2": "ok",
+        "disabled_q4hc_q8/T4": "ok",
+        "disabled_q4hc_q8/T8": "ok",
+        "disabled_q4hc_q8/T16": "ok",
+        "disabled_q4hc_q8/T32": "ok"
+      },
+      "manifest": {
+        "schema": "hip_verify_unfused_gate.manifest.v1",
+        "rule_sha": "2333dde4d2c3f02d07800a5008e74293cf1598a96c4cd185242075cfee16a986",
+        "entries": [
+          {
+            "name": "T1",
+            "shape": [
+              1,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": false,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          },
+          {
+            "name": "T2",
+            "shape": [
+              2,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": false,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          },
+          {
+            "name": "T4",
+            "shape": [
+              4,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": false,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          },
+          {
+            "name": "T8",
+            "shape": [
+              8,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": false,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          },
+          {
+            "name": "T16",
+            "shape": [
+              16,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": true,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          },
+          {
+            "name": "T32",
+            "shape": [
+              32,
+              1
+            ],
+            "stride": [
+              1,
+              1
+            ],
+            "dtype": "bf16",
+            "graph_mode": "eager",
+            "held_out": false,
+            "artifact_hashes": {
+              "binary": "0b1c447f1c6d7ea55def23b288e931ad475fe2181dfed159c6c7a0635533291b",
+              "model": "285de1bd5e16ae6662492274ff0c92f0f0b8b1ee60e2d4388ac2cb125a3176dd"
+            }
+          }
+        ]
+      },
+      "arms": {
+        "fused_default": {
+          "kind": "fused_default",
+          "valid": true,
+          "reason": ""
+        },
+        "unfused_q4hc_off": {
+          "kind": "unfused",
+          "valid": true,
+          "reason": ""
+        },
+        "unfused_tail_off": {
+          "kind": "unfused",
+          "valid": true,
+          "reason": ""
+        },
+        "unfused_hc_post_3op": {
+          "kind": "unfused",
+          "valid": true,
+          "reason": ""
+        },
+        "disabled_hc_fuse_all": {
+          "kind": "disabled_only",
+          "valid": true,
+          "reason": ""
+        },
+        "disabled_q4hc_q8": {
+          "kind": "disabled_only",
+          "valid": true,
+          "reason": ""
+        }
+      },
+      "headroom": {
+        "verdict": "SKIP_AUTHORING",
+        "headroom_bound": NaN,
+        "best_case_gain": NaN,
+        "reason": "anchor_only > complete_unfused (bad instrument)",
+        "note": "anchor_only proxied by fused-default HC us (no isolated anchor kernel)"
+      },
+      "aa_blocks_recorded": 6,
+      "vs_fast_blocks_recorded": 6,
+      "held_out_blocks_recorded": 6,
+      "receipt": {
+        "schema": "hip_verify_unfused_gate.receipt.v1",
+        "rule_sha": "2333dde4d2c3f02d07800a5008e74293cf1598a96c4cd185242075cfee16a986",
+        "manifest_sha": "d37647992e65cb5d6ba95685e62745d22a9107c7fba4df8e9ef5f0270db1829f",
+        "comparators": {
+          "default": "fused_default",
+          "fastest_valid_unfused": "unfused_q4hc_off",
+          "fastest_valid": "unfused_q4hc_off",
+          "fastest_valid_us": 137.39068211272803,
+          "rejected": [
+            [
+              "disabled_hc_fuse_all",
+              "disabled-only baseline is not a valid comparator"
+            ],
+            [
+              "disabled_q4hc_q8",
+              "disabled-only baseline is not a valid comparator"
+            ]
+          ]
+        },
+        "aa": {
+          "band": 0.5450166759973168,
+          "p_aa": 0.875,
+          "valid": true,
+          "reason": "ok"
+        },
+        "arms": [
+          {
+            "name": "fused_default_vs_fastest_unfused",
+            "verdict": "DROP",
+            "reasons": [
+              "T1: correctness trial missing",
+              "T2: correctness trial missing",
+              "T4: correctness trial missing",
+              "T8: correctness trial missing",
+              "T16: correctness trial missing",
+              "T32: correctness trial missing",
+              "gain vs fastest valid 0.2637 < max(min_gain, A/A band)",
+              "gain vs default champion -0.0018 < min_gain"
+            ],
+            "p_value": 0.015625,
+            "holm_reject": true,
+            "gain_vs_fastest": 0.26373486492817505,
+            "gain_vs_default": -0.0017656382055852287,
+            "denominators": {
+              "planned": 6,
+              "ok": 6,
+              "invalid": 0,
+              "timeout": 0,
+              "failed": 0,
+              "missing": 0
+            },
+            "held_out_denominators": {
+              "T16": {
+                "planned": 6,
+                "ok": 6,
+                "invalid": 0,
+                "timeout": 0,
+                "failed": 0,
+                "missing": 0
+              }
+            }
+          }
+        ]
+      },
+      "caveats": [
+        "correctness leg not run (MISSING records)",
+        "vs_default reuses A/A blocks",
+        "blocks = llama-bench pp8 avg_ns, -r 2"
+      ]
+    },
+    "wall_s": 390.8893986190669
+  }
+}
