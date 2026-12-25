@@ -1,0 +1,3255 @@
+{
+  "schema_version": 1,
+  "task": "CPU-DS41F-REPLICA-VS-BATCH-AND-NOHZ-1",
+  "mode": "live",
+  "audit": {
+    "schema_version": 1,
+    "boot": {
+      "nohz_full": [],
+      "isolcpus": [],
+      "rcu_nocbs": [],
+      "processor.max_cstate": [],
+      "amd_pstate": [],
+      "idle": [],
+      "cpuidle.off": [],
+      "intel_idle.max_cstate": [],
+      "irqaffinity": [],
+      "nohz": []
+    },
+    "dma_latency_device": {
+      "present": true,
+      "readable": false,
+      "writable": false,
+      "mode": "0o600",
+      "root_owned": true
+    },
+    "numa": {
+      "0": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119
+        ],
+        "size_mib": 289860,
+        "free_mib": 9542,
+        "capacity_kib": 296817636
+      },
+      "1": {
+        "cpus": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143
+        ],
+        "size_mib": 290287,
+        "free_mib": 2590,
+        "capacity_kib": 297254044
+      },
+      "2": {
+        "cpus": [
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167
+        ],
+        "size_mib": 290244,
+        "free_mib": 733,
+        "capacity_kib": 297210312
+      },
+      "3": {
+        "cpus": [
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191
+        ],
+        "size_mib": 290225,
+        "free_mib": 1841,
+        "capacity_kib": 297190624
+      }
+    },
+    "telemetry_before": {
+      "temperatures": {
+        "hwmon5": {
+          "driver": "k10temp",
+          "millidegrees_c": {
+            "temp1_input": "49875"
+          }
+        }
+      },
+      "cpu48_idle": {
+        "state0": {
+          "name": "POLL",
+          "latency": 0,
+          "disable": 0,
+          "usage": 3915141,
+          "time": 135807996
+        },
+        "state1": {
+          "name": "C1",
+          "latency": 1,
+          "disable": 0,
+          "usage": 27223145,
+          "time": 2497088929
+        },
+        "state2": {
+          "name": "C2",
+          "latency": 100,
+          "disable": 0,
+          "usage": 24140213,
+          "time_s": 545118.877426
+        }
+      },
+      "cpu48_cpufreq": {
+        "scaling_cur_freq": "4526780",
+        "scaling_driver": "amd-pstate-epp",
+        "scaling_governor": "performance",
+        "boost": "1"
+      },
+      "global_boost": "1",
+      "amd_pstate_status": "active",
+      "effective_nohz_full": "(null)",
+      "effective_isolated": ""
+    },
+    "telemetry_after": {
+      "temperatures": {
+        "hwmon5": {
+          "driver": "k10temp",
+          "millidegrees_c": {
+            "temp1_input": "50500"
+          }
+        }
+      },
+      "cpu48_idle": {
+        "state0": {
+          "name": "POLL",
+          "latency": 0,
+          "disable": 0,
+          "usage": 3915141,
+          "time": 135807996
+        },
+        "state1": {
+          "name": "C1",
+          "latency": 1,
+          "disable": 0,
+          "usage": 27223148,
+          "time": 2497089862
+        },
+        "state2": {
+          "name": "C2",
+          "latency": 100,
+          "disable": 0,
+          "usage": 24140279,
+          "time_s": 545120.876868
+        }
+      },
+      "cpu48_cpufreq": {
+        "scaling_cur_freq": "4529053",
+        "scaling_driver": "amd-pstate-epp",
+        "scaling_governor": "performance",
+        "boost": "1"
+      },
+      "global_boost": "1",
+      "amd_pstate_status": "active",
+      "effective_nohz_full": "(null)",
+      "effective_isolated": ""
+    },
+    "timer_irq": {
+      "elapsed_s": 2.002519,
+      "groups": {
+        "benchmark": {
+          "per_cpu_hz": {
+            "48": 33.957226,
+            "49": 1.997484,
+            "50": 2.496855,
+            "51": 0.998742,
+            "52": 2.996226,
+            "53": 0.998742,
+            "54": 0.998742,
+            "55": 0.998742,
+            "56": 5.992452,
+            "57": 136.827645,
+            "58": 40.449048,
+            "59": 76.903129,
+            "60": 32.958484,
+            "61": 16.978613,
+            "62": 14.481758,
+            "63": 83.394951,
+            "64": 72.40879,
+            "65": 15.979871,
+            "66": 0.998742,
+            "67": 0.998742,
+            "68": 11.485532,
+            "69": 0.998742,
+            "70": 0.998742,
+            "71": 2.996226,
+            "72": 5.992452,
+            "73": 3.994968,
+            "74": 3.994968,
+            "75": 1.498113,
+            "76": 1.997484,
+            "77": 2.496855,
+            "78": 0.998742,
+            "79": 0.998742,
+            "80": 27.964774,
+            "81": 19.974839,
+            "82": 81.896838,
+            "83": 20.973581,
+            "84": 37.952193,
+            "85": 22.471693,
+            "86": 26.466661,
+            "87": 27.964774,
+            "88": 80.398725,
+            "89": 0.998742,
+            "90": 22.971064,
+            "91": 57.427661,
+            "92": 227.71316,
+            "93": 3.495597,
+            "94": 2.996226,
+            "95": 28.464145
+          },
+          "missing_cpus": [],
+          "mean_hz": 26.508275,
+          "total_hz": 1272.39722
+        },
+        "reference": {
+          "per_cpu_hz": {
+            "28": 748.557077,
+            "29": 993.24885,
+            "30": 952.300431,
+            "31": 1024.709221,
+            "32": 992.250108,
+            "33": 992.250108,
+            "34": 992.250108,
+            "35": 992.250108,
+            "36": 3.994968,
+            "37": 0.998742,
+            "38": 1.498113,
+            "39": 12.983645,
+            "40": 7.989935,
+            "41": 8.988677,
+            "42": 596.748304,
+            "43": 20.973581,
+            "44": 23.969806,
+            "45": 22.971064,
+            "46": 7.490564,
+            "47": 5.992452
+          },
+          "missing_cpus": [],
+          "mean_hz": 420.120793,
+          "total_hz": 8402.415864
+        }
+      }
+    }
+  },
+  "memory": {
+    "node_capacity_gib": [
+      283.441841,
+      283.423065
+    ],
+    "weight_gib": 403.268316,
+    "required_per_node_gib": 249.634158,
+    "private_replica_weight_fit": false,
+    "shared_mmap_capacity_fit": true,
+    "policy": "shared mmap, both memory policies interleave 2,3"
+  },
+  "commands": {
+    "batch2": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18460",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "-np",
+        "2",
+        "-c",
+        "2048",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ]
+    ],
+    "batch4": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18461",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "-np",
+        "4",
+        "-c",
+        "4096",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ]
+    ],
+    "replica2": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18462",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "-np",
+        "1",
+        "-c",
+        "1024",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ],
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18463",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "-np",
+        "1",
+        "-c",
+        "1024",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ]
+    ],
+    "replica4": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18462",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "-np",
+        "2",
+        "-c",
+        "2048",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ],
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18463",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "-np",
+        "2",
+        "-c",
+        "2048",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ]
+    ],
+    "hydration": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18464",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "-np",
+        "1",
+        "-c",
+        "45056",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "16384",
+        "--kv-unified"
+      ]
+    ],
+    "hydration_control": [
+      [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95",
+        "numactl",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/tmp/wt-s2-v14-unified-cert/build-cpu-llg/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18465",
+        "-ngl",
+        "0",
+        "--no-kv-offload",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "-np",
+        "1",
+        "-c",
+        "45056",
+        "--mmap",
+        "--no-jinja",
+        "--chat-template",
+        "chatml",
+        "--cache-ram",
+        "0",
+        "--kv-unified"
+      ]
+    ]
+  },
+  "artifact_stat_identity": [
+    {
+      "dev": 2431,
+      "ino": 190991174,
+      "size_gib": 1.7e-05,
+      "mtime_s": 1798179356.746
+    },
+    {
+      "dev": 2431,
+      "ino": 97127307,
+      "size_gib": 0.005382,
+      "mtime_s": 1797286654.932
+    },
+    {
+      "dev": 2431,
+      "ino": 97127306,
+      "size_gib": 0.655003,
+      "mtime_s": 1797286969.864
+    },
+    {
+      "dev": 2431,
+      "ino": 97127305,
+      "size_gib": 125.888755,
+      "mtime_s": 1797323640.988
+    },
+    {
+      "dev": 2431,
+      "ino": 97127308,
+      "size_gib": 44.553238,
+      "mtime_s": 1797304574.185
+    },
+    {
+      "dev": 2431,
+      "ino": 97127310,
+      "size_gib": 43.624563,
+      "mtime_s": 1797304571.072
+    },
+    {
+      "dev": 2431,
+      "ino": 97126437,
+      "size_gib": 43.899228,
+      "mtime_s": 1797304975.808
+    },
+    {
+      "dev": 2431,
+      "ino": 97127407,
+      "size_gib": 43.619976,
+      "mtime_s": 1797322872.79
+    },
+    {
+      "dev": 2431,
+      "ino": 97127409,
+      "size_gib": 43.619307,
+      "mtime_s": 1797322876.393
+    },
+    {
+      "dev": 2431,
+      "ino": 97127411,
+      "size_gib": 43.743607,
+      "mtime_s": 1797323701.856
+    },
+    {
+      "dev": 2431,
+      "ino": 97130167,
+      "size_gib": 13.659257,
+      "mtime_s": 1797324943.462
+    }
+  ],
+  "expert_union": {
+    "2": {
+      "uniform_expected_union": 11.859375,
+      "uniform_expected_growth_from_one": 1.976562,
+      "uniform_expected_routed_bytes_per_step": 8918553600.0,
+      "empirical": null
+    },
+    "4": {
+      "uniform_expected_union": 23.169356,
+      "uniform_expected_growth_from_one": 3.861559,
+      "uniform_expected_routed_bytes_per_step": 17423949107.8125,
+      "empirical": null
+    }
+  },
+  "empirical_source": "unavailable",
+  "results": {
+    "batch2-0": {
+      "aggregate_tok_s": 5.212503,
+      "decode_window_tok_s": 5.596766,
+      "all_requests_decode_overlap_s": 22.510674,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 2.043118,
+          "per_request_tok_s": 2.79855,
+          "mean_itl_s": 0.357328,
+          "mean_stream_event_gap_s": 0.357328,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.842861,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 2.044326,
+          "per_request_tok_s": 2.798505,
+          "mean_itl_s": 0.357334,
+          "mean_stream_event_gap_s": 0.357334,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.842689,
+          "cache_n": 0,
+          "prompt_n": 9
+        }
+      ],
+      "irq": {
+        "elapsed_s": 24.560748,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 828.476393,
+              "49": 843.256073,
+              "50": 822.409802,
+              "51": 934.702799,
+              "52": 834.257976,
+              "53": 804.413608,
+              "54": 803.110716,
+              "55": 809.665891,
+              "56": 810.032329,
+              "57": 896.959649,
+              "58": 811.905236,
+              "59": 815.610335,
+              "60": 812.027382,
+              "61": 806.449376,
+              "62": 809.340168,
+              "63": 809.543745,
+              "64": 819.43758,
+              "65": 806.082938,
+              "66": 809.665891,
+              "67": 809.218022,
+              "68": 955.1012,
+              "69": 865.690243,
+              "70": 817.849681,
+              "71": 821.961933,
+              "72": 824.404855,
+              "73": 819.926165,
+              "74": 809.503029,
+              "75": 809.462314,
+              "76": 810.439483,
+              "77": 822.002648,
+              "78": 819.559726,
+              "79": 809.503029,
+              "80": 838.818097,
+              "81": 812.230959,
+              "82": 827.377078,
+              "83": 815.447474,
+              "84": 813.574566,
+              "85": 820.862618,
+              "86": 814.388874,
+              "87": 812.597398,
+              "88": 818.37898,
+              "89": 816.506073,
+              "90": 821.188341,
+              "91": 822.287656,
+              "92": 828.802116,
+              "93": 809.991614,
+              "94": 817.727534,
+              "95": 809.747321
+            },
+            "missing_cpus": [],
+            "mean_hz": 824.622852,
+            "total_hz": 39581.896912
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 874.199756,
+              "29": 743.218403,
+              "30": 713.455466,
+              "31": 695.459272,
+              "32": 979.611854,
+              "33": 979.448993,
+              "34": 979.652569,
+              "35": 979.693285,
+              "36": 4.600837,
+              "37": 1.872907,
+              "38": 1.791476,
+              "39": 20.805555,
+              "40": 48.207001,
+              "41": 42.628995,
+              "42": 46.985539,
+              "43": 82.326483,
+              "44": 42.506849,
+              "45": 15.431126,
+              "46": 40.348934,
+              "47": 41.52968
+            },
+            "missing_cpus": [],
+            "mean_hz": 366.688749,
+            "total_hz": 7333.774979
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "54000"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915266,
+            "time": 135808771
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27223359,
+            "time": 2497113268
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24140691,
+            "time_s": 545130.293068
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4434391",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "56250"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915284,
+            "time": 135809180
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27223674,
+            "time": 2497143293
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24141457,
+            "time_s": 545134.811807
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4322340",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18460": {
+          "rss_kib": 291314496,
+          "pss_kib": 291310257,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36358888,
+          "model_mapped_node3_pages": 27752300,
+          "model_mapped_node0_pages": 8608183
+        },
+        "simultaneous_total": {
+          "rss_kib": 291314496,
+          "pss_kib": 291310257,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36358888,
+          "model_mapped_node3_pages": 27752300,
+          "model_mapped_node0_pages": 8608183
+        }
+      }
+    },
+    "replica2-0": {
+      "aggregate_tok_s": 5.031298,
+      "decode_window_tok_s": 5.431409,
+      "all_requests_decode_overlap_s": 7.479932,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 2.242146,
+          "per_request_tok_s": 6.358631,
+          "mean_itl_s": 0.157267,
+          "mean_stream_event_gap_s": 0.157267,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 6.459297,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 4.670211,
+          "per_request_tok_s": 3.033142,
+          "mean_itl_s": 0.329691,
+          "mean_stream_event_gap_s": 0.329691,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 3.081172,
+          "cache_n": 0,
+          "prompt_n": 9
+        }
+      ],
+      "irq": {
+        "elapsed_s": 25.444667,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 541.13501,
+              "49": 391.948541,
+              "50": 395.800035,
+              "51": 395.682132,
+              "52": 404.446248,
+              "53": 408.612151,
+              "54": 426.101081,
+              "55": 408.651452,
+              "56": 393.166871,
+              "57": 389.315376,
+              "58": 386.918017,
+              "59": 477.428143,
+              "60": 464.498125,
+              "61": 425.157858,
+              "62": 422.210285,
+              "63": 428.341236,
+              "64": 485.327637,
+              "65": 431.092303,
+              "66": 415.647024,
+              "67": 436.555138,
+              "68": 452.629233,
+              "69": 410.695102,
+              "70": 411.716927,
+              "71": 409.083762,
+              "72": 847.800453,
+              "73": 793.800925,
+              "74": 793.722323,
+              "75": 791.403566,
+              "76": 790.73545,
+              "77": 798.517041,
+              "78": 821.783213,
+              "79": 795.451566,
+              "80": 817.656612,
+              "81": 846.03191,
+              "82": 835.45995,
+              "83": 794.862051,
+              "84": 831.529853,
+              "85": 802.368536,
+              "86": 793.761624,
+              "87": 788.652498,
+              "88": 789.163411,
+              "89": 894.529303,
+              "90": 881.717187,
+              "91": 788.888304,
+              "92": 789.163411,
+              "93": 788.573896,
+              "94": 815.888068,
+              "95": 790.263838
+            },
+            "missing_cpus": [],
+            "mean_hz": 618.622597,
+            "total_hz": 29693.884673
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 304.739696,
+              "29": 189.234155,
+              "30": 239.06778,
+              "31": 363.533942,
+              "32": 980.480517,
+              "33": 978.043857,
+              "34": 980.323313,
+              "35": 980.362614,
+              "36": 6.013048,
+              "37": 27.903686,
+              "38": 1.532738,
+              "39": 1.61134,
+              "40": 41.46252,
+              "41": 86.658632,
+              "42": 131.658238,
+              "43": 102.143212,
+              "44": 76.479681,
+              "45": 66.025624,
+              "46": 15.484581,
+              "47": 27.274871
+            },
+            "missing_cpus": [],
+            "mean_hz": 280.001702,
+            "total_hz": 5600.034043
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "56250"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915295,
+            "time": 135809786
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27223754,
+            "time": 2497159537
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24141837,
+            "time_s": 545147.09917
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "53625"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915319,
+            "time": 135811132
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27224357,
+            "time": 2497332362
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24145926,
+            "time_s": 545162.429994
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4334513",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18462": {
+          "rss_kib": 291219168,
+          "pss_kib": 145782655,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36357666,
+          "model_mapped_node3_pages": 27748585,
+          "model_mapped_node0_pages": 8611017
+        },
+        "18463": {
+          "rss_kib": 291211028,
+          "pss_kib": 145774422,
+          "model_mapped_node2_pages": 36357355,
+          "model_mapped_node3_pages": 27749296,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node0_pages": 8609410
+        },
+        "simultaneous_total": {
+          "rss_kib": 582430156,
+          "pss_kib": 291557077,
+          "model_mapped_node1_pages": 1328,
+          "model_mapped_node2_pages": 72715021,
+          "model_mapped_node3_pages": 55497881,
+          "model_mapped_node0_pages": 17220419
+        }
+      }
+    },
+    "replica2-1": {
+      "aggregate_tok_s": 5.843381,
+      "decode_window_tok_s": 5.937787,
+      "all_requests_decode_overlap_s": 17.918079,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 0.684898,
+          "per_request_tok_s": 3.202019,
+          "mean_itl_s": 0.312303,
+          "mean_stream_event_gap_s": 0.312303,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 3.25271,
+          "cache_n": 0,
+          "prompt_n": 25
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 2.44211,
+          "per_request_tok_s": 3.236908,
+          "mean_itl_s": 0.308937,
+          "mean_stream_event_gap_s": 0.308937,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 3.288138,
+          "cache_n": 0,
+          "prompt_n": 24
+        }
+      ],
+      "irq": {
+        "elapsed_s": 21.908716,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 800.685905,
+              "49": 791.876626,
+              "50": 750.842728,
+              "51": 726.514511,
+              "52": 741.531366,
+              "53": 724.825686,
+              "54": 724.551822,
+              "55": 725.282125,
+              "56": 759.78894,
+              "57": 761.386477,
+              "58": 744.224358,
+              "59": 744.13307,
+              "60": 744.909017,
+              "61": 753.718296,
+              "62": 741.987805,
+              "63": 758.328334,
+              "64": 792.835148,
+              "65": 739.705608,
+              "66": 734.228336,
+              "67": 724.597466,
+              "68": 952.178125,
+              "69": 795.75636,
+              "70": 820.677949,
+              "71": 749.108259,
+              "72": 797.855981,
+              "73": 720.306936,
+              "74": 722.360913,
+              "75": 722.452201,
+              "76": 754.402955,
+              "77": 734.137048,
+              "78": 736.556177,
+              "79": 720.443868,
+              "80": 800.457686,
+              "81": 774.577575,
+              "82": 807.988935,
+              "83": 800.457686,
+              "84": 788.179467,
+              "85": 764.216401,
+              "86": 733.954473,
+              "87": 721.904474,
+              "88": 838.296508,
+              "89": 752.440266,
+              "90": 731.71792,
+              "91": 740.664131,
+              "92": 741.942161,
+              "93": 720.12436,
+              "94": 747.647653,
+              "95": 723.775875
+            },
+            "missing_cpus": [],
+            "mean_hz": 758.344499,
+            "total_hz": 36400.535966
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 691.551257,
+              "29": 522.988206,
+              "30": 669.7791,
+              "31": 878.46317,
+              "32": 980.523009,
+              "33": 977.966948,
+              "34": 980.614296,
+              "35": 980.705584,
+              "36": 209.14051,
+              "37": 326.399778,
+              "38": 1.643182,
+              "39": 13.647537,
+              "40": 53.175184,
+              "41": 65.54469,
+              "42": 76.544879,
+              "43": 75.768932,
+              "44": 72.345637,
+              "45": 36.286928,
+              "46": 106.25908,
+              "47": 34.506815
+            },
+            "missing_cpus": [],
+            "mean_hz": 387.692736,
+            "total_hz": 7753.854722
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "66125"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915384,
+            "time": 135811472
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27225171,
+            "time": 2497555431
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24148891,
+            "time_s": 545182.808171
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "65125"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915385,
+            "time": 135811536
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27225366,
+            "time": 2497574011
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24149468,
+            "time_s": 545187.602537
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18462": {
+          "rss_kib": 291310240,
+          "pss_kib": 145871448,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36359304,
+          "model_mapped_node3_pages": 27749669,
+          "model_mapped_node0_pages": 8608143
+        },
+        "18463": {
+          "rss_kib": 291305044,
+          "pss_kib": 145866275,
+          "model_mapped_node2_pages": 36359284,
+          "model_mapped_node3_pages": 27749655,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node0_pages": 8608147
+        },
+        "simultaneous_total": {
+          "rss_kib": 582615284,
+          "pss_kib": 291737723,
+          "model_mapped_node1_pages": 1328,
+          "model_mapped_node2_pages": 72718588,
+          "model_mapped_node3_pages": 55499324,
+          "model_mapped_node0_pages": 17216290
+        }
+      }
+    },
+    "batch2-1": {
+      "aggregate_tok_s": 4.88074,
+      "decode_window_tok_s": 5.560813,
+      "all_requests_decode_overlap_s": 22.6567,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 3.56683,
+          "per_request_tok_s": 2.780415,
+          "mean_itl_s": 0.359659,
+          "mean_stream_event_gap_s": 0.359659,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.824528,
+          "cache_n": 0,
+          "prompt_n": 25
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.566977,
+          "per_request_tok_s": 2.780627,
+          "mean_itl_s": 0.359631,
+          "mean_stream_event_gap_s": 0.359631,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.82474,
+          "cache_n": 0,
+          "prompt_n": 24
+        }
+      ],
+      "irq": {
+        "elapsed_s": 26.229697,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 805.880459,
+              "49": 806.185457,
+              "50": 791.12619,
+              "51": 802.067986,
+              "52": 802.754231,
+              "53": 784.568737,
+              "54": 784.225614,
+              "55": 789.486827,
+              "56": 795.014912,
+              "57": 805.72796,
+              "58": 796.654275,
+              "59": 792.918052,
+              "60": 785.026234,
+              "61": 787.084969,
+              "62": 787.542466,
+              "63": 783.501245,
+              "64": 785.102483,
+              "65": 787.618715,
+              "66": 785.064358,
+              "67": 785.407481,
+              "68": 965.661186,
+              "69": 822.769712,
+              "70": 807.443573,
+              "71": 784.378113,
+              "72": 784.492488,
+              "73": 784.378113,
+              "74": 784.988109,
+              "75": 784.683111,
+              "76": 783.729993,
+              "77": 784.683111,
+              "78": 784.263739,
+              "79": 785.064358,
+              "80": 795.663032,
+              "81": 784.225614,
+              "82": 784.454363,
+              "83": 786.017477,
+              "84": 795.014912,
+              "85": 794.023669,
+              "86": 785.026234,
+              "87": 783.38687,
+              "88": 784.759361,
+              "89": 784.416238,
+              "90": 834.969625,
+              "91": 786.2081,
+              "92": 835.693995,
+              "93": 784.721236,
+              "94": 853.803239,
+              "95": 786.703722
+            },
+            "missing_cpus": [],
+            "mean_hz": 797.05379,
+            "total_hz": 38258.581943
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 830.204034,
+              "29": 830.966529,
+              "30": 872.331856,
+              "31": 857.425088,
+              "32": 978.089846,
+              "33": 976.869855,
+              "34": 978.089846,
+              "35": 978.089846,
+              "36": 6.900575,
+              "37": 27.678551,
+              "38": 4.613092,
+              "39": 109.761086,
+              "40": 59.77957,
+              "41": 41.975323,
+              "42": 38.620347,
+              "43": 57.415837,
+              "44": 47.579658,
+              "45": 50.286514,
+              "46": 46.512166,
+              "47": 91.80434
+            },
+            "missing_cpus": [],
+            "mean_hz": 394.249698,
+            "total_hz": 7884.993962
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "63875"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915393,
+            "time": 135811997
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27225484,
+            "time": 2497592941
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24150483,
+            "time_s": 545203.080072
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "64125"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915394,
+            "time": 135812013
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27225592,
+            "time": 2497633664
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24151172,
+            "time_s": 545208.387434
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4327875",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18460": {
+          "rss_kib": 291459664,
+          "pss_kib": 291455397,
+          "model_mapped_node1_pages": 655,
+          "model_mapped_node2_pages": 36362134,
+          "model_mapped_node3_pages": 27751237,
+          "model_mapped_node0_pages": 8608175
+        },
+        "simultaneous_total": {
+          "rss_kib": 291459664,
+          "pss_kib": 291455397,
+          "model_mapped_node1_pages": 655,
+          "model_mapped_node2_pages": 36362134,
+          "model_mapped_node3_pages": 27751237,
+          "model_mapped_node0_pages": 8608175
+        }
+      }
+    },
+    "batch4-0": {
+      "aggregate_tok_s": 6.208408,
+      "decode_window_tok_s": 6.738195,
+      "all_requests_decode_overlap_s": 34.808457,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 3.836388,
+          "per_request_tok_s": 1.684607,
+          "mean_itl_s": 0.59361,
+          "mean_stream_event_gap_s": 0.59361,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.711307,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.835317,
+          "per_request_tok_s": 1.684556,
+          "mean_itl_s": 0.593628,
+          "mean_stream_event_gap_s": 0.593628,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.711296,
+          "cache_n": 0,
+          "prompt_n": 9
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.836097,
+          "per_request_tok_s": 1.725662,
+          "mean_itl_s": 0.579488,
+          "mean_stream_event_gap_s": 0.579488,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.766745,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.835665,
+          "per_request_tok_s": 1.809857,
+          "mean_itl_s": 0.55253,
+          "mean_stream_event_gap_s": 0.55253,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.838563,
+          "cache_n": 0,
+          "prompt_n": 9
+        }
+      ],
+      "irq": {
+        "elapsed_s": 41.237912,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 881.688675,
+              "49": 940.712032,
+              "50": 882.537409,
+              "51": 884.283375,
+              "52": 880.670195,
+              "53": 861.901059,
+              "54": 867.793694,
+              "55": 861.173573,
+              "56": 869.685158,
+              "57": 868.909173,
+              "58": 861.003826,
+              "59": 868.836424,
+              "60": 862.968038,
+              "61": 862.774042,
+              "62": 861.876809,
+              "63": 867.963441,
+              "64": 857.19665,
+              "65": 868.763676,
+              "66": 858.821368,
+              "67": 851.231265,
+              "68": 974.249133,
+              "69": 879.797212,
+              "70": 879.239473,
+              "71": 868.108938,
+              "72": 878.972728,
+              "73": 856.081171,
+              "74": 869.951903,
+              "75": 882.634407,
+              "76": 869.442663,
+              "77": 860.834079,
+              "78": 859.039614,
+              "79": 864.301762,
+              "80": 854.213957,
+              "81": 858.433376,
+              "82": 852.758986,
+              "83": 877.493507,
+              "84": 859.864098,
+              "85": 845.241631,
+              "86": 863.865271,
+              "87": 854.310956,
+              "88": 846.163113,
+              "89": 862.507297,
+              "90": 855.038441,
+              "91": 843.568414,
+              "92": 851.740505,
+              "93": 865.902231,
+              "94": 845.071885,
+              "95": 859.209361
+            },
+            "missing_cpus": [],
+            "mean_hz": 867.892208,
+            "total_hz": 41658.825993
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 724.866962,
+              "29": 727.437413,
+              "30": 959.578167,
+              "31": 709.783754,
+              "32": 979.972022,
+              "33": 979.923523,
+              "34": 979.972022,
+              "35": 979.947773,
+              "36": 4.607411,
+              "37": 14.695215,
+              "38": 7.905347,
+              "39": 40.690712,
+              "40": 46.146856,
+              "41": 36.859286,
+              "42": 49.396293,
+              "43": 49.954033,
+              "44": 40.423967,
+              "45": 82.6424,
+              "46": 39.817729,
+              "47": 71.24512
+            },
+            "missing_cpus": [],
+            "mean_hz": 376.2933,
+            "total_hz": 7525.866006
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "63625"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915406,
+            "time": 135812671
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27225658,
+            "time": 2497649108
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24152667,
+            "time_s": 545224.070426
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "67375"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915430,
+            "time": 135814181
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27226180,
+            "time": 2497798680
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24154251,
+            "time_s": 545229.946795
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4530027",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18461": {
+          "rss_kib": 291571128,
+          "pss_kib": 291566926,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36363718,
+          "model_mapped_node3_pages": 27753428,
+          "model_mapped_node0_pages": 8609501
+        },
+        "simultaneous_total": {
+          "rss_kib": 291571128,
+          "pss_kib": 291566926,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36363718,
+          "model_mapped_node3_pages": 27753428,
+          "model_mapped_node0_pages": 8609501
+        }
+      }
+    },
+    "replica4-0": {
+      "aggregate_tok_s": 7.952029,
+      "decode_window_tok_s": 7.968306,
+      "all_requests_decode_overlap_s": 9.092032,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 6.386559,
+          "per_request_tok_s": 2.441265,
+          "mean_itl_s": 0.409624,
+          "mean_stream_event_gap_s": 0.409624,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.47999,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 0.567236,
+          "per_request_tok_s": 4.225023,
+          "mean_itl_s": 0.236685,
+          "mean_stream_event_gap_s": 0.236685,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 4.291848,
+          "cache_n": 0,
+          "prompt_n": 9
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 6.386472,
+          "per_request_tok_s": 2.441427,
+          "mean_itl_s": 0.409597,
+          "mean_stream_event_gap_s": 0.409597,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 2.48013,
+          "cache_n": 0,
+          "prompt_n": 10
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 0.568705,
+          "per_request_tok_s": 4.224757,
+          "mean_itl_s": 0.2367,
+          "mean_stream_event_gap_s": 0.2367,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 4.291272,
+          "cache_n": 0,
+          "prompt_n": 9
+        }
+      ],
+      "irq": {
+        "elapsed_s": 32.198081,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 745.976136,
+              "49": 732.962938,
+              "50": 728.894373,
+              "51": 720.788299,
+              "52": 714.110883,
+              "53": 724.297825,
+              "54": 746.659407,
+              "55": 741.628051,
+              "56": 725.943886,
+              "57": 789.146411,
+              "58": 736.720926,
+              "59": 714.732038,
+              "60": 766.194732,
+              "61": 725.384847,
+              "62": 708.520488,
+              "63": 744.889115,
+              "64": 751.03855,
+              "65": 735.633905,
+              "66": 730.509376,
+              "67": 729.173892,
+              "68": 876.201289,
+              "69": 732.155437,
+              "70": 727.869467,
+              "71": 718.831661,
+              "72": 366.201949,
+              "73": 345.765949,
+              "74": 328.62207,
+              "75": 331.696787,
+              "76": 335.361602,
+              "77": 351.884326,
+              "78": 345.020563,
+              "79": 358.530685,
+              "80": 358.530685,
+              "81": 344.08883,
+              "82": 338.777955,
+              "83": 337.504587,
+              "84": 328.963705,
+              "85": 344.741043,
+              "86": 352.194903,
+              "87": 332.814866,
+              "88": 361.947037,
+              "89": 357.63001,
+              "90": 344.306234,
+              "91": 318.341954,
+              "92": 317.596568,
+              "93": 315.857334,
+              "94": 331.044574,
+              "95": 545.467292
+            },
+            "missing_cpus": [],
+            "mean_hz": 545.024072,
+            "total_hz": 26161.155436
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 831.260722,
+              "29": 856.355385,
+              "30": 748.95768,
+              "31": 865.921173,
+              "32": 980.213699,
+              "33": 980.33793,
+              "34": 980.524276,
+              "35": 980.493218,
+              "36": 7.45386,
+              "37": 1.832407,
+              "38": 6.677417,
+              "39": 138.331226,
+              "40": 27.299764,
+              "41": 18.758882,
+              "42": 55.127509,
+              "43": 102.180003,
+              "44": 60.717904,
+              "45": 64.289546,
+              "46": 51.617983,
+              "47": 35.188433
+            },
+            "missing_cpus": [],
+            "mean_hz": 389.676951,
+            "total_hz": 7793.539016
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "67250"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915488,
+            "time": 135817755
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27226268,
+            "time": 2497827712
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24155172,
+            "time_s": 545239.883744
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "66375"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915501,
+            "time": 135818556
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27226464,
+            "time": 2497866976
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24156040,
+            "time_s": 545248.242226
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4232116",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18462": {
+          "rss_kib": 291313908,
+          "pss_kib": 145877262,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36360269,
+          "model_mapped_node3_pages": 27751670,
+          "model_mapped_node0_pages": 8608174
+        },
+        "18463": {
+          "rss_kib": 291304000,
+          "pss_kib": 145867456,
+          "model_mapped_node2_pages": 36359844,
+          "model_mapped_node3_pages": 27750608,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node0_pages": 8610186
+        },
+        "simultaneous_total": {
+          "rss_kib": 582617904,
+          "pss_kib": 291744599,
+          "model_mapped_node1_pages": 1328,
+          "model_mapped_node2_pages": 72720113,
+          "model_mapped_node3_pages": 55502278,
+          "model_mapped_node0_pages": 17218359
+        }
+      }
+    },
+    "replica4-1": {
+      "aggregate_tok_s": 6.276946,
+      "decode_window_tok_s": 7.35158,
+      "all_requests_decode_overlap_s": 20.132916,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 6.505466,
+          "per_request_tok_s": 1.838004,
+          "mean_itl_s": 0.544068,
+          "mean_stream_event_gap_s": 0.544068,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.867154,
+          "cache_n": 0,
+          "prompt_n": 25
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 8.267644,
+          "per_request_tok_s": 3.129057,
+          "mean_itl_s": 0.319585,
+          "mean_stream_event_gap_s": 0.319585,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 3.178662,
+          "cache_n": 0,
+          "prompt_n": 24
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 6.505478,
+          "per_request_tok_s": 1.837895,
+          "mean_itl_s": 0.544101,
+          "mean_stream_event_gap_s": 0.544101,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.867047,
+          "cache_n": 0,
+          "prompt_n": 23
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 8.268775,
+          "per_request_tok_s": 3.128913,
+          "mean_itl_s": 0.3196,
+          "mean_stream_event_gap_s": 0.3196,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 3.17835,
+          "cache_n": 0,
+          "prompt_n": 24
+        }
+      ],
+      "irq": {
+        "elapsed_s": 40.788418,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 897.289038,
+              "49": 899.250379,
+              "50": 895.254147,
+              "51": 895.082529,
+              "52": 895.499314,
+              "53": 895.548348,
+              "54": 895.572864,
+              "55": 895.818032,
+              "56": 900.525251,
+              "57": 895.425764,
+              "58": 897.411622,
+              "59": 896.038683,
+              "60": 895.278663,
+              "61": 906.115073,
+              "62": 896.038683,
+              "63": 895.597381,
+              "64": 896.234817,
+              "65": 895.965133,
+              "66": 895.082529,
+              "67": 895.22963,
+              "68": 913.935921,
+              "69": 892.532786,
+              "70": 895.425764,
+              "71": 899.642647,
+              "72": 667.763095,
+              "73": 496.292849,
+              "74": 498.058056,
+              "75": 496.538017,
+              "76": 500.485216,
+              "77": 505.094368,
+              "78": 502.520107,
+              "79": 494.674743,
+              "80": 520.245728,
+              "81": 536.402275,
+              "82": 545.399927,
+              "83": 526.718153,
+              "84": 501.784604,
+              "85": 496.219299,
+              "86": 500.068431,
+              "87": 508.894466,
+              "88": 540.472058,
+              "89": 472.80579,
+              "90": 520.613479,
+              "91": 492.247583,
+              "92": 501.858155,
+              "93": 492.149516,
+              "94": 492.566301,
+              "95": 497.690305
+            },
+            "missing_cpus": [],
+            "mean_hz": 705.069948,
+            "total_hz": 33843.35752
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 755.53311,
+              "29": 936.908128,
+              "30": 796.89289,
+              "31": 744.868317,
+              "32": 980.082149,
+              "33": 978.880828,
+              "34": 980.082149,
+              "35": 980.057632,
+              "36": 15.960413,
+              "37": 1.936824,
+              "38": 7.281479,
+              "39": 162.35001,
+              "40": 110.325437,
+              "41": 144.403739,
+              "42": 147.051549,
+              "43": 163.919083,
+              "44": 205.548548,
+              "45": 113.390033,
+              "46": 75.83035,
+              "47": 158.500878
+            },
+            "missing_cpus": [],
+            "mean_hz": 422.990177,
+            "total_hz": 8459.803547
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "66500"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915512,
+            "time": 135819035
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27226595,
+            "time": 2497895353
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24157285,
+            "time_s": 545259.313469
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4461486",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "62625"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3915514,
+            "time": 135819098
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27226787,
+            "time": 2497944621
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24157464,
+            "time_s": 545262.758636
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4221651",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18462": {
+          "rss_kib": 291402568,
+          "pss_kib": 145963095,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36360750,
+          "model_mapped_node3_pages": 27750432,
+          "model_mapped_node0_pages": 8608136
+        },
+        "18463": {
+          "rss_kib": 291423076,
+          "pss_kib": 145983576,
+          "model_mapped_node2_pages": 36361825,
+          "model_mapped_node3_pages": 27751089,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node0_pages": 8608137
+        },
+        "simultaneous_total": {
+          "rss_kib": 582825644,
+          "pss_kib": 291946630,
+          "model_mapped_node1_pages": 1328,
+          "model_mapped_node2_pages": 72722575,
+          "model_mapped_node3_pages": 55501521,
+          "model_mapped_node0_pages": 17216273
+        }
+      }
+    },
+    "batch4-1": {
+      "aggregate_tok_s": 5.579979,
+      "decode_window_tok_s": 5.999906,
+      "all_requests_decode_overlap_s": 41.994782,
+      "requests": [
+        {
+          "tokens": 64,
+          "ttft_s": 3.877468,
+          "per_request_tok_s": 1.499977,
+          "mean_itl_s": 0.666677,
+          "mean_stream_event_gap_s": 0.666677,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.52378,
+          "cache_n": 0,
+          "prompt_n": 25
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.879059,
+          "per_request_tok_s": 1.500101,
+          "mean_itl_s": 0.666622,
+          "mean_stream_event_gap_s": 0.666622,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.523837,
+          "cache_n": 0,
+          "prompt_n": 24
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.879202,
+          "per_request_tok_s": 1.500131,
+          "mean_itl_s": 0.666608,
+          "mean_stream_event_gap_s": 0.666608,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.523866,
+          "cache_n": 0,
+          "prompt_n": 23
+        },
+        {
+          "tokens": 64,
+          "ttft_s": 3.877758,
+          "per_request_tok_s": 1.50012,
+          "mean_itl_s": 0.666613,
+          "mean_stream_event_gap_s": 0.666613,
+          "stream_token_events": 64,
+          "server_decode_tok_s": 1.523925,
+          "cache_n": 0,
+          "prompt_n": 24
+        }
+      ],
+      "irq": {
+        "elapsed_s": 45.882267,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 873.758046,
+              "49": 874.019585,
+              "50": 868.069574,
+              "51": 867.524701,
+              "52": 868.004189,
+              "53": 890.082436,
+              "54": 883.173448,
+              "55": 868.461882,
+              "56": 867.415726,
+              "57": 871.709324,
+              "58": 872.690095,
+              "59": 871.534965,
+              "60": 866.674699,
+              "61": 866.827264,
+              "62": 867.372137,
+              "63": 866.63111,
+              "64": 865.149056,
+              "65": 867.982394,
+              "66": 867.393932,
+              "67": 867.720855,
+              "68": 900.609378,
+              "69": 880.078571,
+              "70": 875.174715,
+              "71": 867.481111,
+              "72": 866.914443,
+              "73": 867.284957,
+              "74": 867.284957,
+              "75": 867.69906,
+              "76": 867.851625,
+              "77": 867.393932,
+              "78": 867.677265,
+              "79": 867.284957,
+              "80": 871.818299,
+              "81": 867.851625,
+              "82": 867.263162,
+              "83": 867.481111,
+              "84": 867.263162,
+              "85": 868.004189,
+              "86": 887.052943,
+              "87": 872.973429,
+              "88": 890.692693,
+              "89": 876.700359,
+              "90": 876.002922,
+              "91": 871.491375,
+              "92": 868.047779,
+              "93": 867.590086,
+              "94": 875.37087,
+              "95": 868.745216
+            },
+            "missing_cpus": [],
+            "mean_hz": 871.651659,
+            "total_hz": 41839.279611
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 727.971876,
+              "29": 935.699188,
+              "30": 821.341281,
+              "31": 748.938582,
+              "32": 980.051835,
+              "33": 976.564649,
+              "34": 980.051835,
+              "35": 980.03004,
+              "36": 7.758989,
+              "37": 1.961542,
+              "38": 7.126936,
+              "39": 9.524377,
+              "40": 82.471949,
+              "41": 106.271994,
+              "42": 131.074604,
+              "43": 103.634809,
+              "44": 177.781102,
+              "45": 166.120824,
+              "46": 114.096367,
+              "47": 107.252765
+            },
+            "missing_cpus": [],
+            "mean_hz": 408.286277,
+            "total_hz": 8165.725544
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "65250"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916472,
+            "time": 135821731
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27227370,
+            "time": 2497982864
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24158469,
+            "time_s": 545278.951064
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "61125"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916474,
+            "time": 135821853
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27227553,
+            "time": 2498016244
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24158885,
+            "time_s": 545284.347144
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4163631",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18461": {
+          "rss_kib": 291678012,
+          "pss_kib": 291673810,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36368182,
+          "model_mapped_node3_pages": 27754622,
+          "model_mapped_node0_pages": 8608114
+        },
+        "simultaneous_total": {
+          "rss_kib": 291678012,
+          "pss_kib": 291673810,
+          "model_mapped_node1_pages": 656,
+          "model_mapped_node2_pages": 36368182,
+          "model_mapped_node3_pages": 27754622,
+          "model_mapped_node0_pages": 8608114
+        }
+      }
+    },
+    "hydration-0": {
+      "hydration": {
+        "16384": {
+          "turns": [
+            {
+              "turn": 1,
+              "ttft_s": 179.714799,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.0,
+              "ttft_saved_s": 0.0,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 2,
+              "ttft_s": 0.154129,
+              "cache_n": 16380,
+              "cold_over_turn_ttft": 1166.000193,
+              "ttft_saved_s": 179.56067,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 3,
+              "ttft_s": 0.155442,
+              "cache_n": 16380,
+              "cold_over_turn_ttft": 1156.14995,
+              "ttft_saved_s": 179.559357,
+              "matches_cold_tokens": true
+            }
+          ],
+          "verified_warm_turns": []
+        },
+        "40960": {
+          "turns": [
+            {
+              "turn": 1,
+              "ttft_s": 454.968155,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.0,
+              "ttft_saved_s": 0.0,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 2,
+              "ttft_s": 2.91117,
+              "cache_n": 40956,
+              "cold_over_turn_ttft": 156.283587,
+              "ttft_saved_s": 452.056985,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 3,
+              "ttft_s": 2.838244,
+              "cache_n": 40956,
+              "cold_over_turn_ttft": 160.299192,
+              "ttft_saved_s": 452.129912,
+              "matches_cold_tokens": true
+            }
+          ],
+          "verified_warm_turns": []
+        }
+      },
+      "irq": {
+        "elapsed_s": 658.924561,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 910.495732,
+              "49": 910.129984,
+              "50": 910.142125,
+              "51": 911.063323,
+              "52": 912.694769,
+              "53": 908.143414,
+              "54": 907.842924,
+              "55": 907.659292,
+              "56": 908.717076,
+              "57": 909.597298,
+              "58": 908.275447,
+              "59": 910.061691,
+              "60": 909.114693,
+              "61": 908.46515,
+              "62": 907.885418,
+              "63": 908.95686,
+              "64": 908.527373,
+              "65": 910.523049,
+              "66": 911.548963,
+              "67": 910.33031,
+              "68": 939.486911,
+              "69": 913.427782,
+              "70": 911.316766,
+              "71": 911.054217,
+              "72": 911.048147,
+              "73": 910.33031,
+              "74": 908.264824,
+              "75": 910.457791,
+              "76": 912.672005,
+              "77": 911.51254,
+              "78": 912.609782,
+              "79": 910.498767,
+              "80": 908.864285,
+              "81": 908.817239,
+              "82": 908.345258,
+              "83": 908.208672,
+              "84": 909.293773,
+              "85": 909.381795,
+              "86": 908.342222,
+              "87": 911.254544,
+              "88": 908.847591,
+              "89": 909.123799,
+              "90": 910.664188,
+              "91": 909.791554,
+              "92": 909.961528,
+              "93": 911.330425,
+              "94": 910.108737,
+              "95": 909.829494
+            },
+            "missing_cpus": [],
+            "mean_hz": 910.521247,
+            "total_hz": 43705.019836
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 172.843762,
+              "29": 69.388823,
+              "30": 98.131112,
+              "31": 98.518106,
+              "32": 978.697773,
+              "33": 976.774943,
+              "34": 978.778207,
+              "35": 978.676526,
+              "36": 60.05088,
+              "37": 71.829163,
+              "38": 35.307532,
+              "39": 20.709503,
+              "40": 108.567815,
+              "41": 125.169109,
+              "42": 122.654405,
+              "43": 124.735068,
+              "44": 127.035787,
+              "45": 115.196799,
+              "46": 102.709785,
+              "47": 151.219132
+            },
+            "missing_cpus": [],
+            "mean_hz": 275.849712,
+            "total_hz": 5516.99423
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "59375"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916599,
+            "time": 135825888
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27228411,
+            "time": 2498302478
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24160046,
+            "time_s": 545298.186575
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "1998000",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "68125"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916831,
+            "time": 135830146
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27228835,
+            "time": 2498356730
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24164657,
+            "time_s": 545346.600273
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4310674",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18464": {
+          "rss_kib": 292249404,
+          "pss_kib": 292245126,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36357597,
+          "model_mapped_node3_pages": 27748705,
+          "model_mapped_node0_pages": 8608070
+        },
+        "simultaneous_total": {
+          "rss_kib": 292249404,
+          "pss_kib": 292245126,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36357597,
+          "model_mapped_node3_pages": 27748705,
+          "model_mapped_node0_pages": 8608070
+        }
+      }
+    },
+    "hydration_control-0": {
+      "hydration": {
+        "16384": {
+          "turns": [
+            {
+              "turn": 1,
+              "ttft_s": 179.225083,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.0,
+              "ttft_saved_s": 0.0,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 2,
+              "ttft_s": 175.369859,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.021983,
+              "ttft_saved_s": 3.855224,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 3,
+              "ttft_s": 168.167476,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.065754,
+              "ttft_saved_s": 11.057607,
+              "matches_cold_tokens": true
+            }
+          ],
+          "verified_warm_turns": []
+        },
+        "40960": {
+          "turns": [
+            {
+              "turn": 1,
+              "ttft_s": 491.065601,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.0,
+              "ttft_saved_s": 0.0,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 2,
+              "ttft_s": 469.626489,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.045651,
+              "ttft_saved_s": 21.439113,
+              "matches_cold_tokens": true
+            },
+            {
+              "turn": 3,
+              "ttft_s": 463.856779,
+              "cache_n": 0,
+              "cold_over_turn_ttft": 1.058658,
+              "ttft_saved_s": 27.208823,
+              "matches_cold_tokens": true
+            }
+          ],
+          "verified_warm_turns": []
+        }
+      },
+      "irq": {
+        "elapsed_s": 1966.195971,
+        "groups": {
+          "benchmark": {
+            "per_cpu_hz": {
+              "48": 920.049185,
+              "49": 925.307562,
+              "50": 927.961926,
+              "51": 927.519447,
+              "52": 927.119182,
+              "53": 926.377649,
+              "54": 927.077986,
+              "55": 926.107584,
+              "56": 922.622682,
+              "57": 925.741903,
+              "58": 926.292713,
+              "59": 926.744347,
+              "60": 926.33747,
+              "61": 925.998236,
+              "62": 925.296882,
+              "63": 926.691961,
+              "64": 921.457488,
+              "65": 927.10545,
+              "66": 928.300651,
+              "67": 927.950228,
+              "68": 942.731054,
+              "69": 927.147663,
+              "70": 926.486488,
+              "71": 926.972198,
+              "72": 924.941373,
+              "73": 926.556675,
+              "74": 927.647614,
+              "75": 928.437464,
+              "76": 926.08012,
+              "77": 927.451804,
+              "78": 926.963043,
+              "79": 926.52565,
+              "80": 927.132914,
+              "81": 927.04391,
+              "82": 926.882176,
+              "83": 926.288136,
+              "84": 926.950328,
+              "85": 926.915235,
+              "86": 926.866918,
+              "87": 926.476316,
+              "88": 929.383961,
+              "89": 928.573259,
+              "90": 928.875874,
+              "91": 927.629813,
+              "92": 928.357105,
+              "93": 927.95328,
+              "94": 928.058559,
+              "95": 927.928867
+            },
+            "missing_cpus": [],
+            "mean_hz": 927.027465,
+            "total_hz": 44497.31833
+          },
+          "reference": {
+            "per_cpu_hz": {
+              "28": 73.169207,
+              "29": 75.296157,
+              "30": 84.337473,
+              "31": 63.55216,
+              "32": 978.909035,
+              "33": 977.851155,
+              "34": 978.913612,
+              "35": 978.88564,
+              "36": 87.439402,
+              "37": 80.436031,
+              "38": 50.993391,
+              "39": 88.146351,
+              "40": 123.397161,
+              "41": 131.348047,
+              "42": 101.305263,
+              "43": 133.98461,
+              "44": 117.760388,
+              "45": 169.283736,
+              "46": 105.98384,
+              "47": 136.672033
+            },
+            "missing_cpus": [],
+            "mean_hz": 276.883235,
+            "total_hz": 5537.66469
+          }
+        }
+      },
+      "telemetry_before": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "67250"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916855,
+            "time": 135831598
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27228864,
+            "time": 2498363540
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24164877,
+            "time_s": 545356.884396
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4530411",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "telemetry_after": {
+        "temperatures": {
+          "hwmon5": {
+            "driver": "k10temp",
+            "millidegrees_c": {
+              "temp1_input": "48375"
+            }
+          }
+        },
+        "cpu48_idle": {
+          "state0": {
+            "name": "POLL",
+            "latency": 0,
+            "disable": 0,
+            "usage": 3916945,
+            "time": 135836768
+          },
+          "state1": {
+            "name": "C1",
+            "latency": 1,
+            "disable": 0,
+            "usage": 27229412,
+            "time": 2498439166
+          },
+          "state2": {
+            "name": "C2",
+            "latency": 100,
+            "disable": 0,
+            "usage": 24175064,
+            "time_s": 545478.396649
+          }
+        },
+        "cpu48_cpufreq": {
+          "scaling_cur_freq": "4521653",
+          "scaling_driver": "amd-pstate-epp",
+          "scaling_governor": "performance",
+          "boost": "1"
+        },
+        "global_boost": "1",
+        "amd_pstate_status": "active",
+        "effective_nohz_full": "(null)",
+        "effective_isolated": ""
+      },
+      "peak_sampled_memory": {
+        "18465": {
+          "rss_kib": 292113404,
+          "pss_kib": 292109261,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36357597,
+          "model_mapped_node3_pages": 27748706,
+          "model_mapped_node0_pages": 8608067
+        },
+        "simultaneous_total": {
+          "rss_kib": 292113404,
+          "pss_kib": 292109261,
+          "model_mapped_node1_pages": 672,
+          "model_mapped_node2_pages": 36357597,
+          "model_mapped_node3_pages": 27748706,
+          "model_mapped_node0_pages": 8608067
+        }
+      }
+    }
+  },
+  "comparison": {
+    "width2": [
+      {
+        "block": 0,
+        "replica_over_batch_tok_s": 0.965237
+      },
+      {
+        "block": 1,
+        "replica_over_batch_tok_s": 1.197233
+      }
+    ],
+    "width4": [
+      {
+        "block": 0,
+        "replica_over_batch_tok_s": 1.280848
+      },
+      {
+        "block": 1,
+        "replica_over_batch_tok_s": 1.124905
+      }
+    ]
+  },
+  "raw_receipt_sha256": "cb96c5f46eecd467e1b09653c0ad35d98d2fe44094aa95445355561ce1b3e100",
+  "summary": {
+    "verdict": "COMPLETE_48T_NODES_2_3",
+    "width2_replica_over_batch_mean": 1.081235,
+    "width4_replica_over_batch_mean": 1.202876,
+    "shared_mmap_pss_gib_2x24t": 278.231,
+    "shared_mmap_rss_gib_2x24t": 555.632,
+    "batch_48t_loc_irq_hz_range": [
+      797.05,
+      871.65
+    ],
+    "replica_2x24t_loc_irq_hz_range": [
+      545.02,
+      758.34
+    ],
+    "hydration_16k_ttft_s": {
+      "cold": 179.714799,
+      "warm_t2": 0.154129,
+      "warm_t3": 0.155442,
+      "cache_n": 16380,
+      "speedup_t2": 1166.000193,
+      "control_t2": 175.369859,
+      "control_cache_n": 0
+    },
+    "hydration_40k_ttft_s": {
+      "cold": 454.968155,
+      "warm_t2": 2.91117,
+      "warm_t3": 2.838244,
+      "cache_n": 40956,
+      "speedup_t2": 156.283587,
+      "control_t2": 469.626489,
+      "control_cache_n": 0
+    },
+    "hydration_alignment_note": "llama-server checkpoint-aligned cache_n to size-4 (16380/16384 = 99.98%, 40956/40960 = 99.99%) with 100% exact token parity vs cold turn; runner's strict size-2 check left verified_warm_turns=[] while turns[1..2] confirm warm hydration vs 0-cached control."
+  }
+}
