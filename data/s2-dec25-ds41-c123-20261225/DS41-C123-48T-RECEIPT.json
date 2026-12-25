@@ -1,0 +1,84 @@
+{
+  "task_id": "DS41-C123.1",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "binary": "wt-s2-dspark-anchor-cpu/build-dspark-cpu/bin/{llama-server,llama-bench} (eb237a79b)",
+  "arms": {
+    "g0": "LLAMA_DSV41_DECODE_GATHER=0 (default OFF)",
+    "g1": "LLAMA_DSV41_DECODE_GATHER=1"
+  },
+  "gateA_greedy_6k_parity": {
+    "gather0": [
+      "2af70189ddae8d87c9681846d994682f659df83b9498ca8fabfe70073e2ef4d1",
+      "23f6fb2d688e17a9484a64f6fd8b61773e28f5677cc96d32cc114c2acaac9ff6"
+    ],
+    "gather1": [
+      "2af70189ddae8d87c9681846d994682f659df83b9498ca8fabfe70073e2ef4d1",
+      "23f6fb2d688e17a9484a64f6fd8b61773e28f5677cc96d32cc114c2acaac9ff6"
+    ],
+    "parity": true
+  },
+  "gateB_5pair_abba_tg32": {
+    "16384": {
+      "g0_samples_ts": [
+        9.4541,
+        9.6659,
+        9.5529,
+        9.7008,
+        9.7005
+      ],
+      "g1_samples_ts": [
+        9.7539,
+        9.6509,
+        9.6442,
+        9.6416,
+        9.6004
+      ],
+      "med0_ts": 9.6659,
+      "med1_ts": 9.6442,
+      "delta_pct": -0.22
+    },
+    "32768": {
+      "g0_samples_ts": [
+        8.3244,
+        9.6134,
+        9.6788,
+        9.8523,
+        9.6409
+      ],
+      "g1_samples_ts": [
+        9.6974,
+        9.5921,
+        9.6259,
+        9.6699,
+        9.6283
+      ],
+      "med0_ts": 9.6409,
+      "med1_ts": 9.6283,
+      "delta_pct": -0.13
+    },
+    "65536": {
+      "g0_samples_ts": [
+        9.5689,
+        9.7428,
+        9.5666,
+        9.6003,
+        9.1738
+      ],
+      "g1_samples_ts": [
+        9.5726,
+        9.6054,
+        9.516,
+        9.6909,
+        9.7786
+      ],
+      "med0_ts": 9.5689,
+      "med1_ts": 9.6054,
+      "delta_pct": 0.38
+    }
+  },
+  "verdict": "KEEP_DEFAULT_OFF_NULL",
+  "summary": "Gate A bit-exact greedy parity PASS (2/2 prompts at ~6K). Gate B 5-pair ABBA at 16K/32K/64K is statistically null (-0.22% / -0.13% / +0.38%), well below window noise floor; keep LLAMA_DSV41_DECODE_GATHER default OFF."
+}
