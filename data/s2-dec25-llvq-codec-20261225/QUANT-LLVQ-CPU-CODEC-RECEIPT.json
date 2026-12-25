@@ -1,0 +1,28 @@
+{
+ "tensor": "blk.0.ffn_gate_exps.weight",
+ "rows": 16,
+ "cols": 2040,
+ "llvq_effective_bpw": 2.039216,
+ "reference_bpw": {
+  "IQ2_XXS": 2.0625,
+  "IQ2_XS": 2.3125,
+  "EXL3_2bpw": 2.0
+ },
+ "real_roundtrip_mismatches": 0,
+ "real_fused_vs_decoded_max_abs_err": 0.0,
+ "llvq": {
+  "mse": 0.000129,
+  "snr_db": 7.703948,
+  "bpw": 2.039216
+ },
+ "iq2_proxy_lloydmax_g256": {
+  "mse": 0.000108,
+  "snr_db": 8.482972,
+  "bpw": 2.0625
+ },
+ "uniform2_matched_group": {
+  "mse": 0.000311,
+  "snr_db": 3.870039,
+  "bpw": 2.039216
+ }
+}
