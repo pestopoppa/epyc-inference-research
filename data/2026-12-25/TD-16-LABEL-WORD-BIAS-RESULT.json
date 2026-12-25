@@ -1,0 +1,444 @@
+{
+  "schema": "epyc.td16_label_word_bias.v1",
+  "complete": true,
+  "valid": true,
+  "void_arms": [],
+  "stopped": null,
+  "fixture_sha256": "937c4ff28332e7541c92aa62d5ab7b7100c4b4c322cb2524141e807889e0f315",
+  "n_items": 240,
+  "batch": 8,
+  "n_batches": 30,
+  "arms_run": [
+    "N",
+    "Nq",
+    "C_AB",
+    "C_BA",
+    "Cq_AB",
+    "Cq_BA",
+    "J"
+  ],
+  "role": "worker_general",
+  "server_model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "unanswered": {
+    "N": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "Nq": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "C_AB": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "C_BA": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "Cq_AB": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "Cq_BA": {
+      "answered": 240,
+      "unanswered": 0
+    },
+    "J": {
+      "answered": 240,
+      "unanswered": 0
+    }
+  },
+  "wall_s": 716.5,
+  "analysis": {
+    "arms": {
+      "C_avg": {
+        "order_disagreement": {
+          "n": 240,
+          "disagree": 22,
+          "rate": 0.091667
+        },
+        "n": 240,
+        "auroc": 0.997773,
+        "accuracy": 0.920833,
+        "brier": 0.022917,
+        "ece": 0.033333,
+        "ci95": {
+          "auroc": {
+            "point": 0.997773,
+            "lo": 0.994741,
+            "hi": 1.0,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.920833,
+            "lo": 0.8875,
+            "hi": 0.954167,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.022917,
+            "lo": 0.014557,
+            "hi": 0.032292,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.033333,
+            "lo": 0.014583,
+            "hi": 0.052083,
+            "reps": 2000
+          }
+        }
+      },
+      "Cq_avg": {
+        "order_disagreement": {
+          "n": 240,
+          "disagree": 25,
+          "rate": 0.104167
+        },
+        "n": 240,
+        "auroc": 0.850313,
+        "accuracy": 0.754167,
+        "brier": 0.201042,
+        "ece": 0.19375,
+        "ci95": {
+          "auroc": {
+            "point": 0.850313,
+            "lo": 0.810776,
+            "hi": 0.888966,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.754167,
+            "lo": 0.7,
+            "hi": 0.808333,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.201042,
+            "lo": 0.155208,
+            "hi": 0.25,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.19375,
+            "lo": 0.14375,
+            "hi": 0.245833,
+            "reps": 2000
+          }
+        }
+      },
+      "N": {
+        "n": 240,
+        "auroc": 0.975,
+        "accuracy": 0.966667,
+        "brier": 0.033333,
+        "ece": 0.033333,
+        "ci95": {
+          "auroc": {
+            "point": 0.975,
+            "lo": 0.95625,
+            "hi": 0.990566,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.966667,
+            "lo": 0.941667,
+            "hi": 0.9875,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.033333,
+            "lo": 0.0125,
+            "hi": 0.058333,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.033333,
+            "lo": 0.0125,
+            "hi": 0.058333,
+            "reps": 2000
+          }
+        }
+      },
+      "Nq": {
+        "n": 240,
+        "auroc": 0.834375,
+        "accuracy": 0.7875,
+        "brier": 0.2125,
+        "ece": 0.2125,
+        "ci95": {
+          "auroc": {
+            "point": 0.834375,
+            "lo": 0.79333,
+            "hi": 0.871812,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.7875,
+            "lo": 0.733333,
+            "hi": 0.8375,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.2125,
+            "lo": 0.1625,
+            "hi": 0.266667,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.2125,
+            "lo": 0.1625,
+            "hi": 0.266667,
+            "reps": 2000
+          }
+        }
+      },
+      "C_AB": {
+        "n": 240,
+        "auroc": 0.95,
+        "accuracy": 0.933333,
+        "brier": 0.066667,
+        "ece": 0.066667,
+        "ci95": {
+          "auroc": {
+            "point": 0.95,
+            "lo": 0.926827,
+            "hi": 0.971914,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.933333,
+            "lo": 0.9,
+            "hi": 0.9625,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.066667,
+            "lo": 0.0375,
+            "hi": 0.1,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.066667,
+            "lo": 0.0375,
+            "hi": 0.1,
+            "reps": 2000
+          }
+        }
+      },
+      "C_BA": {
+        "n": 240,
+        "auroc": 0.971875,
+        "accuracy": 0.975,
+        "brier": 0.025,
+        "ece": 0.025,
+        "ci95": {
+          "auroc": {
+            "point": 0.971875,
+            "lo": 0.947877,
+            "hi": 0.993632,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.975,
+            "lo": 0.954167,
+            "hi": 0.991667,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.025,
+            "lo": 0.008333,
+            "hi": 0.045833,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.025,
+            "lo": 0.008333,
+            "hi": 0.045833,
+            "reps": 2000
+          }
+        }
+      },
+      "Cq_AB": {
+        "n": 240,
+        "auroc": 0.83125,
+        "accuracy": 0.775,
+        "brier": 0.225,
+        "ece": 0.225,
+        "ci95": {
+          "auroc": {
+            "point": 0.83125,
+            "lo": 0.795448,
+            "hi": 0.868755,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.775,
+            "lo": 0.720833,
+            "hi": 0.825,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.225,
+            "lo": 0.175,
+            "hi": 0.279167,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.225,
+            "lo": 0.175,
+            "hi": 0.279167,
+            "reps": 2000
+          }
+        }
+      },
+      "Cq_BA": {
+        "n": 240,
+        "auroc": 0.803125,
+        "accuracy": 0.770833,
+        "brier": 0.229167,
+        "ece": 0.229167,
+        "ci95": {
+          "auroc": {
+            "point": 0.803125,
+            "lo": 0.753838,
+            "hi": 0.84926,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.770833,
+            "lo": 0.720729,
+            "hi": 0.820833,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.229167,
+            "lo": 0.179167,
+            "hi": 0.279271,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.229167,
+            "lo": 0.179167,
+            "hi": 0.279271,
+            "reps": 2000
+          }
+        }
+      },
+      "J": {
+        "n": 240,
+        "auroc": 0.76875,
+        "accuracy": 0.791667,
+        "brier": 0.208333,
+        "ece": 0.208333,
+        "ci95": {
+          "auroc": {
+            "point": 0.76875,
+            "lo": 0.709374,
+            "hi": 0.826683,
+            "reps": 2000
+          },
+          "accuracy": {
+            "point": 0.791667,
+            "lo": 0.7375,
+            "hi": 0.845833,
+            "reps": 2000
+          },
+          "brier": {
+            "point": 0.208333,
+            "lo": 0.154167,
+            "hi": 0.2625,
+            "reps": 2000
+          },
+          "ece": {
+            "point": 0.208333,
+            "lo": 0.154167,
+            "hi": 0.2625,
+            "reps": 2000
+          }
+        }
+      }
+    },
+    "paired": {
+      "C_avg_vs_N": {
+        "n": 240,
+        "auroc_diff_C_avg_minus_N": {
+          "point": 0.022773,
+          "lo": 0.00796,
+          "hi": 0.041526,
+          "reps": 2000
+        },
+        "accuracy_diff_C_avg_minus_N": {
+          "point": -0.045833,
+          "lo": -0.075,
+          "hi": -0.016667,
+          "reps": 2000
+        },
+        "brier_diff_C_avg_minus_N": {
+          "point": -0.010417,
+          "lo": -0.032292,
+          "hi": 0.008333,
+          "reps": 2000
+        },
+        "ece_diff_C_avg_minus_N": {
+          "point": -0.0,
+          "lo": -0.022917,
+          "hi": 0.022917,
+          "reps": 2000
+        },
+        "c_beats_n_beyond_ci_on_auroc": true,
+        "n_beats_c_beyond_ci_on_auroc": false
+      },
+      "Cq_avg_vs_Nq": {
+        "n": 240,
+        "auroc_diff_Cq_avg_minus_Nq": {
+          "point": 0.015938,
+          "lo": -0.006414,
+          "hi": 0.040636,
+          "reps": 2000
+        },
+        "accuracy_diff_Cq_avg_minus_Nq": {
+          "point": -0.033333,
+          "lo": -0.0625,
+          "hi": 0.0,
+          "reps": 2000
+        },
+        "brier_diff_Cq_avg_minus_Nq": {
+          "point": -0.011458,
+          "lo": -0.036484,
+          "hi": 0.010417,
+          "reps": 2000
+        },
+        "ece_diff_Cq_avg_minus_Nq": {
+          "point": -0.01875,
+          "lo": -0.047917,
+          "hi": 0.008333,
+          "reps": 2000
+        },
+        "c_beats_n_beyond_ci_on_auroc": false,
+        "n_beats_c_beyond_ci_on_auroc": false
+      }
+    },
+    "baselines": {
+      "always_no_accuracy": 0.666667,
+      "base_rate_brier": 0.222222
+    }
+  },
+  "note": "observation per MEASUREMENT.md; no gate follows (wiki/routing-intelligence.md L40); a void run is not a model result",
+  "hardware": "Zen 5 NUMA nodes 2+3 cores 48-95, 48T, --interleave=2,3, pure CPU, HIP_VISIBLE_DEVICES=-1",
+  "binary_proof": {
+    "sha256": "867d03bf93adce41cbee761cec49e4269499375795bafdd2ab3b3423724eea41",
+    "real_path": "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server",
+    "version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled [ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON version: 11518 (b50185a54) "
+  },
+  "gpu_libs_count": 0,
+  "reasoning_args": "--reasoning off",
+  "orchestrator_commit": "aa3092ef2",
+  "raw_results_jsonl": {
+    "path": "/mnt/raid0/llm/tmp/s2_td16_run/out/results.jsonl",
+    "bytes": 156123,
+    "lines": 210,
+    "sha256": "42fa93f430ee09e90dc7c8f609f839eda2a965273bb8235745e218bee5f40ed0"
+  }
+}
