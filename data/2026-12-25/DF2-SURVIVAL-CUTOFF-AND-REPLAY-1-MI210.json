@@ -1,0 +1,189 @@
+{
+  "task_id": "DF2-SURVIVAL-CUTOFF-AND-REPLAY-1",
+  "date_utc": "2026-12-25T02:24:19Z",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "device": "HIP_VISIBLE_DEVICES=1 (MI210 gfx90a GPU[0], cores 16-17, port 18320)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "draft": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+  "depths": {
+    "0": {
+      "mean_tps": 140.957,
+      "mean_committed_per_cycle": 1.0,
+      "mean_ms_per_cycle": 7.096,
+      "acc_rate": 0.0,
+      "exact_vs_ar": "6/6"
+    },
+    "1": {
+      "mean_tps": 130.027,
+      "mean_committed_per_cycle": 1.7119,
+      "mean_ms_per_cycle": 13.184,
+      "acc_rate": 0.7081,
+      "exact_vs_ar": "0/6"
+    },
+    "2": {
+      "mean_tps": 163.476,
+      "mean_committed_per_cycle": 2.288,
+      "mean_ms_per_cycle": 14.001,
+      "acc_rate": 0.6366,
+      "exact_vs_ar": "0/6"
+    },
+    "3": {
+      "mean_tps": 177.838,
+      "mean_committed_per_cycle": 2.7033,
+      "mean_ms_per_cycle": 15.203,
+      "acc_rate": 0.5394,
+      "exact_vs_ar": "0/6"
+    },
+    "4": {
+      "mean_tps": 177.953,
+      "mean_committed_per_cycle": 2.9192,
+      "mean_ms_per_cycle": 16.351,
+      "acc_rate": 0.4388,
+      "exact_vs_ar": "0/6"
+    },
+    "5": {
+      "mean_tps": 172.74,
+      "mean_committed_per_cycle": 3.0444,
+      "mean_ms_per_cycle": 17.463,
+      "acc_rate": 0.359,
+      "exact_vs_ar": "1/6"
+    },
+    "6": {
+      "mean_tps": 179.59,
+      "mean_committed_per_cycle": 3.2597,
+      "mean_ms_per_cycle": 18.13,
+      "acc_rate": 0.3363,
+      "exact_vs_ar": "0/6"
+    },
+    "7": {
+      "mean_tps": 169.44,
+      "mean_committed_per_cycle": 3.3163,
+      "mean_ms_per_cycle": 19.58,
+      "acc_rate": 0.288,
+      "exact_vs_ar": "0/6"
+    }
+  },
+  "lopo_specfit_calibration": {
+    "folds": [
+      {
+        "held_out": "code",
+        "selected_d": 3,
+        "train_mean_tps": 164.744,
+        "held_tps_selected": 243.306,
+        "held_tps_d7": 297.666,
+        "held_cpc_selected": 3.7101,
+        "held_cpc_d7": 5.9535
+      },
+      {
+        "held_out": "prose",
+        "selected_d": 6,
+        "train_mean_tps": 188.907,
+        "held_tps_selected": 133.0,
+        "held_tps_d7": 114.421,
+        "held_cpc_selected": 2.3925,
+        "held_cpc_d7": 2.1695
+      },
+      {
+        "held_out": "math",
+        "selected_d": 6,
+        "train_mean_tps": 177.139,
+        "held_tps_selected": 191.841,
+        "held_tps_d7": 202.4,
+        "held_cpc_selected": 3.5068,
+        "held_cpc_d7": 3.8209
+      },
+      {
+        "held_out": "reasoning",
+        "selected_d": 6,
+        "train_mean_tps": 186.321,
+        "held_tps_selected": 145.933,
+        "held_tps_d7": 122.342,
+        "held_cpc_selected": 2.6122,
+        "held_cpc_d7": 2.5347
+      },
+      {
+        "held_out": "json",
+        "selected_d": 6,
+        "train_mean_tps": 188.846,
+        "held_tps_selected": 133.308,
+        "held_tps_d7": 135.899,
+        "held_cpc_selected": 2.4151,
+        "held_cpc_d7": 2.6667
+      },
+      {
+        "held_out": "explain",
+        "selected_d": 4,
+        "train_mean_tps": 187.894,
+        "held_tps_selected": 128.251,
+        "held_tps_d7": 143.916,
+        "held_cpc_selected": 2.0645,
+        "held_cpc_d7": 2.7527
+      }
+    ],
+    "held_out_mean_tps_selected": 162.607,
+    "held_out_mean_tps_fixed_d7": 169.441,
+    "delta_vs_d7_pct": -4.03
+  },
+  "per_prompt_tps": {
+    "code": {
+      "0": 142.462,
+      "1": 146.637,
+      "2": 205.645,
+      "3": 243.306,
+      "4": 258.043,
+      "5": 269.769,
+      "6": 312.131,
+      "7": 297.666
+    },
+    "prose": {
+      "0": 139.988,
+      "1": 112.566,
+      "2": 138.296,
+      "3": 145.296,
+      "4": 138.149,
+      "5": 125.779,
+      "6": 133.0,
+      "7": 114.421
+    },
+    "math": {
+      "0": 142.485,
+      "1": 136.332,
+      "2": 165.801,
+      "3": 193.436,
+      "4": 214.156,
+      "5": 216.175,
+      "6": 191.841,
+      "7": 202.4
+    },
+    "reasoning": {
+      "0": 142.498,
+      "1": 127.726,
+      "2": 158.368,
+      "3": 150.551,
+      "4": 146.99,
+      "5": 155.0,
+      "6": 145.933,
+      "7": 122.342
+    },
+    "json": {
+      "0": 137.126,
+      "1": 130.435,
+      "2": 158.767,
+      "3": 195.179,
+      "4": 182.13,
+      "5": 137.731,
+      "6": 133.308,
+      "7": 135.899
+    },
+    "explain": {
+      "0": 141.18,
+      "1": 126.466,
+      "2": 153.976,
+      "3": 139.26,
+      "4": 128.251,
+      "5": 131.987,
+      "6": 161.324,
+      "7": 143.916
+    }
+  }
+}
