@@ -1,0 +1,147 @@
+{
+ "task": "CH-18.b-IMPLEMENT node1 validation",
+ "base_commit": "d5168a92f",
+ "model": "gemma-3-1b-it-Q8_0",
+ "kill_switch": "LLAMA_SERVER_SWA_REUSE=0|1 (default 1), same binary",
+ "build": {
+  "cpu_only": true,
+  "warnings_in_touched_src": 0,
+  "test_warnings_after_undef_NDEBUG": 0
+ },
+ "unit_tests": {
+  "test-ch18b-cells": "PASS",
+  "test-ch18b-policy": "PASS",
+  "test-kv-cache-dsv4-interleave": "PASS (q8_0 + f16)"
+ },
+ "parity_aligned_chunks": {
+  "cases": 8,
+  "max_abs_logprob_diff": 0.0,
+  "cache_n_all_eq_prefix": true,
+  "note": "ub=128 and ub=16; L multiple of ub => warm/cold identical batch shapes => bit-identical"
+ },
+ "parity_unaligned": {
+  "cases": 9,
+  "max_abs_logprob_diff_finite": 0.104611,
+  "top5_order_flips": 4,
+  "greedy_token_equal": true,
+  "cold_vs_cold_ub128_vs_ub16_noise_floor": 0.138011,
+  "off_vs_cold_max_diff": 0.0,
+  "warm_cache_n": [
+   200,
+   200,
+   200,
+   280,
+   280,
+   280,
+   350,
+   350,
+   350
+  ],
+  "off_cache_n": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "abba": {
+  "pairs": [
+   {
+    "warm_ms": 178.9645,
+    "off_ms": 446.5545,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   },
+   {
+    "warm_ms": 156.951,
+    "off_ms": 461.566,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   },
+   {
+    "warm_ms": 155.4075,
+    "off_ms": 447.872,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   },
+   {
+    "warm_ms": 153.5035,
+    "off_ms": 471.04,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   },
+   {
+    "warm_ms": 202.4335,
+    "off_ms": 388.137,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   },
+   {
+    "warm_ms": 245.801,
+    "off_ms": 384.4015,
+    "warm_cache_n": 350,
+    "off_cache_n": 0
+   }
+  ],
+  "median_warm_prompt_ms": 167.95775,
+  "median_off_prompt_ms": 447.21325,
+  "speedup_x": 2.662653,
+  "prompt_tokens": 354
+ },
+ "negative_controls": {
+  "gt_swa": {
+   "warm_cache_n": 700,
+   "diff": 0.065655
+  },
+  "divergent": {
+   "warm_cache_n": 290,
+   "diff": 0.036257
+  },
+  "unrelated": {
+   "warm_cache_n": 0,
+   "diff": 0.0
+  },
+  "erase": {
+   "warm_cache_n": 0,
+   "diff": 0.0
+  },
+  "second_hit_after_generation": {
+   "warm_cache_n": 0,
+   "diff": 0.0
+  },
+  "gen16": {
+   "warm_cache_n": 300,
+   "diff": null
+  },
+  "ctx_shift": {
+   "warm_cache_n": 300,
+   "diff": 0.193877
+  }
+ },
+ "negative_notes": {
+  "gt_swa": "reused 700 (SWA ring held full coverage; coverage proof passed) diff within noise floor; not a fail-closed fallback",
+  "ctx_shift": "server auto-disables ctx shift for iSWA, so control == default path",
+  "speculative_draft": "not run (no draft model); gate unit-tested in test-ch18b-policy"
+ },
+ "checkpoints_c30580_30666": {
+  "on": {
+   "cache_n": 200,
+   "diff_change_prefix": 0.078695,
+   "cache_n_after_branch": 349,
+   "diff_after_branch": null
+  },
+  "off": {
+   "cache_n": 0,
+   "diff_change_prefix": 0.0,
+   "cache_n_after_branch": 276,
+   "diff_after_branch": 0.08629
+  }
+ },
+ "checkpoints_note": "cache_n never exceeds true common prefix (200 after prefix change; 349<=350 after branch); stale ckpt not restored; diffs within noise floor",
+ "verdict": "GO (qualified: exact parity when batch shapes aligned; unaligned diff <= noise floor; top-5 order flips on flat-logit synthetic text)"
+}
