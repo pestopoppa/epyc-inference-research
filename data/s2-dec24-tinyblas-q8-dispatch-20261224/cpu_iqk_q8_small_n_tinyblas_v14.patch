@@ -1,0 +1,45 @@
+From 2468e6600c22eacec30ce618b6d6672354764a50 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 00:03:15 +0000
+Subject: [PATCH] perf(cpu-iqk): dispatch Q8_0 n=5..12 to tinyBLAS+TAIL_FOLD
+ (+14.8%..+19.8% verify, 0 reg)
+
+---
+ ggml/src/ggml-cpu/ggml-cpu.c | 21 ++++++++++++++++++++-
+ 1 file changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index ca2b10270..66672da26 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -2275,7 +2275,26 @@ void ggml_compute_forward_mul_mat(
+     // iqk port: fast quantized GEMM (ik_llama kernels) for supported quant types.
+     // Runtime-gated by env GGML_IQK=1; returns false (falls through) otherwise or
+     // for unsupported types/dims. Handles its own src1 quantization + barrier.
+-    if (ggml_iqk_try_mul_mat(params, dst)) {
++    // Q8_0 small-n: tinyBLAS_Q0_AVX (+TAIL_FOLD) beats iqk at pp~5..12 (+14.8%..+19.8% at pp5..6, 0 reg).
++    // Env-gated (default ON: 5..12): GGML_IQK_Q8_TINYBLAS_MAX_N (0=off, default 12), GGML_IQK_Q8_TINYBLAS_MIN_N (default 5).
++    // Only bypasses iqk when the llamafile Q8_0 route (second block below) will accept the op.
++    bool q8_tb_skip_iqk = false;
++#if GGML_USE_LLAMAFILE && defined(__AVX2__)
++    {
++        static int q8_tb_min = -1, q8_tb_max = 0;
++        if (q8_tb_min < 0) {
++            const char * mx = getenv("GGML_IQK_Q8_TINYBLAS_MAX_N");
++            const char * mn = getenv("GGML_IQK_Q8_TINYBLAS_MIN_N");
++            q8_tb_max = mx ? atoi(mx) : 12;
++            q8_tb_min = mn ? atoi(mn) : 5;
++            if (q8_tb_min < 2) q8_tb_min = 2; // llamafile_sgemm refuses n < 2
++        }
++        q8_tb_skip_iqk = q8_tb_max > 0 && src0->type == GGML_TYPE_Q8_0 && src1->type == GGML_TYPE_F32 &&
++            dst->type == GGML_TYPE_F32 && ne11 >= q8_tb_min && ne11 <= q8_tb_max &&
++            (ne00 % 32) == 0 && !ggml_cpu_rowexact_batch(params, ne11);
++    }
++#endif
++    if (!q8_tb_skip_iqk && ggml_iqk_try_mul_mat(params, dst)) {
+         return;
+     }
+ #endif
+-- 
+2.56.0
+
