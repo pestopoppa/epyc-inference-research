@@ -1,0 +1,67 @@
+{
+  "task_id": "DF2-COMPACT-VOCAB-SUBHEAD-1",
+  "stage": "cpu_frequency_remapped_exact_neg_inf_scatter",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-df2-compact-vocab-20261225@f083cc254",
+  "base_commit": "eb237a79b",
+  "env_toggles": [
+    "LLAMA_DFLASH_COMPACT_VOCAB=K",
+    "LLAMA_DFLASH_COMPACT_VOCAB_MAP=<path>"
+  ],
+  "vocab_map_file": "/mnt/raid0/llm/tmp/qwen4_compact_vocab_49152.txt",
+  "vocab_map_k": 49152,
+  "vocab_map_ids_above_49151": 8660,
+  "vocab_map_sha256": "0fcbe6683163eb42e0c772005df53acb5c237170e8e381d2ffae0b05bd6bac26",
+  "unit_test_max_abs_err": {
+    "Q8_0": 0.0,
+    "F16": 0.0,
+    "BF16": 0.0,
+    "Q4_K": 0.0,
+    "Q6_K": 0.0,
+    "F32": 0.0
+  },
+  "live_4t_3way_qwen4_35b_q8_dflash2_bf16": {
+    "code": {
+      "full_acc": 0.594,
+      "full_tps": 12.99,
+      "contig_acc": 0.594,
+      "contig_tps": 13.86,
+      "remap_acc": 0.594,
+      "remap_tps": 14.21,
+      "remap_delta_pct": 9.39,
+      "eq_full": true
+    },
+    "prose": {
+      "full_acc": 0.5,
+      "full_tps": 12.68,
+      "contig_acc": 0.298,
+      "contig_tps": 10.11,
+      "remap_acc": 0.5,
+      "remap_tps": 13.11,
+      "remap_delta_pct": 3.39,
+      "eq_full": true
+    },
+    "rare_id": {
+      "full_acc": 0.356,
+      "full_tps": 10.19,
+      "contig_acc": 0.356,
+      "contig_tps": 10.7,
+      "remap_acc": 0.356,
+      "remap_tps": 12.61,
+      "remap_delta_pct": 23.75,
+      "eq_full": true
+    },
+    "multilingual": {
+      "full_acc": 0.333,
+      "full_tps": 10.19,
+      "contig_acc": 0.292,
+      "contig_tps": 10.15,
+      "remap_acc": 0.255,
+      "remap_tps": 10.54,
+      "remap_delta_pct": 3.43,
+      "eq_full": true
+    }
+  },
+  "verdict_cpu_leg": "GO_FOR_MI210_PAIRED_GATE (4/4 strata bit-exact lossless greedy parity, 4/4 faster than full 248320-row head, prose acceptance fully recovered 0.298->0.500)"
+}
