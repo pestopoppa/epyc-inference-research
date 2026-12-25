@@ -1,0 +1,213 @@
+{
+  "schema": "epyc.cs8_stt4_mi210_hip_runners.v1",
+  "row": "CS-8.STT4",
+  "date_utc": "2026-12-25T09:06:38.584430+00:00",
+  "hardware": "AMD Instinct MI210 (gfx90a 64 GiB HBM2e, ROCm 6.2) vs EPYC 9655 CPU 4T",
+  "stt2_gate_scope": {
+    "runners_passed_stt2": [
+      "transcribe.cpp@db678a03",
+      "CrispASR@2aa8d766"
+    ],
+    "runners_not_built_per_stt2_and_m13": {
+      "parakeet.cpp@5c9b0fbb": "Failed CS-8.STT2 smoke (SCHEMA_INCOMPATIBLE_WITH_ONDISK_GGUFS; expects mudler schema); two passing runners already cover Parakeet v3 and Nemotron 3.5.",
+      "NeMo-Speech.cpp@2bdfb03b": "Failed CS-8.STT2 build (FAIL_CMAKE_MISSING_DEP: missing host libsentencepiece); not built per M13 stop rule once transcribe.cpp + CrispASR passed."
+    },
+    "launcher_residue_stt4_crisp_rowflow_v3": "Absent from host (/mnt/raid0/llm/tmp and workspace); mooted by direct clean ROCm 6.2 CrispASR @ 2aa8d766 HIP build + live MI210 verification."
+  },
+  "runners": {
+    "transcribe_cpp": {
+      "commit": "db678a031cf4c524bcab2c45a0dc6a7813106e4a",
+      "flags": "-DTRANSCRIBE_HIP=ON -DAMDGPU_TARGETS=gfx90a (static libggml-hip.a + /opt/rocm/lib/lib{amdhip64,hipblas,rocblas,hsa-runtime64}.so, 0 upstream edits)",
+      "verify_ggml_linkage": "PASS (static ggml, 0 foreign libggml*.so)",
+      "mtime_newer_than_commit": true,
+      "models_verified": {
+        "parakeet_v3_f16": {
+          "path": "/mnt/raid0/llm/models/parakeet-tdt-0.6b-v3-F16.gguf",
+          "precision": "F16",
+          "n_clips": 25,
+          "cpu_wer_pct": 6.691,
+          "hip_wer_pct": 6.691,
+          "wer_delta_pp": 0.0,
+          "exact_match_25": 25,
+          "norm_exact_25": 25,
+          "cpu_wall_s": 10.271,
+          "hip_wall_s": 4.438,
+          "speedup": 2.31,
+          "peak_vram_mib": 1618.63,
+          "kfd_hits": 2,
+          "kfd_samples": 2
+        },
+        "parakeet_v3_q8": {
+          "path": "/mnt/raid0/llm/models/handy-parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+          "precision": "Q8_0",
+          "n_clips": 25,
+          "cpu_wer_pct": 7.052,
+          "hip_wer_pct": 6.691,
+          "wer_delta_pp": -0.361,
+          "exact_match_25": 24,
+          "norm_exact_25": 24,
+          "cpu_wall_s": 12.46,
+          "hip_wall_s": 4.26,
+          "speedup": 2.92,
+          "peak_vram_mib": 1234.61,
+          "kfd_hits": 2,
+          "kfd_samples": 2
+        },
+        "nemotron_handy_q8": {
+          "path": "/mnt/raid0/llm/models/cs8-handy-computer--nemotron-speech-streaming-en-0.6b-gguf/nemotron-speech-streaming-en-0.6b-Q8_0.gguf",
+          "precision": "Q8_0",
+          "n_clips": 25,
+          "cpu_wer_pct": 9.042,
+          "hip_wer_pct": 8.861,
+          "wer_delta_pp": -0.181,
+          "exact_match_25": 22,
+          "norm_exact_25": 23,
+          "cpu_wall_s": 10.058,
+          "hip_wall_s": 4.225,
+          "speedup": 2.38,
+          "peak_vram_mib": 1191.35,
+          "kfd_hits": 1,
+          "kfd_samples": 2,
+          "smoke_30s": {
+            "exact": true,
+            "cpu_wall_s": 1.652,
+            "hip_wall_s": 2.11,
+            "cpu_encode_ms": 1359.9,
+            "hip_encode_ms": 259.4
+          }
+        },
+        "nemotron35_f32": {
+          "path": "/mnt/raid0/llm/models/nemotron-3.5-asr-streaming-0.6b-F32.gguf",
+          "precision": "F32",
+          "n_clips": 25,
+          "cpu_wer_pct": 16.817,
+          "hip_wer_pct": 16.817,
+          "wer_delta_pp": 0.0,
+          "exact_match_25": 25,
+          "norm_exact_25": 25,
+          "cpu_wall_s": 13.747,
+          "hip_wall_s": 8.128,
+          "speedup": 1.69,
+          "peak_vram_mib": 2860.65,
+          "kfd_hits": 3,
+          "kfd_samples": 4,
+          "smoke_30s": {
+            "exact": true,
+            "cpu_wall_s": 2.109,
+            "hip_wall_s": 2.178,
+            "cpu_encode_ms": 1582.8,
+            "hip_encode_ms": 455.5,
+            "peak_vram_mib": 2950.65,
+            "kfd_hits": 1
+          }
+        },
+        "nemotron35_q8": {
+          "path": "/mnt/raid0/llm/models/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+          "precision": "Q8_0",
+          "n_clips": 25,
+          "cpu_wer_pct": 16.817,
+          "hip_wer_pct": 17.179,
+          "wer_delta_pp": 0.362,
+          "exact_match_25": 23,
+          "norm_exact_25": 24,
+          "cpu_wall_s": 14.262,
+          "hip_wall_s": 8.968,
+          "speedup": 1.59,
+          "peak_vram_mib": 1242.63,
+          "kfd_hits": 3,
+          "kfd_samples": 4,
+          "smoke_30s": {
+            "exact": true,
+            "cpu_wall_s": 1.952,
+            "hip_wall_s": 4.321,
+            "cpu_encode_ms": 1368.8,
+            "hip_encode_ms": 253.2,
+            "peak_vram_mib": 0.0,
+            "kfd_hits": 0
+          }
+        },
+        "parakeet_unified_en_q8": {
+          "path": "/mnt/raid0/llm/models/cs8-handy-computer--parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf",
+          "precision": "Q8_0",
+          "n_clips": 25,
+          "cpu_wer_pct": 7.052,
+          "hip_wer_pct": 7.414,
+          "wer_delta_pp": 0.362,
+          "exact_match_25": 24,
+          "norm_exact_25": 24,
+          "cpu_wall_s": 11.742,
+          "hip_wall_s": 5.158,
+          "speedup": 2.28,
+          "peak_vram_mib": 1220.61,
+          "kfd_hits": 2,
+          "kfd_samples": 2
+        }
+      },
+      "models_rejected_schema": [
+        "parakeet-ultra-F32.gguf",
+        "parakeet-ultra-Q8_0.gguf (model load: unsupported architecture)"
+      ]
+    },
+    "crispasr": {
+      "commit": "2aa8d7669fcaa18d98d61a4bc8a077464e6b9919",
+      "ggml_submodule": "e2ae679a563014f46c546ce6c6448e8601e4dea6 (v0.10.2-1134)",
+      "flags": "-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx90a -DCMAKE_PREFIX_PATH=/opt/rocm (targets ggml-hip crispasr-cli, 0 ROCm 6.2 compile errors)",
+      "verify_ggml_linkage": "PASS (CPU + HIP build-in-tree libggml*.so.0 + libggml-hip.so.0)",
+      "mtime_newer_than_commit": true,
+      "hip_graphs_observed": true,
+      "models_verified": {
+        "cstr_parakeet_v3_f16": {
+          "path": "/mnt/raid0/llm/models/cstr-parakeet-tdt-0.6b-v3-f16.gguf",
+          "precision": "F16",
+          "n_clips": 25,
+          "cpu_wer_pct": 6.872,
+          "hip_wer_pct": 6.872,
+          "wer_delta_pp": 0.0,
+          "exact_match_25": 25,
+          "norm_exact_25": 25,
+          "cpu_batch_wall_s": 83.865,
+          "hip_batch_wall_s": 6.106,
+          "speedup": 13.73,
+          "peak_vram_mib": 2602.34,
+          "kfd_hits": 3,
+          "kfd_samples": 3
+        },
+        "cstr_nemotron35_q8": {
+          "path": "/mnt/raid0/llm/models/cstr-nemotron-3.5-asr-streaming-0.6b-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+          "precision": "Q8_0",
+          "n_clips": 25,
+          "cpu_wer_pct": 18.264,
+          "hip_wer_pct": 18.083,
+          "wer_delta_pp": -0.181,
+          "exact_match_25": 24,
+          "norm_exact_25": 24,
+          "cpu_batch_wall_s": 60.893,
+          "hip_batch_wall_s": 15.39,
+          "speedup": 3.96,
+          "peak_vram_mib": 1783.75,
+          "kfd_hits": 7,
+          "kfd_samples": 7,
+          "smoke_30s": {
+            "exact": false,
+            "norm_exact": true,
+            "cpu_wall_s": 7.506,
+            "hip_wall_s": 3.05,
+            "peak_vram_mib": 1760.78,
+            "kfd_hits": 1
+          }
+        }
+      },
+      "models_rejected_schema": [
+        "transcribe.cpp-schema GGUFs (parakeet-tdt-0.6b-v3-F16.gguf, nemotron-3.5-asr-streaming-0.6b-{F32,Q8_0}.gguf): CrispASR expects cstr-* schema.",
+        "parakeet-ultra-{F32,Q8_0}.gguf: no supported transducer predictor or compatible CTC head found."
+      ]
+    }
+  },
+  "op_support_gaps_costed": {
+    "parakeet_ultra_serveurperso_gguf": {
+      "status": "SCHEMA_UNSUPPORTED_ON_BOTH_RUNNERS",
+      "evidence": "Serveurperso-Parakeet-Ultra-GGUF (general.architecture='parakeet-tdt', 625 tensors, 21 asr.* KVs vs transcribe.cpp 697-tensor/58-KV and CrispASR 725-tensor/23-KV schemas) is rejected at load time by BOTH transcribe.cpp@db678a03 ('unsupported architecture') and CrispASR@2aa8d766 ('no supported transducer predictor or compatible CTC head found').",
+      "costed_effort": "Requires porting Serveurperso's custom 'parakeet-tdt' GGUF tensor map & asr.* KV loader (est. 1-2 agent-days + CPU torch ParakeetForTDT parity oracle against on-disk moondream-parakeet-ultra-73175eb); deferred unless Parakeet v3 / Nemotron 3.5 fail CS-8.STT5."
+    }
+  }
+}
