@@ -85,7 +85,6 @@ is `ReleaseTierEvaluator`; `admit_tier()` refuses them with `TierNotOwned`.
 """
 from __future__ import annotations
 
-import ast
 import math
 import re
 from collections import namedtuple
@@ -94,7 +93,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Protocol, Sequence
 
 from .. import schemas
-from . import devices
+from . import audits, devices
 
 __all__ = [
     # identity
@@ -3196,149 +3195,8 @@ class TierDispatcher:
         )
 
 
-# =============================================================================
-# Self-audit — "no write path outside its own output root", proved not promised
-# =============================================================================
-
-#: Bare-name calls that can create or destroy state, or execute code.
-_FORBIDDEN_CALL_NAMES = frozenset({"open", "exec", "eval", "compile", "__import__", "input"})
-
-#: Attribute calls that write, delete, move, execute, or signal. The check is
-#: blunt on purpose — it does not try to prove the receiver's type, so this module
-#: simply does not use these method names on anything.
-_FORBIDDEN_CALL_ATTRS = frozenset({
-    "write", "writelines", "write_text", "write_bytes", "truncate", "flush", "fsync",
-    "mkdir", "makedirs", "remove", "unlink", "rmdir", "rmtree", "rename", "chmod",
-    "chown", "utime", "symlink", "link", "touch", "move", "copy", "copyfile", "copytree",
-    "system", "popen", "Popen", "spawnv", "fork", "kill", "killpg", "send_signal",
-    "terminate", "check_call", "check_output", "communicate", "setxattr",
-})
-
-#: Modules whose mere import would give this file the ability to write or signal.
-_FORBIDDEN_IMPORTS = frozenset({
-    "os", "subprocess", "shutil", "signal", "socket", "ctypes", "multiprocessing",
-    "tempfile", "sqlite3", "urllib", "http", "requests", "pty", "fcntl", "resource",
-    "shlex", "asyncio",
-})
-
-
-def _defines_module(tree: ast.AST, module_id: str) -> bool:
-    """True when parsed source binds ``MODULE_ID`` to the expected identity.
-
-    Copied from `release/packager._defines_this_module`, for the same reason it
-    exists there: a self-audit that does not prove it read its OWN module is a
-    clean bill of health for whatever text it was handed.
-    """
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "MODULE_ID" and \
-                        isinstance(node.value, ast.Constant) and \
-                        node.value.value == module_id:
-                    return True
-    return False
-
-
-def _is_an_audited_module(tree: ast.AST) -> bool:
-    """True when the parsed source has a module BODY — something to audit.
-
-    `""`, whitespace, a comment, a lone docstring and `x = 1` all contain no
-    forbidden construct, so a search for forbidden constructs certified every one
-    of them. That is the guarantee obtained by DELETING the thing under
-    inspection, and it is the one shape of this call that is always wrong.
-    """
-    return any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-               for node in getattr(tree, "body", ()))
-
-
-#: A clean result over source the caller chose is not evidence about this module.
-_NOT_A_MODULE = (
-    "the audited source defines no function or class, so there was nothing to audit. A "
-    "PASS here would be the guarantee obtained by deleting the thing it inspects")
-_NOT_THIS_MODULE = (
-    "the audited source does not define MODULE_ID = {module_id!r}, so the AST parsed is "
-    "not this module's. Call with no argument to audit this module")
-
-
 def audit_no_write_or_process_paths(source: Optional[str] = None, *,
                                     module_id: Optional[str] = None) -> schemas.Check:
-    """Prove from an AST that it cannot write or signal. No argument = THIS module.
-
-    Design §5.4: the trusted runner *"has no authority to modify candidate source
-    or production state."* Prose cannot enforce that, and neither can a code
-    review that happens once. This parses the module and FAILs if it finds a
-    write-capable call, a process call, or an import of a module that would grant
-    either. `test_api.py` asserts the result is PASS, so the property becomes a
-    regression barrier rather than an intention.
-
-    TWO CALLS, and the difference is what the PASS means:
-
-      * **No argument.** The self-audit. The text is read from `__file__` and then
-        BOUND with `_defines_this_module` — the assumption "we read our own file"
-        is checked rather than trusted. This is the call `test_conformance.py` and
-        `evaluator/__init__.py` mean by "the evaluator proves it cannot write".
-      * **A supplied `source`.** The shared ENGINE. Several modules reuse this
-        rather than copy the denylists — one definition of "cannot write, cannot
-        signal" for the package, which is why `controls.py` and `correctness.py`
-        delegate here instead of re-typing the tables. A result over supplied text
-        is a finding about THAT TEXT, and the caller is the one that binds it to a
-        module by passing its expected ``module_id``. Supplied source without
-        that binding can find a violation, but can never receive PASS.
-
-    `audit_no_write_or_process_paths("")` used to return PASS in both readings.
-    It no longer does: source with no function or class in it is COULD_NOT_CHECK,
-    because a search for forbidden constructs over no constructs certifies
-    nothing. A FAIL is still returned unbound — a forbidden construct is a finding
-    about the text whoever wrote it.
-
-    COULD_NOT_CHECK when the source cannot be read or parsed — an unreadable
-    module is not an audited one.
-    """
-    own = source is None
-    if own:
-        if module_id is not None:
-            return schemas.Check(schemas.COULD_NOT_CHECK, (
-                "module_id is only accepted with supplied source; the no-argument audit "
-                "binds itself to api.MODULE_ID",))
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (f"could not parse module: {exc}",))
-    findings: list = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                root = alias.name.split(".")[0]
-                if root in _FORBIDDEN_IMPORTS:
-                    findings.append(f"line {node.lineno}: imports {alias.name!r}")
-        elif isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".")[0]
-            if root in _FORBIDDEN_IMPORTS:
-                findings.append(f"line {node.lineno}: imports from {node.module!r}")
-        elif isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Name) and func.id in _FORBIDDEN_CALL_NAMES:
-                findings.append(f"line {node.lineno}: calls {func.id}()")
-            elif isinstance(func, ast.Attribute) and func.attr in _FORBIDDEN_CALL_ATTRS:
-                findings.append(f"line {node.lineno}: calls .{func.attr}()")
-
-    if findings:
-        # Returned UNBOUND and before the module-shape test: a forbidden construct
-        # is a finding about the text, whoever wrote it and however small it is.
-        return schemas.Check(schemas.FAIL, tuple(findings))
-    if not _is_an_audited_module(tree):
-        return schemas.Check(schemas.COULD_NOT_CHECK, (_NOT_A_MODULE,))
-    expected_id = MODULE_ID if own else module_id
-    if not isinstance(expected_id, str) or not expected_id.strip():
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            "supplied source has no expected module_id binding; a clean AST alone cannot "
-            "prove which module was audited",))
-    if not _defines_module(tree, expected_id):
-        return schemas.Check(schemas.COULD_NOT_CHECK,
-                             (_NOT_THIS_MODULE.format(module_id=expected_id),))
-    return schemas.Check(schemas.PASS)
+    """Audit this module or supplied source for write and process paths."""
+    return audits.audit_no_write_or_process_paths(
+        source, module_id=module_id, default_path=Path(__file__), default_module_id=MODULE_ID)

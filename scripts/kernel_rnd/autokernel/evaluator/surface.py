@@ -106,7 +106,6 @@ any forbidden import, and on any `open()` whose mode is not a read-only literal.
 """
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import re
@@ -116,7 +115,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from .. import schemas
-from . import api
+from . import api, audits
 
 __all__ = [
     # provenance
@@ -3093,103 +3092,6 @@ class SurfaceGateRunner:
         }
 
 
-# =============================================================================
-# Self-audit — read-only, no writes, no processes
-# =============================================================================
-
-_FORBIDDEN_CALL_NAMES = frozenset({"exec", "eval", "compile", "__import__", "input"})
-
-_FORBIDDEN_CALL_ATTRS = frozenset({
-    "write", "writelines", "write_text", "write_bytes", "truncate", "fsync",
-    "mkdir", "makedirs", "remove", "unlink", "rmdir", "rmtree", "rename", "replace",
-    "chmod", "chown", "utime", "symlink", "touch", "move", "copy", "copyfile", "copytree",
-    "system", "popen", "Popen", "spawnv", "fork", "kill", "killpg", "send_signal",
-    "terminate", "check_call", "check_output", "communicate", "setxattr",
-})
-
-_FORBIDDEN_IMPORTS = frozenset({
-    "os", "subprocess", "shutil", "signal", "socket", "ctypes", "multiprocessing",
-    "tempfile", "sqlite3", "urllib", "http", "requests", "pty", "fcntl", "resource",
-    "asyncio",
-    # Every one of these exposes its own writable `open`, so leaving them out let
-    # `io.open(p, "w")` and `codecs.open(p, "w")` through the audit.
-    "io", "codecs", "gzip", "bz2", "lzma", "zipfile", "tarfile", "mmap", "pickle",
-    "shelve", "dbm", "builtins", "runpy",
-})
-
-_READ_ONLY_MODES = frozenset({"r", "rb", "rt", "br", "tr"})
-
-
 def audit_surface_module_is_read_only(source: Optional[str] = None) -> schemas.Check:
-    """Prove from this module's own AST that it reads but never writes or signals.
-
-    Unlike `api.audit_no_write_or_process_paths()`, `open()` is permitted here — this
-    module's inputs are files — but only with a **literal read-only mode**. A
-    non-literal mode is a FAIL, because a mode this audit cannot read is a mode it
-    cannot clear.
-
-    COULD_NOT_CHECK when the source cannot be read or parsed: an unreadable module is
-    not an audited one.
-    """
-    if source is None:
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (f"could not parse module: {exc}",))
-
-    findings: list = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] in _FORBIDDEN_IMPORTS:
-                    findings.append(f"line {node.lineno}: imports {alias.name!r}")
-        elif isinstance(node, ast.ImportFrom):
-            if (node.module or "").split(".")[0] in _FORBIDDEN_IMPORTS:
-                findings.append(f"line {node.lineno}: imports from {node.module!r}")
-        elif isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Name):
-                if func.id in _FORBIDDEN_CALL_NAMES:
-                    findings.append(f"line {node.lineno}: calls {func.id}()")
-                elif func.id == "open":
-                    findings.extend(_audit_open_call(node, mode_index=1))
-            elif isinstance(func, ast.Attribute):
-                if func.attr in _FORBIDDEN_CALL_ATTRS:
-                    findings.append(f"line {node.lineno}: calls .{func.attr}()")
-                elif func.attr == "open":
-                    # `Path(p).open("w")` is `open` in attribute form, and its mode is
-                    # positional arg 0 — the receiver is the path. Auditing only the
-                    # bare `open` Name, at arg index 1, left every `.open()` call
-                    # unexamined, so a write-mode open through a Path object cleared
-                    # an audit whose whole claim is that it does not.
-                    findings.extend(_audit_open_call(node, mode_index=0))
-
-    if findings:
-        return schemas.Check(schemas.FAIL, tuple(findings))
-    return schemas.Check(schemas.PASS)
-
-
-def _audit_open_call(node: ast.Call, *, mode_index: int = 1) -> list:
-    """`open()` is allowed only with a literal read-only mode.
-
-    `mode_index` is 1 for the builtin `open(path, mode)` and 0 for the bound form
-    `Path(path).open(mode)`, whose receiver carries the path.
-    """
-    mode_node: Optional[ast.AST] = None
-    if len(node.args) > mode_index:
-        mode_node = node.args[mode_index]
-    for kw in node.keywords:
-        if kw.arg == "mode":
-            mode_node = kw.value
-    if mode_node is None:
-        return []  # open(path) defaults to text read
-    if not isinstance(mode_node, ast.Constant) or not isinstance(mode_node.value, str):
-        return [f"line {node.lineno}: open() with a non-literal mode cannot be audited"]
-    if mode_node.value not in _READ_ONLY_MODES:
-        return [f"line {node.lineno}: open() with write-capable mode {mode_node.value!r}"]
-    return []
+    """Audit the surface module or supplied source for write and process paths."""
+    return audits.audit_surface_module_is_read_only(source, default_path=Path(__file__))

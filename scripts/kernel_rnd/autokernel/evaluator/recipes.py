@@ -114,8 +114,6 @@ value, never assumed away.
 """
 from __future__ import annotations
 
-import ast
-import hashlib
 import importlib
 import importlib.util
 import re
@@ -125,7 +123,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
 from .. import schemas, storage
-from . import api
+from . import api, audits
 
 # =============================================================================
 # Errors — every one is a refusal, never a degraded command
@@ -2329,124 +2327,10 @@ class _ProtocolResult:
         return (self.command.argv, self.command.env, self.command.receipt)
 
 
-# =============================================================================
-# Self-audit — "constructs, never executes", proved not promised
-# =============================================================================
-
-_FORBIDDEN_CALL_NAMES = frozenset({"open", "exec", "eval", "compile", "__import__", "input"})
-
-_FORBIDDEN_CALL_ATTRS = frozenset({
-    "write", "writelines", "write_text", "write_bytes", "truncate", "fsync",
-    "mkdir", "makedirs", "remove", "unlink", "rmdir", "rmtree", "rename", "chmod",
-    "chown", "utime", "symlink", "link", "touch", "move", "copy", "copyfile", "copytree",
-    "system", "popen", "Popen", "spawnv", "fork", "kill", "killpg", "send_signal",
-    "terminate", "check_call", "check_output", "communicate", "run", "call", "setxattr",
-})
-
-_FORBIDDEN_IMPORTS = frozenset({
-    "os", "subprocess", "shutil", "signal", "socket", "ctypes", "multiprocessing",
-    "tempfile", "sqlite3", "urllib", "http", "requests", "pty", "fcntl", "resource",
-    "shlex", "asyncio",
-})
-
-
 def audit_no_execution_paths(source: Optional[str] = None) -> schemas.Check:
-    """Prove from this module's own AST that it constructs commands and runs none.
-
-    A recipe constructor that could also *run* the recipe would be a benchmark
-    launcher, and every launcher this project has had drifted off the recipe it
-    was supposed to enforce (2026-05-02, 2026-05-28). Separating construction from
-    execution is what makes `argv_sha256` a property of the recipe rather than of
-    the run.
-
-    The audit also FAILs on any read of `os.environ` — not merely on importing
-    `os` — because the emitted environment is **fully declared**. An ambient
-    variable would make the argv hash a function of the invoking shell, and two
-    arms measured from two shells would silently differ.
-
-    `importlib`'s `exec_module` is NOT forbidden: binding
-    `scripts/lib/canonical_recipe.py` is an import, not an execution of measurement
-    work, and the bound file's identity is asserted before anything is read from it.
-
-    COULD_NOT_CHECK when the source cannot be read or parsed — an unreadable module
-    is not an audited one.
-
-    Two ways this audit used to be passable by REMOVING what it inspects, both
-    closed here:
-
-      * an empty or comment-only `source` parses to an empty AST, finds nothing,
-        and returned PASS. "Nothing forbidden appears in no code" is vacuous, and
-        a check that a blank string passes is not a check;
-      * with `source=None` the audit read the file FROM DISK, which is not
-        necessarily the module that is running. It now binds the bytes it audits
-        to the import-time hash in `_MODULE_HASHES`, so an on-disk edit after
-        import reports COULD_NOT_CHECK instead of certifying a file nobody loaded
-        — the same "verify THE consumer, not A consumer" rule the receipt obeys.
-    """
-    audited_self = source is None
-    if source is None:
-        try:
-            raw = _HERE.read_bytes()
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {_HERE}: {exc}",))
-        on_disk = hashlib.sha256(raw).hexdigest()
-        expected = _MODULE_HASHES.get(_SELF_REL_PATH)
-        if expected is not None and on_disk != expected:
-            return schemas.Check(schemas.COULD_NOT_CHECK, (
-                f"{_HERE} has changed since it was imported (on disk "
-                f"{on_disk[:12]}, loaded {expected[:12]}); auditing the file would "
-                f"certify bytes that are not the running module",))
-        try:
-            source = raw.decode("utf-8")
-        except UnicodeDecodeError as exc:  # pragma: no cover - a .py that is not utf-8
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not decode {_HERE}: {exc}",))
-    if not isinstance(source, str) or not source.strip():
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            "no source to audit: an empty or whitespace-only body yields an empty AST, "
-            "in which nothing forbidden appears because nothing appears at all",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (f"could not parse module: {exc}",))
-    substantive = [
-        node for node in tree.body
-        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-                and isinstance(node.value.value, str))
-    ]
-    if not substantive:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            "the audited source parses to a module body with no statement in it "
-            "(comments and a docstring are not code); there is nothing to audit and "
-            "PASS would be vacuous",))
-
-    findings: list = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] in _FORBIDDEN_IMPORTS:
-                    findings.append(f"line {node.lineno}: imports {alias.name!r}")
-        elif isinstance(node, ast.ImportFrom):
-            if (node.module or "").split(".")[0] in _FORBIDDEN_IMPORTS:
-                findings.append(f"line {node.lineno}: imports from {node.module!r}")
-        elif isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Name) and func.id in _FORBIDDEN_CALL_NAMES:
-                findings.append(f"line {node.lineno}: calls {func.id}()")
-            elif isinstance(func, ast.Attribute) and func.attr in _FORBIDDEN_CALL_ATTRS:
-                findings.append(f"line {node.lineno}: calls .{func.attr}()")
-        elif isinstance(node, ast.Attribute) and node.attr == "environ":
-            findings.append(
-                f"line {node.lineno}: reads .environ — the emitted env must be fully "
-                f"declared, or argv_sha256 becomes a function of the invoking shell")
-
-    if findings:
-        return schemas.Check(schemas.FAIL, tuple(findings))
-    subject = (f"{_SELF_REL_PATH}@{_MODULE_HASHES[_SELF_REL_PATH][:12]}, the bytes this "
-               f"process imported" if audited_self else "the supplied source")
-    return schemas.Check(schemas.PASS, (
-        f"no write, process, or ambient-environment path in the AST of {subject}",))
+    """Audit recipe construction for execution and ambient-environment paths."""
+    return audits.audit_recipe_no_execution_paths(
+        source, default_path=Path(__file__), self_rel_path=_SELF_REL_PATH, module_hashes=_MODULE_HASHES)
 
 
 __all__ = [

@@ -50,7 +50,6 @@ from __future__ import annotations
 
 MODULE_ID = "autokernel.evaluator.devices/v1"
 
-import ast
 import math
 import re
 from dataclasses import dataclass
@@ -630,184 +629,13 @@ def check_device_name(name: Any, *, expected_lane: str) -> schemas.Check:
     return check_device_names((name,), expected_lane=expected_lane)
 
 
-# =============================================================================
-# The audit — one vocabulary, proved from a consumer's own AST
-# =============================================================================
-
-#: Collection literals in a consumer's source whose STRINGS are paths, sonames or
-#: shell globs are not device vocabularies. `libggml-cpu.so` contains the token
-#: `cpu` on a word boundary, and `EXPECTED_SHARED_LIBRARIES` legitimately names it.
-_NOT_A_DEVICE_NAME = ("/", ".so", ".a", ".sh", "*", ".py", ".json", ".md")
-
-#: A bare LANE identifier is not a device name. `schemas.RESOURCE_LANES` is the
-#: lane vocabulary — `qwentts_tts.SIBLING_STABLE_TARGETS` is keyed `cpu`/`gpu`/`stt`
-#: and names four production paths, not four devices — and an audit that forbade a
-#: consumer's own lane keys would be a guard banning the idiom it exists to protect
-#: (`feedback_guard_must_not_forbid_its_own_idiom`).
-#:
-#: The exclusion is deliberately CASE-SENSITIVE: lane identifiers are lowercase by
-#: definition, while ggml prints its host device as `CPU`. `"CPU"` in a collection
-#: literal is therefore still caught, and that is the string a divergent local
-#: vocabulary would actually contain.
-_LANE_IDENTIFIERS = frozenset(schemas.RESOURCE_LANES)
-
-
-def _is_device_name_literal(text: str) -> bool:
-    if text in _LANE_IDENTIFIERS:
-        return False
-    if any(marker in text for marker in _NOT_A_DEVICE_NAME):
-        return False
-    return names_look_like_a_device(text)
-
-
-def _collection_elements(value: Any) -> list:
-    """The string-constant elements of a collection literal, keys included."""
-    if isinstance(value, ast.Dict):
-        return list(value.keys) + list(value.values)
-    if isinstance(value, (ast.Set, ast.Tuple, ast.List)):
-        return list(value.elts)
-    return []
-
-
-def _vocabulary_sites(tree: ast.AST) -> list:
-    """Every collection literal a consumer could USE as a device vocabulary.
-
-    Two site kinds, and neither is "any collection literal anywhere":
-
-      * the value of a **binding** (`X = (...)`, annotated or augmented), at module
-        level OR inside a function. Module level alone is not enough — moving the
-        table inside `check_device_evidence` evades a module-level rule completely,
-        and a table one indent deeper is the same table.
-      * a **membership comparator** (`if name in ("MI210", "CPU")`), which is the
-        table written without ever being bound to a name.
-
-    Everything else is deliberately out of scope, and that exclusion is what keeps
-    the guard off its own consumers' idioms: both speech adapters build a FAIL
-    reason tuple containing the sentence *"a CPU cell's log carries `use gpu = 1`"*.
-    That string names the device the checker SAW, in prose, as an argument to
-    `schemas.Check` — it is a finding, not a vocabulary, and an audit that forbade a
-    checker from naming the device it rejected would be routed around rather than
-    obeyed (`feedback_guard_must_not_forbid_its_own_idiom`).
-    """
-    sites = []
-    for node in ast.walk(tree):
-        values = []
-        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
-            if node.value is not None:
-                values = [node.value]
-        elif isinstance(node, ast.Compare):
-            values = list(node.comparators)
-        for value in values:
-            for element in _collection_elements(value):
-                sites.append((node, element))
-    return sites
-
-
-def _module_identity(tree: ast.AST, *, expected_backend: str,
-                     required_functions: Sequence[str]) -> Optional[str]:
-    """None when the AST is recognisably the expected consumer; else the reason."""
-    backend = None
-    defined: set = set()
-    for node in getattr(tree, "body", ()):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            defined.add(node.name)
-        elif isinstance(node, ast.Assign):
-            for target in node.targets:
-                if (isinstance(target, ast.Name) and target.id == "BACKEND"
-                        and isinstance(node.value, ast.Constant)):
-                    backend = node.value.value
-    if backend != expected_backend:
-        return (f"the supplied source declares BACKEND = {backend!r}, not "
-                f"{expected_backend!r}, so the AST audited is not this consumer's")
-    missing = [name for name in required_functions if name not in defined]
-    if missing:
-        return (f"the supplied source does not define {missing}, so it is not the "
-                f"consumer whose delegation is being audited")
-    return None
-
-
-def _delegating_calls(tree: ast.AST, function_name: str) -> set:
-    """Names of `<something>.<attr>` calls made inside `function_name`."""
-    calls: set = set()
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name:
-            for inner in ast.walk(node):
-                if isinstance(inner, ast.Call) and isinstance(inner.func, ast.Attribute):
-                    calls.add(inner.func.attr)
-    return calls
-
-
 def audit_delegates_device_vocabulary(
         source: Optional[str], *, expected_backend: str,
         checker_name: str = "check_device_evidence",
         identity_functions: Sequence[str] = ()) -> schemas.Check:
-    """Prove, from a consumer's own AST, that it has no device vocabulary of its own.
+    """Audit a consumer's source for delegation to the shared device vocabulary."""
+    from . import audits
 
-    Two rules, and they are complementary — either alone is passable by deleting the
-    other's subject:
-
-      1. the consumer's device checker CALLS one of this module's graders
-         (`check_device_names` / `check_device_name` / `classify_device_name`); and
-      2. no collection literal BOUND to a name — at module level or inside any
-         function — and no membership comparator in the consumer's source contains a
-         string this vocabulary would classify as a device name. Module scope alone
-         was not enough: a table moved inside `check_device_evidence` is the same
-         table, and rule 1 is satisfied by a checker that consults its local table
-         first and delegates only on the fall-through.
-
-    Rule 2 excludes paths, sonames and globs on purpose: `libggml-cpu.so` carries
-    the token `cpu` on a word boundary and the adapters' `EXPECTED_SHARED_LIBRARIES`
-    legitimately names it. A guard that forbade its own consumer's necessary idiom
-    would be worked around rather than obeyed, which is the failure the package
-    keeps re-learning (`feedback_guard_must_not_forbid_its_own_idiom`).
-
-    Returns **COULD_NOT_CHECK on empty, unparsable or foreign source** — the audit
-    is a statement about a named consumer, and a clean audit of text nobody bound to
-    that consumer (the empty string satisfies every rule) is not evidence about it.
-    A FAIL is returned unbound: a local vocabulary is a finding about the text
-    whoever the text belongs to.
-    """
-    if source is None:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            "no source supplied; this module reads no file, so the caller passes the "
-            "consumer's module text",))
-    if not isinstance(source, str):
-        raise DeviceVocabularyError("source must be a string")
-    if not isinstance(expected_backend, str) or not expected_backend.strip():
-        raise DeviceVocabularyError("expected_backend must be a non-empty string")
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (f"could not parse source: {exc}",))
-
-    findings = []
-    for node, element in _vocabulary_sites(tree):
-        if isinstance(element, ast.Constant) and isinstance(element.value, str):
-            if _is_device_name_literal(element.value):
-                findings.append(
-                    f"line {node.lineno}: a collection literal names the device "
-                    f"{element.value!r}. Device names live in `evaluator/devices.py`; "
-                    f"a second copy diverges from the first and one of the two then "
-                    f"grades a lane by a stale table. Scope makes no difference — a "
-                    f"table inside the checker is the same table")
-    if findings:
-        return schemas.Check(schemas.FAIL, tuple(findings))
-
-    identity_problem = _module_identity(tree, expected_backend=expected_backend,
-                                        required_functions=tuple(identity_functions))
-    if identity_problem is not None:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (identity_problem,))
-
-    delegated = _delegating_calls(tree, checker_name)
-    graders = {"check_device_names", "check_device_name", "classify_device_name"}
-    if checker_name not in {n.name for n in ast.walk(tree)
-                            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            f"the supplied source defines no {checker_name!r}, so there is no device "
-            f"checker to audit",))
-    if not (delegated & graders):
-        return schemas.Check(schemas.FAIL, (
-            f"{checker_name}() calls none of {sorted(graders)}; it therefore decides "
-            f"what a device name means on its own, which is the divergence this module "
-            f"exists to prevent",))
-    return schemas.Check(schemas.PASS)
+    return audits.audit_delegates_device_vocabulary(
+        source, expected_backend=expected_backend, checker_name=checker_name,
+        identity_functions=identity_functions)

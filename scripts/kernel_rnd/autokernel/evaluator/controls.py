@@ -73,7 +73,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional, Protocol, Sequence
 
 from .. import schemas, storage
-from . import api
+from . import api, audits
 from . import statistics as ak_statistics
 
 __all__ = [
@@ -2387,20 +2387,9 @@ def neutral_dispersion_check(solve: Any) -> schemas.Check:
 # =============================================================================
 
 def audit_no_write_or_process_paths(source: Optional[str] = None) -> schemas.Check:
-    """Prove from THIS module's AST that it cannot write, execute, or signal.
+    """Audit this module for write and process paths."""
+    return audits.audit_no_write_or_process_paths_for_module(
+        source, default_path=Path(__file__), module_id=MODULE_ID)
 
-    Delegates to `api.audit_no_write_or_process_paths`, which already encodes the
-    forbidden call and import sets. A second copy of those sets would drift from the
-    first, and the drift would be invisible: both would still return PASS.
 
-    COULD_NOT_CHECK when the source cannot be read — an unreadable module is not an
-    audited one.
-    """
-    if source is None:
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    return api.audit_no_write_or_process_paths(source, module_id=MODULE_ID)
 MODULE_ID = "autokernel.evaluator.controls/v1"

@@ -109,7 +109,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional, Protocol, Sequence, Union
 
 from .. import schemas
-from . import api
+from . import api, audits
 
 __all__ = [
     # errors
@@ -4235,18 +4235,9 @@ class T0CorrectnessRunner:
 # =============================================================================
 
 def audit_no_write_or_process_paths() -> schemas.Check:
-    """Prove from this module's own AST that it cannot write, spawn, or signal.
-
-    Delegates to `api.audit_no_write_or_process_paths`, which is the same check
-    `api.py` applies to itself, so the two modules cannot drift on what "no write
-    path" means. COULD_NOT_CHECK when the source cannot be read — an unreadable
-    module is not an audited one.
-    """
-    try:
-        source = Path(__file__).read_text(encoding="utf-8")
-    except OSError as exc:
-        return _cnc(f"could not read {__file__}: {exc}")
-    return api.audit_no_write_or_process_paths(source, module_id=MODULE_ID)
+    """Audit this module for write and process paths."""
+    return audits.audit_no_write_or_process_paths_for_module(
+        default_path=Path(__file__), module_id=MODULE_ID)
 
 
 #: Seams that need a real artifact, implemented here against fakes, recorded so

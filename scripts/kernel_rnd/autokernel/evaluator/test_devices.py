@@ -29,7 +29,7 @@ if _KERNEL_RND not in sys.path:
     sys.path.insert(0, _KERNEL_RND)
 
 from autokernel import schemas as S  # noqa: E402
-from autokernel.evaluator import api  # noqa: E402
+from autokernel.evaluator import api, audits  # noqa: E402
 from autokernel.evaluator import devices as D  # noqa: E402
 
 #: THE TWO REAL CONSUMERS ARE GONE — `adapters/whisper_stt.py` and
@@ -337,15 +337,15 @@ class DelegationAuditTest(unittest.TestCase):
         self.assertEqual(self._audit(_CONFORMING_CONSUMER).outcome, S.PASS)
 
     def test_lane_keys_and_sonames_are_not_device_names(self):
-        self.assertFalse(D._is_device_name_literal("cpu"))
-        self.assertFalse(D._is_device_name_literal("gpu"))
-        self.assertFalse(D._is_device_name_literal("libggml-cpu.so"))
-        self.assertFalse(D._is_device_name_literal("/mnt/raid0/llm/llama.cpp/build/bin"))
-        self.assertFalse(D._is_device_name_literal("libggml*"))
+        self.assertFalse(audits._is_device_name_literal("cpu"))
+        self.assertFalse(audits._is_device_name_literal("gpu"))
+        self.assertFalse(audits._is_device_name_literal("libggml-cpu.so"))
+        self.assertFalse(audits._is_device_name_literal("/mnt/raid0/llm/llama.cpp/build/bin"))
+        self.assertFalse(audits._is_device_name_literal("libggml*"))
         # …but the PRINTED device name still is, and that is what a divergent local
         # table would actually contain.
-        self.assertTrue(D._is_device_name_literal("CPU"))
-        self.assertTrue(D._is_device_name_literal("AMD Instinct MI210"))
+        self.assertTrue(audits._is_device_name_literal("CPU"))
+        self.assertTrue(audits._is_device_name_literal("AMD Instinct MI210"))
 
 
 class MandatoryTokenTest(unittest.TestCase):

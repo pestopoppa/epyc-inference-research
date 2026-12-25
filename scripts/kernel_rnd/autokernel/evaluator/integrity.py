@@ -100,7 +100,6 @@ naming, because both would otherwise read as a clean PASS:
 """
 from __future__ import annotations
 
-import ast
 import hashlib
 import re
 import struct
@@ -109,7 +108,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from .. import schemas
-from . import api
+from . import api, audits
 from . import surface as ak_surface
 
 __all__ = [
@@ -3530,38 +3529,6 @@ class SourceIntegrityFirstRunner:
         return tuple(gates)
 
 
-# =============================================================================
-# Self-audit — this module READS files; it must never write one or run a process
-# =============================================================================
-
-_FORBIDDEN_CALL_NAMES = frozenset({"open", "exec", "eval", "compile", "__import__", "input"})
-
-#: An AST audit cannot tell `Path.replace` from `str.replace`, so a few entries
-#: here are broader than the write path they exist to forbid — the same trade
-#: `flush` and `communicate` already make. Broader is the correct direction: the
-#: cost is that a maintainer must spell an innocent call differently, and the
-#: alternative is a permitted `Path(p).replace(q)`, which overwrites a file.
-_FORBIDDEN_CALL_ATTRS = frozenset({
-    "write", "writelines", "write_text", "write_bytes", "truncate", "flush", "fsync",
-    "mkdir", "makedirs", "remove", "unlink", "rmdir", "rmtree", "rename", "chmod",
-    "chown", "utime", "symlink", "link", "touch", "move", "copy", "copyfile", "copytree",
-    "system", "popen", "Popen", "spawnv", "fork", "kill", "killpg", "send_signal",
-    "terminate", "check_call", "check_output", "communicate", "setxattr",
-    "replace", "symlink_to", "hardlink_to", "mknod", "lchmod",
-})
-
-_FORBIDDEN_IMPORTS = frozenset({
-    "os", "subprocess", "shutil", "signal", "socket", "ctypes", "multiprocessing",
-    "tempfile", "sqlite3", "urllib", "http", "requests", "pty", "fcntl", "resource",
-    "shlex", "asyncio", "io", "runpy",
-})
-
-#: `Path.open` is the ONE opener this module uses, and only to stream a read.
-#: The audit therefore permits `.open(...)` exactly when its mode argument is a
-#: string literal that reads: no `w`, `a`, `x`, or `+`.
-_READ_MODES = frozenset({"r", "rb", "rt", "br", "tr"})
-
-
 #: Bound by `audit_no_write_or_process_paths` so the self-audit proves it read its
 #: OWN module. Added 2026-08-04: this hole was found by the refactor mining pass,
 #: recorded as CLOSED at five sites by commit 4e96fdc0, and left LIVE here — the
@@ -3573,89 +3540,7 @@ _READ_MODES = frozenset({"r", "rb", "rt", "br", "tr"})
 MODULE_ID = "autokernel.evaluator.integrity/v1"
 
 
-def _defines_this_module(tree: ast.AST) -> bool:
-    """True when the parsed source assigns this module's own `MODULE_ID`.
-
-    Mirrors `api._defines_this_module` deliberately rather than importing it:
-    `api` does not import `integrity`, and reversing that edge to share nine lines
-    would put a cycle between the evaluator's two audit surfaces.
-    """
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "MODULE_ID" and \
-                        isinstance(node.value, ast.Constant) and \
-                        node.value.value == MODULE_ID:
-                    return True
-    return False
-
-
 def audit_no_write_or_process_paths(source: Optional[str] = None) -> schemas.Check:
-    """Prove from this module's own AST that it reads but cannot write or signal.
-
-    Unlike `api.audit_no_write_or_process_paths`, this module legitimately opens
-    files — ELF binaries and source trees. So the audit is not "no opener": it is
-    "no opener that could write". `.open(...)` is permitted only with a literal
-    read mode; a bare `open()`, a computed mode, or any write/process call FAILs.
-
-    COULD_NOT_CHECK when the source cannot be read or parsed — an unreadable
-    module is not an audited one.
-    """
-    supplied = source is not None
-    if source is None:
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(COULD_NOT_CHECK, (f"could not parse module: {exc}",))
-
-    findings: list = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                root = alias.name.split(".")[0]
-                if root in _FORBIDDEN_IMPORTS:
-                    findings.append(f"line {node.lineno}: imports {alias.name!r}")
-        elif isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".")[0]
-            if root in _FORBIDDEN_IMPORTS:
-                findings.append(f"line {node.lineno}: imports from {node.module!r}")
-        elif isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Name) and func.id in _FORBIDDEN_CALL_NAMES:
-                findings.append(f"line {node.lineno}: calls {func.id}()")
-            elif isinstance(func, ast.Attribute):
-                if func.attr == "open":
-                    mode = node.args[0] if node.args else None
-                    literal = (mode.value if isinstance(mode, ast.Constant)
-                               and isinstance(mode.value, str) else None)
-                    if literal is None:
-                        for kw in node.keywords:
-                            if kw.arg == "mode" and isinstance(kw.value, ast.Constant):
-                                literal = kw.value.value
-                    if literal not in _READ_MODES:
-                        findings.append(
-                            f"line {node.lineno}: .open() with mode {literal!r}; only a "
-                            f"literal read mode from {sorted(_READ_MODES)} is permitted")
-                elif func.attr in _FORBIDDEN_CALL_ATTRS:
-                    findings.append(f"line {node.lineno}: calls .{func.attr}()")
-
-    if findings:
-        # A forbidden construct is a finding ABOUT THE TEXT, so it is returned
-        # before any identity question — FAIL never depends on whose module it is.
-        return schemas.Check(FAIL, tuple(findings))
-    if not _defines_this_module(tree):
-        # A clean bill of health is a statement about THIS module. Without this
-        # branch `audit_no_write_or_process_paths("")` returned PASS — the
-        # guarantee obtained by deleting the thing it inspects. Bound here rather
-        # than trusted, whether the source was supplied or read from `__file__`
-        # (which a repointed `__file__` would otherwise let lie).
-        return schemas.Check(COULD_NOT_CHECK, (
-            "the audited source does not define this module's MODULE_ID "
-            f"({MODULE_ID!r}), so a clean result says nothing about "
-            f"{'the supplied source' if supplied else 'this module'}",))
-    return schemas.Check(PASS)
+    """Audit this module or supplied source for write and process paths."""
+    return audits.audit_integrity_no_write_or_process_paths(
+        source, default_path=Path(__file__), module_id=MODULE_ID)

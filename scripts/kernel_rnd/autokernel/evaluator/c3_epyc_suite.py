@@ -11,7 +11,6 @@ C5 corpus.
 """
 from __future__ import annotations
 
-import ast
 import hashlib
 import math
 from dataclasses import dataclass
@@ -21,6 +20,7 @@ from typing import Any, Mapping, Sequence
 from .. import c5_seed_corpus, schemas
 from ..execution import provider as provider_isolation
 from ..production_identity import PRODUCTION_BRANCH, PRODUCTION_COMMIT
+from . import audits
 
 
 SCHEMA = "epyc.autokernel.c3_epyc_suite.v1"
@@ -760,27 +760,8 @@ def external_artifact_requirements() -> tuple[ExternalArtifactRequirement, ...]:
 
 
 def audit_no_execution_paths() -> schemas.Check:
-    """Prove this module has no process, network, device, or write-capable call."""
-    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
-    forbidden_imports = {"os", "subprocess", "socket", "shutil", "signal", "torch", "triton"}
-    forbidden_calls = {"run", "Popen", "system", "exec", "eval", "write_text", "write_bytes",
-                       "open", "unlink", "remove", "rename", "replace", "mkdir"}
-    findings: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            findings.extend(name.name for name in node.names
-                            if name.name.split(".")[0] in forbidden_imports)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            if node.module.split(".")[0] in forbidden_imports:
-                findings.append(node.module)
-        elif isinstance(node, ast.Call):
-            name = (node.func.id if isinstance(node.func, ast.Name) else
-                    node.func.attr if isinstance(node.func, ast.Attribute) else "")
-            if name in forbidden_calls:
-                findings.append(name)
-    return (schemas.Check(schemas.PASS) if not findings else
-            schemas.Check(schemas.FAIL,
-                          (f"execution/write-capable paths found: {sorted(set(findings))}",)))
+    """Audit the suite for process, network, device, and write-capable paths."""
+    return audits.audit_c3_no_execution_paths(default_path=Path(__file__))
 
 
 __all__ = [
