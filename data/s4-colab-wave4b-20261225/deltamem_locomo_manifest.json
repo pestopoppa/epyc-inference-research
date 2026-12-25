@@ -1,0 +1,22 @@
+{
+  "task": "DeltaMem Gate 3 \u2014 LoCoMo",
+  "gpu": "NVIDIA L4 (23034 MiB)",
+  "elapsed_s": 1284.2,
+  "cu_spent": 0.87,
+  "cu_balance_after": 1854.99,
+  "paired_questions": 40,
+  "baseline_mean_f1": 0.3071088432323357,
+  "deltamem_mean_f1": 0.03375,
+  "paired_mean_delta": -0.2733588432323357,
+  "wins_losses_ties": [
+    2,
+    32,
+    6
+  ],
+  "mean_elapsed_s": {
+    "baseline": 9.683,
+    "deltamem": 20.402
+  },
+  "caveat": "Colab runtime used transformers 5.24.1 + sdpa (flash_attention_2 wheel absent); DeltaMem outputs collapsed into repetitive digit loops.",
+  "progress_jsonl_sha256": "465d4dd8457fa2dc9d18ddcb99731a9491c692226ed3d6173c39e10c59fcef13"
+}
