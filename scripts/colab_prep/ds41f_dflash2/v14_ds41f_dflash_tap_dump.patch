@@ -1,0 +1,350 @@
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index ae3e9f95b..d8e7c791e 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -1394,7 +1394,7 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+     int32_t n_embd_enc = 0;  // target_layer_ids_n * target_hidden_size
+     int32_t n_embd_tgt = 0;  // target model hidden size
+     int32_t n_layer_tgt = 0; // target model transformer block count
+-    bool    use_nextn_for_last_layer = true; // false on multi-stream HC targets (n_embd_out != n_embd), which export 1-stream HC mean at t_layer_inp[n_layer]
++    bool    use_nextn_for_last_layer = true; // HC targets export the mean at t_layer_inp[n_layer]
+ 
+     bool use_nextn_for_target_layer(int32_t target_layer_id) const {
+         return target_layer_id == n_layer_tgt && use_nextn_for_last_layer;
+@@ -1839,9 +1839,13 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+         // GGUF stores HF hidden-state indices: an index below n_layer is the
+         // input to that block, while n_layer is the final block output.
+         // Multi-stream HC targets (deepseek4, deepseek41, qwen4exp) export full
+-        // hc*n_embd streams in t_h_nextn (n_embd_out != n_embd) and write the
++        // hc*n_embd streams in t_h_nextn and write the
+         // 1-stream HC mean [n_embd, nt] to t_layer_inp[n_layer] (C26-ABI-BUG-3).
+-        use_nextn_for_last_layer = (llama_model_n_embd_out(model_tgt) == n_embd_tgt);
++        // DeepSeek 4.1 reports the collapsed head width even though h_nextn contains all streams.
++        char target_arch[64] = {};
++        llama_model_meta_val_str(model_tgt, "general.architecture", target_arch, sizeof(target_arch));
++        use_nextn_for_last_layer = llama_model_n_embd_out(model_tgt) == n_embd_tgt &&
++                                   std::strcmp(target_arch, "deepseek41") != 0;
+ 
+         char tap_gguf[64] = {0};
+         const char * tap_keys[] = {
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index a93989ecb..51b9b9bb1 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -22,6 +22,7 @@
+ #include "llama-moe-cache.h"
+ #include "llama-ext.h"
+ #include "llama-dflash-select.h"
++#include "llama-dflash-dump.h"
+ #include "llama-fused-guard.h"
+ #include "llama-fast-copy.h"
+ #include "llama.h"
+@@ -277,6 +278,17 @@ llama_context::llama_context(
+     cparams.embeddings_layer_inp.resize(hparams.n_layer() + 1, false);
+     embd_layer_inp.resize(hparams.n_layer() + 1);
+ 
++    if (params.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT &&
++            (model.arch == LLM_ARCH_DEEPSEEK41 || model.arch == LLM_ARCH_DEEPSEEK4)) {
++        const char * dir = std::getenv("LLAMA_DFLASH_TAP_DUMP_DIR");
++        if (dir && *dir) {
++            dflash_dump = std::make_unique<llama_dflash_dump>(dir, hparams.n_layer(), hparams.n_embd);
++            for (uint32_t lid : dflash_dump->layers) {
++                set_embeddings_layer_inp(lid, true);
++            }
++        }
++    }
++
+     cparams.ctx_type     = params.ctx_type;
+     cparams.pooling_type = params.pooling_type;
+ 
+@@ -766,6 +778,14 @@ static bool llama_device_accept_enabled(); // AK-GAP-1-SAMPLE, defined below
+ static bool llama_lazy_verify_argmax_enabled(); // OPT-195, defined below
+ 
+ llama_context::~llama_context() {
++    if (dflash_dump) {
++        try {
++            dflash_dump->finish();
++        } catch (const std::exception & e) {
++            LLAMA_LOG_ERROR("%s: DFlash dump failed: %s\n", __func__, e.what());
++        }
++    }
++
+     // DF2-DRAFT-SHARED-COMPUTE-BUF-1: unlink; the pool itself is refcounted in ggml-alloc
+     if (share_parent) {
+         share_parent->share_child = nullptr;
+@@ -3375,6 +3395,9 @@ int llama_context::decode(const llama_batch & batch_inp) {
+         }
+ 
+         extract_layer_inputs(res, n_tokens_prev, ubatch.n_tokens);
++        if (dflash_dump && !cparams.warmup && ubatch.token) {
++            dflash_dump->record(ubatch, n_tokens_prev);
++        }
+ 
+         // extract nextn embeddings before
+         // only meaningful in LLAMA_POOLING_TYPE_NONE (per-token); other pooling modes are ignored.
+@@ -3531,6 +3554,17 @@ int llama_context::decode(const llama_batch & batch_inp) {
+     // wait for the computation to finish (automatically done when obtaining the model output)
+     //synchronize();
+ 
++    if (dflash_dump && !cparams.warmup && batch_inp.token) {
++        synchronize();
++        try {
++            dflash_dump->append(embd_layer_inp);
++        } catch (const std::exception & e) {
++            LLAMA_LOG_ERROR("%s: DFlash dump failed: %s\n", __func__, e.what());
++            dflash_dump.reset();
++            return -2;
++        }
++    }
++
+     // HSF-5.P host KV mirror: one async copy of this step's KV cells, on a side stream after the launch
+     if (kv_mirror) {
+         kv_mirror->on_decode_end(batch_inp);
+diff --git a/src/llama-context.h b/src/llama-context.h
+index f29134795..7dc0012ca 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -29,6 +29,7 @@ struct llama_kv_mirror;
+ 
+ // KVQ-KMEAN-DUMP-HOOK-1 opt-in post-RoPE K/Q dump hook (default OFF, zero overhead when unset)
+ class llama_kvq_dump;
++class llama_dflash_dump;
+ class llama_moer_extract;
+ 
+ class llama_io_read_i;
+@@ -563,6 +564,7 @@ private:
+ 
+     // KVQ-KMEAN-DUMP-HOOK-1: null unless LLAMA_DUMP_POST_ROPE_KQ_DIR is set and non-empty.
+     std::unique_ptr<llama_kvq_dump> kvq_dump;
++    std::unique_ptr<llama_dflash_dump> dflash_dump;
+     std::unique_ptr<llama_moer_extract> moer_extract;
+ };
+ 
+diff --git a/src/llama-dflash-dump.h b/src/llama-dflash-dump.h
+new file mode 100644
+index 000000000..83f1337bb
+--- /dev/null
++++ b/src/llama-dflash-dump.h
+@@ -0,0 +1,222 @@
++#pragma once
++
++#include <algorithm>
++#include <charconv>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <filesystem>
++#include <iterator>
++#include <map>
++#include <stdexcept>
++#include <string>
++#include <utility>
++#include <vector>
++
++class llama_dflash_dump {
++public:
++    llama_dflash_dump(const char * dir, uint32_t n_layer, uint32_t n_embd) :
++        dir(dir), width(n_embd),
++        shard_size(setting("LLAMA_DFLASH_TAP_SHARD_SEQS", 32)),
++        length(setting("LLAMA_DFLASH_TAP_SEQ_LEN", 2048)) {
++        const uint16_t one = 1;
++        if (*reinterpret_cast<const unsigned char *>(&one) != 1) {
++            throw std::runtime_error("DFlash dump requires a little-endian host");
++        }
++        if (!shard_size || (!length && shard_size != 1)) {
++            throw std::invalid_argument("DFlash dump requires positive shard size and S=1 for dynamic length");
++        }
++        const char * list = std::getenv("LLAMA_DFLASH_TAP_LAYERS");
++        std::string ids = list ? list : "4,13,21,30,39";
++        for (size_t start = 0; ; ) {
++            const size_t end = ids.find(',', start);
++            const uint32_t id = number(ids.substr(start, end - start), "LLAMA_DFLASH_TAP_LAYERS");
++            if (!id || id > n_layer || std::find(layers.begin(), layers.end(), id) != layers.end()) {
++                throw std::invalid_argument("invalid or duplicate DFlash tap layer");
++            }
++            layers.push_back(id);
++            if (end == std::string::npos) {
++                break;
++            }
++            start = end + 1;
++        }
++        std::filesystem::create_directories(dir);
++    }
++
++    static uint16_t bf16(float value) {
++        uint32_t bits;
++        std::memcpy(&bits, &value, sizeof(bits));
++        if ((bits & 0x7fffffffU) > 0x7f800000U) {
++            return uint16_t((bits >> 16) | 0x40U);
++        }
++        return uint16_t((bits + 0x7fffU + ((bits >> 16) & 1U)) >> 16);
++    }
++
++    std::vector<uint32_t> layers;
++
++    // Keep metadata in extraction order, independent of the sparse logits permutation.
++    template<class Batch>
++    void record(const Batch & batch, size_t offset) {
++        if (!offset) {
++            rows.clear();
++        }
++        for (uint32_t i = 0; i < batch.n_tokens; ++i) {
++            for (int32_t j = 0; j < batch.n_seq_id[i]; ++j) {
++                rows.push_back({batch.seq_id[i][j], batch.pos[i], batch.token[i], offset + i});
++            }
++        }
++    }
++
++    template<class Buffers>
++    void append(const Buffers & buffers) {
++        for (const auto & r : rows) {
++            auto & seq = active[r.id];
++            if (r.pos == 0 && !seq.ids.empty()) {
++                finalize(seq);
++            }
++            if (length && seq.ids.size() >= length) {
++                continue;
++            }
++            seq.ids.push_back(r.token);
++            const size_t base = seq.hidden.size();
++            seq.hidden.resize(base + layers.size()*width);
++            for (size_t k = 0; k < layers.size(); ++k) {
++                const float * src = buffers[layers[k]].data + r.index*width;
++                std::transform(src, src + width, seq.hidden.data() + base + k*width, bf16);
++            }
++        }
++        rows.clear();
++    }
++
++    void finish() {
++        for (auto & entry : active) {
++            if (!entry.second.ids.empty()) {
++                finalize(entry.second);
++            }
++        }
++        flush();
++    }
++
++private:
++    struct row {
++        int32_t id, pos, token;
++        size_t index;
++    };
++    struct sequence {
++        std::vector<int32_t> ids;
++        std::vector<uint16_t> hidden;
++    };
++
++    std::filesystem::path dir;
++    size_t width, shard_size, length;
++    size_t next = 0;
++    std::vector<row> rows;
++    std::map<int32_t, sequence> active;
++    std::vector<sequence> shard;
++
++    static uint32_t number(const std::string & s, const char * name) {
++        uint32_t result;
++        const auto end = s.data() + s.size();
++        const auto parsed = std::from_chars(s.data(), end, result);
++        if (parsed.ec != std::errc() || parsed.ptr != end) {
++            throw std::invalid_argument(std::string("invalid ") + name);
++        }
++        return result;
++    }
++
++    static uint32_t setting(const char * name, uint32_t fallback) {
++        const char * value = std::getenv(name);
++        return value ? number(value, name) : fallback;
++    }
++
++    void finalize(sequence & seq) {
++        shard.push_back(std::move(seq));
++        seq = {};
++        if (shard.size() == shard_size) {
++            flush();
++        }
++    }
++
++    void flush() {
++        if (shard.empty()) {
++            return;
++        }
++
++        const size_t t = length ? length : shard.front().ids.size();
++        const size_t count = shard.size()*t;
++        std::vector<int32_t> inputs(count, 0), targets(count, -1);
++        std::vector<uint8_t> mask(count, 0);
++        for (size_t i = 0; i < shard.size(); ++i) {
++            const auto & ids = shard[i].ids;
++            std::copy(ids.begin(), ids.end(), inputs.data() + i*t);
++            std::copy(ids.begin() + 1, ids.end(), targets.data() + i*t);
++            std::fill_n(mask.data() + i*t, ids.size() - 1, 1);
++        }
++
++        const std::string shape = std::to_string(shard.size()) + "," + std::to_string(t);
++        const size_t stride = t*layers.size()*width;
++        std::string header = "{";
++        size_t offset = 0;
++        auto tensor = [&](const char * name, const char * dtype, const std::string & dims, size_t bytes) {
++            if (offset) {
++                header += ",";
++            }
++            header += "\"" + std::string(name) + "\":{\"dtype\":\"" + dtype + "\",\"shape\":[" + dims +
++                      "],\"data_offsets\":[" + std::to_string(offset) + "," + std::to_string(offset + bytes) + "]}";
++            offset += bytes;
++        };
++        tensor("input_ids", "I32", shape, count*sizeof(int32_t));
++        tensor("target_ids", "I32", shape, count*sizeof(int32_t));
++        tensor("loss_mask", "U8", shape, count);
++        tensor("tap_hidden_states", "BF16", shape + "," + std::to_string(layers.size()) + "," +
++                std::to_string(width), shard.size()*stride*sizeof(uint16_t));
++        header += "}";
++        header.append((8 - header.size()%8)%8, ' ');
++        const uint64_t size = header.size();
++
++        std::string path;
++        do {
++            char name[64];
++            std::snprintf(name, sizeof(name), "shard_%05zu.safetensors", next++);
++            path = (dir / name).string();
++        } while (std::filesystem::exists(path));
++
++        const std::string tmp = path + ".tmp";
++        FILE * file = std::fopen(tmp.c_str(), "wbx");
++        if (!file) {
++            throw std::runtime_error("cannot create " + tmp);
++        }
++        // Another context may have published the shard before we acquired the temporary file.
++        std::error_code ec;
++        if (std::filesystem::exists(path, ec) || ec) {
++            std::fclose(file);
++            std::remove(tmp.c_str());
++            throw std::runtime_error("cannot reserve " + path);
++        }
++        bool ok = true;
++        auto write = [&](const void * data, size_t bytes) {
++            ok = ok && std::fwrite(data, 1, bytes, file) == bytes;
++        };
++        write(&size, sizeof(size));
++        write(header.data(), header.size());
++        write(inputs.data(), count*sizeof(int32_t));
++        write(targets.data(), count*sizeof(int32_t));
++        write(mask.data(), count);
++        // Stream padding without allocating another multi-GiB feature buffer.
++        static const uint16_t zeros[16384] = {};
++        for (const auto & seq : shard) {
++            write(seq.hidden.data(), seq.hidden.size()*sizeof(uint16_t));
++            for (size_t left = stride - seq.hidden.size(); ok && left; ) {
++                const size_t n = std::min(left, std::size(zeros));
++                write(zeros, n*sizeof(uint16_t));
++                left -= n;
++            }
++        }
++        if (std::fclose(file) != 0 || !ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
++            std::remove(tmp.c_str());
++            throw std::runtime_error("cannot write " + path);
++        }
++        shard.clear();
++    }
++};
