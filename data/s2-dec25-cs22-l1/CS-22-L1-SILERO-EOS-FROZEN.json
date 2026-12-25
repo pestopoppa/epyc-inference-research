@@ -1,0 +1,1356 @@
+{
+  "clips": {
+    "tt1-p0001-a": {
+      "eos_sample": 57856,
+      "n_samples": 71040,
+      "silero_detected": true,
+      "wav_sha256": "4762a192f919bef84067d95b146f74fd825eb1dcc95374561850aade2145fc0d"
+    },
+    "tt1-p0001-b": {
+      "eos_sample": 35328,
+      "n_samples": 48160,
+      "silero_detected": true,
+      "wav_sha256": "6a5eb2c1f4e538148798af4719a207502168796f6ccafa053ea2f6c979bcd64e"
+    },
+    "tt1-p0002-a": {
+      "eos_sample": 45056,
+      "n_samples": 57920,
+      "silero_detected": true,
+      "wav_sha256": "e29621d95b15fd77f224e945e8099c4fb393b1e3355b4b5e58d33b1192c9f541"
+    },
+    "tt1-p0002-b": {
+      "eos_sample": 25600,
+      "n_samples": 37520,
+      "silero_detected": true,
+      "wav_sha256": "911dfa1a15d5368e4c893280a2d65b14b11b721628b4de64ff648f148f67257d"
+    },
+    "tt1-p0003-a": {
+      "eos_sample": 64000,
+      "n_samples": 77440,
+      "silero_detected": true,
+      "wav_sha256": "31c2661b003b4c9f85ecfada56fadd1b004a905822e6f0128637465c0b842716"
+    },
+    "tt1-p0003-b": {
+      "eos_sample": 33792,
+      "n_samples": 47360,
+      "silero_detected": true,
+      "wav_sha256": "4505283d181cd43f9bb34491fd9c913c59800e2cceeb2f0449b4011e3b3abc11"
+    },
+    "tt1-p0004-a": {
+      "eos_sample": 59904,
+      "n_samples": 73920,
+      "silero_detected": true,
+      "wav_sha256": "ae1639eb69c12f2c31e82653b6378fdb0ca21b606bde40b272828f7bd03fbcde"
+    },
+    "tt1-p0004-b": {
+      "eos_sample": 39424,
+      "n_samples": 52080,
+      "silero_detected": true,
+      "wav_sha256": "ee0bac4fe47dbba4fce6411c7dadedc957158dafb088dc2d2713416a6a9ef9b1"
+    },
+    "tt1-p0006-a": {
+      "eos_sample": 72192,
+      "n_samples": 85440,
+      "silero_detected": true,
+      "wav_sha256": "69b8e41f54d4b9e74d7126f1ed4b73b82fffa5a1f830aa45968a76c4261e5370"
+    },
+    "tt1-p0006-b": {
+      "eos_sample": 36352,
+      "n_samples": 49119,
+      "silero_detected": true,
+      "wav_sha256": "01e042e083d67d463608ea7c9abf7848f4b46fce870b06eb97939bad19086c63"
+    },
+    "tt1-p0007-a": {
+      "eos_sample": 75264,
+      "n_samples": 88800,
+      "silero_detected": true,
+      "wav_sha256": "2042c51ac712c83bf241c688821bcf95c18028fa4a8aa0841147d230f5a6c42a"
+    },
+    "tt1-p0007-b": {
+      "eos_sample": 48640,
+      "n_samples": 61360,
+      "silero_detected": true,
+      "wav_sha256": "1a281a82afb74cb95f37df67dfce3f7841eb33015720fc3cec31fe98d0b62319"
+    },
+    "tt1-p0008-a": {
+      "eos_sample": 66048,
+      "n_samples": 78880,
+      "silero_detected": true,
+      "wav_sha256": "357299187835be862d6388bc2a23d1209488a2a696b0cb48e2b2aef02a17f6f5"
+    },
+    "tt1-p0008-b": {
+      "eos_sample": 36864,
+      "n_samples": 49280,
+      "silero_detected": true,
+      "wav_sha256": "2eaeb2a028b943ab7c13e78161c3a40c419ba4eca1dfaff6850312ec8cdc40e8"
+    },
+    "tt1-p0009-a": {
+      "eos_sample": 74752,
+      "n_samples": 88000,
+      "silero_detected": true,
+      "wav_sha256": "56210327b7e1797d220b33cd0f808da916ac52f00bc1724761ebcfc4153ab951"
+    },
+    "tt1-p0009-b": {
+      "eos_sample": 50688,
+      "n_samples": 62719,
+      "silero_detected": true,
+      "wav_sha256": "24af344b141e75a3d1747937fcbe07d21bbfebb26512e271ee9c4287a14fdaea"
+    },
+    "tt1-p0010-a": {
+      "eos_sample": 70656,
+      "n_samples": 84640,
+      "silero_detected": true,
+      "wav_sha256": "dd65cb9022ff6d3fc79c3025f0462dcea811f45788a41357876aeb5991895fc8"
+    },
+    "tt1-p0010-b": {
+      "eos_sample": 39424,
+      "n_samples": 52080,
+      "silero_detected": true,
+      "wav_sha256": "fb81fd65b129ff8b50a47cae6c97a84413b23f3f138c683bf28e097547e6576a"
+    },
+    "tt1-p0012-a": {
+      "eos_sample": 58880,
+      "n_samples": 71680,
+      "silero_detected": true,
+      "wav_sha256": "7c21d19cd28503d08690abd6928cfc07a5d2c01399c12db4061be99367ae4aaa"
+    },
+    "tt1-p0012-b": {
+      "eos_sample": 40448,
+      "n_samples": 52560,
+      "silero_detected": true,
+      "wav_sha256": "11269261c2acc3e2a64eec56fc9fa866b4014c084b84d5002e221ac0cfe80e2a"
+    },
+    "tt1-p0013-a": {
+      "eos_sample": 72192,
+      "n_samples": 85120,
+      "silero_detected": true,
+      "wav_sha256": "3df073473809610d2198d0e5af5369e14ae0b75301588fdbc16677c99c25eb00"
+    },
+    "tt1-p0013-b": {
+      "eos_sample": 39424,
+      "n_samples": 51839,
+      "silero_detected": true,
+      "wav_sha256": "feb04182c0dbde5db384e4c2105f03e5ba20c4f8ad525500dfc16b2834db1e55"
+    },
+    "tt1-p0014-a": {
+      "eos_sample": 60928,
+      "n_samples": 74240,
+      "silero_detected": true,
+      "wav_sha256": "92c7fc0a32a64927fa5b493442c488aad34877bfd9f9f50b81c71204c1356300"
+    },
+    "tt1-p0014-b": {
+      "eos_sample": 30720,
+      "n_samples": 43360,
+      "silero_detected": true,
+      "wav_sha256": "d0fb0b537a0ba5373c17470e3edcc2f4f0cd235e09ddbc39156b98c6af95be55"
+    },
+    "tt1-p0015-a": {
+      "eos_sample": 68608,
+      "n_samples": 82880,
+      "silero_detected": true,
+      "wav_sha256": "d2b18b2fb6deb468c7540e08dd4c86bcad3c8853ee51523dc83e56516778e1b1"
+    },
+    "tt1-p0015-b": {
+      "eos_sample": 46592,
+      "n_samples": 59360,
+      "silero_detected": true,
+      "wav_sha256": "fa4a194ac70a23c57f430764513936ba416b53a2ec4bfc4c1853d0e4294477eb"
+    },
+    "tt1-p0016-a": {
+      "eos_sample": 87040,
+      "n_samples": 103200,
+      "silero_detected": true,
+      "wav_sha256": "effc8c64008de5e7edf89d44b7870fc910fb08320a5a5cb39ded0df9cf909cc6"
+    },
+    "tt1-p0016-b": {
+      "eos_sample": 56832,
+      "n_samples": 69280,
+      "silero_detected": true,
+      "wav_sha256": "5a960b9683a810b299e88ceaff7fc83c2827125f7ca7176622fd24ad9f03b4d2"
+    },
+    "tt1-p0017-a": {
+      "eos_sample": 70656,
+      "n_samples": 83680,
+      "silero_detected": true,
+      "wav_sha256": "64cad092e5ab7952c90f14b7f85c710d28e216d3bcfe7a02a4d2fc2ae60e4ac3"
+    },
+    "tt1-p0017-b": {
+      "eos_sample": 40448,
+      "n_samples": 53040,
+      "silero_detected": true,
+      "wav_sha256": "18b3357ef77e742387e5c6f568c927e8fa24a3a7af209473ea9e08921e96dfb9"
+    },
+    "tt1-p0018-a": {
+      "eos_sample": 71680,
+      "n_samples": 86240,
+      "silero_detected": true,
+      "wav_sha256": "15d48ac74aa39d2517c7c4e43795eb521f1f2dd454c8641a2a945735b45e1602"
+    },
+    "tt1-p0018-b": {
+      "eos_sample": 38912,
+      "n_samples": 51599,
+      "silero_detected": true,
+      "wav_sha256": "549ec0b3451e9e7390a01335720ece4f4e009f8480c58ced7bd4e66b91872aff"
+    },
+    "tt1-p0019-a": {
+      "eos_sample": 77824,
+      "n_samples": 91680,
+      "silero_detected": true,
+      "wav_sha256": "b3911301eac1408f9d0c4a9c3266ef81a5c082be8fea04a792c8a6beaf657820"
+    },
+    "tt1-p0019-b": {
+      "eos_sample": 44032,
+      "n_samples": 56159,
+      "silero_detected": true,
+      "wav_sha256": "0b1f446fb0c7862d99c00205b34f8f9adf8c88937088caebf017fe67fd6aa410"
+    },
+    "tt1-p0021-a": {
+      "eos_sample": 61440,
+      "n_samples": 75200,
+      "silero_detected": true,
+      "wav_sha256": "df19fbb535d5bee953b53b87c9b212b250547ffb545e1bb6edd24d0ef4572c98"
+    },
+    "tt1-p0021-b": {
+      "eos_sample": 32256,
+      "n_samples": 45040,
+      "silero_detected": true,
+      "wav_sha256": "f40bc88cda667fc0133afe53f1769eeadd2724d131322da2eb5bc065aa203681"
+    },
+    "tt1-p0022-a": {
+      "eos_sample": 79872,
+      "n_samples": 93440,
+      "silero_detected": true,
+      "wav_sha256": "009ed633ae33dcfce4379a7dfef2f56bbe50058714d650f39513d820c18c0ca2"
+    },
+    "tt1-p0022-b": {
+      "eos_sample": 45056,
+      "n_samples": 58240,
+      "silero_detected": true,
+      "wav_sha256": "afd9bad1caceb6a218549f57bb067f51df5af28dae71d8e7fde503b7f2493995"
+    },
+    "tt1-p0025-a": {
+      "eos_sample": 88064,
+      "n_samples": 101760,
+      "silero_detected": true,
+      "wav_sha256": "1b44e583d9d2fef85d2776f854c523693235cfa5851f413b58d35d1786ffc648"
+    },
+    "tt1-p0025-b": {
+      "eos_sample": 57856,
+      "n_samples": 70400,
+      "silero_detected": true,
+      "wav_sha256": "a31e5f6ec6c21e408a7388ee9a7cae7395002333afc71250f4be2afd01d3dddd"
+    },
+    "tt1-p0026-a": {
+      "eos_sample": 79872,
+      "n_samples": 93760,
+      "silero_detected": true,
+      "wav_sha256": "9aeb91bb473a52e90638b6d0c3cd449e7f3745bdd95af3a21ad82da39ed7ddb1"
+    },
+    "tt1-p0026-b": {
+      "eos_sample": 46080,
+      "n_samples": 57999,
+      "silero_detected": true,
+      "wav_sha256": "435986d4bf41258f3826e6ea4639ec3084d7a8aed599c25f1d43bfbcd9fdbdb7"
+    },
+    "tt1-p0029-a": {
+      "eos_sample": 61440,
+      "n_samples": 75200,
+      "silero_detected": true,
+      "wav_sha256": "9cdfe29b66cb238c42db8d9f801ba084e43aed9b7a879018deec5d898e0ea697"
+    },
+    "tt1-p0029-b": {
+      "eos_sample": 36864,
+      "n_samples": 49600,
+      "silero_detected": true,
+      "wav_sha256": "2f659f1c1f257cfadbf7e19cc1563278db327b0788309ba03f8862697b0a4131"
+    },
+    "tt1-p0031-a": {
+      "eos_sample": 66048,
+      "n_samples": 78240,
+      "silero_detected": true,
+      "wav_sha256": "87fa9f3098dabb18997c86a3833668c8ca8971871156af60b8f9e67819003f97"
+    },
+    "tt1-p0031-b": {
+      "eos_sample": 45568,
+      "n_samples": 57999,
+      "silero_detected": true,
+      "wav_sha256": "3fa6e8acd143e97746b9c460be1ad09d33e5b0b7f7d59d32f1df95abc1399ad8"
+    },
+    "tt1-p0033-a": {
+      "eos_sample": 81408,
+      "n_samples": 94560,
+      "silero_detected": true,
+      "wav_sha256": "713cfa6a99e17dd2f23313e89d060e8e12f2fa26866c92b7163405fc271e82aa"
+    },
+    "tt1-p0033-b": {
+      "eos_sample": 38400,
+      "n_samples": 50799,
+      "silero_detected": true,
+      "wav_sha256": "3f25a74463e8bfe8bbb8f794f72264e9d90c231da62868014715249e8bd5b30b"
+    },
+    "tt1-p0034-a": {
+      "eos_sample": 73216,
+      "n_samples": 86880,
+      "silero_detected": true,
+      "wav_sha256": "9d5440ff5d7b042459df8296652ef5c473382e2f26f2e944a0b15aebabcd0fd2"
+    },
+    "tt1-p0034-b": {
+      "eos_sample": 43520,
+      "n_samples": 56000,
+      "silero_detected": true,
+      "wav_sha256": "47ac429c4a901559134aba6fa72ecf8834c5f08a3263875d99c6f166e892d1d7"
+    },
+    "tt1-p0035-a": {
+      "eos_sample": 95744,
+      "n_samples": 108640,
+      "silero_detected": true,
+      "wav_sha256": "89d445c93094296dc3cdd3a39ab9c32937264657e934078049e400023549426c"
+    },
+    "tt1-p0035-b": {
+      "eos_sample": 66048,
+      "n_samples": 78080,
+      "silero_detected": true,
+      "wav_sha256": "4edd4828f7f20583397204581a897e6297d97fb1df569d33f7c251819eaf2269"
+    },
+    "tt1-p0036-a": {
+      "eos_sample": 56832,
+      "n_samples": 69280,
+      "silero_detected": true,
+      "wav_sha256": "2a6ec34f442dc0f1fa019891f779b4c95dd4dec943137e7d8ed4db2dab789e83"
+    },
+    "tt1-p0036-b": {
+      "eos_sample": 39936,
+      "n_samples": 52640,
+      "silero_detected": true,
+      "wav_sha256": "ee684f1fe72e06b288eb61bf22e16ce95351a5d24e0d68a7e2e7fd881f46c616"
+    },
+    "tt1-p0037-a": {
+      "eos_sample": 82944,
+      "n_samples": 96000,
+      "silero_detected": true,
+      "wav_sha256": "081495f89007c61d933592d4765f9e5256f94399a7b7b90c861f4e09d93f781f"
+    },
+    "tt1-p0037-b": {
+      "eos_sample": 60928,
+      "n_samples": 73360,
+      "silero_detected": true,
+      "wav_sha256": "af83e7ad2fc2467e7f49bb65e5a2b5d57fe40a621fa5432ea8867e482f31a6c9"
+    },
+    "tt1-p0038-a": {
+      "eos_sample": 84992,
+      "n_samples": 97600,
+      "silero_detected": true,
+      "wav_sha256": "9620e88792d42f691ca7e12042f20fa2b556c136123def3976065067de981790"
+    },
+    "tt1-p0038-b": {
+      "eos_sample": 42496,
+      "n_samples": 54960,
+      "silero_detected": true,
+      "wav_sha256": "337cab4bff61db89cba039078fc2e578648b0900be19af0587842ba88441812a"
+    },
+    "tt1-p0039-a": {
+      "eos_sample": 97280,
+      "n_samples": 110720,
+      "silero_detected": true,
+      "wav_sha256": "77cad185d88b0b0ffef30269baf5548c2d6362f69ba170ad365a5ae4fba71108"
+    },
+    "tt1-p0039-b": {
+      "eos_sample": 56832,
+      "n_samples": 69360,
+      "silero_detected": true,
+      "wav_sha256": "2ab0fe4d753ad896e1f5b14a45fb6cbec9ed243195a2fb24177d8d4b30ee0453"
+    },
+    "tt1-p0040-a": {
+      "eos_sample": 102400,
+      "n_samples": 116160,
+      "silero_detected": true,
+      "wav_sha256": "e2b7b60e2cfaeb7ccd27266baed5f05376911d075c46e88381d352e7dd9e2e33"
+    },
+    "tt1-p0040-b": {
+      "eos_sample": 54272,
+      "n_samples": 67120,
+      "silero_detected": true,
+      "wav_sha256": "66434de59ead0574aac50f75cea88273593da060d37ffbd70fb52922405aa43a"
+    },
+    "tt1-p0043-a": {
+      "eos_sample": 70656,
+      "n_samples": 83680,
+      "silero_detected": true,
+      "wav_sha256": "dec5c81d66922fe6287df0f1fd779e863316a88f3ba5de169bf0f5bb2e459427"
+    },
+    "tt1-p0043-b": {
+      "eos_sample": 51200,
+      "n_samples": 64079,
+      "silero_detected": true,
+      "wav_sha256": "225f4db88cf4e3d32824a914455070165c3337aff4c6aa6ee03726d4ea2acf14"
+    },
+    "tt1-p0046-a": {
+      "eos_sample": 83456,
+      "n_samples": 95840,
+      "silero_detected": true,
+      "wav_sha256": "1b2e78ea4d5f2f6d0f55d08011d1e3a7c4f3845f04ef6e2d4bbee18e1a74dd5a"
+    },
+    "tt1-p0046-b": {
+      "eos_sample": 61952,
+      "n_samples": 73919,
+      "silero_detected": true,
+      "wav_sha256": "5d4c8d1fec21f4a237aa676c679e3057e0078b75b0612cf39b8c838b716aa8df"
+    },
+    "tt1-p0047-a": {
+      "eos_sample": 92160,
+      "n_samples": 105920,
+      "silero_detected": true,
+      "wav_sha256": "d2f5aa54303dc8bcd9a0f7f0f612c4f1d844657210fb82acf1ffc8c7b07c263f"
+    },
+    "tt1-p0047-b": {
+      "eos_sample": 67072,
+      "n_samples": 79839,
+      "silero_detected": true,
+      "wav_sha256": "85b64fddf217e0596827aa6c8e331224e264820634ae9d1fc230dcc5eb3f789f"
+    },
+    "tt1-p0048-a": {
+      "eos_sample": 92160,
+      "n_samples": 106720,
+      "silero_detected": true,
+      "wav_sha256": "026c17115284142d7ac7ee0a803cda888d209f9b6ace614a4f753c51b2bb9c1c"
+    },
+    "tt1-p0048-b": {
+      "eos_sample": 67584,
+      "n_samples": 79599,
+      "silero_detected": true,
+      "wav_sha256": "62b7a98064e198e574ec7b0bbead76402e6ad762a6a1c1ec29cd0939f2111a1c"
+    },
+    "tt1-p0049-a": {
+      "eos_sample": 77824,
+      "n_samples": 90720,
+      "silero_detected": true,
+      "wav_sha256": "0ff97931823fd6565c459236601f1db70015b536fafddd795947be69a8df1036"
+    },
+    "tt1-p0049-b": {
+      "eos_sample": 46080,
+      "n_samples": 58959,
+      "silero_detected": true,
+      "wav_sha256": "56d6f92128627b0599084964e2844bd2f8f98079a907b9845c389b61a4265c4d"
+    },
+    "tt1-p0050-a": {
+      "eos_sample": 71680,
+      "n_samples": 85920,
+      "silero_detected": true,
+      "wav_sha256": "2064708177fa82db2763bc76809f5e83292759acd087eb6acd4220d712def194"
+    },
+    "tt1-p0050-b": {
+      "eos_sample": 45056,
+      "n_samples": 57519,
+      "silero_detected": true,
+      "wav_sha256": "9140f71c534229b0de97245d33ee37ef1743a253737da4112b60acb95c7128ae"
+    },
+    "tt1-p0051-a": {
+      "eos_sample": 90624,
+      "n_samples": 103360,
+      "silero_detected": true,
+      "wav_sha256": "543b93e7ac0f428d58ef39576e18736b3debdea47a558935fca50968d6c302e9"
+    },
+    "tt1-p0051-b": {
+      "eos_sample": 47104,
+      "n_samples": 60000,
+      "silero_detected": true,
+      "wav_sha256": "12411e25ffa19f3f6b781d422fc6126b5ae3a78c2f67589a9c32cf6d32505d1d"
+    },
+    "tt1-p0052-a": {
+      "eos_sample": 60416,
+      "n_samples": 73120,
+      "silero_detected": true,
+      "wav_sha256": "0b0c2200684ee02f9d123660e26ca4ca4ebf70d0cf80ba2de11355b5e6040f72"
+    },
+    "tt1-p0052-b": {
+      "eos_sample": 33280,
+      "n_samples": 46000,
+      "silero_detected": true,
+      "wav_sha256": "2a7c5a3f3f4f67387ac6992e1fe5d4f7ac5f56bee582763e3f8e869725ef1642"
+    },
+    "tt1-p0056-a": {
+      "eos_sample": 75264,
+      "n_samples": 88640,
+      "silero_detected": true,
+      "wav_sha256": "410a5b6379c060c438e1c1560822c415705d741073944e07aa0dd236bd0bef92"
+    },
+    "tt1-p0056-b": {
+      "eos_sample": 44032,
+      "n_samples": 56720,
+      "silero_detected": true,
+      "wav_sha256": "1ec8efd4183c7c9f6c4a8bf0b94e93588ed27e31378f2191fc781b59c3ae3207"
+    },
+    "tt1-p0057-a": {
+      "eos_sample": 93696,
+      "n_samples": 106880,
+      "silero_detected": true,
+      "wav_sha256": "6d0d79fafc43e55ec7f1684d559d9b941d1aae05dd9ff78972a839f5f8fe2f04"
+    },
+    "tt1-p0057-b": {
+      "eos_sample": 53248,
+      "n_samples": 66000,
+      "silero_detected": true,
+      "wav_sha256": "ae5cb43e39c283c05621610b37317f3977290ff9c588be9a2a7c5deda16104ce"
+    },
+    "tt1-p0058-a": {
+      "eos_sample": 79872,
+      "n_samples": 94560,
+      "silero_detected": true,
+      "wav_sha256": "97acaa2d38c5906498f2c289cf890fcec5bb3143efbeb74e08d7dfc59019f55b"
+    },
+    "tt1-p0058-b": {
+      "eos_sample": 49152,
+      "n_samples": 62000,
+      "silero_detected": true,
+      "wav_sha256": "7baeb8727e63866d797bf93f0e0a137887048ab697ae1ada6bbd2b24fd7c55bb"
+    },
+    "tt1-p0059-a": {
+      "eos_sample": 84992,
+      "n_samples": 98880,
+      "silero_detected": true,
+      "wav_sha256": "0fdad3ea0c321ebdeee4ec2949b4711622c78f950063fc744eceaa7c4b3a274f"
+    },
+    "tt1-p0059-b": {
+      "eos_sample": 46080,
+      "n_samples": 58560,
+      "silero_detected": true,
+      "wav_sha256": "86ba7701541120425c599a54fa3725403ff71c20679292b726424fec51ed25e3"
+    },
+    "tt1-p0060-a": {
+      "eos_sample": 59904,
+      "n_samples": 73920,
+      "silero_detected": true,
+      "wav_sha256": "414936386aec78a09255375b747acfcf4a55cffeee6be7596af8e1f53544e38c"
+    },
+    "tt1-p0060-b": {
+      "eos_sample": 40448,
+      "n_samples": 52640,
+      "silero_detected": true,
+      "wav_sha256": "62671705287ecc02927001a709cebf32f4555f2654767d950d28a563f9a448a4"
+    },
+    "tt1-p0062-a": {
+      "eos_sample": 70656,
+      "n_samples": 83200,
+      "silero_detected": true,
+      "wav_sha256": "1535cb5fbc569e75bd472bebd3c2b75441b5916f21a8357a27ae292aaa596540"
+    },
+    "tt1-p0062-b": {
+      "eos_sample": 51712,
+      "n_samples": 64560,
+      "silero_detected": true,
+      "wav_sha256": "e20c04bfabb87147cf1fefb6513e9017202a6d032d5baed1a1f9b52f7e04ef9c"
+    },
+    "tt1-p0064-a": {
+      "eos_sample": 65024,
+      "n_samples": 78720,
+      "silero_detected": true,
+      "wav_sha256": "3137826337b1a707d93fae711c525506065fe584743d0d8f15c38b7e446643cf"
+    },
+    "tt1-p0064-b": {
+      "eos_sample": 41984,
+      "n_samples": 54399,
+      "silero_detected": true,
+      "wav_sha256": "9b0906c003f683f0e784db5ca6698f32bc9da9bdd4328cd09c0f281ff70ced0d"
+    },
+    "tt1-p0067-a": {
+      "eos_sample": 69120,
+      "n_samples": 82720,
+      "silero_detected": true,
+      "wav_sha256": "1bce7e63ac303c7be957ff071598595110d406a6dda51ed89a204bf8b3d2a19d"
+    },
+    "tt1-p0067-b": {
+      "eos_sample": 23040,
+      "n_samples": 37520,
+      "silero_detected": true,
+      "wav_sha256": "0f4ae117ddf578409ad84ea4b1cac2284feefd170af7fe56ad86f8e2ca0012bc"
+    },
+    "tt1-p0068-a": {
+      "eos_sample": 43520,
+      "n_samples": 56960,
+      "silero_detected": true,
+      "wav_sha256": "7a9935fa25cce12518cb4d6cd0b41bd909c3822950d442d31c6b3a529301507c"
+    },
+    "tt1-p0068-b": {
+      "eos_sample": 17408,
+      "n_samples": 29840,
+      "silero_detected": true,
+      "wav_sha256": "563d5abe9964a9d14fc07da9b0b367ff0fdd6a39f0b422ddf14a9f381e26b371"
+    },
+    "tt1-p0069-a": {
+      "eos_sample": 43008,
+      "n_samples": 56160,
+      "silero_detected": true,
+      "wav_sha256": "b6e595b26cd6392bac2e49457fe09211e595598cedbf3c50305933fa3f0e2a43"
+    },
+    "tt1-p0069-b": {
+      "eos_sample": 14336,
+      "n_samples": 28800,
+      "silero_detected": true,
+      "wav_sha256": "c7c688d137399d9c572e6ce5656f30e046788f68d5205dddaea200c5dbe37e16"
+    },
+    "tt1-p0070-a": {
+      "eos_sample": 65536,
+      "n_samples": 80480,
+      "silero_detected": true,
+      "wav_sha256": "eb38cdc210b0e1a768a3d55cb17b4297292489d97e73a1dfbd8e9f43fd7c2976"
+    },
+    "tt1-p0070-b": {
+      "eos_sample": 21504,
+      "n_samples": 36080,
+      "silero_detected": true,
+      "wav_sha256": "1c54be750f88c295453e87fa3aa68b20bd4d927978f17a3515268f38788724bb"
+    },
+    "tt1-p0071-a": {
+      "eos_sample": 74240,
+      "n_samples": 87200,
+      "silero_detected": true,
+      "wav_sha256": "f366ac78d3c8cb62f0d7ce317a434ce199db356d0e8a3253bf285b46ace9e2ba"
+    },
+    "tt1-p0071-b": {
+      "eos_sample": 27648,
+      "n_samples": 39920,
+      "silero_detected": true,
+      "wav_sha256": "268f07286d2f6f68842d21757330ed310c36c02a28bc36800088643704c2d196"
+    },
+    "tt1-p0072-a": {
+      "eos_sample": 82432,
+      "n_samples": 98240,
+      "silero_detected": true,
+      "wav_sha256": "5e1262bf95accc1dae318b56fea76e2496673f0c85df930563411b4f7001182c"
+    },
+    "tt1-p0072-b": {
+      "eos_sample": 25600,
+      "n_samples": 39120,
+      "silero_detected": true,
+      "wav_sha256": "6b0ac2b7b475f2466203beb735dc2a1235f6ba7e3a021835f133845d364c8562"
+    },
+    "tt1-p0073-a": {
+      "eos_sample": 61952,
+      "n_samples": 75200,
+      "silero_detected": true,
+      "wav_sha256": "e2f7ab0692a5fa246bd9542ec968cddaaf92b0ddb48f51f39011399ad3c27bde"
+    },
+    "tt1-p0073-b": {
+      "eos_sample": 14848,
+      "n_samples": 30480,
+      "silero_detected": true,
+      "wav_sha256": "22693811fc0e751abaa71122669bf6253b59e49fc511daf431ef29408a66097a"
+    },
+    "tt1-p0075-a": {
+      "eos_sample": 80384,
+      "n_samples": 92800,
+      "silero_detected": true,
+      "wav_sha256": "c20b3cba8564d4bbec39b3ded479ef30884a3abac06f7c66aae7cb1c26f1cddb"
+    },
+    "tt1-p0075-b": {
+      "eos_sample": 23040,
+      "n_samples": 38000,
+      "silero_detected": true,
+      "wav_sha256": "7883ce6bf2489b3a119d91f0091a2b89d9881f74cafbf9617768faf25b6abc3c"
+    },
+    "tt1-p0076-a": {
+      "eos_sample": 59904,
+      "n_samples": 73280,
+      "silero_detected": true,
+      "wav_sha256": "e2195e00b237a20c930c3f5f82a541b95624fd9d93c97b9e359b7986f89a40c4"
+    },
+    "tt1-p0076-b": {
+      "eos_sample": 18944,
+      "n_samples": 31920,
+      "silero_detected": true,
+      "wav_sha256": "d5396d9e3c93b6b212f015821bedff9d57d00f1ca4de6e607bc82e7c77dba961"
+    },
+    "tt1-p0077-a": {
+      "eos_sample": 74240,
+      "n_samples": 87840,
+      "silero_detected": true,
+      "wav_sha256": "ccb6c53b7cac41327c73c23438e582fe2d7b4b216febd4ffe1710c951f9a40aa"
+    },
+    "tt1-p0077-b": {
+      "eos_sample": 18944,
+      "n_samples": 33120,
+      "silero_detected": true,
+      "wav_sha256": "127a5b62a063de12dbcc5eac2554feb5a53c992c54d58a9c2ad0c2aa6846aa3a"
+    },
+    "tt1-p0078-a": {
+      "eos_sample": 59392,
+      "n_samples": 73280,
+      "silero_detected": true,
+      "wav_sha256": "05173e4fdaa46c76230306d7d0587b5e2fe96b25eda75b09ac998bf7a97f2c22"
+    },
+    "tt1-p0078-b": {
+      "eos_sample": 23040,
+      "n_samples": 35440,
+      "silero_detected": true,
+      "wav_sha256": "75e2ee61289e6699bd0708e1409f293b4f4b02e40f08f98f6ee6b6e4d0795699"
+    },
+    "tt1-p0079-a": {
+      "eos_sample": 65024,
+      "n_samples": 77920,
+      "silero_detected": true,
+      "wav_sha256": "0046343b07b06be1b44156b3907a2d163ebf8d7bd79a499e5be270cab3081400"
+    },
+    "tt1-p0079-b": {
+      "eos_sample": 19456,
+      "n_samples": 33040,
+      "silero_detected": true,
+      "wav_sha256": "bad1f5bdfddd634a9806eb3c97ce2bc5e7c64c43b151062b3d99f34357b15c24"
+    },
+    "tt1-p0080-a": {
+      "eos_sample": 65536,
+      "n_samples": 79360,
+      "silero_detected": true,
+      "wav_sha256": "ec9c8f8afb1f71391fa610b48760ee15dc28875f4c3ef67fdf30436874b5c04c"
+    },
+    "tt1-p0080-b": {
+      "eos_sample": 17408,
+      "n_samples": 32480,
+      "silero_detected": true,
+      "wav_sha256": "50dec5b90be4be646d74bd0286b79ef4ccda79f181cbd62c3fcc312140a1a510"
+    },
+    "tt1-p0081-a": {
+      "eos_sample": 10752,
+      "n_samples": 24320,
+      "silero_detected": true,
+      "wav_sha256": "236b6147acae88b1f1a56247582347994508c78050bd1f1a12594b1ecc020396"
+    },
+    "tt1-p0081-b": {
+      "eos_sample": 10752,
+      "n_samples": 24320,
+      "silero_detected": true,
+      "wav_sha256": "236b6147acae88b1f1a56247582347994508c78050bd1f1a12594b1ecc020396"
+    },
+    "tt1-p0082-a": {
+      "eos_sample": 11776,
+      "n_samples": 25760,
+      "silero_detected": true,
+      "wav_sha256": "0fce6c99a5fd3eef1388676a3626737d628069abbe299be801d72c0d6080c222"
+    },
+    "tt1-p0082-b": {
+      "eos_sample": 11776,
+      "n_samples": 25760,
+      "silero_detected": true,
+      "wav_sha256": "0fce6c99a5fd3eef1388676a3626737d628069abbe299be801d72c0d6080c222"
+    },
+    "tt1-p0083-a": {
+      "eos_sample": 14848,
+      "n_samples": 28480,
+      "silero_detected": true,
+      "wav_sha256": "398c641e4f7ddc2cb6176cf4efb024d8352d0a9a45dc58d78f5ab6724fe68e2a"
+    },
+    "tt1-p0083-b": {
+      "eos_sample": 14848,
+      "n_samples": 28480,
+      "silero_detected": true,
+      "wav_sha256": "398c641e4f7ddc2cb6176cf4efb024d8352d0a9a45dc58d78f5ab6724fe68e2a"
+    },
+    "tt1-p0084-a": {
+      "eos_sample": 16384,
+      "n_samples": 28960,
+      "silero_detected": true,
+      "wav_sha256": "4edf90ff2c1ca350b4339d9eac9c2fe361da124e65e3bdca46d95081b1ff210b"
+    },
+    "tt1-p0084-b": {
+      "eos_sample": 16384,
+      "n_samples": 28960,
+      "silero_detected": true,
+      "wav_sha256": "4edf90ff2c1ca350b4339d9eac9c2fe361da124e65e3bdca46d95081b1ff210b"
+    },
+    "tt1-p0085-a": {
+      "eos_sample": 17408,
+      "n_samples": 31040,
+      "silero_detected": true,
+      "wav_sha256": "ec04088a429b70f470dc7d2942d4026bca83ce360382ea3e495f019b535c8951"
+    },
+    "tt1-p0085-b": {
+      "eos_sample": 17408,
+      "n_samples": 31040,
+      "silero_detected": true,
+      "wav_sha256": "ec04088a429b70f470dc7d2942d4026bca83ce360382ea3e495f019b535c8951"
+    },
+    "tt1-p0086-a": {
+      "eos_sample": 15360,
+      "n_samples": 29280,
+      "silero_detected": true,
+      "wav_sha256": "a847573ae6a8f4fc286f174802da54d0a0c102765fa8877ef962a6e72e3fb03c"
+    },
+    "tt1-p0086-b": {
+      "eos_sample": 15360,
+      "n_samples": 29280,
+      "silero_detected": true,
+      "wav_sha256": "a847573ae6a8f4fc286f174802da54d0a0c102765fa8877ef962a6e72e3fb03c"
+    },
+    "tt1-p0087-a": {
+      "eos_sample": 17408,
+      "n_samples": 32000,
+      "silero_detected": true,
+      "wav_sha256": "5fd6edcd94cc0dff2951f3df24af3e24723d6ae83109e1353cd519fb7549cbd8"
+    },
+    "tt1-p0087-b": {
+      "eos_sample": 17408,
+      "n_samples": 32000,
+      "silero_detected": true,
+      "wav_sha256": "5fd6edcd94cc0dff2951f3df24af3e24723d6ae83109e1353cd519fb7549cbd8"
+    },
+    "tt1-p0088-a": {
+      "eos_sample": 12800,
+      "n_samples": 29440,
+      "silero_detected": true,
+      "wav_sha256": "8d52ac6e1455a0e6c62dba7bf1847a6679fc4d98a651f76cf3abcb83c2624eaf"
+    },
+    "tt1-p0088-b": {
+      "eos_sample": 12800,
+      "n_samples": 29440,
+      "silero_detected": true,
+      "wav_sha256": "8d52ac6e1455a0e6c62dba7bf1847a6679fc4d98a651f76cf3abcb83c2624eaf"
+    },
+    "tt1-p0089-a": {
+      "eos_sample": 22016,
+      "n_samples": 34720,
+      "silero_detected": true,
+      "wav_sha256": "e7cf83d52cf3292fb64fcc897c82d35d7ae9f6915771deb95005755b2c162c6e"
+    },
+    "tt1-p0089-b": {
+      "eos_sample": 22016,
+      "n_samples": 34720,
+      "silero_detected": true,
+      "wav_sha256": "e7cf83d52cf3292fb64fcc897c82d35d7ae9f6915771deb95005755b2c162c6e"
+    },
+    "tt1-p0090-a": {
+      "eos_sample": 17408,
+      "n_samples": 31360,
+      "silero_detected": true,
+      "wav_sha256": "0ea35ce5804bd804940ccd44e0cfa22bb118a8794339b09b95a6b7aac7e2a02e"
+    },
+    "tt1-p0090-b": {
+      "eos_sample": 17408,
+      "n_samples": 31360,
+      "silero_detected": true,
+      "wav_sha256": "0ea35ce5804bd804940ccd44e0cfa22bb118a8794339b09b95a6b7aac7e2a02e"
+    },
+    "tt1-p0091-a": {
+      "eos_sample": 11264,
+      "n_samples": 25120,
+      "silero_detected": true,
+      "wav_sha256": "17d130746cd02a6feb01fff631e2e7c46be90581ed0a3f973651a666ad6fc6b3"
+    },
+    "tt1-p0091-b": {
+      "eos_sample": 11264,
+      "n_samples": 25120,
+      "silero_detected": true,
+      "wav_sha256": "17d130746cd02a6feb01fff631e2e7c46be90581ed0a3f973651a666ad6fc6b3"
+    },
+    "tt1-p0092-a": {
+      "eos_sample": 14336,
+      "n_samples": 27200,
+      "silero_detected": true,
+      "wav_sha256": "ca73fe108aa93012dea3e8a98ab5df698520aa60aab0fd9118dd2b78a98211a0"
+    },
+    "tt1-p0092-b": {
+      "eos_sample": 14336,
+      "n_samples": 27200,
+      "silero_detected": true,
+      "wav_sha256": "ca73fe108aa93012dea3e8a98ab5df698520aa60aab0fd9118dd2b78a98211a0"
+    },
+    "tt1-p0093-a": {
+      "eos_sample": 13312,
+      "n_samples": 27040,
+      "silero_detected": true,
+      "wav_sha256": "faf994139ab4be8b47a5cf03fe44a5b93aeb38b1fca30b50843b14ea7618ef06"
+    },
+    "tt1-p0093-b": {
+      "eos_sample": 13312,
+      "n_samples": 27040,
+      "silero_detected": true,
+      "wav_sha256": "faf994139ab4be8b47a5cf03fe44a5b93aeb38b1fca30b50843b14ea7618ef06"
+    },
+    "tt1-p0094-a": {
+      "eos_sample": 13312,
+      "n_samples": 26560,
+      "silero_detected": true,
+      "wav_sha256": "2ac903d58b048a93911901dc760046e7d3edce2ebee423c319211d24390c59b9"
+    },
+    "tt1-p0094-b": {
+      "eos_sample": 13312,
+      "n_samples": 26560,
+      "silero_detected": true,
+      "wav_sha256": "2ac903d58b048a93911901dc760046e7d3edce2ebee423c319211d24390c59b9"
+    },
+    "tt1-p0095-a": {
+      "eos_sample": 17920,
+      "n_samples": 30560,
+      "silero_detected": true,
+      "wav_sha256": "bc8da75861c2dfb496dbf0a19007696c8d75f9a77d1b0ab4f9de8fc307803595"
+    },
+    "tt1-p0095-b": {
+      "eos_sample": 17920,
+      "n_samples": 30560,
+      "silero_detected": true,
+      "wav_sha256": "bc8da75861c2dfb496dbf0a19007696c8d75f9a77d1b0ab4f9de8fc307803595"
+    },
+    "tt1-p0096-a": {
+      "eos_sample": 13312,
+      "n_samples": 25280,
+      "silero_detected": true,
+      "wav_sha256": "c7554814ebc710730e15a7f69eec5ca36955d374f78d28159ffba373d10631f6"
+    },
+    "tt1-p0096-b": {
+      "eos_sample": 13312,
+      "n_samples": 25280,
+      "silero_detected": true,
+      "wav_sha256": "c7554814ebc710730e15a7f69eec5ca36955d374f78d28159ffba373d10631f6"
+    },
+    "tt1-p0097-a": {
+      "eos_sample": 15360,
+      "n_samples": 28960,
+      "silero_detected": true,
+      "wav_sha256": "a78d3e058c56067c1e160ddcbe732a51fbf0b976cd0c3f0611cee7066102eba7"
+    },
+    "tt1-p0097-b": {
+      "eos_sample": 15360,
+      "n_samples": 28960,
+      "silero_detected": true,
+      "wav_sha256": "a78d3e058c56067c1e160ddcbe732a51fbf0b976cd0c3f0611cee7066102eba7"
+    },
+    "tt1-p0098-a": {
+      "eos_sample": 17920,
+      "n_samples": 35680,
+      "silero_detected": true,
+      "wav_sha256": "6c742a88f9f52506a389e916cfa49c97b3814384e1ca2e58c8ab0e17c7765fa5"
+    },
+    "tt1-p0098-b": {
+      "eos_sample": 17920,
+      "n_samples": 35680,
+      "silero_detected": true,
+      "wav_sha256": "6c742a88f9f52506a389e916cfa49c97b3814384e1ca2e58c8ab0e17c7765fa5"
+    },
+    "tt1-p0099-a": {
+      "eos_sample": 22528,
+      "n_samples": 35040,
+      "silero_detected": true,
+      "wav_sha256": "860ac1faf0aa59b0068a69f9be2f617fc85f2c10b8e973d32c87dd8ecf8f9ca1"
+    },
+    "tt1-p0099-b": {
+      "eos_sample": 22528,
+      "n_samples": 35040,
+      "silero_detected": true,
+      "wav_sha256": "860ac1faf0aa59b0068a69f9be2f617fc85f2c10b8e973d32c87dd8ecf8f9ca1"
+    },
+    "tt1-p0100-a": {
+      "eos_sample": 21504,
+      "n_samples": 34240,
+      "silero_detected": true,
+      "wav_sha256": "e02c9a4d678add9c9aef68f08f422b3d8c321ff059c0fe00c71097277bf6145e"
+    },
+    "tt1-p0100-b": {
+      "eos_sample": 21504,
+      "n_samples": 34240,
+      "silero_detected": true,
+      "wav_sha256": "e02c9a4d678add9c9aef68f08f422b3d8c321ff059c0fe00c71097277bf6145e"
+    },
+    "tt1-p0101-a": {
+      "eos_sample": 12288,
+      "n_samples": 24960,
+      "silero_detected": true,
+      "wav_sha256": "f3403e3036734a39b8ed29d8260570320379d6bd8c9e9d9506939290577eefec"
+    },
+    "tt1-p0101-b": {
+      "eos_sample": 12288,
+      "n_samples": 24960,
+      "silero_detected": true,
+      "wav_sha256": "f3403e3036734a39b8ed29d8260570320379d6bd8c9e9d9506939290577eefec"
+    },
+    "tt1-p0102-a": {
+      "eos_sample": 12288,
+      "n_samples": 25440,
+      "silero_detected": true,
+      "wav_sha256": "041bf52e8107a99f91eb757640215de2aab34d3de7f4a8abe947f9b1e031c1f5"
+    },
+    "tt1-p0102-b": {
+      "eos_sample": 12288,
+      "n_samples": 25440,
+      "silero_detected": true,
+      "wav_sha256": "041bf52e8107a99f91eb757640215de2aab34d3de7f4a8abe947f9b1e031c1f5"
+    },
+    "tt1-p0103-a": {
+      "eos_sample": 14848,
+      "n_samples": 28000,
+      "silero_detected": true,
+      "wav_sha256": "94ecddd5138b415d45e045ee9bddd8ec4935f68361dd369b5c14de3fba2610aa"
+    },
+    "tt1-p0103-b": {
+      "eos_sample": 14848,
+      "n_samples": 28000,
+      "silero_detected": true,
+      "wav_sha256": "94ecddd5138b415d45e045ee9bddd8ec4935f68361dd369b5c14de3fba2610aa"
+    },
+    "tt1-p0104-a": {
+      "eos_sample": 19456,
+      "n_samples": 32480,
+      "silero_detected": true,
+      "wav_sha256": "c0e43e0d6e80aaeb502ddf89308b882c201eb7c3cbc7d0fce48ffd625bfcb927"
+    },
+    "tt1-p0104-b": {
+      "eos_sample": 19456,
+      "n_samples": 32480,
+      "silero_detected": true,
+      "wav_sha256": "c0e43e0d6e80aaeb502ddf89308b882c201eb7c3cbc7d0fce48ffd625bfcb927"
+    },
+    "tt1-p0105-a": {
+      "eos_sample": 12288,
+      "n_samples": 26240,
+      "silero_detected": true,
+      "wav_sha256": "bfc4c1fee2a07dbaf2ac3b570a9ee291929942b1a60447e46929a42c0d790051"
+    },
+    "tt1-p0105-b": {
+      "eos_sample": 12288,
+      "n_samples": 26240,
+      "silero_detected": true,
+      "wav_sha256": "bfc4c1fee2a07dbaf2ac3b570a9ee291929942b1a60447e46929a42c0d790051"
+    },
+    "tt1-p0106-a": {
+      "eos_sample": 14848,
+      "n_samples": 27200,
+      "silero_detected": true,
+      "wav_sha256": "54408bf5500b639bcc5b660a3f32549149b8c4accd611a67ba67d96c439c95ac"
+    },
+    "tt1-p0106-b": {
+      "eos_sample": 14848,
+      "n_samples": 27200,
+      "silero_detected": true,
+      "wav_sha256": "54408bf5500b639bcc5b660a3f32549149b8c4accd611a67ba67d96c439c95ac"
+    },
+    "tt1-p0107-a": {
+      "eos_sample": 13824,
+      "n_samples": 28000,
+      "silero_detected": true,
+      "wav_sha256": "9745f1b2430917568ffa498e3a221d0659771d7d4162715dc0592cfaa7334db9"
+    },
+    "tt1-p0107-b": {
+      "eos_sample": 13824,
+      "n_samples": 28000,
+      "silero_detected": true,
+      "wav_sha256": "9745f1b2430917568ffa498e3a221d0659771d7d4162715dc0592cfaa7334db9"
+    },
+    "tt1-p0108-a": {
+      "eos_sample": 12800,
+      "n_samples": 27040,
+      "silero_detected": true,
+      "wav_sha256": "89a1b8b1dc248184de45b081343458743a8a30027d016cc830d5a89de6866173"
+    },
+    "tt1-p0108-b": {
+      "eos_sample": 12800,
+      "n_samples": 27040,
+      "silero_detected": true,
+      "wav_sha256": "89a1b8b1dc248184de45b081343458743a8a30027d016cc830d5a89de6866173"
+    },
+    "tt1-p0109-a": {
+      "eos_sample": 18944,
+      "n_samples": 31040,
+      "silero_detected": true,
+      "wav_sha256": "b31af875f90a7bbf36789e2e7be162cef84b4ebbcefaf7b371c628a5da235061"
+    },
+    "tt1-p0109-b": {
+      "eos_sample": 18944,
+      "n_samples": 31040,
+      "silero_detected": true,
+      "wav_sha256": "b31af875f90a7bbf36789e2e7be162cef84b4ebbcefaf7b371c628a5da235061"
+    },
+    "tt1-p0110-a": {
+      "eos_sample": 11264,
+      "n_samples": 25120,
+      "silero_detected": true,
+      "wav_sha256": "f49f008729fbace9400594e35b442cb7f8e6e0b91cff328155127942c58ea639"
+    },
+    "tt1-p0110-b": {
+      "eos_sample": 11264,
+      "n_samples": 25120,
+      "silero_detected": true,
+      "wav_sha256": "f49f008729fbace9400594e35b442cb7f8e6e0b91cff328155127942c58ea639"
+    },
+    "tt1-p0111-a": {
+      "eos_sample": 64000,
+      "n_samples": 77920,
+      "silero_detected": true,
+      "wav_sha256": "b878087e65f9aca311245f381c8ff999e1b8955edf1b1206dafbec2aef41f36a"
+    },
+    "tt1-p0111-b": {
+      "eos_sample": 31744,
+      "n_samples": 43680,
+      "silero_detected": true,
+      "wav_sha256": "1c172d5842ae32197d11f0ad9260b8bdd6a6e22ffa023eb550d5dfb67869a14f"
+    },
+    "tt1-p0112-a": {
+      "eos_sample": 58368,
+      "n_samples": 71360,
+      "silero_detected": true,
+      "wav_sha256": "bc6b6e32b9c272ae16f72741c64a39ce17b8251d6315a9b73dd5267444ec12bd"
+    },
+    "tt1-p0112-b": {
+      "eos_sample": 28672,
+      "n_samples": 40800,
+      "silero_detected": true,
+      "wav_sha256": "3e7ef3936ecc611a2e355a6edb2b61ccf83c1fa3b4cd2876607f5c0a5ba23304"
+    },
+    "tt1-p0114-a": {
+      "eos_sample": 56832,
+      "n_samples": 71360,
+      "silero_detected": true,
+      "wav_sha256": "edbdd1a4b824875b096b14ca8a02ef06616ed17a933f3efab8b0448d9bbec7cb"
+    },
+    "tt1-p0114-b": {
+      "eos_sample": 37376,
+      "n_samples": 49760,
+      "silero_detected": true,
+      "wav_sha256": "347a273be9486a65aeac9782c1ba47d57b8ae9fcd73c8dbda72ce285c70299bc"
+    },
+    "tt1-p0115-a": {
+      "eos_sample": 51712,
+      "n_samples": 65120,
+      "silero_detected": true,
+      "wav_sha256": "b8c627ad75bcd1c2e05327b5e7827137f18c8017dcbd836b2b9d8d75219e456d"
+    },
+    "tt1-p0115-b": {
+      "eos_sample": 30720,
+      "n_samples": 43600,
+      "silero_detected": true,
+      "wav_sha256": "4df8293f9eeec2b82ed0200f147820d09908772719376af7e0d06606fa181f0d"
+    },
+    "tt1-p0117-a": {
+      "eos_sample": 63488,
+      "n_samples": 76960,
+      "silero_detected": true,
+      "wav_sha256": "ca48306641952f5b1d6966c8bc3774d214c60a69d10e17c0ec1f9a1018d2735a"
+    },
+    "tt1-p0117-b": {
+      "eos_sample": 35840,
+      "n_samples": 47760,
+      "silero_detected": true,
+      "wav_sha256": "9d989f8fc64e215b4133c4599e08fbf1891f5b59ae9453457d082f34157c1af9"
+    },
+    "tt1-p0121-a": {
+      "eos_sample": 59904,
+      "n_samples": 74400,
+      "silero_detected": true,
+      "wav_sha256": "5e0da4b99bf107238b03f62978b070d8fcaa8aa527943828b858aa56c63b15dd"
+    },
+    "tt1-p0121-b": {
+      "eos_sample": 34816,
+      "n_samples": 47520,
+      "silero_detected": true,
+      "wav_sha256": "3d1d689f809d36c67172a1abc4ef8ce162305b6a16a01245aa4e4eaf17b9ec36"
+    },
+    "tt1-p0123-a": {
+      "eos_sample": 89088,
+      "n_samples": 103200,
+      "silero_detected": true,
+      "wav_sha256": "2a9657fcd32485206800f3f099be90cfcf169c691b2da6e04915e1893fa36d4c"
+    },
+    "tt1-p0123-b": {
+      "eos_sample": 51200,
+      "n_samples": 63360,
+      "silero_detected": true,
+      "wav_sha256": "458531e31570248f958047763c0bfe8875ed9bcb7ca8d3a7eb41c73c9a1e066e"
+    },
+    "tt1-p0124-a": {
+      "eos_sample": 65536,
+      "n_samples": 78880,
+      "silero_detected": true,
+      "wav_sha256": "a72af3bcbcaee6fb381e634bd90306fd6244009c0bf2e31dd87d9e264d70b67d"
+    },
+    "tt1-p0124-b": {
+      "eos_sample": 43520,
+      "n_samples": 56240,
+      "silero_detected": true,
+      "wav_sha256": "70ffe78b6898e8826ac6b3c8dc30ffeacddfed93b3e785c45f902836addf8b2d"
+    },
+    "tt1-p0125-a": {
+      "eos_sample": 65024,
+      "n_samples": 79040,
+      "silero_detected": true,
+      "wav_sha256": "395d383dd57a9ade770ef56a41277d7ce749bc411d83bae55e3f8417c7dd0f75"
+    },
+    "tt1-p0125-b": {
+      "eos_sample": 36864,
+      "n_samples": 49760,
+      "silero_detected": true,
+      "wav_sha256": "d9393cc6da0efcc44ab493f607bb5aec6bbb288b28c0c534dc3efa6e50f71418"
+    },
+    "tt1-p0126-a": {
+      "eos_sample": 64000,
+      "n_samples": 80000,
+      "silero_detected": true,
+      "wav_sha256": "a7ae7a211391b9446054135039da0eeef026b2d7330c2d5f6832af0ddb441a56"
+    },
+    "tt1-p0126-b": {
+      "eos_sample": 32768,
+      "n_samples": 45200,
+      "silero_detected": true,
+      "wav_sha256": "571cd6143110d45772c8ebaa2b0430ff03ab5830e3a0f23775017298be34b3ac"
+    },
+    "tt1-p0127-a": {
+      "eos_sample": 65024,
+      "n_samples": 78080,
+      "silero_detected": true,
+      "wav_sha256": "328480d9a560b7dad7c3bf0e48eff7d42933f1f9f0785aad7c158d7b8d2a5d76"
+    },
+    "tt1-p0127-b": {
+      "eos_sample": 43520,
+      "n_samples": 55680,
+      "silero_detected": true,
+      "wav_sha256": "889a42df1d592b047bae72ada606aac414aae880d0fb71264435371778448e64"
+    },
+    "tt1-p0129-a": {
+      "eos_sample": 74752,
+      "n_samples": 88800,
+      "silero_detected": true,
+      "wav_sha256": "649e3d664d4367f797047d2943c90902313ef21f777217f9e96ffd21c4441032"
+    },
+    "tt1-p0129-b": {
+      "eos_sample": 52224,
+      "n_samples": 64720,
+      "silero_detected": true,
+      "wav_sha256": "aa0b90087bf59ea78c7427526ca96927f0af24d55316888f3425c0626207a29a"
+    },
+    "tt1-p0132-a": {
+      "eos_sample": 57856,
+      "n_samples": 70400,
+      "silero_detected": true,
+      "wav_sha256": "f81d64b93f513f19b82c12baafdd1d785478494525fc045be9dfcdcde9ba40f5"
+    },
+    "tt1-p0132-b": {
+      "eos_sample": 34304,
+      "n_samples": 47120,
+      "silero_detected": true,
+      "wav_sha256": "472925ddf38b0040aeaeb2f200344f5761c7c638e8ec8023c15a6bce41c4548f"
+    },
+    "tt1-p0133-a": {
+      "eos_sample": 63488,
+      "n_samples": 77120,
+      "silero_detected": true,
+      "wav_sha256": "e55511e494177d37b6a68971947c2250468faafab29d8f59d97d5dea2fca7546"
+    },
+    "tt1-p0133-b": {
+      "eos_sample": 42496,
+      "n_samples": 54640,
+      "silero_detected": true,
+      "wav_sha256": "e7795a0ff645b998264c0922896ea1e2b50cf9be55e6dc31de8724c83e43b853"
+    },
+    "tt1-p0134-a": {
+      "eos_sample": 60416,
+      "n_samples": 73920,
+      "silero_detected": true,
+      "wav_sha256": "9d1440862b7ffd07240a8faefeff271e327abb56b7ef759e80c7d54c8f070646"
+    },
+    "tt1-p0134-b": {
+      "eos_sample": 47104,
+      "n_samples": 60000,
+      "silero_detected": true,
+      "wav_sha256": "fa908444d847034a726c27614d3c6c7637264443317dba59c457e64082231c3b"
+    },
+    "tt1-p0137-a": {
+      "eos_sample": 73216,
+      "n_samples": 86400,
+      "silero_detected": true,
+      "wav_sha256": "f2f591919d458e58987f835bfd3afdd7a82f8409546896c24450cb58e247d01e"
+    },
+    "tt1-p0137-b": {
+      "eos_sample": 37888,
+      "n_samples": 50720,
+      "silero_detected": true,
+      "wav_sha256": "4f75d7959c87dcb21425295ff7aae7c44d4324d5065113f13d016ad29a79f27a"
+    },
+    "tt1-p0139-a": {
+      "eos_sample": 65536,
+      "n_samples": 78880,
+      "silero_detected": true,
+      "wav_sha256": "0d589f5c72502af97b9c17e0a3defb14407eb39ffbab81ef59d687ce574bd936"
+    },
+    "tt1-p0139-b": {
+      "eos_sample": 36352,
+      "n_samples": 49040,
+      "silero_detected": true,
+      "wav_sha256": "92fffca4b3921a3ca43bd25022dfa37747e9fc03824a94144b87e139756c5b3d"
+    },
+    "tt1-p0140-a": {
+      "eos_sample": 83456,
+      "n_samples": 96000,
+      "silero_detected": true,
+      "wav_sha256": "ce98d705063603e5389252a4620e0c6330a0331acab334774d4c8decc4a09fa6"
+    },
+    "tt1-p0140-b": {
+      "eos_sample": 45056,
+      "n_samples": 57600,
+      "silero_detected": true,
+      "wav_sha256": "0bba45b2789f34c99a37ada49c97877d90edd04fd1132729fbd229e2ca455cbe"
+    },
+    "tt1-p0141-a": {
+      "eos_sample": 74240,
+      "n_samples": 87200,
+      "silero_detected": true,
+      "wav_sha256": "74bc98c3cebaa35caa2aa768f9b24da8d5f02f4030442ee2d4c9b7ab99a381d5"
+    },
+    "tt1-p0141-b": {
+      "eos_sample": 50688,
+      "n_samples": 63440,
+      "silero_detected": true,
+      "wav_sha256": "eb38543afddf2749e47a41f8cf695e2caa30ed676ae24e4eaea83fc84c58025a"
+    },
+    "tt1-p0142-a": {
+      "eos_sample": 84992,
+      "n_samples": 98560,
+      "silero_detected": true,
+      "wav_sha256": "94ecf9b9e79c049f444301da2d85912909485de6231947ebce4d088935c474fc"
+    },
+    "tt1-p0142-b": {
+      "eos_sample": 60416,
+      "n_samples": 73280,
+      "silero_detected": true,
+      "wav_sha256": "0061e7e50df2fab07142eeb6fda2e6effef880a1f27d77b7230f8af95bae28d3"
+    },
+    "tt1-p0143-a": {
+      "eos_sample": 90112,
+      "n_samples": 103520,
+      "silero_detected": true,
+      "wav_sha256": "31ef77dfa88f866471d10b1e65679b7f72a4c0071d2ecf1d84bcf68f1532b41d"
+    },
+    "tt1-p0143-b": {
+      "eos_sample": 63488,
+      "n_samples": 77440,
+      "silero_detected": true,
+      "wav_sha256": "5fe3dbc939bed12132b5bf56b03b7e03830a33d0b5281d361ac87c13585b111e"
+    },
+    "tt1-p0144-a": {
+      "eos_sample": 92672,
+      "n_samples": 109600,
+      "silero_detected": true,
+      "wav_sha256": "0471c656d9391c0692e6ab8743b1c838af5029308ce51f63b4d52d6ebe82b80f"
+    },
+    "tt1-p0144-b": {
+      "eos_sample": 53248,
+      "n_samples": 65760,
+      "silero_detected": true,
+      "wav_sha256": "ff89d4550ce7c2474ad04f4f2db39f654d6ddc3913430c65be657c23cc826f2f"
+    },
+    "tt1-p0145-a": {
+      "eos_sample": 76288,
+      "n_samples": 91200,
+      "silero_detected": true,
+      "wav_sha256": "c8ae0cfb8dbfb0afe4f2f2e2150cbce4b5767e541604fce8d8f2848b6e9c73c9"
+    },
+    "tt1-p0145-b": {
+      "eos_sample": 53760,
+      "n_samples": 66480,
+      "silero_detected": true,
+      "wav_sha256": "38ce27bbdd5cc11281eb130588e83ce28f13f52cda5e38cf764b03ea3ff80793"
+    }
+  },
+  "hop_samples": 512,
+  "pins": {
+    "archive": "ae2c499d5f1868c0cf5812f9ba0ed51f24a522f7503413b50f58e04139721621",
+    "manifest": "f27786317203b724c859c9da5d85f56ab1cac07f25ef84dfeaab77bd3fafc46f",
+    "silero_v6": "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2"
+  },
+  "protocol": "aa-forced-endpoint-v1",
+  "threshold": 0.5
+}
