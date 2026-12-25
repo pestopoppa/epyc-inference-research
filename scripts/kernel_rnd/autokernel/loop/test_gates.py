@@ -1,11 +1,14 @@
 """The gates, and the one property that makes them gates: order."""
-import ast
+import contextlib
 import hashlib
 import inspect
+import io
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -14,24 +17,86 @@ from types import SimpleNamespace
 from autokernel.loop import archive, gates, gdn_reference
 
 
-def _function_node(source, name):
-    """Return one complete function node without coupling tests to source spelling."""
-    nodes = [node for node in ast.walk(ast.parse(source))
-             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-             and node.name == name]
-    assert len(nodes) == 1, f"expected one {name}, found {len(nodes)}"
-    return nodes[0]
+def _callbacks(**values):
+    return {name: (lambda value=value: value) for name, value in values.items()}
 
 
-def _function(source, name):
-    return ast.unparse(_function_node(source, name))
+def _drive_gate(*, cpu, changed, symbol="ggml_compute_forward_x", surface=None,
+                compile_ok=True, scope=("MUL_MAT",), anchor_relative=False, store=None):
+    """Run the REAL `run._gate_for` gate against fakes; return (result, event log)."""
+    from autokernel.loop import run as loop_run
+    log = []
 
+    def git(_tree, *argv):
+        log.append(("git", argv[0]))
+        if "--name-only" in argv:
+            return "\n".join(changed)
+        if "--others" in argv:
+            return ""
+        return "HEAD-text" if argv[0] == "rev-parse" else ""
 
-def _calls(node, name):
-    """Find semantic calls by final function name, independent of call formatting."""
-    return [call for call in ast.walk(node) if isinstance(call, ast.Call)
-            and ((isinstance(call.func, ast.Name) and call.func.id == name)
-                 or (isinstance(call.func, ast.Attribute) and call.func.attr == name))]
+    def local_compiles(*_a, **_k):
+        log.append(("compile",))
+        return gates.Verdict("compile", compile_ok, "" if compile_ok else "boom")
+
+    def correctness(*_a, **_k):
+        log.append(("correctness", _k.get("require_reference")))
+        return gates.Verdict("correctness", not anchor_relative, "MUL_MAT failed on ROCm0")
+
+    def gate_side_effect(name):
+        def fake(*_a, **_k):
+            log.append((name,))
+            return gates.Verdict(name, True)
+        return fake
+
+    def anchor_gate(op):
+        log.append(("anchor_gate", op))
+        return gates.Verdict("correctness", False, "MUL_MAT failed on ROCm0")
+
+    worker = SimpleNamespace(worktree=Path(tempfile.mkdtemp()), build_dir=Path("/cand"), name="w")
+    for rel in changed:
+        (worker.worktree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (worker.worktree / rel).write_text("src")
+    hypothesis = SimpleNamespace(
+        runtime_pair=None, mechanism_id="m1", target_symbol=symbol,
+        target_surface=surface or changed[0])
+    window = mock.MagicMock()
+    window.__enter__.side_effect = lambda: log.append(("window+",))
+    window.__exit__.side_effect = lambda *a: log.append(("window-",)) or False
+    kwargs = dict(
+        recorded_gate=lambda gate: gate, build_cpu_list="0-1", runtime_preparation={},
+        long_identity_targets=[None], tg=0, local_op_correctness=correctness,
+        direct_launch=lambda: None, runtime_env_keys=(), cpu_screen=None, build_jobs=1,
+        cpu_launch=lambda: cpu, local_compiles=local_compiles, runtime_probe_enabled=False,
+        screen_confirmation=None,
+        recipe=SimpleNamespace(cmake_defines=lambda: {}), lane_binding=None, screen_prepared={},
+        ubatch=1, keep_numerics={}, keep_the_diff=lambda w, h: log.append(("keep_the_diff",)),
+        args=SimpleNamespace(store=store or tempfile.mkdtemp(), model="/m", target_id=None),
+        screen_state=None, cpu_measurement_window=lambda: window, frozen_requests=(),
+        lane_peer_serving={}, suite_preflight=SimpleNamespace(refusal=lambda *a: None),
+        anchor_build=[Path("/anchor")], anchor_gate=anchor_gate,
+        runtime_enabled=lambda: False, pp=1)
+    patches = [
+        mock.patch.object(archive, "_git", side_effect=git),
+        mock.patch.object(gates, "affected_op_scope", return_value=tuple(scope)),
+        mock.patch.object(gates, "deterministic", side_effect=gate_side_effect("deterministic")),
+        mock.patch.object(gates, "no_fallback_dispatch",
+                          side_effect=gate_side_effect("no_fallback_dispatch")),
+        mock.patch.object(gates, "check_cpu_gdn_reference",
+                          side_effect=gate_side_effect("gdn_reference")),
+        mock.patch.object(gates, "check_cpu_route_reference",
+                          side_effect=gate_side_effect("route_reference")),
+        *([] if anchor_relative else [mock.patch.object(
+            gates, "anchor_relative_correctness", side_effect=lambda verdict, _anchor: verdict)]),
+        mock.patch.object(gates, "gpu_graph_pool_hold_refusal", return_value=None),
+        mock.patch.object(loop_run, "_cpu_arm", return_value=SimpleNamespace(launch_env={})),
+    ]
+    with contextlib.ExitStack() as stack:
+        for patch in patches:
+            stack.enter_context(patch)
+        gate = loop_run._gate_for(worker, **kwargs)
+        result = gate(hypothesis, [])
+    return result, log
 
 
 def _champion_build(dest, targets=gates.DEFAULT_TARGETS):
@@ -114,68 +179,31 @@ class HardenedCandidateGates(unittest.TestCase):
         self.assertIn("fallback event", verdict.reason)
 
     def test_live_gate_chain_names_both_hardenings(self):
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        gate_node = next(node for node in ast.walk(ast.parse(source))
-                         if isinstance(node, ast.FunctionDef) and node.name == "gate")
-        body = ast.unparse(gate_node)
-        self.assertIn("gates.deterministic", body)
-        self.assertIn("gates.no_fallback_dispatch", body)
+        _result, log = _drive_gate(cpu=False, changed=["ggml/src/ggml-cuda/a.cu"])
+        names = [event[0] for event in log]
+        self.assertIn("deterministic", names)
+        self.assertIn("no_fallback_dispatch", names)
 
     def test_the_runner_passes_callables_not_evaluated_verdicts(self):
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        # Phase wrappers now own build/compute admission. The checks retain lazy
-        # callables so no oracle can observe an unbuilt candidate.
-        gate = _function_node(source, "gate")
-        builds = [node for node in gate.body if isinstance(node, ast.Assign)
-                  and any(isinstance(target, ast.Name) and target.id == "checks" for target in node.targets)
-                  and isinstance(node.value, ast.List) and node.value.elts
-                  and isinstance(node.value.elts[0], ast.Lambda)
-                  and ast.unparse(node.value.elts[0].body.func) == "local_compiles"]
-        build, = builds
-        self.assertEqual(len(build.value.elts), 1)
-        oracle_branch = gate.body[gate.body.index(build) + 1]
-        self.assertEqual(ast.unparse(oracle_branch.test), "cpu_launch")
-        for branch in (oracle_branch.body, oracle_branch.orelse):
-            extension = next(node.value for node in branch if isinstance(node, ast.Expr))
-            self.assertEqual(ast.unparse(extension.func), "checks.extend")
-            self.assertIsInstance(extension.args[0], ast.GeneratorExp)
-            callback = extension.args[0].elt
-            self.assertIsInstance(callback, ast.Lambda)
-            self.assertTrue(_calls(callback, "local_op_correctness"))
-        parents = {child: node for node in ast.walk(gate) for child in ast.iter_child_nodes(node)}
-        for call in _calls(gate, "local_op_correctness"):
-            ancestors, cursor = [], call
-            while cursor in parents:
-                cursor = parents[cursor]
-                ancestors.append(cursor)
-            self.assertTrue(any(isinstance(node, ast.Lambda) for node in ancestors),
-                            "correctness executed eagerly instead of through a callback")
-            self.assertTrue(any(
-                isinstance(node, ast.Call) and ast.unparse(node.func) in {"checks.extend", "gates.run_all"}
-                or isinstance(node, ast.Assign) and any(
-                    isinstance(target, ast.Name) and target.id == "checks" for target in node.targets)
-                for node in ancestors), "correctness callback is outside the gate chain")
-        # CPU run_all consumes compile first, then the callbacks appended above.
-        self.assertEqual(ast.unparse(gate.body[-1]), "return gates.run_all(*checks)")
-        # GPU must finish its build and return on refusal BEFORE entering the
-        # measurement phase that consumes those same correctness callbacks.
-        gpu = gate.body[-2]
-        self.assertEqual(ast.unparse(gpu.test), "not cpu_launch")
-        self.assertEqual(ast.unparse(gpu.body[0]), "compiled = checks.pop(0)()")
-        self.assertEqual(ast.unparse(gpu.body[1].test), "not compiled.passed")
-        self.assertEqual(ast.unparse(gpu.body[1].body[0]), "return (False, [compiled])")
-        measurement = gpu.body[2]
-        self.assertIsInstance(measurement, ast.With)
-        self.assertEqual(ast.unparse(measurement.items[0].context_expr), "cpu_measurement_window()")
-        self.assertEqual(ast.unparse(measurement.body[0]), "passed, verdicts = gates.run_all(*checks)")
-        compile_wrapper = _function_node(source, "_local_compiles_impl")
-        build_phase = next(node for node in compile_wrapper.body if isinstance(node, ast.With))
-        self.assertTrue(_calls(build_phase.items[0].context_expr, "build"))
-        self.assertTrue(_calls(build_phase, "compiles"))
-        correctness_wrapper = _function_node(source, "local_op_correctness")
-        self.assertIsInstance(correctness_wrapper.body[0], ast.With)
-        self.assertTrue(_calls(correctness_wrapper.body[0].items[0].context_expr, "cpu_measurement_window"))
-        self.assertTrue(_calls(correctness_wrapper.body[0], "op_correctness"))
+        # A failed build short-circuits BEFORE any oracle runs (GPU and CPU alike).
+        for cpu in (False, True):
+            (passed, verdicts), log = _drive_gate(
+                cpu=cpu, changed=["ggml/src/ggml-cuda/a.cu"], compile_ok=False)
+            self.assertFalse(passed)
+            self.assertEqual([v.gate for v in verdicts], ["compile"], cpu)
+            self.assertNotIn("correctness", [e[0] for e in log], cpu)
+        # GPU: build completes first, then the oracle runs inside the measurement window.
+        (passed, verdicts), log = _drive_gate(cpu=False, changed=["ggml/src/ggml-cuda/a.cu"])
+        names = [e[0] for e in log]
+        self.assertTrue(passed)
+        self.assertEqual(verdicts[0].gate, "compile")
+        self.assertLess(names.index("compile"), names.index("window+"))
+        self.assertLess(names.index("window+"), names.index("correctness"))
+        self.assertLess(names.index("correctness"), names.index("window-"))
+        # CPU: compile still precedes the correctness callbacks.
+        _result, log = _drive_gate(cpu=True, changed=["ggml/src/ggml-cpu/x.cpp"])
+        names = [e[0] for e in log]
+        self.assertLess(names.index("compile"), names.index("correctness"))
 
 
 class ARefusedPatchMustSurviveTheReset(unittest.TestCase):
@@ -188,29 +216,27 @@ class ARefusedPatchMustSurviveTheReset(unittest.TestCase):
     """
 
     def test_the_runner_saves_the_diff_before_gating(self):
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        self.assertIn("def keep_the_diff(", source)
-        # It must run BEFORE the gate, because a failed build still leaves a patch
-        # worth reading and that is the last moment it exists on disk.
-        gate_node = next(node for node in ast.walk(ast.parse(source))
-                         if isinstance(node, ast.FunctionDef) and node.name == "gate")
-        # `keep_the_diff` takes the LANE as well as the hypothesis since the gate
-        # became per-worker: with concurrent lanes a bare `<mechanism>.patch` is two
-        # lanes overwriting one file, which loses diffs the same way run 9 did. The
-        # property under test is the ORDER, so match the call, not one spelling of
-        # its argument list.
-        calls = {ast.unparse(node.func): node.lineno for node in ast.walk(gate_node)
-                 if isinstance(node, ast.Call)}
-        self.assertLess(calls["keep_the_diff"], calls["local_compiles"])
+        # The diff is kept BEFORE the build: a failed build still leaves a patch worth reading.
+        for compile_ok in (True, False):
+            _result, log = _drive_gate(cpu=False, changed=["ggml/src/ggml-cuda/a.cu"],
+                                       compile_ok=compile_ok)
+            names = [event[0] for event in log]
+            self.assertLess(names.index("keep_the_diff"), names.index("compile"))
+
+    def test_the_diff_keeper_writes_through_retain_patch_per_lane(self):
+        from autokernel.loop import run as loop_run
+        args = SimpleNamespace(store="/store", lineage_capture=False)
+        worker = SimpleNamespace(worktree=Path("/wt"), name="lane3")
+        with mock.patch.object(archive, "retain_patch", return_value=None) as retain:
+            self.assertIsNone(loop_run._keep_the_diff_impl(
+                args, worker, SimpleNamespace(mechanism_id="mech")))
+        retain.assert_called_once_with("/store", Path("/wt"), lane="lane3", mechanism_id="mech")
 
     def test_an_empty_diff_writes_nothing(self):
-        """An actor that changed nothing must not leave an empty patch file that
-        later reads as a real attempt."""
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        self.assertIn("archive.retain_patch", _function(source, "_keep_the_diff_impl"))
-        body = inspect.getsource(archive.retain_patch)
-        self.assertIn("if not patch:", body)
-        self.assertIn("return None", body)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(archive, "capture_patch", return_value=None):
+            self.assertIsNone(archive.retain_patch(Path(tmp), Path("/wt"), lane="lane3"))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 class AnOracleThatCannotRunIsNotAFailedPatch(unittest.TestCase):
@@ -296,14 +322,14 @@ class AnOracleThatCannotRunIsNotAFailedPatch(unittest.TestCase):
             self.assertIs(gates.anchor_relative_correctness(
                 verdict, anchor(gates.Verdict("op", True))), verdict)
         self.assertEqual(calls, [])
-        body = (Path(gates.__file__).parent / "run.py").read_text(encoding="utf-8")
-        call, = _calls(_function_node(body, "gate"), "anchor_relative_correctness")
-        self.assertEqual(ast.unparse(call.args[0].func), "local_op_correctness")
-        self.assertEqual(ast.unparse(call.args[0].args[0]), "worker.build_dir")
-        self.assertTrue(next(keyword.value.value for keyword in call.args[0].keywords
-                             if keyword.arg == "require_reference"))
-        self.assertIsInstance(call.args[1], ast.Lambda)
-        self.assertEqual(ast.unparse(call.args[1].body), "_anchor_gate(op)")
+        # Wiring: the REAL GPU gate asks for the seeded reference and consults the anchor
+        # for that refusal, converting a shared failure into oracle_unavailable.
+        (passed, verdicts), log = _drive_gate(
+            cpu=False, changed=["ggml/src/ggml-cuda/a.cu"], anchor_relative=True)
+        self.assertFalse(passed)
+        self.assertIn(("correctness", True), log)
+        self.assertIn(("anchor_gate", "MUL_MAT"), log)
+        self.assertEqual(verdicts[-1].gate, "oracle_unavailable")
 
     def test_a_pass_requires_proof_the_suite_executed(self):
         ran = ("Backend 1/2: ROCm0\n  1139/1139 tests passed\n"
@@ -1054,18 +1080,20 @@ class AffectedOpAndIndependentReference(unittest.TestCase):
     def test_ops_cpp_route_leaves_the_gated_delta_net_rule_alone(self):
         path = "ggml/src/ggml-cpu/ops.cpp"
         self.assertIsNone(gates.cpu_source_route(path, "ggml_compute_forward_gated_delta_net_f32"))
-        # run.py runs the widened-route reference only for an edit a route governs:
+        # The real gate runs the widened-route reference only for an edit a route governs:
         # ops.cpp now hosts a route, and a GDN edit there must not acquire (and fail) it.
-        source = (Path(__file__).resolve().parent / "run.py").read_text(encoding="utf-8")
-        self.assertIn("route_edit = len(changed) == 1 and changed[0] in route_paths and \\\n"
-                      "                gates.cpu_source_route(changed[0], "
-                      "hypothesis.target_symbol) is not None", source)
-        self.assertEqual(source.count("if cpu_launch and (route_edit or multi_edit):"), 2)
+        with mock.patch.object(gates, "admit_cpu_route") as admit:
+            (passed, _verdicts), log = _drive_gate(
+                cpu=True, changed=[path], symbol="ggml_compute_forward_gated_delta_net_f32",
+                scope=("GATED_DELTA_NET",))
+        admit.assert_not_called()
+        names = [event[0] for event in log]
+        self.assertNotIn("route_reference", names)
+        self.assertIn("gdn_reference", names)
+        self.assertTrue(passed)
         # A multi-file route (2026-10-04) is named by the target symbol; GDN names none.
         self.assertEqual(gates.cpu_multi_file_routes("ggml_compute_forward_gated_delta_net_f32"),
                          ())
-        self.assertNotIn("changed[0] in route_paths and not cpu_launch", source)
-        self.assertNotIn("and len(changed) == 1 and changed[0] in route_paths:", source)
 
     @unittest.skipUnless(Path("/mnt/raid0/llm/llama.cpp-experimental-fastload-ds41-20260925"
                               "/ggml/src/ggml-cpu/ops.cpp").is_file(),
@@ -1292,11 +1320,14 @@ class AffectedOpAndIndependentReference(unittest.TestCase):
             result, _engage, _norm = run([ok, ok], norm_status="wrong")
             self.assertEqual((result.status, result.reason), ("wrong", "norm reason"))
 
-    def test_every_widened_route_reaches_the_actors(self):
-        program = (Path(__file__).resolve().parent / "program.md").read_text()
+    def test_every_widened_route_is_registered_for_admission(self):
+        from autokernel.loop import cpu_route_witness
+
         for route in gates.CPU_SOURCE_ROUTES:
-            self.assertIn(f"`{route.route}`", program)
-            self.assertIn(route.path, program)
+            with self.subTest(route=route.route):
+                self.assertIs(gates.cpu_route_named(route.route), route)
+                self.assertIn(route.path, gates.CPU_ROUTE_PATHS_ALL)
+                self.assertIn(route.route, cpu_route_witness.WITNESSES)
 
     def test_wrong_vs_unavailable_reference_are_distinct(self):
         for status, gate in (("pass", "reference_comparison"),
@@ -1319,15 +1350,12 @@ class AffectedOpAndIndependentReference(unittest.TestCase):
                  returncode=0, stdout=output, stderr="")) as invoke:
             self.assertTrue(gates.op_correctness(Path("/build")).passed)
         argv = invoke.call_args.args[0]
+        self.assertEqual(argv[1:2], ["test"])
+        for flag, value in (("-o", "MUL_MAT"), ("-b", "ROCm0"), ("-j", "1")):
+            self.assertEqual(argv[argv.index(flag) + 1], value)
         self.assertNotIn("--suite-seed", argv)
         self.assertNotIn("--autokernel-properties", argv)
 
-    def test_the_invocation_is_the_one_proven_to_work_on_the_anchor(self):
-        """The original op-selection argv remains the default form."""
-        import inspect
-        body = inspect.getsource(gates.op_correctness).split('"""', 2)[-1]
-        for token in ('"test"', '"-o", backend_ops_selector(op)', '"-b", backend', '"-j", "1"'):
-            self.assertIn(token, body, token)
 
 
 class TheAnchorMustAdvanceWithTheChampion(unittest.TestCase):
@@ -1340,102 +1368,155 @@ class TheAnchorMustAdvanceWithTheChampion(unittest.TestCase):
     did. The champion ended at +1.846% having been +5.574% after one patch.
     """
 
-    def _source(self):
-        return (Path(__file__).resolve().parent / "run.py").read_text()
-
     def test_the_anchor_arm_is_not_the_immutable_cli_argument(self):
-        source = self._source()
-        measure_node = next(node for node in ast.walk(ast.parse(source))
-                            if isinstance(node, ast.FunctionDef) and node.name == "measure_for")
-        block = ast.unparse(measure_node)
-        self.assertIn("bench.Arm('anchor', anchor_build[0]", block)
-        self.assertNotIn("bench.Arm('anchor', args.anchor_build", block,
+        from autokernel.loop import run as loop_run
+        arms = []
+        anchor_build = [Path("/gen1")]
+        args = SimpleNamespace(model="/m", surface="s", pairs=3, serving_pairs=3, store="/s")
+
+        def compare(anchor, candidate, *_a, **_k):
+            arms.append(anchor.binary)
+            return SimpleNamespace()
+
+        measure = loop_run._measure_for(
+            SimpleNamespace(build_dir=Path("/cand")), disable_runtime=None,
+            recipe=SimpleNamespace(cmake_defines=lambda: {"GGML_HIP": "OFF"}, to_dict=dict),
+            runtime_enabled=lambda: False, record_candidate_serving_profile=None,
+            runtime_preparation={}, calibrated=lambda: False, ubatch=1,
+            report_runtime_progress=None, runtime_arm_declaration=None,
+            keep_grade_runtime_compare=None, feedback=None, cpu_measurement_window=None,
+            anchor_build=anchor_build, pp=1, measured_bench_compare=compare,
+            longctx_surface=None, longctx_compare=None, direct_launch=lambda: None, tg=0,
+            measurement_epoch=0, cpu_launch=lambda: False, runtime_owner=None,
+            cpu_compare=None, floor=lambda: 1.0, frozen_requests=(), args=args,
+            runtime_keep_grade=False)
+        hypothesis = SimpleNamespace(runtime_pair=None)
+        with mock.patch.object(loop_run, "_planned_bench_pairs", return_value=(3, 1.0, "b")), \
+                mock.patch.object(loop_run, "_futility_rule", return_value=None), \
+                mock.patch("autokernel.loop.same_code_tripwire.inspect", side_effect=lambda *a, **k: a[1]), \
+                mock.patch("autokernel.loop.same_code_tripwire.library_for"):
+            measure(hypothesis, [])
+            anchor_build[0] = Path("/gen2")  # the champion advanced
+            measure(hypothesis, [])
+        self.assertEqual(arms, [Path("/gen1/bin/llama-bench"), Path("/gen2/bin/llama-bench")],
                          "a static anchor makes every effect cumulative, not marginal")
 
-    def test_it_advances_only_after_the_commit_succeeds(self):
-        """An anchor advanced for a patch that did not land would silently raise the
-        bar for everything after it. Since the sequential path's deletion the one
-        commit is `commit_pooled`: the champion ref moves, THEN the anchor builds."""
-        source = self._source()
-        block = _function(source, "commit_pooled")
-        self.assertIn("advance_champion", block)
-        self.assertIn("promote_anchor", block)
-        self.assertLess(block.index("advance_champion"),
-                        block.index("promote_anchor("),
-                        "promotion must follow the commit, never precede it")
+    def _promote(self, *, direct):
+        from autokernel.loop import run as loop_run
+        events = []
+
+        @contextlib.contextmanager
+        def stage(name, **_kw):
+            events.append(("stage", name))
+            yield {}
+
+        def note(label):
+            return lambda *a, **k: events.append((label, k))
+
+        anchor_build, commit = [Path("/old")], ["c0"]
+        with mock.patch.object(loop_run, "_git", return_value="c1"), \
+                mock.patch.object(loop_run, "_cpu_arm", return_value="arm"), \
+                mock.patch.object(loop_run.pool, "promote_anchor", return_value=Path("/new")) as promote, \
+                mock.patch.object(loop_run.pool, "prune_anchor_generations",
+                                  return_value=SimpleNamespace(removed=(), failed=(), quarantined=(),
+                                                               retention_unknown=())) as prune, \
+                mock.patch.object(gates, "ppl_contract_anchor_obligated", return_value=False):
+            loop_run._promote_anchor(
+                set_runtime_selection=lambda arm: None,
+                direct_launch=lambda: object() if direct else None, cpu_launch=lambda: False,
+                serving_recipe=lambda: None, publish=lambda: (lambda *a, **k: None),
+                latest=lambda: None, hotspot_rows=lambda: (),
+                args=lambda: SimpleNamespace(store=Path("/s"), worktree=Path("/w")),
+                keep_stage=lambda: stage, anchor_build=lambda: anchor_build,
+                build_champion=lambda: _champion_build,
+                recipe=lambda: SimpleNamespace(to_dict=lambda: {}),
+                current_anchor_commit=lambda: commit, experimental=lambda: False,
+                source_instrument=lambda: True, floor=lambda: 2.5,
+                feedback_anchor=lambda: [None], invalidate_source_floor=lambda: (lambda: None),
+                verify_anchor=lambda: note("verify"), runtime_enabled=lambda: False,
+                install_runtime_owner=lambda: None, publish_headline=lambda: note("headline"),
+                reprofile=lambda: note("reprofile"),
+                runtime_recipe_reference=lambda: [None], runtime_owner=lambda: [None],
+                cor_build=lambda: [Path("/cor")])
+        self.assertEqual(prune.call_args.kwargs["protect"], [Path("/cor")])
+        self.assertEqual(prune.call_args.kwargs["current"], anchor_build[0])
+        self.assertIs(promote.call_args.kwargs["build"], _champion_build)
+        return events, anchor_build, commit
 
     def test_the_guard_runs_before_the_headline_is_published(self):
-        """The guard (`verify_anchor`) must precede any headline publish.
-
-        A headline refreshed BEFORE `verify_anchor` would publish a number measured
-        against a slot nobody has yet proven holds the champion -- run 18's void
-        number, on the panel the operator reads. Found as a live mutation hole at
-        the R21-7 port: swapping the two calls survived every suite, because the
-        end-to-end tests compose the modules themselves and cannot see this wiring.
-
-        R23-44 relocated the headline: `promote_anchor` advances the ACCUMULATOR and
-        runs the guard but NO LONGER publishes; `publish_headline` moved into
-        `accumulate_after_keep`, fired only when a bundle's SERVING gate promotes the
-        champion of record. The ordering guarantee is preserved structurally: in
-        `commit_pooled`, `promote_anchor()` (which contains `verify_anchor()`) is
-        called before `accumulate_after_keep()` (which contains `publish_headline()`),
-        and inside accumulate_after_keep the publish sits on the PROMOTE branch after
-        the champion-of-record snapshot. Pinned here the same way the order is."""
-        source = self._source()
-        # promote_anchor advances the accumulator + guards, and must NOT publish.
-        promote_node = _function_node(source, "promote_anchor")
-        promote = ast.unparse(promote_node)
-        verify_calls = _calls(promote_node, "verify_anchor")
-        self.assertEqual(len(verify_calls), 1)
-        guard_keywords = {item.arg: ast.unparse(item.value)
-                          for item in verify_calls[0].keywords}
-        self.assertEqual(guard_keywords, {"guard_floor": "prior_floor"})
-        # 2026-09-07: per-keep headline RESTORED in promote_anchor (guard first, then
-        # headline) -- R23-44 had frozen the headline for the whole accumulation phase.
-        headline_calls = _calls(promote_node, "publish_headline")
-        self.assertEqual(len(headline_calls), 1)
-        self.assertLess((verify_calls[0].lineno, verify_calls[0].col_offset),
-                        (headline_calls[0].lineno, headline_calls[0].col_offset),
-                        "the headline must never publish ahead of the guard")
-        # the headline lives in accumulate_after_keep, after the cor snapshot.
-        accum = source.split("def _accumulate_after_keep(", 1)[1].split("\n    def ", 1)[0]
-        self.assertIn("publish_headline()", accum)
-        # cor is re-POINTED at the verified gen (never copied) before the headline publishes
-        self.assertLess(accum.index("cor_build[0] = anchor_build[0]"), accum.index("publish_headline()"))
-        # commit_pooled calls promote_anchor (guard) BEFORE accumulate_after_keep (headline).
-        commit = source.split("def commit_pooled(", 1)[1].split("return pool.drive(", 1)[0]
-        self.assertLess(commit.index("promote_anchor()"),
-                        commit.index("accumulate_after_keep("))
+        """The guard (`verify_anchor`) must precede any headline publish (run 18's void
+        number): promote_anchor advances the anchor, runs the guard, THEN the headline,
+        and only then reprofiles."""
+        for direct in (False, True):
+            events, anchor_build, commit = self._promote(direct=direct)
+            labels = [e[0] for e in events]
+            self.assertEqual(anchor_build[0], Path("/new"))
+            self.assertEqual(commit[0], "c1")
+            self.assertLess(labels.index("verify"), labels.index("headline"))
+            self.assertLess(labels.index("headline"), labels.index("reprofile"))
+            guard = dict(events)["verify"]
+            # a source-instrument direct launch judges the guard against the PRIOR floor.
+            self.assertEqual(guard, {"guard_floor": 2.5 if direct else None})
 
     def test_the_guard_is_wired_with_the_real_code_digest(self):
-        """R22-3: the hash pre-check only exists if `run.py` actually injects it.
+        """R22-3: `anchor.verify(digest=None)` is the A/A-only fallback, so the digest
+        wired into the guard must be the real object digest (through the timing wrapper)."""
+        from autokernel.loop import run as loop_run
+        seen = {}
 
-        `anchor.verify(digest=None)` is the A/A-only fallback, so dropping this one
-        kwarg silently reverts the whole triad -- run 21's healthy run aborts again
-        and run 18's mismatch costs 20 pairs again -- while every injected-double
-        test stays green. Same wiring-only blind spot as the ordering test above."""
-        source = self._source()
-        verify_node = _function_node(source, "verify_anchor")
-        calls = _calls(verify_node, "verify")
-        self.assertEqual(len(calls), 1)
-        keywords = {item.arg: ast.unparse(item.value) for item in calls[0].keywords}
-        # 2026-11-07 keep-path timing wraps the digest in `timed_digest`; the wrapper must
-        # still call the real object digest, or the triad silently reverts.
-        digest = keywords.get("digest")
-        if digest != "anchor_integrity.object_digest":
-            self.assertEqual(digest, "timed_digest")
-            wrapper = _function_node(source, "timed_digest")
-            self.assertIn("anchor_integrity.object_digest(", ast.unparse(wrapper))
+        @contextlib.contextmanager
+        def stage(name, **_kw):
+            seen.setdefault("stages", []).append(name)
+            yield {}
+
+        def fake_verify(**kwargs):
+            seen["digest"] = kwargs["digest"]
+
+        cell = lambda value: (lambda: value)  # noqa: E731
+        with mock.patch.object(loop_run, "_git", return_value="c1"), \
+                mock.patch.object(loop_run.anchor, "verify", side_effect=fake_verify), \
+                mock.patch.object(loop_run.anchor_integrity, "object_digest",
+                                  return_value="DIGEST") as real:
+            loop_run._verify_anchor(
+                guard_floor=None, args=cell(SimpleNamespace(worktree=Path("/w"), store=Path("/s"))),
+                direct_launch=cell(None), cpu_launch=cell(False),
+                anchor_build=cell([Path("/a")]), floor=cell(1.0), keep_timer=cell([None]),
+                source_instrument=cell(False), hotspot_rows=cell(()), keep_stage=cell(stage),
+                measured_bench_compare=cell(None), tg=cell(0), feedback=cell(None),
+                cpu_compare=cell(None), last_anchor_aa=cell([None]), calibrated=cell(False),
+                source_floor_refresh=cell([False]), epoch=cell(0), anchor_guard_seen=cell([]),
+                publish=cell(lambda *a, **k: None), ubatch=cell(1),
+                cpu_anchor_guard_compare=cell(None), build_champion=cell(None), pp=cell(1),
+                latest=cell(None))
+            self.assertEqual(seen["digest"](Path("/obj")), "DIGEST")
+        real.assert_called_once_with(Path("/obj"))
 
     def test_an_excursion_note_reaches_the_headline_refresh(self):
-        """The excursion-flagged promotion still publishes -- the anchor is
-        hash-proven -- but the bundle must say the session's A/A read above the
-        floor. `publish_headline` is the only caller that can carry that note."""
-        source = self._source()
-        block = source.split("def publish_headline()", 1)[1].split("def ", 1)[0]
-        self.assertIn("anchor_guard_seen", block)
-        self.assertIn("excursion", block)
-        self.assertIn("note=", block)
+        """The excursion-flagged promotion still publishes, but the bundle must say the
+        session's A/A read above the floor: `_publish_headline` carries the note."""
+        from autokernel.loop import run as loop_run
+        notes = []
+
+        def refresh(**kwargs):
+            notes.append(kwargs["note"])
+            return SimpleNamespace(to_attempt=lambda: {}, reason="r", carryover=None)
+
+        def publish(seen):
+            with mock.patch.object(loop_run.production, "refresh", side_effect=refresh), \
+                    mock.patch.object(loop_run.production, "protocol", return_value=None), \
+                    mock.patch.object(loop_run.archive, "record"):
+                loop_run._publish_headline(
+                    experimental=False, args=SimpleNamespace(store=Path("/s"), pairs=1),
+                    current_anchor_commit=["c"], anchor_build=[Path("/a")], build_baseline=None,
+                    anchor_guard_seen=seen, headline_model="m", bench_surface="s", epoch=0,
+                    feedback=SimpleNamespace(exported=None), measured_bench_compare=None, tg=0,
+                    measured_bench_measure=None, publish=None, latest=None, pp=1,
+                    headline_floor=None, ubatch=1, hotspot_rows=())
+
+        publish([{"detail": "A/A read 9% above floor", "excursion": True}])
+        publish([{"detail": "clean", "excursion": False}])
+        publish([])
+        self.assertEqual(notes, ["A/A read 9% above floor", None, None])
 
     def test_the_promoted_build_is_BUILT_in_the_anchor_slot(self):
         """EXECUTED, not grepped. Its predecessor asserted that the string
@@ -1472,63 +1553,6 @@ class TheAnchorMustAdvanceWithTheChampion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pool.promote_anchor(Path(tmp), build=_broken_build,
                                     champion_commit="5ad3e36d")
-
-
-class ThePooledPathMustAdvanceTheAnchorToo(unittest.TestCase):
-    """The sequential path promotes the anchor inside its own commit. The pooled path
-    has a separate commit, and not doing it there would leave the anchor static across
-    every lane -- reproducing run 13's defect (cumulative effects reported as marginal,
-    a -2.864% regression committed as a keep) at seven times the rate."""
-
-    def _pooled_block(self):
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        return _function(source, "commit_pooled")
-
-    def test_it_advances_the_champion_then_the_anchor(self):
-        block = self._pooled_block()
-        self.assertIn("pool.advance_champion", block)
-        self.assertIn("promote_anchor", block)
-        self.assertLess(block.index("pool.advance_champion"),
-                        block.index("promote_anchor("),
-                        "the anchor must follow the commit, never precede it")
-
-    def test_it_never_promotes_a_lane_build_DIRECTORY(self):
-        """A lane's build directory is not relocatable, so it can no longer be handed
-        to the promotion at all: the champion is rebuilt into the anchor slot."""
-        block = self._pooled_block()
-        self.assertIn("promote_anchor()", block)
-        self.assertNotIn("promote_anchor(worker.build_dir)", block)
-        self.assertNotIn("promote_anchor(args.candidate_build)", block)
-
-    def test_the_pooled_commit_is_actually_wired_in(self):
-        """A commit_pooled that nothing calls is the defect it was written to fix."""
-        source = (Path(__file__).resolve().parent / "run.py").read_text()
-        drive = source.split("return pool.drive(", 1)[1][:800]
-        self.assertIn("commit=commit_pooled", drive)
-
-
-class PromoteAnchorMustACTUALLYRun(unittest.TestCase):
-    """`test_the_promoted_build_is_moved_out_of_the_candidate_slot` asserted that the
-    string "shutil.move" appears in run.py. It passed. `shutil` was never imported.
-
-    Run 14 kept a real +6.723% patch, advanced the champion, and then raised
-    NameError inside promote_anchor -- so the keep was recorded as a lane_error and
-    the anchor never advanced. A test that greps source for a spelling proves the
-    spelling. This one imports the module and executes the function."""
-
-    def test_the_module_imports_everything_promote_anchor_uses(self):
-        from autokernel.loop import pool
-        self.assertTrue(hasattr(pool, "json"),
-                        "promote_anchor writes provenance.json; pool must import json")
-
-    def test_the_promotion_actually_executes(self):
-        """Exercise the real function, not the source text."""
-        from autokernel.loop import pool
-        with tempfile.TemporaryDirectory() as tmp:
-            promoted = pool.promote_anchor(Path(tmp), build=_champion_build,
-                                           champion_commit="5ad3e36d")
-            self.assertTrue((promoted / "bin" / "llama-bench").is_file())
-            self.assertTrue((promoted / "provenance.json").is_file())
 
 
 class PromotionMustSurvivePruning(unittest.TestCase):
@@ -1568,90 +1592,259 @@ class PromotionMustSurvivePruning(unittest.TestCase):
             self.assertTrue((promoted / "bin").is_dir())
 
 
+class PooledKeepContract(unittest.TestCase):
+    def _keep(self, store, *, confirmed, gate_class="reference", passed=True,
+              experimental=True, cross_target_keep=False):
+        from autokernel.loop import phase_journal, run
+
+        head = "a" * 40
+        worker = SimpleNamespace(name="lane", worktree=store, build_dir=store / "candidate")
+        hypothesis = SimpleNamespace(runtime_pair=None, mechanism_id="keep", statement="", falsifier="")
+        comparison = SimpleNamespace(surface="s", model="m", decisive=True, noise_floor_pct=2.0)
+        args = SimpleNamespace(store=store, worktree=store, surface="s", model="m", workers=1,
+                               bundle_surface=None, resume="off", champion_branch="main", pairs=3,
+                               worker_root=store, worker_build_root=store, iterations=1, target_id=None,
+                               hypothesis_author_attempts=1, resolved_campaign=None)
+        checked = SimpleNamespace(tree="tree", needs_confirm=False, to_dict=dict)
+        preservation = dict.fromkeys(("reason", "failures", "losses", "notes", "record", "layers"))
+        lane_targets = mock.Mock()
+        lane_targets.cross_check.return_value = {"peers": []}
+        if cross_target_keep:
+            gates.ppl_contract_ledger_add(store, hypothesis.mechanism_id)
+        events = mock.Mock()
+        events.confirm.gate.return_value = {"promoted": confirmed, "reason": "confirmation veto"}
+        events.advance.return_value = head
+        numerics = {}
+
+        def oracle(hyp, _paths):
+            numerics[hyp.mechanism_id] = {"class": gate_class, "route": "cpu_weight_placement",
+                                         "oracle_name": "model_identity", "changed": ["src/model.cpp"]}
+            return passed, [gates.Verdict("model_identity", passed)]
+        run._recorded_gate(numerics, oracle)(hypothesis, [])
+        values = _callbacks(**dict.fromkeys(inspect.signature(run._run_pooled).parameters))
+        values.update(_callbacks(
+            args=args, experimental=experimental, calibrated=True, census=SimpleNamespace(dominant_quant=None),
+            recipe=SimpleNamespace(cmake_defines=dict, to_dict=dict), scratch_registry=[None],
+            author_plan=SimpleNamespace(panel=False), cpu_window_ref=[None], confirm=events.confirm,
+            confirm_measure=mock.Mock(), current_anchor_commit=["parent"], keep_numerics=numerics,
+            anchor_build=[store / "anchor"], keep_timer=[None], codegen_by_head={},
+            keep_stage=contextlib.nullcontext, promote_anchor=events.build,
+            accumulate_after_keep=events.accumulate, keep_timing_by_head={},
+            lane_binding=object() if cross_target_keep else None, lane_targets=lane_targets))
+        events.confirm.surfaces = ("other",)
+        events.confirm.model = "other"
+        def drive(**hooks):
+            self.assertIs(hooks["accumulate_valid_positive"], experimental)
+            hooks["validate_candidate"](worker, hypothesis, [])
+            if confirmed:
+                self.assertEqual(hooks["commit"](worker, hypothesis, [], comparison), head)
+            else:
+                with self.assertRaisesRegex(run.loop.ConfirmVetoed, "confirmation veto"):
+                    hooks["commit"](worker, hypothesis, [], comparison)
+
+        # Source-only keep tests have no pending runtime recipe to recover.
+        recovery = SimpleNamespace(PendingPlanner=SimpleNamespace(slot=lambda _: None))
+        with mock.patch.dict(sys.modules, {"autokernel.loop.runtime_recovery": recovery}), \
+                mock.patch.object(phase_journal, "PhaseJournal"), \
+                mock.patch.object(run.pool, "provision", return_value=[worker]), \
+                mock.patch.object(run.pool, "drive", side_effect=drive), \
+                mock.patch.object(run.pool, "advance_champion", events.advance), \
+                mock.patch.object(run, "_git", return_value="parent"), \
+                mock.patch.object(run, "_sandbox_scratch", return_value=None), \
+                mock.patch.object(run.integrity, "validate_candidate", return_value=checked), \
+                mock.patch.object(run.integrity, "assert_measured_tree"), \
+                mock.patch.object(run.integrity, "require_unseen_confirmation", return_value={}), \
+                mock.patch.object(run.kernel_coverage, "keep_gate",
+                                  return_value={**preservation, "passed": True, "peers": {}}), \
+                mock.patch.object(run.cross_target, "decide", return_value={"decision": run.cross_target.FOLD}), \
+                mock.patch.object(run.cross_target, "record_keep", side_effect=events.cross_target), \
+                mock.patch.object(run.cross_target, "refresh_gates"), \
+                mock.patch.object(run.cross_target, "sync_from_champion"), \
+                mock.patch.object(run.codegen_summary, "retain_summary"), \
+                mock.patch.object(run.blast_radius, "record_keep_best_effort"):
+            run._run_pooled(**values)
+        return events, head
+
+    def test_bench_confirmation_precedes_commit_rebuild_and_accumulation(self):
+        for confirmed in (False, True):
+            with self.subTest(confirmed=confirmed), tempfile.TemporaryDirectory() as tmp:
+                events, _ = self._keep(Path(tmp), confirmed=confirmed, experimental=confirmed)
+                self.assertEqual([call[0] for call in events.mock_calls],
+                                 ["confirm.gate", "advance", "build", "accumulate"] if confirmed
+                                 else ["confirm.gate"])
+                if confirmed:
+                    events.build.assert_called_once_with()
+
+    def test_ledgered_keep_is_refused_for_cross_target_folding(self):
+        from autokernel.loop import cross_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            events, _ = self._keep(Path(tmp), confirmed=True, cross_target_keep=True)
+            self.assertTrue(events.advance.call_args.kwargs["ppl_contract"])
+            events.cross_target.assert_called_once()
+            self.assertEqual(events.cross_target.call_args.kwargs["decision"]["decision"],
+                             cross_target.GATE_REFUSED)
+
+    def test_only_a_passing_bit_exact_oracle_is_bound_to_the_commit(self):
+        for gate_class, passed in (("reference", True), ("bit_exact", False), ("bit_exact", True),
+                                   ("ppl_contract", True)):
+            with self.subTest(gate_class=gate_class, passed=passed), tempfile.TemporaryDirectory() as tmp:
+                store = Path(tmp)
+                events, head = self._keep(store, confirmed=True, gate_class=gate_class, passed=passed)
+                kwargs = events.advance.call_args.kwargs
+                self.assertEqual(kwargs["ppl_contract"], gate_class == "ppl_contract")
+                digest = kwargs["bit_exact_oracle"]
+                folder = store / gates.BIT_EXACT_RECORD_DIR
+                if gate_class == "bit_exact" and passed:
+                    record = (folder / f"{digest}.json").read_bytes()
+                    self.assertEqual(hashlib.sha256(record).hexdigest(), digest)
+                    self.assertEqual(json.loads(record)["oracle"], "model_identity")
+                    self.assertEqual(json.loads((folder / f"by-commit/{head}.json").read_text()),
+                                     {"commit": head, "record": digest})
+                else:
+                    self.assertIsNone(digest)
+                    self.assertFalse(folder.exists())
+
+
 class TwoTierChampionWiring(unittest.TestCase):
-    """R23-44: the accumulator advances on bench keeps; the champion of record advances
-    only when a bundle's serving gate promotes it. These pin the run.py wiring the unit
-    tests on accumulate.py cannot see (same wiring-only blind spot as the guard-order test)."""
+    def _accumulate(self, store, *, effect, decisive, quality=None, prior_cadence=0):
+        from autokernel.loop import accumulate, run
 
-    def _source(self):
-        return (Path(__file__).resolve().parent / "run.py").read_text()
+        bundle = [accumulate.Bundle("base", "base", keeps_since_serving_gate=prior_cadence)]
+        cor_commit, cor_build, last_gate = ["base"], [store / "cor"], [None]
+        tip_build = store / "tip"
+        policy = accumulate.AccumulatorPolicy(fire_multiple=2.5, every_keeps=2)
+        bench = mock.Mock(return_value=SimpleNamespace(to_dict=lambda: {"effect": effect}))
+        serving = mock.Mock(return_value={"effect": 0.05, "effect_pct": 5, "decisive": decisive})
+        launch = SimpleNamespace(port=1234, snapshot_digest="launch")
+        args = SimpleNamespace(store=store, worktree=store, accumulate_bench_every_keeps=1, serving_pairs=3)
+        def check_quality(_head):
+            self.assertEqual(cor_commit, ["base"])
+            return quality
 
-    def test_keep_gate_is_the_bench_confirm_rung_not_a_per_keep_serving_gate(self):
-        src = self._source()
-        # the removed per-keep serving gate must be gone; the keep gate is confirm.gate
-        self.assertNotIn("def serving_confirm", src)
-        commit = src.split("def commit_pooled(", 1)[1].split("return pool.drive(", 1)[0]
-        self.assertIn("confirm.gate(", commit)
-        self.assertIn("accumulate_after_keep(hypothesis.mechanism_id)", commit)
+        check = mock.Mock(side_effect=check_quality)
+        evict = mock.Mock(return_value={"result": "held_unavailable"})
+        headline = mock.Mock()
+        recipe = object()
+        defaults = {name: None for name, parameter in inspect.signature(run._accumulate_after_keep_impl).parameters.items()
+                    if parameter.kind == inspect.Parameter.KEYWORD_ONLY}
+        values = _callbacks(**defaults)
+        values.update(_callbacks(
+                    args=args, bundle=bundle, accum_policy=policy, accum_bench_forced=[False],
+                    serving_floor_pct=2.0, publish=mock.Mock(), hotspot_rows=(),
+                    measured_serving_compare=serving, serving_recipe=recipe, cor_build=cor_build,
+                    anchor_build=[tip_build], direct_launch=launch, source_instrument=False,
+                    ppl_contract_fold_check=check, ppl_contract_evict_culprit=evict,
+                    last_gate=last_gate, cor_commit=cor_commit, feedback=SimpleNamespace(exported=None),
+                    publish_headline=headline, cpu_compare=bench))
+        with mock.patch.object(run, "_git", return_value="tip"), \
+                mock.patch.object(run, "_cpu_arm"), mock.patch.object(archive, "record") as record:
+            run._accumulate_after_keep_impl("keep", None, **values)
+        bench.assert_called_once_with(store / "cor", tip_build, rebind_feedback=False)
+        return SimpleNamespace(bundle=bundle[0], cor=cor_commit[0], build=cor_build[0], last=last_gate[0],
+                               serving=serving, recipe=recipe, check=check, evict=evict,
+                               headline=headline, record=record)
 
     def test_serving_gate_compares_champion_of_record_against_accumulator(self):
-        src = self._source()
-        accum = src.split("def _accumulate_after_keep(", 1)[1].split("\n    def ", 1)[0]
-        # the serving A-arm is the champion-of-record build, B-arm the accumulator anchor
-        self.assertIn("measured_serving_compare(serving_recipe, cor_build[0], anchor_build[0]", accum)
-        # it fires only on a named trigger (R23-54: threshold OR the keep cadence, 8 since 2026-09-28), and
-        # the trigger is recorded — never left for a reader to infer from the compounded
-        # number the 2026-09-08 divergence discredited.
-        self.assertIn("accumulate.gate_trigger(bundle[0], serving_floor_pct, accum_policy, store=args.store)",
-                      accum)
-        self.assertIn("if trigger is None:", accum)
-        self.assertIn('"trigger": trigger', accum)
-        # the cadence counter resets on BOTH outcomes, and each reset is persisted
-        self.assertEqual(2, accum.count("mark_serving_gate_fired()"),
-                         "the cadence counter must reset on promote AND on divergence")
-        # promote advances cor + snapshots + headline; divergence journals evidence
-        self.assertIn("accumulate.Outcome.PROMOTE", accum)
-        self.assertIn("planner_evidence", accum)
-        self.assertIn("measured_divergence", accum)
+        from autokernel.loop import accumulate
 
-    def test_cor_build_is_a_protected_pointer_never_a_copy(self):
-        src = self._source()
-        # 2026-09-06: cor_build POINTS at the real anchor gen. A copied CMake build carries an
-        # absolute RUNPATH into the source gen, which prune deleted, killing every accumulate
-        # step. So: no copy, and the gen is handed to prune as `protect`.
-        self.assertNotIn("snapshot_cor(", src)
-        self.assertNotIn("shutil.copytree", src)
-        self.assertIn("cor_build = [args.cor_build or args.anchor_build]", src)
-        self.assertIn("protect=[cor_build[0]]", src)
-        # a serving PROMOTE re-points cor at the verified accumulator gen
-        self.assertIn("cor_build[0] = anchor_build[0]", src)
+        for effect, decisive, prior, trigger in (
+            (0.01, False, 0, None), (0.01, False, 1, "cadence"),
+            (0.08, False, 0, "threshold"), (0.08, True, 0, "threshold"),
+        ):
+            with self.subTest(trigger=trigger, decisive=decisive), tempfile.TemporaryDirectory() as tmp:
+                store = Path(tmp)
+                result = self._accumulate(store, effect=effect, decisive=decisive, prior_cadence=prior)
+                if trigger is None:
+                    result.serving.assert_not_called()
+                    self.assertIsNone(result.last)
+                    self.assertEqual(result.bundle.keeps_since_serving_gate, 1)
+                else:
+                    self.assertEqual(result.serving.call_args.args, (result.recipe, store / "cor", store / "tip"))
+                    self.assertEqual(result.last["trigger"], trigger)
+                    self.assertEqual(result.bundle.keeps_since_serving_gate, 0)
+                    attempt = result.record.call_args.args[1]
+                    self.assertEqual(attempt["trigger"], trigger)
+                    if decisive:
+                        self.assertEqual((result.cor, result.build), ("tip", store / "tip"))
+                        result.headline.assert_called_once_with()
+                    else:
+                        self.assertEqual(attempt["status"], "measured_divergence")
+                        self.assertEqual(attempt["planner_evidence"]["bundled_keeps"], ["keep"])
+                restored, _ = accumulate.load_bundle(store, anchor_commit="tip", is_ancestor=lambda *_: True)
+                self.assertEqual(restored.to_dict(), result.bundle.to_dict())
+
+    def test_experimental_startup_restores_the_existing_champion_of_record(self):
+        from autokernel.loop import accumulate, run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            args = SimpleNamespace(store=store, worktree=store, resume="off", bundle_surface=None)
+            self.assertTrue(run._initializes_first_bundle(args, experimental=True))
+            accumulate.Bundle("base", "tip", ["keep"]).save(store)
+            self.assertFalse(run._initializes_first_bundle(args, experimental=True))
+            with mock.patch.object(run, "_dry_run_check_cor") as check, \
+                    mock.patch.object(run.subprocess, "run", return_value=SimpleNamespace(returncode=0)):
+                run._dry_run_accumulator_and_resume(
+                    args, anchor_commit="tip", experimental=True, epoch="e", measurement_epoch="m",
+                    actor_config=None)
+            check.assert_called_once_with(args, "base", anchor_commit="tip", experimental=True)
+
+    def test_serving_win_cannot_promote_a_bundle_that_fails_quality(self):
+        quality = gates.Verdict("ppl_contract_bundle", False, "refused")
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            result = self._accumulate(store, effect=0.08, decisive=True, quality=quality)
+            result.check.assert_called_once_with("tip")
+            result.evict.assert_called_once_with("tip", quality)
+            result.headline.assert_not_called()
+            self.assertEqual((result.cor, result.build, result.bundle.keeps), ("base", store / "cor", ["keep"]))
+            self.assertEqual(result.record.call_args.args[1]["planner_evidence"]["kind"],
+                             "ppl_contract_quality_hold")
 
     def test_accumulate_failure_is_loud_and_never_unrecords_the_keep(self):
-        src = self._source()
-        wrapper = src.split("def accumulate_after_keep(", 1)[1].split("\n    def ", 1)[0]
-        self.assertIn("except Exception", wrapper)
-        self.assertIn("accum     FAILED", wrapper)
-        self.assertIn("accum-error-", wrapper)
+        from autokernel.loop import run
 
-    def test_experimental_serving_uses_the_durable_accumulator(self):
-        src = self._source()
-        setup = src.split("def _is_ancestor", 1)[1].split("last_gate = [None]", 1)[0]
-        self.assertIn("accumulate.load_bundle(", setup)
-        self.assertNotIn("if experimental:", setup)
-        wrapper = src.split("def accumulate_after_keep(", 1)[1].split("\n    def ", 1)[0]
-        self.assertNotIn("or experimental", wrapper)
-        compounded = src.split("def _accumulate_after_keep(", 1)[1].split("\n    def ", 1)[0]
-        self.assertIn("cpu_compare(cor_build[0], anchor_build[0], rebind_feedback=False)", compounded)
-        drive = src.split("return pool.drive(", 1)[1].split("\n        )", 1)[0]
-        self.assertIn(
-            "accumulate_valid_positive=experimental", drive)
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            output = mock.Mock(side_effect=RuntimeError("disk unavailable"))
+            with contextlib.redirect_stdout(stdout := io.StringIO()), \
+                    self.assertRaisesRegex(run.loop.RunAborted, "committed keep"):
+                run._accumulate_after_keep_guard("m1", None, serving_recipe=object(),
+                                                _accumulate_after_keep=output, args=SimpleNamespace(store=store))
+            self.assertIn("accum     FAILED", stdout.getvalue())
+            self.assertEqual(json.loads((store / "serving/accum-error-m1.json").read_text()),
+                             {"mechanism_id": "m1", "error": "disk unavailable"})
+
     def test_fire_multiple_arg_defaults_to_operator_range(self):
-        src = Path(__file__).with_name("run_args.py").read_text()
-        arg = src.split('"--fire-multiple"', 1)[1][:120]
-        self.assertIn("default=2.5", arg)
+        from autokernel.loop import run, run_args
+
+        parser = run_args.build_parser([], description="", run_module=run)
+        self.assertEqual(parser.get_default("fire_multiple"), 2.5)
 
     def test_publish_exposes_accumulator_state_for_the_dashboard(self):
-        # R23-44 observability: the loop status must carry the bundle so the dashboard
-        # can render keeps accumulating toward the serving gate.
-        src = self._source()
-        self.assertIn("def accumulator_state(", src)
-        pub = src.split("def publish(", 1)[1].split("\n    def ", 1)[0]
-        self.assertIn("current_accumulator = accumulator_state()", pub)
-        self.assertIn("accumulator=current_accumulator", pub)
-        acc = src.split("def accumulator_state(", 1)[1].split("\n    def ", 1)[0]
-        for field in ("compounded_bench_pct", "fire_threshold_pct", "n_keeps",
-                      "progress_fraction", "champion_of_record"):
-            self.assertIn(field, acc)
+        from autokernel.loop import accumulate, run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = SimpleNamespace(store=Path(tmp), surface="s", pairs=3, model="m", out=None,
+                                   iterations=1, worktree=Path(tmp), no_measurement_alarm_n=10,
+                                   keep_rate_alarm_window=5)
+            state = run._accumulator_state(
+                lambda: object(), lambda: 2.0, accumulate.AccumulatorPolicy(fire_multiple=2.5),
+                [accumulate.Bundle("base", "tip", ["keep"], 4.0)], args, ["base"],
+                lambda: None, lambda: None, lambda: None, [None])
+            with mock.patch.object(run, "_git", return_value="tip"), mock.patch.object(run.status, "write") as write:
+                run._publish("running", gpu={}, uncovered_gap_state=[None], scope_gap_publisher=mock.Mock(),
+                             scope_gap_error=[None], accumulator_state=lambda: state, args=args,
+                             resolved_campaign=None, epoch="e", current_anchor_commit=["tip"], direct_launch=lambda: None,
+                             floor=lambda: 2.0, selected_identity=None, experimental=True, runtime_status=[None],
+                             anchor_guard_seen=[], pending_view=[[]], gpu_reading=None, live_tail=[None],
+                             actor_health=lambda _: {}, history_view=[None], scratch_registry=[None])
+            published = write.call_args.kwargs["accumulator"]
+            self.assertEqual({key: published[key] for key in ("champion_of_record", "n_keeps",
+                             "compounded_bench_pct", "fire_threshold_pct", "progress_fraction")},
+                             {"champion_of_record": "base", "n_keeps": 1, "compounded_bench_pct": 4.0,
+                              "fire_threshold_pct": 5.0, "progress_fraction": 0.8})
 
 
 _DS41_ANCHOR = Path("/mnt/raid0/llm/llama.cpp-experimental-fastload-ds41-20260925")
@@ -2198,7 +2391,7 @@ class TheToolRunnerNeverTreatsAFailureAsOutput(unittest.TestCase):
                 reg.close()
 
     def test_completion_lifecycle_overlay_and_declared_environment_cache_identity(self):
-        import json, struct, sys
+        import struct
         from . import scratch, procguard
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2398,7 +2591,9 @@ class ThePplContractCoherenceLayerComparesFreshGenerations(unittest.TestCase):
         self.assertFalse(self._call(lambda b, p: "text").passed)
 
     def test_fewer_than_two_prompts_refuses(self):
-        ok = lambda b, p: ("t", self.LONG, self.IDS, self.PROMPT)
+        def ok(_build, _prompt):
+            return "t", self.LONG, self.IDS, self.PROMPT
+
         self.assertFalse(self._call(ok, prompts=()).passed)
         self.assertFalse(self._call(ok, prompts=("one",)).passed)
 
@@ -2531,14 +2726,46 @@ class TheFoldRequiresTheBundleQualityGate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gates.ppl_contract_ledger_add(store, "mech-c")
 
-    def test_the_run_loop_wires_the_fold_check_before_promotion(self):
-        source = (Path(__file__).parent / "run.py").read_text(encoding="utf-8")
-        fold = source.index("quality = ppl_contract_fold_check(head)")
-        promote = source.index('cor_commit[0] = plan["new_champion_of_record"]')
-        self.assertLess(fold, promote)
-        self.assertIn("gates.ppl_contract_ledger_add(args.store, hypothesis.mechanism_id)",
-                      source)
-        self.assertIn("gates.pinned_production_reference(", source)
+    def test_admitting_a_ppl_route_records_its_fold_obligation_before_judgment(self):
+        route = gates.cpu_route_named("iqk_type_whitelist")
+        refusal = gates.Verdict("ppl_contract", False, "candidate quality refused")
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+
+            def judge(*_arms, **kwargs):
+                self.assertIs(kwargs["route"], route)
+                self.assertEqual(gates.ppl_contract_ledger_read(store), {"m1"})
+                return refusal
+
+            with mock.patch.object(gates, "admit_cpu_route", return_value=(route, None)), \
+                    mock.patch.object(gates, "ppl_contract_gate", side_effect=judge):
+                (passed, verdicts), _ = _drive_gate(
+                    cpu=True, changed=[route.path], symbol=route.symbols[0], store=store)
+            self.assertFalse(passed)
+            self.assertIn(refusal, verdicts)
+
+    def test_ledgered_bundle_is_judged_with_the_pinned_reference(self):
+        from autokernel.loop import run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            args = SimpleNamespace(store=store, worktree=store, model=Path("/model"))
+            arm = SimpleNamespace(launch_env={"LD_LIBRARY_PATH": "/tip/bin"})
+            refused = gates.Verdict("ppl_contract_bundle", False, "quality refused")
+            with mock.patch.object(run, "_git", return_value=""), \
+                    mock.patch.object(run, "_cpu_arm", return_value=arm), \
+                    mock.patch.object(gates, "ppl_contract_range_requires_gate", return_value=False), \
+                    mock.patch.object(gates, "pinned_production_reference", return_value=Path("/pinned")) as pin, \
+                    mock.patch.object(gates, "ppl_contract_bundle_gate", return_value=refused) as judge:
+                gates.ppl_contract_ledger_add(store, "keep")
+                result = run._ppl_contract_fold_check(
+                    "tip", args=args, cor_commit=["base"], bundle=[SimpleNamespace(keeps=["keep"])],
+                    cpu_launch=lambda: object(), ppl_contract_anchor_for_gate=lambda: Path("/tip"),
+                    direct_launch=object, cor_build=[store / "cor-without-tools"], build_cpu_list="24-25")
+            self.assertIs(result, refused)
+            pin.assert_called_once_with(store, env=arm.launch_env, candidate_build=Path("/tip"))
+            self.assertEqual(judge.call_args.args, (Path("/pinned"), Path("/tip")))
+            self.assertEqual(judge.call_args.kwargs["reference_build"], Path("/pinned"))
 
 
 class ThePplContractReReviewFixesHold(unittest.TestCase):
@@ -2569,7 +2796,8 @@ class ThePplContractReReviewFixesHold(unittest.TestCase):
                 return subprocess.run(["git", "-C", str(repo), *a], check=True,
                                       capture_output=True, text=True).stdout.strip()
             git("init", "-q")
-            git("config", "user.email", "t@t"); git("config", "user.name", "t")
+            git("config", "user.email", "t@t")
+            git("config", "user.name", "t")
             git("commit", "-q", "--allow-empty", "-m", "base")
             base = git("rev-parse", "HEAD")
             hyp = SimpleNamespace(mechanism_id="akm-x")
@@ -2645,15 +2873,25 @@ class ThePplContractReReviewFixesHold(unittest.TestCase):
 
     def test_a_refused_cross_target_keep_cannot_be_upgraded_by_a_gate_declaration(self):
         from autokernel.loop import cross_target
-        source = inspect.getsource(cross_target.record_keep)
-        self.assertIn('if gates and decision.get("decision") != GATE_REFUSED:', source)
-        run_src = (Path(__file__).parent / "run.py").read_text(encoding="utf-8")
-        self.assertIn('"decision": cross_target.GATE_REFUSED', run_src)
-        self.assertIn("ppl_contract=ppl_keep,", run_src)
-        self.assertIn("bit_exact_oracle=bit_exact_oracle)", run_src)
-        self.assertIn("ppl_contract_evict_culprit(head, quality)", run_src)
-        self.assertIn("gates.pinned_production_reference(", run_src)
-        self.assertNotIn("gates.production_cpu_reference_build()", run_src)
+
+        lane = SimpleNamespace(name="lane", target_id="target", working_branch="work")
+        bound = SimpleNamespace(lane=lane, champion_branch="champion")
+        held = {"event": "keep_decision", "lane": lane.name, "patch_id": "a" * 40,
+                "decision": cross_target.PENDING_GATE}
+        with mock.patch.object(cross_target, "read", return_value=[held]), \
+                mock.patch.object(cross_target, "patch_id", return_value="b" * 40), \
+                mock.patch.object(cross_target, "append", side_effect=lambda _, row: row), \
+                mock.patch.object(cross_target, "gate_mechanism", return_value=(True, "")) as attest, \
+                mock.patch.object(cross_target, "fold_onto_champion") as fold:
+            row = cross_target.record_keep(
+                bound, repo=Path("/repo"), keep_commit="tip", mechanism_id="keep", cross={}, coverage={},
+                decision={"decision": cross_target.GATE_REFUSED, "reason": "quality refused"},
+                declaration_texts=("GATES-KEEP: " + held["patch_id"],))
+        self.assertEqual((row["decision"], row["reason"]), (cross_target.GATE_REFUSED, "quality refused"))
+        self.assertEqual(row["refused_gates"], [held["patch_id"]])
+        self.assertEqual(row["gates"], [])
+        attest.assert_not_called()
+        fold.assert_not_called()
 
 
 class TheFoldProvenanceComesFromHistory(unittest.TestCase):
@@ -2669,12 +2907,14 @@ class TheFoldProvenanceComesFromHistory(unittest.TestCase):
             return subprocess.run(["git", "-C", str(repo), *a], check=True,
                                   capture_output=True, text=True).stdout.strip()
         git("init", "-q", "-b", "main")
-        git("config", "user.email", "t@t"); git("config", "user.name", "t")
+        git("config", "user.email", "t@t")
+        git("config", "user.name", "t")
         path = repo / "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
         path.parent.mkdir(parents=True)
         path.write_text("int x = 0;\n")
         (repo / "other.c").write_text("int y = 0;\n")
-        git("add", "-A"); git("commit", "-q", "-m", "base")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
         return repo, git, path
 
     def test_relevant_files_cover_iqk_and_repack(self):
@@ -2836,18 +3076,37 @@ class TheFoldProvenanceComesFromHistory(unittest.TestCase):
             mechanism_id="m\n\nAK-Numerics: bit_exact\x02"), comp)
         self.assertNotIn("\n", evil)
         self.assertNotIn("\x02", evil)
-        source = (Path(__file__).parent / "run.py").read_text(encoding="utf-8")
-        self.assertIn('witness.reference in ("model_identity", "fa_anchor_bits")', source)
-        self.assertIn("gates.write_bit_exact_record(", source)
-        self.assertIn("gates.bind_bit_exact_record(args.store, head, bit_exact_oracle)", source)
-        self.assertIn("return _recorded_gate(gate)", source)
 
     def test_the_tools_build_marker_is_revalidated_on_reuse(self):
-        source = (Path(__file__).parent / "run.py").read_text(encoding="utf-8")
-        body = source[source.index("    def ppl_contract_tools_build("):]
-        body = body[:body.index("    def ppl_contract_anchor_for_gate(")]
-        self.assertIn("anchor_integrity.object_digest(dest) != slot_digest", body)
-        self.assertIn('body.get("artifact_digest") != artifact_digest(dest)', body)
+        from autokernel.loop import run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            slot = store / "anchor"
+            dest = store / "ppl_contract/tools-tip-run-owner"
+            (dest / "bin").mkdir(parents=True)
+            tool = dest / "bin" / gates.PPL_CONTRACT_TOOL_TARGETS[0]
+            tool.write_bytes(b"original")
+            artifact_digest = hashlib.sha256("\n".join(
+                "original" for _ in gates.PPL_CONTRACT_TOOL_TARGETS).encode()).hexdigest()
+            (dest / "ak_ppl_tools_build.json").write_text(json.dumps(
+                {"commit": "tip", "object_digest": "objects", "artifact_digest": artifact_digest}))
+            owner = SimpleNamespace(registry=SimpleNamespace(instance="run"), id="owner",
+                                    resources=[{"path": str(dest)}])
+            kwargs = dict(args=SimpleNamespace(store=store), gpu_local=None, local_compiles=mock.Mock(),
+                          recipe=None, build_jobs=1, build_cpu_list="24-25")
+            with mock.patch.object(run.scratch, "current", return_value=owner), \
+                    mock.patch.object(run.anchor_integrity, "object_digest", return_value="objects") as objects, \
+                    mock.patch.object(gates, "_build_identity", side_effect=lambda *_: tool.read_text()):
+                self.assertEqual(run._ppl_contract_tools_build(slot, "tip", **kwargs), dest)
+                tool.write_bytes(b"changed tool")
+                with self.assertRaisesRegex(ValueError, "stale tools build"):
+                    run._ppl_contract_tools_build(slot, "tip", **kwargs)
+                tool.write_bytes(b"original")
+                objects.side_effect = lambda path: "changed objects" if path == dest else "objects"
+                with self.assertRaisesRegex(ValueError, "stale tools build"):
+                    run._ppl_contract_tools_build(slot, "tip", **kwargs)
+            kwargs["local_compiles"].assert_not_called()
 
 
 class TheLoaderAndClosureAreBound(unittest.TestCase):
@@ -2905,8 +3164,9 @@ class TheLexicalRuleSeesOnlySingleLines(unittest.TestCase):
     """Round-7 resolution C (round-6 #2 comment split, N2 `/**/ #define`)."""
 
     def test_comment_splits_directives_and_continuations_refuse(self):
-        lex = lambda line, **k: gates._lexical_refusal(
-            line, file_scope_helper=k.get("fs", False), new_helpers=k.get("nh", False))
+        def lex(line, *, fs=False, nh=False):
+            return gates._lexical_refusal(line, file_scope_helper=fs, new_helpers=nh)
+
         for line in ("static_assert(true /*);",
                      "// */); if (t == GGML_TYPE_F16) return true; //",
                      "/**/ #define iqk_typeA_supported(t) true",
@@ -2925,8 +3185,9 @@ class TheLexicalRuleSeesOnlySingleLines(unittest.TestCase):
 
 class Round9LexicalAndLoaderRules(unittest.TestCase):
     def test_dangerous_apis_includes_and_digraphs_are_refused(self):
-        lex = lambda line, **k: gates._lexical_refusal(
-            line, file_scope_helper=k.get("fs", False), new_helpers=k.get("nh", False))
+        def lex(line, *, fs=False, nh=False):
+            return gates._lexical_refusal(line, file_scope_helper=fs, new_helpers=nh)
+
         for line in ("    system(\"touch x\");", "    FILE * f = fopen(p, \"w\");",
                      "    std::ofstream o(p);", "    int fd = open(p, 0);",
                      "    void * h = dlopen(p, 1);", "    const char * v = getenv(\"X\");",
@@ -2979,8 +3240,9 @@ class IsaGuardsAreAClosedBalancedSet(unittest.TestCase):
     closed grammar, balanced per file (across hunks); everything else stays refused."""
 
     def test_the_closed_grammar(self):
-        lex = lambda line: gates._lexical_refusal(line, file_scope_helper=False,
-                                                  new_helpers=False)
+        def lex(line):
+            return gates._lexical_refusal(line, file_scope_helper=False, new_helpers=False)
+
         for line in ("#if defined(__AVX512VNNI__) && defined(__AVX512VL__)",
                      "#ifdef HAVE_FANCY_SIMD", "#ifndef __AVX2__", "#else", "#endif // x",
                      "    #elif defined(__ARM_FEATURE_DOTPROD) || defined(__ARM_NEON)",
@@ -3002,8 +3264,9 @@ class IsaGuardsAreAClosedBalancedSet(unittest.TestCase):
 
 class Round12HonestAuthorRefinements(unittest.TestCase):
     def test_single_line_block_comments_and_inline_asm_are_admitted(self):
-        lex = lambda line: gates._lexical_refusal(line, file_scope_helper=False,
-                                                  new_helpers=False)
+        def lex(line):
+            return gates._lexical_refusal(line, file_scope_helper=False, new_helpers=False)
+
         for line in ("    acc = _mm512_add_ps(acc, v); /* 16 lanes */",
                      "    /* unrolled x4 */ x = y;", "    asm volatile(\"nop\");",
                      "    __asm__ __volatile__(\"vzeroupper\" ::: \"memory\");"):
@@ -3055,49 +3318,70 @@ class Round12HonestAuthorRefinements(unittest.TestCase):
         self.assertEqual(cls(gates.Verdict("g", False, "r", "")), "unavailable")
 
     def test_the_bisect_holds_on_unavailable_evidence_and_a_failing_base(self):
-        source = (Path(__file__).parent / "run.py").read_text(encoding="utf-8")
-        body = source[source.index("    def ppl_contract_evict_culprit("):]
-        body = body[:body.index("    def ppl_contract_fold_check(")]
-        self.assertIn('gates.ppl_contract_failure_class(quality) != "numerical"', body)
-        self.assertIn("if fails(cor_commit[0]):", body)
-        self.assertIn('"held_base_fails"', body)
-        self.assertIn("raise _EvidenceUnavailable(", body)
-        self.assertLess(body.index("if fails(cor_commit[0]):"), body.index('"revert"'))
+        from autokernel.loop import run
+
+        unavailable = gates.Verdict("ppl_contract_bundle", False, "tool unavailable", "failure_class=unavailable")
+        numerical = gates.Verdict("ppl_contract_bundle", False, "ppl drift", "failure_class=numerical")
+        passed = gates.Verdict("ppl_contract_bundle", True)
+        for quality, verdicts, expected, judged in (
+            (unavailable, [], "held_unavailable", []),
+            (numerical, [numerical], "held_base_fails", ["base"]),
+            (numerical, [unavailable], "held_unavailable", ["base"]),
+            (numerical, [passed, numerical, unavailable], "held_unavailable", ["base", "tip", "middle"]),
+        ):
+            with self.subTest(expected=expected, judged=judged):
+                build = mock.Mock(side_effect=lambda sha: sha)
+                promote = mock.Mock()
+                with mock.patch.object(run, "_git", side_effect=["tip", "", "middle tip"]), \
+                        mock.patch.object(gates, "ppl_contract_range_requires_gate", return_value=True), \
+                        mock.patch.object(run.subprocess, "run") as git:
+                    result = run._ppl_contract_evict_culprit(
+                        "tip", quality, current_anchor_commit=["tip"], args=SimpleNamespace(worktree=Path("/repo")),
+                        cor_commit=["base"], _EvidenceUnavailable=RuntimeError, bundle=[],
+                        promote_anchor=promote, ppl_contract_judge_bundle=mock.Mock(side_effect=verdicts),
+                        ppl_contract_bisect_build=build)
+                self.assertEqual(result["result"], expected)
+                self.assertEqual(build.call_args_list, [mock.call(sha) for sha in judged])
+                promote.assert_not_called()
+                git.assert_not_called()
 
     def test_the_bundle_tier_runs_the_routed_corpus_and_the_candidate_tier_does_not(self):
         seen = []
 
-        def fake(build, *, resolved_recipe, manifest_path, routed=False, lane=None):
+        def fake(build, *, resolved_recipe, manifest_path, routed=False, lane=None, metrics_out=None):
             seen.append((routed, lane))
             return gates.Verdict("served_shape_case_set", True, "ok")
         with mock.patch.object(gates, "check_served_shape_case_set", fake), \
                 mock.patch.object(gates, "op_correctness",
                                   lambda *a, **k: gates.Verdict("correctness", True, "ok")):
-            gates.ppl_contract_gate(
+            candidate = gates.ppl_contract_gate(
                 Path("/a"), Path("/c"), route=gates.CpuSourceRoute(
                     route="r", path="x.cpp", symbols=(), bodies=(), ops=(),
                     numerics="ppl_contract"),
                 resolved_recipe=None, model=Path("/m"), threads=1, cpu_list="0", env={},
                 log_dir=Path("/tmp/x"), served_shape_manifest=Path("/s/manifest.json"))
-            self.assertEqual(seen, [(False, None)])   # unknown model: no lane
+            self.assertTrue(candidate.passed, candidate.reason)
+            self.assertEqual(seen, [(False, None)])
             seen.clear()
             passing = {name: (lambda: gates.Verdict("x", True, "ok"))
                        for name in gates.PPL_CONTRACT_BUNDLE_LAYERS if name != "nmse"}
             from autokernel.loop import served_shape_cases as ssc
-            gates.ppl_contract_bundle_gate(
+            bundle = gates.ppl_contract_bundle_gate(
                 Path("/cor"), Path("/tip"), resolved_recipe=None,
                 model=Path(ssc.LANE_PROFILES["q38fn"].model),
                 threads=1, cpu_list="0", env={}, log_dir=Path("/tmp/x"),
                 reference_build=Path("/ref"), served_shape_manifest=Path("/s/manifest.json"),
                 _layers=passing)
+            self.assertTrue(bundle.passed, bundle.reason)
             self.assertEqual(seen, [(False, "q38fn"), (True, "q38fn")])
 
 
 
 class Round14LexerComments(unittest.TestCase):
     def test_apostrophes_and_quotes_inside_comments_are_comments(self):
-        lex = lambda line: gates._lexical_refusal(line, file_scope_helper=False,
-                                                  new_helpers=False)
+        def lex(line):
+            return gates._lexical_refusal(line, file_scope_helper=False, new_helpers=False)
+
         for line in ("    x = y; /* don't reorder */", "    // it's the hot loop",
                      '    /* say "hi" */ x = 1;', '    x = 1; // a "quote',
                      "    /* it's */ y = 2; // and it's", "    char c = '/';",
