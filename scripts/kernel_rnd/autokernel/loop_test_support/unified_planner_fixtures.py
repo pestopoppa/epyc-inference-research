@@ -11,7 +11,7 @@ from ..loop.resolved_recipe import (
     CanonicalResolvedRecipe,
     resolve_canonical_launch,
 )
-from .experiment_plan_fixtures import plan_dict
+from . import experiment_plan_fixtures as _experiment_plan_fixtures
 
 
 def artifact(kind: str, ref: str, digit: str) -> dict:
@@ -248,7 +248,7 @@ def scheduler(backend="cpu"):
 
 
 def experiment(pair, target_digest, campaign_id="unified-test"):
-    raw = plan_dict(instrument="serving", unit="process")
+    raw = _experiment_plan_fixtures.plan_dict(instrument="serving", unit="process")
     raw.update(campaign_id=campaign_id, target_revision=target_digest,
                metric="aggregate_tok_s", changed_factors=["threads"],
                required_witnesses=["native-capture-v1"],

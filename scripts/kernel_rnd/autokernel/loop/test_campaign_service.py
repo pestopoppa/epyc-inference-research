@@ -499,7 +499,7 @@ def test_bad_generation_or_listener_refuses_before_store_mutation(tmp_path, extr
 
 
 def _runtime_service_owner(tmp_path, monkeypatch):
-    from .test_standalone_runtime import _runtime
+    from ..loop_test_support.standalone_runtime_fixtures import _runtime
 
     runtime, controller, _lifecycle, _engine = _runtime(tmp_path, monkeypatch)
     source = tmp_path / "runtime-resolved.json"
@@ -571,7 +571,7 @@ def test_identity_rejected_factory_never_opts_into_projection_v4(tmp_path, monke
 
 def test_runtime_factory_pending_restart_accepts_settled_recovery_without_reselection(
         tmp_path, monkeypatch):
-    from .test_standalone_runtime import _reopen_runtime, _runtime
+    from ..loop_test_support.standalone_runtime_fixtures import _reopen_runtime, _runtime
 
     first_runtime, first_controller, _lifecycle, engine = _runtime(tmp_path, monkeypatch)
     assert first_runtime.recover().status == "recovered"
@@ -821,7 +821,7 @@ from pathlib import Path
 import sys
 from _pytest.monkeypatch import MonkeyPatch
 from autokernel.loop import campaign_service
-from autokernel.loop.test_standalone_runtime import _runtime
+from autokernel.loop_test_support.standalone_runtime_fixtures import _runtime
 
 root = Path(sys.argv[1])
 patch = MonkeyPatch()
@@ -899,7 +899,12 @@ def _track_recovery(runtime, monkeypatch):
 
 
 def test_service_restart_settles_held_receipt_index_before_listener(tmp_path, monkeypatch):
-    from .test_standalone_runtime import _crash_at, _no_reacquire, _reopen_runtime, _runtime
+    from ..loop_test_support.standalone_runtime_fixtures import (
+        _crash_at,
+        _no_reacquire,
+        _reopen_runtime,
+        _runtime,
+    )
 
     first, first_controller, lifecycle, engine = _runtime(tmp_path, monkeypatch)
     first.recover()
@@ -923,7 +928,7 @@ def test_service_restart_settles_held_receipt_index_before_listener(tmp_path, mo
 
 def test_service_restart_retries_transient_authority_loss_with_exact_intent(
         tmp_path, monkeypatch):
-    from .test_standalone_runtime import _flaky_recover_issued, _issued_restart
+    from ..loop_test_support.standalone_runtime_fixtures import _flaky_recover_issued, _issued_restart
 
     children = {"count": 0}
     transition_id, (runtime, controller, _lc, engine) = _issued_restart(
@@ -939,7 +944,7 @@ def test_service_restart_retries_transient_authority_loss_with_exact_intent(
 
 
 def test_service_restart_recovery_exhaustion_refuses_before_listener(tmp_path, monkeypatch):
-    from .test_standalone_runtime import _flaky_recover_issued, _issued_restart
+    from ..loop_test_support.standalone_runtime_fixtures import _flaky_recover_issued, _issued_restart
 
     transition_id, (runtime, controller, _lc, engine) = _issued_restart(
         tmp_path, monkeypatch, config=runtime_module.StandaloneRuntimeConfig(
@@ -957,7 +962,7 @@ def test_service_restart_recovery_exhaustion_refuses_before_listener(tmp_path, m
 
 
 def test_sigterm_interrupts_restart_recovery_backoff(tmp_path, monkeypatch):
-    from .test_standalone_runtime import _flaky_recover_issued, _issued_restart
+    from ..loop_test_support.standalone_runtime_fixtures import _flaky_recover_issued, _issued_restart
 
     _tid, (runtime, controller, _lc, engine) = _issued_restart(
         tmp_path, monkeypatch,

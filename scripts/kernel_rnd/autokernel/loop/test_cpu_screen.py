@@ -11,8 +11,8 @@ import pytest
 from . import campaign, cpu_profile, cpu_screen, gates, loop, pool, resolved_recipe as rr
 from . import run, serial_run as sr, serving
 from ..loop_test_support.campaign_fixtures import _manifest as campaign_manifest, _registry, _target
-from .test_glm_frozen_requests import _canonical_launch, _manifest, _request
-from . import test_promotion_targets as fixtures
+from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch, _manifest, _request
+from ..loop_test_support import promotion_targets_fixtures as fixtures
 from .test_shared_history import _record
 
 
@@ -168,7 +168,7 @@ def _inputs(fixture):
 @pytest.mark.parametrize("confirm_gain", [True, False])
 def test_actual_owner_reduced_positive_automatically_confirms_same_source_build(
         confirm_gain, monkeypatch):
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     try:
         from . import claim

@@ -11,8 +11,13 @@ import pytest
 from . import campaign, campaign_cli, legacy_targets as lt, planned_serving, run
 from . import scheduling, serial_run, serial_scheduling
 from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
-from .test_glm_frozen_requests import _canonical_launch, _manifest as _prompts, _request
-from . import test_promotion_targets as promotion_fixture
+from ..loop_test_support.glm_frozen_requests_fixtures import (
+    _canonical_launch,
+    _manifest as _prompts,
+    _request,
+)
+from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
+from ..loop_test_support.legacy_targets_fixtures import _forbid_execution
 
 
 @pytest.fixture(autouse=True)
@@ -60,17 +65,6 @@ def _argv(tmp_path, resolved, launch, *, cpu, envelope=False):
 def _fixture_backend_for(real):
     """A real Backend (the actor wire gate serializes it via dataclasses.asdict) with no installed client."""
     return lambda *args: replace(real(*args), binary="/nonexistent/fixture-cli")
-
-
-def _forbid_execution(monkeypatch):
-    def forbidden(*_args, **_kwargs):
-        pytest.fail("selection reached execution or a provider")
-    for module, names in ((run.claim, ("hold", "hold_cpu")),
-                          (run.pool, ("provision", "drive")),
-                          (run.gates, ("compiles", "op_correctness")),
-                          (run.actors, ("AgentPlanner", "AgentCritic"))):
-        for name in names:
-            monkeypatch.setattr(module, name, forbidden)
 
 
 @pytest.mark.parametrize("backend,seed,envelope,inherited", [
@@ -313,7 +307,7 @@ def test_same_file_model_symlink_is_not_a_different_selected_model(tmp_path):
 
 def test_selected_identity_survives_existing_pool_context_status_output_and_epoch():
     """Real legacy pool/git/archive; existing fixture doubles all hardware/providers."""
-    fixture = promotion_fixture.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = promotion_fixture.AnchorKeepFixture()
     fixture.setUp()
     try:
         registry = _registry()

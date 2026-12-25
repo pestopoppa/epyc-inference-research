@@ -25,7 +25,7 @@ from . import validation_semantic_adapter as sa
 from .test_evidence_feed import _root_repo
 from .test_feed_root_projection import actual_final as actual_final
 from ..loop_test_support.campaign_control_fixtures import _resolved
-from .test_candidate_manifest import _state
+from ..loop_test_support.candidate_manifest_fixtures import _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_validation_consumer import _candidate_chain, _row
 

@@ -8,7 +8,7 @@ import pytest
 from . import candidate_manifest as cm
 from . import candidate_transactions as transactions
 from . import composed_census as cc
-from . import test_candidate_manifest as t
+from ..loop_test_support import candidate_manifest_fixtures as t
 from .test_candidate_transactions import _manager
 
 FSHA = "9" * 64

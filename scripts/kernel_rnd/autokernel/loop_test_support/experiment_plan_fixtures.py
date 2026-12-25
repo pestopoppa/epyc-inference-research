@@ -39,3 +39,20 @@ def plan_dict(*, phase="confirmation", record_class="strict_search",
                             "digest": P},
         "continuation_allowed": False,
     }
+
+
+def _v2_plan_dict():
+    source = plan_dict(instrument="serving")
+    instrument = {"schema": "epyc.autokernel.loaded_serving_instrument_reference.v1",
+                  "identity_sha256": "c" * 64, "configuration_complete": False,
+                  "artifact": {"locator": "instrument.json", "sha256": "d" * 64,
+                               "verified": True}}
+    from autokernel import schemas
+    instrument["reference_digest"] = schemas.content_hash(instrument)
+    source["schema"] = E.PLAN_SCHEMA_V2
+    source["loaded_instrument"] = instrument
+    for arm in ("anchor_identity", "candidate_identity"):
+        source[arm] |= {"schema": "epyc.autokernel.serving_arm_identity.v2",
+                        "instrument_identity_sha256": "c" * 64,
+                        "instrument_configuration_complete": False}
+    return source

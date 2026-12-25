@@ -4,7 +4,7 @@ import pytest
 
 from . import candidate_manifest as cm
 from . import composed_census as cc
-from . import test_candidate_manifest as t
+from ..loop_test_support import candidate_manifest_fixtures as t
 
 FSHA = "9" * 64
 

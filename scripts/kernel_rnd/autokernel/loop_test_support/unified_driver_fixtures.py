@@ -8,13 +8,6 @@ from ..loop import planned_serving, scheduling, scoped_evidence as evidence
 from ..loop import unified_driver as driver
 from ..loop import unified_planner as planner
 from . import unified_planner_fixtures as _planner_fixtures  # patched via module attrs
-from .unified_planner_fixtures import (
-    dimension,
-    prepared,
-    profile,
-    runtime_anchor,
-    scheduler,
-)
 
 
 class FakeController:
@@ -100,9 +93,9 @@ def runtime_driver(*, controller=None, git_source=False, with_execution_input=Tr
     target = enrolled.targets[0]
     digest = planner._target_digest(target)
     with tempfile.TemporaryDirectory(prefix="_runtime_driver_anchor_") as anchor_dir:
-        anchors = prepared(enrolled, {digest: runtime_anchor(target, recipe, Path(anchor_dir))})
-    pair = planner.enumerate_runtime_dimensions(anchors.recipes[digest], [dimension()])[0]
-    _, engine = scheduler()
+        anchors = _planner_fixtures.prepared(enrolled, {digest: _planner_fixtures.runtime_anchor(target, recipe, Path(anchor_dir))})
+    pair = planner.enumerate_runtime_dimensions(anchors.recipes[digest], [_planner_fixtures.dimension()])[0]
+    _, engine = _planner_fixtures.scheduler()
     if controller is None:
         controller = FakeController(
             enrolled.campaign_id, driver.campaign_control.resolved_config_digest(enrolled),
@@ -113,10 +106,10 @@ def runtime_driver(*, controller=None, git_source=False, with_execution_input=Tr
         resolved_campaign=enrolled,
         controller=controller,
         scheduler_engine=engine,
-        profiles={digest: profile(target, pair=pair)},
+        profiles={digest: _planner_fixtures.profile(target, pair=pair)},
         evidence_index=evidence.EvidenceIndex((), current_epoch="epoch-1"),
         runtime_anchors=anchors,
-        runtime_dimensions={digest: [dimension()]},
+        runtime_dimensions={digest: [_planner_fixtures.dimension()]},
         experiment_plans={"opp-runtime_recipe:threads-4-8": _planner_fixtures.experiment(pair, digest)},
         profile_requests={},
         actor_identities={"source": {"build": "1" * 64},

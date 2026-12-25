@@ -12,7 +12,7 @@ from . import host_claim_provider as hcp
 from . import provider_factories
 from . import standalone_inputs as inputs
 from . import worker_lifecycle as wl
-from .test_standalone_inputs import _document
+from ..loop_test_support.standalone_inputs_fixtures import _document
 from .test_worker_lifecycle import Harness
 from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
 

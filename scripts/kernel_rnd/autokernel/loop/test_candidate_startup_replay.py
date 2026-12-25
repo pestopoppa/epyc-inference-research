@@ -6,7 +6,7 @@ import pytest
 from . import campaign_control as control
 from . import candidate_startup_replay as startup
 from ..loop_test_support.campaign_control_fixtures import _resolved
-from .test_candidate_manifest import _base, _next, _state
+from ..loop_test_support.candidate_manifest_fixtures import _base, _next, _state
 from .test_candidate_transactions import FakeGitBackend, _manager
 
 

@@ -10,7 +10,7 @@ from . import evidence_feed, feed_runtime as F, standalone_dispatch as D
 from . import standalone_runtime as sr, unified_driver
 from .test_evidence_feed import _native_event, _root_repo
 from .test_feed_runtime import binding, config
-from .test_standalone_runtime import _reopen_runtime, _runtime
+from ..loop_test_support.standalone_runtime_fixtures import _reopen_runtime, _runtime
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
 

@@ -147,7 +147,7 @@ class Knobs(unittest.TestCase):
         import json as _json
         import tempfile
         from autokernel.loop import serial_roster, serial_run as sr
-        from autokernel.loop.test_serial_roster import _inputs
+        from ..loop_test_support.serial_roster_fixtures import _inputs
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             _resolved, _owners, argv = _inputs(tmp, backends=("cpu",))

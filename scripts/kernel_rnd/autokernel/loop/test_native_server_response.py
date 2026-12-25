@@ -17,10 +17,10 @@ from . import observation_binding as ob
 from . import planned_serving as ps
 from . import serving
 from .test_native_parent_evidence import _case
-from .test_planned_serving import _plan, _prompts, _recipes, Provider
+from ..loop_test_support.planned_serving_fixtures import _plan, _prompts, _recipes, Provider
 from ..loop_test_support.resolved_recipe_fixtures import _resolve
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 
 @pytest.fixture

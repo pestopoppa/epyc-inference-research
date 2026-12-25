@@ -408,7 +408,7 @@ def test_scratch_release_with_a_survivor_is_refused(tmp_path):
 
 def test_a_contended_cpu_launch_is_measurement_invalid(tmp_path, monkeypatch):
     from .test_legacy_cpu_serving import _requests, _server
-    from .test_serving_residency import _proof, _sampler_class
+    from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]

@@ -5,7 +5,7 @@ import pytest
 
 from .. import journal as journal_module
 from . import retention_owner_journal as owner_journal
-from .test_candidate_manifest import _base, _state
+from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from .test_native_retention_catalog import _complete_controller, _controller
 
 KIND = journal_module.KIND_RETENTION_OWNER_RECORDED

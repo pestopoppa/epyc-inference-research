@@ -19,7 +19,7 @@ from . import search_window, serving, unified_worker, worker_lifecycle as wl
 from ..execution import microbench
 from .test_feed_runtime import binding as feed_binding, config as feed_config
 from ..loop_test_support.driver_execution_fixtures import _command
-from .test_standalone_inputs import FullHeldProvider, _document
+from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider, _document
 from .test_startup_factory import pin, request_for
 from ..loop_test_support.unified_driver_fixtures import _prompt_manifest
 from ..loop_test_support.unified_planner_fixtures import dimension, experiment, profile

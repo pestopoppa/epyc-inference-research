@@ -14,8 +14,8 @@ from .. import schemas
 from . import experiment_plan as ep
 from . import measurement_capture as mc
 from . import planned_serving as ps
-from .test_planned_serving import _measure, _plan, _prompts, _recipes
-from .test_planned_serving import _v2_plan
+from ..loop_test_support.planned_serving_fixtures import _measure, _plan, _prompts, _recipes
+from ..loop_test_support.planned_serving_fixtures import _v2_plan
 
 
 def _process_exclusive(root, ready, acquired):

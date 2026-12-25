@@ -12,8 +12,8 @@ import pytest
 from . import native_server_token_evidence as te
 from . import planned_serving as ps
 from . import serving
-from .test_glm_frozen_requests import _manifest, _request
-from .test_planned_serving import _prompt, _prompts
+from ..loop_test_support.glm_frozen_requests_fixtures import _manifest, _request
+from ..loop_test_support.planned_serving_fixtures import _prompt, _prompts
 
 V1_BODY = (b'{"cache_prompt":false,"n_predict":256,"prompt":"first exact prompt",'
            b'"temperature":0.6,"top_k":20,"top_p":0.95}')

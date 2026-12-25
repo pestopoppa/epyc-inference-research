@@ -268,7 +268,7 @@ class CodexBinary(unittest.TestCase):
 class PlannerContract(unittest.TestCase):
 
     def test_original_cpu_target_reaches_planner_author_and_critic_without_gpu_constraints(self):
-        from .test_glm_frozen_requests import _canonical_launch
+        from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch
 
         _template, selected = _canonical_launch(18311)
         target = {"scope": "experimental candidate, NOT canonical champion",

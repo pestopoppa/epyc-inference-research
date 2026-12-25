@@ -7,7 +7,7 @@ import pytest
 
 from ..controller import experiments
 from . import actors, archive, run, serial_roster, serial_run
-from .test_serial_roster import _inputs
+from ..loop_test_support.serial_roster_fixtures import _inputs
 
 
 def _record(root, index=0, **changes):
@@ -193,7 +193,9 @@ def test_roster_automatically_forwards_canonical_sibling_and_explicit_shared_his
 
 
 def test_actual_run_reads_shared_history_and_records_original_scope_through_keep(tmp_path, monkeypatch):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
 
     source = tmp_path / "history"
     _record(source)
@@ -214,7 +216,7 @@ def test_actual_run_reads_shared_history_and_records_original_scope_through_keep
     monkeypatch.setattr(run, "main", lambda argv: real_main([*argv, "--shared-history-root", str(source)]))
     monkeypatch.setattr(archive.SharedHistory, "recall", recall)
     monkeypatch.setattr(archive, "record", record)
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(False)
+    run_five_iteration_cpu_fixture(False)
     assert len(reads) >= 5 and all(r["rows"][0]["mechanism_id"] == "mechanism-0" for r in reads)
     assert len(writes) == 5 and all(root != source for root, _ in writes)
     for _root, attempt in writes:

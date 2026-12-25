@@ -26,7 +26,7 @@ from ..loop_test_support.campaign_control_fixtures import _command
 from .test_actor_preparation import _budgets, _profile
 from .test_profile_preparation_runtime import (
     SyntheticSelectedProfileProvider, _fixture as profile_fixture, _start)
-from .test_standalone_inputs import FullHeldProvider, _verifier
+from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider, _verifier
 from .test_source_build_preparation import advice
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from ..loop_test_support.unified_planner_fixtures import (

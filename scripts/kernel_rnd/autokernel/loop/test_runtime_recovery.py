@@ -21,7 +21,7 @@ def _child(argv):
     from . import direct_historical_control as historical
     from . import test_runtime_admission as fixture
     from .test_serving_preparation import statistics
-    from .test_glm_frozen_requests import _manifest
+    from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
     from ..evaluator import statistics as st
     from dataclasses import replace
     out = Path(sr.option(argv, "--out"))

@@ -22,7 +22,7 @@ from . import evidence_feed, feed_runtime as F, scoped_evidence as E
 from . import campaign_control, standalone_inputs as S, startup_factory, unified_driver, unified_planner
 from .test_evidence_feed import _root_repo, _native_event, _prospective_fixture_finding
 from .test_scoped_evidence import claim_dict, finding, trusted_index, invalidation
-from .test_standalone_inputs import _management_document, FullHeldProvider
+from ..loop_test_support.standalone_inputs_fixtures import _management_document, FullHeldProvider
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
 
@@ -444,7 +444,7 @@ from autokernel.loop import standalone_inputs as S, unified_driver, unified_plan
 from autokernel.loop import campaign_control, measurement_capture, campaign_service
 campaign_service.DEFAULT_REFRESH_INTERVAL_S = 0.05  # Fixture publisher cadence only.
 from autokernel.loop.test_feed_runtime import binding
-from autokernel.loop.test_standalone_inputs import FullHeldProvider
+from autokernel.loop_test_support.standalone_inputs_fixtures import FullHeldProvider
 root = Path(sys.argv[1])
 events = []
 def record(kind):

@@ -5,7 +5,9 @@ from unittest import mock
 
 from . import runtime_admission as admission, runtime_calibration as calibration, status
 from .run import _runtime_serving_capable
-from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion as cpu_run
+from ..loop_test_support.existing_cpu_run_fixtures import (
+    run_five_iteration_cpu_fixture as cpu_run,
+)
 from .test_runtime_calibration import test_actual_calibration_original_prefix_reopens_without_relaunch as original_calibration
 from .test_runtime_calibration import original_claim
 from .test_runtime_admission import installed_fixture

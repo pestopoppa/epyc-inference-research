@@ -23,7 +23,7 @@ from . import observation_binding as ob
 from . import planned_serving as ps
 from . import worker_lifecycle as wl
 from . import test_native_parent_evidence as native_fixture
-from .test_planned_serving import _prompts
+from ..loop_test_support.planned_serving_fixtures import _prompts
 from ..loop_test_support.resolved_recipe_fixtures import _resolve, _policy
 
 

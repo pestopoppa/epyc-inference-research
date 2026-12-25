@@ -27,7 +27,7 @@ from . import measurement_capture as mc, serving, resolved_recipe as rr
 from .test_runtime_treatment import _fixture
 from .test_runtime_calibration import original_claim
 from .test_serving_preparation import statistics
-from .test_glm_frozen_requests import _manifest
+from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
 from ..loop_test_support.resolved_recipe_fixtures import _policy
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions
 

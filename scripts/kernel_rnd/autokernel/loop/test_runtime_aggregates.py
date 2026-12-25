@@ -9,7 +9,7 @@ import pytest
 
 from . import campaign_control as cc, runtime_aggregates as A, serving_preparation as prep
 from . import standalone_runtime as sr
-from .test_standalone_runtime import _runtime
+from ..loop_test_support.standalone_runtime_fixtures import _runtime
 from .test_profile_preparation_runtime import _fixture, _start, _unresolved_settlement
 from .test_feed_runtime import opened_owner
 from . import test_serving_preparation_execution as calibration_cases
@@ -320,7 +320,7 @@ def _v4(controller):
 def test_v4_resource_and_candidate_sections_come_from_replayed_owner_indexes(tmp_path, monkeypatch):
     from . import candidate_transactions as transactions
     from .test_candidate_transactions import FakeGitBackend
-    from .test_candidate_manifest import _base, _next, _state
+    from ..loop_test_support.candidate_manifest_fixtures import _base, _next, _state
     runtime, controller, _, engine = _runtime(tmp_path, monkeypatch)
     try:
         assert controller.snapshot()["unified"]["schema"] == cc.UNIFIED_PROJECTION_SCHEMA_V3  # opt-in only
@@ -406,7 +406,7 @@ def test_v4_validator_refuses_fabricated_readiness_and_old_shapes_still_validate
 def test_v4_sections_bound_samples_but_keep_exact_counts():
     from types import SimpleNamespace
     debt = tuple(f"batch-{index:03d}" for index in range(40)) + ("x" * 600,)
-    from .test_candidate_manifest import _base, _state
+    from ..loop_test_support.candidate_manifest_fixtures import _base, _state
     state = _state(_base()).to_dict()
     state["validation_debt"] = list(debt)
     assert A.candidate_projection(None, verified=False, lag=0, pending_phase=None)["status"] == "not_connected"

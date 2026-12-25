@@ -21,7 +21,7 @@ from . import actor_context, actors, cpu_profile, gates, longctx, longctx_tools
 from . import resolved_recipe as rr, serial_run, serving
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
 from ..loop_test_support.resolved_recipe_fixtures import _artifacts, _policy
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 DEPTH, TAIL = 128, 16
 

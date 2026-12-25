@@ -11,9 +11,9 @@ import pytest
 from . import (campaign, gates, legacy_targets, pool, resolved_recipe as rr, run, scheduling,
                serial_run, serial_scheduling, serving)
 from ..loop_test_support.campaign_fixtures import _manifest as _campaign, _registry, _target
-from .test_glm_frozen_requests import _manifest, _request
+from ..loop_test_support.glm_frozen_requests_fixtures import _manifest, _request
 from ..loop_test_support.resolved_recipe_fixtures import _policy
-from . import test_promotion_targets as fixture_module
+from ..loop_test_support import promotion_targets_fixtures as fixture_module
 
 
 _REAL_ROCM_CHECK = run.build_recipe.check_rocm_version
@@ -84,7 +84,7 @@ def _inputs(fixture, *, experimental):
 ])
 def test_existing_gpu_pool_uses_selected_requests_and_original_keep_owners(
         experimental, calibrate, cor_wins):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         selected, manifest, resolved, options, install = _inputs(fixture, experimental=experimental)
@@ -330,7 +330,7 @@ def test_existing_resource_aliases_and_visibility_are_not_relabelled(key, value,
 
 
 def test_selected_host_claim_failure_restores_original_affinity_without_launching():
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         _, _, _, options, _ = _inputs(fixture, experimental=True)
@@ -376,7 +376,7 @@ def test_selected_host_claim_failure_restores_original_affinity_without_launchin
 @pytest.mark.parametrize("case", ["unenrolled", "both", "cpu_backend", "missing_requests",
                                   "foreign_model", "foreign_context", "calibration_backend"])
 def test_gpu_serving_bad_inputs_refuse_before_startup(case):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         selected, manifest, _, options, _ = _inputs(fixture, experimental=True)
@@ -411,7 +411,7 @@ def test_gpu_serving_bad_inputs_refuse_before_startup(case):
 
 @pytest.mark.parametrize("version", [None, "6.1.0-123"])
 def test_gpu_serving_rocm_refusal_precedes_startup(version, tmp_path, monkeypatch, capsys):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         _, _, _, options, _ = _inputs(fixture, experimental=True)
@@ -444,7 +444,7 @@ def test_gpu_serving_rocm_refusal_precedes_startup(version, tmp_path, monkeypatc
 
 
 def test_gpu_serving_without_fixture_actor_override_refuses_before_execution(capsys):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         _, _, _, options, _ = _inputs(fixture, experimental=True)

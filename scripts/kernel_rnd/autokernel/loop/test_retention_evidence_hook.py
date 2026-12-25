@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .test_native_capture_control import _produce
-from .test_candidate_manifest import _base, _state
+from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from .test_native_retention_catalog import _complete_controller
 
 

@@ -8,7 +8,7 @@ import pytest
 
 from . import archive, pool, run
 from .test_archive_commit import _git, _index_bytes, _repo
-from .test_promotion_targets import TheKeepBuildsAProductionCompleteAnchor
+from ..loop_test_support.promotion_targets_fixtures import AnchorKeepFixture
 
 
 def test_tracked_recipes_docs_and_new_kernel_text_remain_exact_and_immutable(tmp_path):
@@ -93,7 +93,7 @@ def test_clean_lane_has_no_archive_and_changed_immutable_file_refuses(tmp_path):
 
 
 def test_actual_run_stop_before_gate_preserves_patch_before_next_owned_reset():
-    fixture = TheKeepBuildsAProductionCompleteAnchor()
+    fixture = AnchorKeepFixture()
     fixture.setUp()
     original_main, original_reset = run.main, pool.reset_to_champion
     stopped = []
@@ -139,7 +139,7 @@ def test_actual_run_stop_before_gate_preserves_patch_before_next_owned_reset():
 
 
 def test_actual_run_archive_failure_prevents_dirty_lane_reset():
-    fixture = TheKeepBuildsAProductionCompleteAnchor()
+    fixture = AnchorKeepFixture()
     fixture.setUp()
     try:
         lane = fixture.root / "lane0"

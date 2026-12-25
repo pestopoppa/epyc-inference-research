@@ -18,7 +18,7 @@ from . import profile_preparation as pp, standalone_inputs as si, standalone_run
 from . import target_profile_execution as tp, unified_driver as ud
 from . import worker_lifecycle as wl
 from .settlement_test_support import settled_receipt
-from .test_standalone_inputs import _document, _verifier, FullHeldProvider
+from ..loop_test_support.standalone_inputs_fixtures import _document, _verifier, FullHeldProvider
 from ..loop_test_support.campaign_control_fixtures import _command
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from ..loop_test_support.unified_planner_fixtures import canonical_recipe, runtime_anchor
@@ -546,7 +546,7 @@ def _assert_restart_settles_nothing_new(factory, materialized, args, store, coun
 
 def _crash_release(controller):
     """Fixture-only process death: drop the lease/journal without orderly close."""
-    from .test_standalone_runtime import _crash_release as release
+    from ..loop_test_support.standalone_runtime_fixtures import _crash_release as release
     release(controller)
 
 

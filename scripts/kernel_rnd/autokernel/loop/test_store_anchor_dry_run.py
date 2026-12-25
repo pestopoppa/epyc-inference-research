@@ -10,9 +10,11 @@ from unittest import mock
 import pytest
 
 from . import actor_wire_gate, floor_registry, run
-from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion as cpu_fixture
+from ..loop_test_support.existing_cpu_run_fixtures import (
+    run_five_iteration_cpu_fixture as cpu_fixture,
+)
 from .test_floor_registry import MASTER_TEXT
-from . import test_promotion_targets as promotion_fixture
+from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
 
 
 def snapshot(root):
@@ -34,7 +36,7 @@ def test_actual_main_store_anchor_dry_run_is_read_only_and_attested(attested):
     real_main = run.main
     original_backend = run.actors.backend_for
     receipts = []
-    original_fixture = promotion_fixture.TheKeepBuildsAProductionCompleteAnchor
+    original_fixture = promotion_fixture.AnchorKeepFixture
 
     class StoreImageFixture(original_fixture):
         def setUp(self):
@@ -124,7 +126,7 @@ def test_actual_main_store_anchor_dry_run_is_read_only_and_attested(attested):
 
     old_registry = run._FLOOR_REGISTRY
     try:
-        with mock.patch.object(promotion_fixture, 'TheKeepBuildsAProductionCompleteAnchor', StoreImageFixture), \
+        with mock.patch.object(promotion_fixture, 'AnchorKeepFixture', StoreImageFixture), \
                 mock.patch.object(run, 'main', side_effect=invoke):
             if attested:
                 cpu_fixture(dry_run=True, runtime_declaration=False)

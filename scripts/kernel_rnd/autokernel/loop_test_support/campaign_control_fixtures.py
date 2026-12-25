@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from ..loop import campaign, campaign_control as control
-from .campaign_fixtures import _manifest, _registry, _target
+from . import campaign_fixtures as _campaign_fixtures
 
 
 def _resolved(campaign_id="unified-ak-test"):
-    raw = _manifest(production=[_target("prod")])
+    raw = _campaign_fixtures._manifest(production=[_campaign_fixtures._target("prod")])
     raw["campaign_id"] = campaign_id
     return campaign.resolve_manifest(campaign.CampaignManifest.from_dict(raw),
-                                     registry_snapshot=_registry())
+                                     registry_snapshot=_campaign_fixtures._registry())
 
 
 def _command(resolved, request_id, operation, revision, generation=1):

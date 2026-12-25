@@ -19,7 +19,7 @@ from unittest import mock
 import pytest
 
 from . import actors, ak_check, cpu_window, lane_actors, pipeline, pool, run, serial_run
-from .test_promotion_targets import TheKeepBuildsAProductionCompleteAnchor
+from ..loop_test_support.promotion_targets_fixtures import AnchorKeepFixture
 
 QWEN = "qwen-gpu/qwen3.8-27b"
 DEEPSEEK = "deepseek/deepseek-flash"
@@ -130,7 +130,7 @@ def test_lane_models_are_neither_continuation_nor_epoch_identity(tmp_path):
 
 
 def test_serial_common_args_admit_the_lane_flag(tmp_path):
-    from .test_serial_roster import _inputs
+    from ..loop_test_support.serial_roster_fixtures import _inputs
     _, _, argv = _inputs(tmp_path, backends=("cpu",))
     common = tmp_path / "common.json"
     common.write_text(json.dumps(["--workers", "2", "--lane-actor-models", f"1={DEEPSEEK}"]))
@@ -315,11 +315,8 @@ def test_the_window_closes_when_the_first_of_several_lanes_needs_the_cpu(tmp_pat
 
 # ------------------------------------------------------------------ the two-lane run
 
-class TwoLaneRun(TheKeepBuildsAProductionCompleteAnchor):
+class TwoLaneRun(AnchorKeepFixture):
     """`run.main` with two pooled lanes; lane 1 on the external model."""
-
-    def runTest(self):  # pragma: no cover - driven explicitly below
-        pass
 
     def two_lanes(self, extra):
         recorded = []

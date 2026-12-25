@@ -17,7 +17,7 @@ from .. import journal as journal_module
 from . import (campaign_control, native_model_preparation, native_retention_catalog as catalog,
                scheduling, worker_lifecycle)
 from . import candidate_transactions
-from .test_candidate_manifest import _base, _state
+from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_retention_consumer import _node, _policy, _view
 from . import retention_consumer

@@ -9,9 +9,9 @@ from unittest import mock
 import pytest
 
 from . import resolved_recipe as rr, serving
-from .test_glm_frozen_requests import _canonical_launch
+from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _policy, _rehash, _resolve
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 
 def _launch(recipe, resolved, proof, evidence=None):

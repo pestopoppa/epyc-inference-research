@@ -13,7 +13,7 @@ import pytest
 from . import archive, bench, claim, cpu_profile, loop, pool, run, serving
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 from .test_legacy_cpu_serving import _requests, _server
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}
 
@@ -205,9 +205,9 @@ def test_actual_http_counterbalanced_requests_archive_and_teardown(tmp_path, mon
 
 @pytest.mark.parametrize("allow_synthetic_actors", [True, False])
 def test_actual_run_startup_compare_then_floor_reuse(monkeypatch, allow_synthetic_actors):
-    from . import test_promotion_targets as fixtures
+    from ..loop_test_support import promotion_targets_fixtures as fixtures
     from .test_cpu_screen import _inputs as cpu_inputs
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     try:
         launch, prompts, options, _ = cpu_inputs(fixture)
@@ -330,7 +330,9 @@ def test_actual_matched_keep_validation_reuse_and_other_target_compare():
 
 
 def test_post_keep_refresh_failure_preserves_keep_and_starts_no_candidate_compare():
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
     real_main = run._main
     original_calibrate = serving.calibrate_floor
     original_compare = serving.compare
@@ -373,7 +375,7 @@ def test_post_keep_refresh_failure_preserves_keep_and_starts_no_candidate_compar
     with mock.patch.object(run, "main", matched), \
             mock.patch.object(serving, "calibrate_floor", calibrate), \
             mock.patch.object(serving, "compare", compare):
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+        run_five_iteration_cpu_fixture(
             False, profile_observer=cpu_profile.CpuProfileRefused("fixture"),
             enrolled_pair=True, expected_claim_cycles=1, result_expectation=expect)
 

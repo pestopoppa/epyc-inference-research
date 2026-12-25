@@ -248,7 +248,7 @@ def test_arm_flags_are_not_continuation_identity(tmp_path):
 
 def test_serial_common_args_admit_the_arm_flags(tmp_path):
     from autokernel.loop import serial_roster, serial_run
-    from autokernel.loop.test_serial_roster import _inputs
+    from ..loop_test_support.serial_roster_fixtures import _inputs
     _, _, argv = _inputs(tmp_path, backends=("cpu",))
     common = tmp_path / "common.json"
     common.write_text(json.dumps(["--workers", "2", "--lane-actor-models", f"1={DEEPSEEK}",

@@ -17,8 +17,8 @@ from . import runtime_admission as ra, runtime_calibration as rc, runtime_window
 from .test_runtime_calibration import original_claim
 from .test_runtime_treatment import _fixture
 from .test_serving_preparation import statistics
-from .test_planned_serving import _prompts
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.planned_serving_fixtures import _prompts
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions
 
 
@@ -195,8 +195,8 @@ def test_actual_gpu_main_runtime_observation_preserves_source_and_skips_unavaila
         runtime_statistics, capsys):
     from . import loop, run
     from . import test_existing_gpu_serving_run as gpu_inputs
-    from .test_promotion_targets import TheKeepBuildsAProductionCompleteAnchor
-    fixture = TheKeepBuildsAProductionCompleteAnchor()
+    from ..loop_test_support.promotion_targets_fixtures import AnchorKeepFixture
+    fixture = AnchorKeepFixture()
     fixture.setUp()
     try:
         manifest_factory = gpu_inputs._campaign

@@ -6,7 +6,7 @@ from unittest import mock
 import pytest
 
 from . import accumulate, run, scheduling, serial_run
-from . import test_promotion_targets as fixture_module
+from ..loop_test_support import promotion_targets_fixtures as fixture_module
 
 
 @pytest.fixture(autouse=True)
@@ -18,7 +18,7 @@ def _startup_gates_are_covered_elsewhere(monkeypatch):
 
 
 def test_resumed_main_preserves_explicit_unverified_anchor_waiver(monkeypatch):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         hand_build = fixture.root / "hand-built"
@@ -50,7 +50,7 @@ def test_resumed_main_preserves_explicit_unverified_anchor_waiver(monkeypatch):
 
 
 def test_resumed_cor_preserves_waiver_after_dry_run_boundary(monkeypatch):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     try:
         hand_build = fixture.root / "hand-built"

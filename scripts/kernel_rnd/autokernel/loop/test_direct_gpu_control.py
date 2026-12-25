@@ -53,7 +53,7 @@ def test_declared_range_is_exact_original_pairs_not_confidence_or_ratio_of_media
 
 
 def test_original_bench_actual_tiny_child_capture_preserves_refused_summary_and_argv(tmp_path, monkeypatch):
-    from .test_serving_residency import _proof, _sampler_class
+    from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
     binary = tmp_path / "llama-bench"
     binary.write_text('#!/usr/bin/python3\nprint(\'[ {"n_prompt":0,"n_gen":128,"avg_ts":21.25} ]\')\n')
     binary.chmod(0o700)

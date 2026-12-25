@@ -18,8 +18,8 @@ def _root():
 
 
 def test_actual_source_owner_last_regression_reopens_without_full_result_or_restart_dependency(monkeypatch):
-    from .test_existing_cpu_run import (
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion as execute,
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture as execute,
     )
     original_write, original_read = status.write_json, sr._read
     seen = []

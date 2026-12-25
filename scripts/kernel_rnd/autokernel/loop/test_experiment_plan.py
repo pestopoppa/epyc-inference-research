@@ -9,6 +9,7 @@ import pytest
 
 from autokernel.loop import experiment_plan as E
 from ..loop_test_support.experiment_plan_fixtures import P, plan_dict
+from ..loop_test_support.experiment_plan_fixtures import _v2_plan_dict
 
 
 H = "a" * 64
@@ -69,23 +70,6 @@ def test_plan_round_trip_digest_and_immutable_inputs():
         plan.anchor_identity["source"] = "changed"
     with pytest.raises(FrozenInstanceError):
         plan.epoch = "later"
-
-
-def _v2_plan_dict():
-    source = plan_dict(instrument="serving")
-    instrument = {"schema": "epyc.autokernel.loaded_serving_instrument_reference.v1",
-                  "identity_sha256": "c" * 64, "configuration_complete": False,
-                  "artifact": {"locator": "instrument.json", "sha256": "d" * 64,
-                               "verified": True}}
-    from autokernel import schemas
-    instrument["reference_digest"] = schemas.content_hash(instrument)
-    source["schema"] = E.PLAN_SCHEMA_V2
-    source["loaded_instrument"] = instrument
-    for arm in ("anchor_identity", "candidate_identity"):
-        source[arm] |= {"schema": "epyc.autokernel.serving_arm_identity.v2",
-                        "instrument_identity_sha256": "c" * 64,
-                        "instrument_configuration_complete": False}
-    return source
 
 
 def test_v2_plan_round_trip_and_v1_reader_refuses_before_input_mutation():

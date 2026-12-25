@@ -11,6 +11,7 @@ import pytest
 
 from . import serial_control as sc, serial_run as sr
 from .test_serial_run import _inputs, _scheduled
+from ..loop_test_support.serial_control_fixtures import _http
 
 
 def _until(read, predicate=lambda value: bool(value)):
@@ -24,15 +25,6 @@ def _until(read, predicate=lambda value: bool(value)):
             pass
         time.sleep(.01)
     raise AssertionError("original serial condition did not complete")
-
-
-def _http(endpoint, request=None, *, token="fixture-token", origin="http://localhost:8100"):
-    req = urllib.request.Request(endpoint + ("/snapshot" if request is None else "/commands"),
-        data=None if request is None else json.dumps(request).encode(),
-        headers={"Authorization": "Bearer " + token, "Origin": origin,
-                 "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=3) as response:
-        return json.load(response)
 
 
 def _command(snapshot, operation, request_id):

@@ -253,7 +253,7 @@ def test_actual_factory_materialize_runtime_tick_and_restart_preserve_preissued_
     from . import standalone_inputs as inputs, standalone_runtime, startup_factory
     from . import driver_execution, worker_lifecycle as wl
     from .test_feed_runtime import binding
-    from .test_standalone_inputs import FullHeldProvider
+    from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider
     from ..loop_test_support.driver_execution_fixtures import _resume
 
     request, pid_log = factory_request(tmp_path, monkeypatch, neutral=neutral)

@@ -6,7 +6,11 @@ import copy
 import pytest
 
 from . import standalone_inputs as inputs
-from .test_standalone_inputs import FullHeldProvider, _management_document, _verifier
+from ..loop_test_support.standalone_inputs_fixtures import (
+    FullHeldProvider,
+    _management_document,
+    _verifier,
+)
 
 
 def _with(document, value):

@@ -21,7 +21,7 @@ from . import serving, standalone_inputs as si, unified_driver as ud
 from . import measurement_capture as mc
 from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
 from .test_profile_preparation_runtime import SyntheticSelectedProfileProvider, _start
-from .test_standalone_inputs import _document, _verifier
+from ..loop_test_support.standalone_inputs_fixtures import _document, _verifier
 from ..loop_test_support.unified_driver_fixtures import runtime_driver, _prompt_manifest
 from ..loop_test_support.unified_planner_fixtures import runtime_anchor
 from ..loop_test_support import unified_planner_fixtures as planner_fixture
@@ -140,7 +140,7 @@ else:
         runtime_binary_dir=str(build / "bin"), runtime_ld_paths=[str(build / "bin")],
         provenance={"export_sha256": "d"*64, "instance_mode": "full", "source:launcher": "e"*64})
     if original_request is not None:
-        from .test_glm_frozen_requests import _manifest
+        from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
         # Direct loop test: no enrollment, model verification or sealed profile is issued.
         return None, None, None, {"resolved_recipe": recipe.to_dict(),
             "prompt_manifest": _manifest(original_request).to_dict(),

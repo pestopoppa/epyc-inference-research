@@ -13,8 +13,8 @@ from unittest import mock
 import pytest
 
 from . import cpu_profile, pool, run, serial_run as sr, serving
-from . import test_existing_cpu_run as cpu_fixture
-from . import test_promotion_targets as promotion_fixture
+from ..loop_test_support import existing_cpu_run_fixtures as cpu_fixture
+from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
 from . import test_resume as resume_fixture
 from . import pipeline, resume
 from .test_cpu_screen import _inputs as cpu_inputs
@@ -69,14 +69,14 @@ def test_experimental_keep_continues_into_a_completed_next_batch():
         return 0
 
     with mock.patch.object(run, "main", first_then_next):
-        cpu_fixture.test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+        cpu_fixture.run_five_iteration_cpu_fixture(
             False, expected_actor_calls=6, expected_claim_cycles=2,
             result_expectation=lambda *_args: None)
     assert len(completed) == 1
 
 
 def test_signal_during_stub_calibration_publishes_stopped_and_releases_claim():
-    fixture = promotion_fixture.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = promotion_fixture.AnchorKeepFixture()
     fixture.setUp()
     old_term, old_int = signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)
     held, observed = [], []
@@ -173,7 +173,7 @@ def test_signal_during_formation_retains_patch_and_releases_claim(tmp_path, stop
                 assert patches and b"cpu-1" in patches[0].read_bytes()
 
             with mock.patch.object(run, "main", interrupted):
-                cpu_fixture.test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+                cpu_fixture.run_five_iteration_cpu_fixture(
                     False, expected_actor_calls=1, expected_oracle_calls=0,
                     result_expectation=check)
         except BaseException:

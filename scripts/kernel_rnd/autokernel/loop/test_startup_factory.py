@@ -16,7 +16,7 @@ from . import campaign, campaign_cli, scheduling, scoped_evidence, startup_facto
 from . import standalone_inputs, unified_driver
 from .test_production_enrollment import _campaign_config, _export, _policy, _seal_recipe_artifacts
 from ..loop_test_support.unified_planner_fixtures import canonical_recipe, profile, scheduler
-from .test_planned_serving import _prompts
+from ..loop_test_support.planned_serving_fixtures import _prompts
 
 
 def pin(path: Path, value: dict) -> dict:

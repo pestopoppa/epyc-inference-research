@@ -8,8 +8,8 @@ import pytest
 
 from . import cpu_screen, scheduling, serial_run as sr, serial_scheduling as ss
 from .test_serial_scheduling import manifest
-from .test_serial_roster import _inputs, _build, _confine_fixture_child
-from .test_serial_run import CHILD
+from ..loop_test_support.serial_roster_fixtures import _inputs, _build, _confine_fixture_child
+from ..loop_test_support.serial_run_fixtures import CHILD
 from .test_shared_history import _record
 
 

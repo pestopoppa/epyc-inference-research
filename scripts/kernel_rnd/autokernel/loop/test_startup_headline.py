@@ -10,14 +10,14 @@ from unittest import mock
 import pytest
 
 from . import accumulate, bench, gates, headline_admissibility, hotspots, pool, production, run
-from . import test_promotion_targets as fixture_module
+from ..loop_test_support import promotion_targets_fixtures as fixture_module
 
 
 @pytest.mark.parametrize("carryover", [False, True])
 @pytest.mark.parametrize("measurement_fails", [False, True])
 def test_restart_refresh_is_claimed_before_lanes_and_failure_still_dispatches(
         carryover, measurement_fails):
-    fixture = fixture_module.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixture_module.AnchorKeepFixture()
     fixture.setUp()
     events = []
     held = {"claim": False, "quiet": False}

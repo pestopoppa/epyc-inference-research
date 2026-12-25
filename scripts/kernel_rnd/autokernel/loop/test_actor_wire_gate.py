@@ -115,8 +115,9 @@ def test_native_suite_cannot_skip_or_mint_pass_after_failure():
 def test_actual_main_refuses_before_actor_factory(record_state, monkeypatch):
     # Reuse the model-free main integration fixture: its compile/benchmark/claim
     # boundaries are synthetic, while run.main and wire admission remain real.
-    from . import run, test_promotion_targets as fixtures
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    from . import run
+    from ..loop_test_support import promotion_targets_fixtures as fixtures
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     # This test targets the real run core's admission ordering. The public
     # entrypoint wraps that core in lane_watchdog.supervise(), which starts a
@@ -150,8 +151,9 @@ def test_actual_main_refuses_before_actor_factory(record_state, monkeypatch):
 
 
 def test_actual_main_override_durable_before_first_call_fails(monkeypatch):
-    from . import run, test_promotion_targets as fixtures
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    from . import run
+    from ..loop_test_support import promotion_targets_fixtures as fixtures
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     # Exercise the real run core with this fixture's mocks in-process. The
     # public wrapper's watchdog is covered independently and must not fork away

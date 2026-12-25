@@ -7,7 +7,9 @@ import hashlib
 from pathlib import Path
 
 from . import pool, runtime_admission, serial_run, serving
-from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion as run_fixture
+from ..loop_test_support.existing_cpu_run_fixtures import (
+    run_five_iteration_cpu_fixture as run_fixture,
+)
 
 
 def test_runtime_keep_then_source_reuses_actual_recipe_and_fresh_source_floor(monkeypatch):

@@ -9,7 +9,12 @@ from .. import journal as journal_module
 from . import campaign_control, driver_execution, operation_child_proof as ocp
 from . import worker_lifecycle as wl
 from .settlement_test_support import SETTLE, settled_receipt
-from .test_standalone_runtime import _crash_at, _payloads, _reopen_runtime, _runtime
+from ..loop_test_support.standalone_runtime_fixtures import (
+    _crash_at,
+    _payloads,
+    _reopen_runtime,
+    _runtime,
+)
 
 SHA = "a" * 64
 

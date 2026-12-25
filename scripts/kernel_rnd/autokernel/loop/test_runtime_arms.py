@@ -390,8 +390,9 @@ def test_runtime_keep_writes_an_auditable_adoption_receipt(monkeypatch, tmp_path
     from . import claim, pool, runtime_admission
     # The fixture's 0-95 CPU list includes q3: never wait on the host's real MI210 lock.
     monkeypatch.setattr(claim, "DEVICE_LOCK", tmp_path / "gpu_device.fixture.lock")
-    from .test_existing_cpu_run import \
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion as run_fixture
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture as run_fixture,
+    )
     keeps = []
 
     def checked(result, measured, builds):
@@ -423,8 +424,9 @@ def test_runtime_keep_writes_an_auditable_adoption_receipt(monkeypatch, tmp_path
 
 
 def _with_arms(monkeypatch, declaration_body, *, expect_exit=None):
-    from .test_existing_cpu_run import \
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion as run_fixture
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture as run_fixture,
+    )
     original_main = run.main
     seen = {}
 
@@ -472,8 +474,9 @@ def test_main_refuses_declared_arms_for_another_campaign(monkeypatch):
 
 
 def test_main_refuses_an_unreadable_carried_selection_before_any_claim(monkeypatch, tmp_path):
-    from .test_existing_cpu_run import \
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion as run_fixture
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture as run_fixture,
+    )
     original_main = run.main
     reference = tmp_path / "runtime-recipe-reference.json"
     reference.write_text(json.dumps({"locator": "absent.json", "sha256": "0" * 64,
@@ -676,10 +679,11 @@ def test_main_keep_grade_arm_is_adopted_then_restored_into_a_new_epoch(monkeypat
     wrapped planner, measured at keep-grade against the matched floor, adopted through the
     real keep closure, and the next launch restores it under a new epoch."""
     from contextlib import contextmanager
-    from . import claim, cpu_profile, pool, test_promotion_targets as fixtures
+    from . import claim, cpu_profile, pool
+    from ..loop_test_support import promotion_targets_fixtures as fixtures
     from .test_cpu_screen import _inputs as cpu_inputs
     monkeypatch.setattr(claim, "DEVICE_LOCK", tmp_path / "mi210.lock")
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     try:
         launch, prompts, options, _ = cpu_inputs(fixture)
@@ -888,7 +892,7 @@ def test_declared_ds41_arms_enumerate_against_the_live_launch():
 
 def test_serial_common_args_admit_the_runtime_protocol_options(tmp_path):
     from . import serial_roster, serial_run as sr
-    from .test_serial_roster import _inputs
+    from ..loop_test_support.serial_roster_fixtures import _inputs
     _resolved, _owners, argv = _inputs(tmp_path, backends=("cpu",))
     common = tmp_path / "common.json"
     common.write_text(json.dumps(["--workers", "1", "--runtime-arms", str(tmp_path / "arms.json"),

@@ -103,18 +103,24 @@ def test_planner_binds_candidate_to_original_context(tmp_path):
 
 
 def test_actual_main_cpu_runtime_five_iterations_no_source_change():
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(False, runtime_only=True)
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
+    run_five_iteration_cpu_fixture(False, runtime_only=True)
 
 
 def test_full_cpu_without_statistics_probes_but_never_keeps():
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
+    run_five_iteration_cpu_fixture(
         False, runtime_only=True, runtime_declaration=False)
 
 
 def test_actual_main_refuses_renamed_repeated_runtime_treatment():
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
 
     def repeated(result, _measured, builds, fixture, _selected):
         rows = result["iterations"]
@@ -126,7 +132,7 @@ def test_actual_main_refuses_renamed_repeated_runtime_treatment():
         assert all(row["refusal_gate"] == "runtime_treatment_identity" for row in rows[1:])
         assert all(row["comparison"] is None for row in rows[1:])  # explicit null (991033729)
 
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+    run_five_iteration_cpu_fixture(
         False, runtime_only=True, repeat_runtime_treatment=True, result_expectation=repeated)
 
 

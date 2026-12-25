@@ -320,8 +320,8 @@ def test_native_serial_and_standalone_share_the_real_target_store(fixture, monke
     import json
     import tempfile
     from . import lane_watchdog, serial_roster, serial_run, unified_driver
-    from .test_serial_roster import _inputs
-    from .test_standalone_inputs import _document
+    from ..loop_test_support.serial_roster_fixtures import _inputs
+    from ..loop_test_support.standalone_inputs_fixtures import _document
 
     root = fixture[0]
     roster_dir = root / 'roster'

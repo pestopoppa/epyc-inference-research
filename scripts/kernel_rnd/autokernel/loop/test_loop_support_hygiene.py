@@ -5,28 +5,49 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SUPPORT = HERE.parent / "loop_test_support"
-RETIRED = {"test_resolved_recipe", "test_unified_planner", "test_campaign_control",
-           "test_unified_driver", "test_driver_execution"}
+RETIRED = {
+    "test_candidate_manifest",
+    "test_campaign_control",
+    "test_driver_execution",
+    "test_existing_cpu_run",
+    "test_glm_frozen_requests",
+    "test_planned_serving",
+    "test_promotion_targets",
+    "test_resolved_recipe",
+    "test_serial_roster",
+    "test_standalone_inputs",
+    "test_standalone_runtime",
+    "test_unified_driver",
+    "test_unified_planner",
+}
 
 
-def _imported(path: Path):
-    for node in ast.walk(ast.parse(path.read_text())):
-        if isinstance(node, ast.Import):
-            yield from (a.name.split(".")[-1] for a in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            yield (node.module or "").split(".")[-1]
-            yield from (a.name for a in node.names)
+def _imported(source: str):
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                yield from node.module.split(".")
+            for alias in node.names:
+                yield from alias.name.split(".")
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if node.value.split(".")[-1].startswith("test_"):  # importlib.import_module
-                yield node.value.split(".")[-1]
+            # Also catch module paths passed as strings to importlib.
+            if all(part.isidentifier() for part in node.value.lstrip(".").split(".")):
+                yield from node.value.split(".")
+            elif "\n" in node.value and "import " in node.value:
+                # Subprocess test programs may carry imports inside string literals.
+                try:
+                    yield from _imported(node.value)
+                except SyntaxError:
+                    pass
 
 
 def test_support_package_never_imports_test_modules():
-    bad = {p.name: n for p in SUPPORT.glob("*.py") for n in _imported(p) if n.startswith("test_")}
+    bad = sorted({(str(p.relative_to(SUPPORT)), n) for p in SUPPORT.rglob("*.py")
+                  for n in _imported(p.read_text()) if n.startswith("test_")})
     assert not bad
 
 
 def test_no_loop_test_imports_a_retired_hub():
-    bad = {p.name: n for p in HERE.glob("test_*.py") if p != Path(__file__).resolve()
-           for n in _imported(p) if n in RETIRED}
+    bad = sorted({(p.name, n) for p in HERE.glob("test_*.py") if p != Path(__file__).resolve()
+                  for n in _imported(p.read_text()) if n in RETIRED})
     assert not bad

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from . import claim, measurement_capture as mc, runtime_calibration as calibration
-from .test_planned_serving import _prompts
+from ..loop_test_support.planned_serving_fixtures import _prompts
 from .test_runtime_treatment import _fixture
 from .test_serving_preparation import statistics
 
@@ -79,7 +79,9 @@ def test_prospective_runtime_budget_separates_protocol_epoch_without_rewriting_o
 
 
 def test_source_research_continues_without_implicit_800_launch_runtime_frame(monkeypatch):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
     from . import run
     observed = []
     original = run.status.write_json
@@ -88,7 +90,7 @@ def test_source_research_continues_without_implicit_800_launch_runtime_frame(mon
             observed.append(body)
         return original(root, name, body, **kwargs)
     monkeypatch.setattr(run.status, "write_json", written)
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+    run_five_iteration_cpu_fixture(
         False, runtime_declaration=False)
     admissions = [row for row in observed if row.get("state") == "actor_admitted"]
     assert len(admissions) == 1 and admissions[0]["actor_wire_gate"]["status"] == "OVERRIDDEN"
@@ -102,7 +104,9 @@ def test_source_research_continues_without_implicit_800_launch_runtime_frame(mon
 
 
 def test_explicit_calibration_without_bounded_statistics_refuses_before_claim(monkeypatch):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
     from . import run
     original_main = run._main
     def unconfigured(argv):
@@ -119,11 +123,11 @@ def test_explicit_calibration_without_bounded_statistics_refuses_before_claim(mo
             assert not (Path(store) / "runtime-preparation").exists()
     monkeypatch.setattr(run, "main", unconfigured)
     with pytest.raises(SystemExit, match="2"):
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion(False)
+        run_five_iteration_cpu_fixture(False)
 
 
 def test_positive_control_keeps_original_glm_requests_and_distinct_control_anchor():
-    from .test_glm_frozen_requests import _canonical_launch, _manifest, _request
+    from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch, _manifest, _request
     from ..loop_test_support.resolved_recipe_fixtures import _policy
     from . import resolved_recipe as rr
     _template, original = _canonical_launch(18311)
@@ -259,7 +263,9 @@ def test_retention_fault_preserves_original_measurement_exception(tmp_path, monk
 
 @pytest.mark.parametrize("dry_run", [True, False])
 def test_existing_run_retains_original_default_without_changing_observation_semantics(monkeypatch, dry_run):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
     from . import run
     defaults, artifacts, snapshots = [], [], []
     original = mc.ArtifactStore.write
@@ -277,7 +283,7 @@ def test_existing_run_retains_original_default_without_changing_observation_sema
         return original_status(root, name, body, **kwargs)
     monkeypatch.setattr(mc.ArtifactStore, "write", written)
     monkeypatch.setattr(run.status, "write_json", status_written)
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(dry_run, runtime_only=True)
+    run_five_iteration_cpu_fixture(dry_run, runtime_only=True)
     if dry_run:
         assert defaults == [] and artifacts == [] and snapshots == []
     else:
@@ -297,7 +303,9 @@ def test_existing_run_retains_original_default_without_changing_observation_sema
 
 
 def test_actual_run_calibration_option_reaches_same_claim_before_candidates(monkeypatch):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
     from . import run
     main, selected = run._main, []
     def with_calibration(argv):
@@ -312,7 +320,7 @@ def test_actual_run_calibration_option_reaches_same_claim_before_candidates(monk
     monkeypatch.setattr(run, "main", with_calibration)
     monkeypatch.setattr(calibration, "DirectCalibration", CollectorBoundary)
     with pytest.raises(RuntimeError, match="boundary reached before candidate"):
-        test_existing_main_cpu_five_iterations_preserves_canonical_champion(False, runtime_only=True)
+        run_five_iteration_cpu_fixture(False, runtime_only=True)
     assert len(selected) == 1
     frame = selected[0]
     assert frame["held_claim"]["device_id"] == "cpu"

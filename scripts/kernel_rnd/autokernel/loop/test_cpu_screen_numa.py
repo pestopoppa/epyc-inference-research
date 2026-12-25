@@ -2,7 +2,7 @@
 import pytest
 
 from . import cpu_screen, gates
-from .test_glm_frozen_requests import _canonical_launch
+from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch
 
 
 @pytest.mark.parametrize("region,node", [(None, 0), ("q1", 1), ("q2", 2)])

@@ -10,7 +10,7 @@ import pytest
 from . import residency, serving
 from .test_cpu_serving_recipe import _launch
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
-from .test_serving_residency import _proof, _sampler_class
+from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 
 def _proc(root, pid, *, ticks=100, cpus="0-95", mems="0-1"):

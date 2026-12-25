@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from . import planned_serving, resolved_recipe, serving, serial_run as sr
-from .test_serial_roster import _inputs, _build, _confine_fixture_child
-from .test_serial_run import CHILD
+from ..loop_test_support.serial_roster_fixtures import _inputs, _build, _confine_fixture_child
+from ..loop_test_support.serial_run_fixtures import CHILD
 
 
 def _legacy(argv, tmp_path, *, corrupt=False):

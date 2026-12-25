@@ -16,9 +16,13 @@ from . import (
     serial_run as sr,
 )
 from .test_floor_registry import BRANCH, commit, git
-from .test_glm_frozen_requests import _canonical_launch, _manifest as _prompts, _request
+from ..loop_test_support.glm_frozen_requests_fixtures import (
+    _canonical_launch,
+    _manifest as _prompts,
+    _request,
+)
 from .test_legacy_targets import _resolved
-from .test_serial_roster import _inputs as _roster_inputs
+from ..loop_test_support.serial_roster_fixtures import _inputs as _roster_inputs
 
 
 def _dry_run_env(tmp_path, monkeypatch, *, bundle_cor: str | None = None, use_tip_cor: bool = False):

@@ -5,7 +5,7 @@ import pytest
 
 from . import measurement_capture as mc, native_server_response as raw
 from . import observation_binding as ob, serving
-from .test_planned_serving import _prompts
+from ..loop_test_support.planned_serving_fixtures import _prompts
 from .test_runtime_treatment import _fixture
 
 

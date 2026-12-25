@@ -522,7 +522,7 @@ def test_pool_drive_without_a_window_is_unchanged_and_with_one_is_wired(tmp_path
 
 def test_run_parser_defaults_on_and_serial_common_args_admit_the_knobs(tmp_path):
     from . import run, serial_roster, serial_run as sr
-    from .test_serial_roster import _inputs
+    from ..loop_test_support.serial_roster_fixtures import _inputs
     source = Path(run.__file__).with_name("run_args.py").read_text(encoding="utf-8")
     assert '"--cpu-window-yield", choices=("on", "off"), default="on"' in source
     _resolved, _owners, argv = _inputs(tmp_path, backends=("cpu",))
@@ -543,7 +543,8 @@ def test_actual_main_measures_only_on_a_held_claim_and_off_is_the_batch_long_cla
     """The installed five-iteration CPU lifecycle (`test_existing_cpu_run`), with the
     real `hold_cpu` over the fake provider nested inside the fixture's own claim double.
     Every compile, oracle and serving measurement records whether the lease was held."""
-    from . import gates, run, serving, test_existing_cpu_run as cpu_fixture
+    from . import gates, run, serving
+    from ..loop_test_support import existing_cpu_run_fixtures as cpu_fixture
     genuine_main, real_hold, real_drive = run.main, claim.hold_cpu, pool.drive
     seen, steps, drives = {}, [], []
     window_path = tmp_path / "win" / "cpu-window.json"
@@ -588,7 +589,7 @@ def test_actual_main_measures_only_on_a_held_claim_and_off_is_the_batch_long_cla
                                  "--cpu-window-bus-agent", "off"])
 
     with mock.patch.object(run, "main", wrapper):
-        cpu_fixture.test_existing_main_cpu_five_iterations_preserves_canonical_champion(False)
+        cpu_fixture.run_five_iteration_cpu_fixture(False)
     assert steps and all(held for _name, held in steps), steps
     assert {name for name, _held in steps} >= {"compile", "oracle", "measure"}
     assert seen["hold_kwargs"] == {"gpu_quiet": True}   # the default quiet window

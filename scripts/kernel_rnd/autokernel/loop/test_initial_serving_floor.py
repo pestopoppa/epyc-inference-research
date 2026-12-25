@@ -8,7 +8,7 @@ import pytest
 
 from . import cpu_profile, pool, run, serial_run, serving
 from .loop import ActorStopped
-from . import test_promotion_targets as fixtures
+from ..loop_test_support import promotion_targets_fixtures as fixtures
 from .test_cpu_screen import _inputs as cpu_inputs
 from .test_existing_gpu_serving_run import _inputs as gpu_inputs
 
@@ -18,7 +18,7 @@ from .test_existing_gpu_serving_run import _inputs as gpu_inputs
                                   "mismatch", "malformed", "dry_run", "failed", "stop", "stop_matched",
                                   "require_absent", "require_reuse", "require_override"])
 def test_selected_startup_prepares_only_missing_exact_floor(backend, case):
-    fixture = fixtures.TheKeepBuildsAProductionCompleteAnchor()
+    fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     try:
         if backend == "cpu":

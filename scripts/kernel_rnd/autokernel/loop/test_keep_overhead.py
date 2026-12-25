@@ -180,7 +180,7 @@ def test_schedule_flags_do_not_change_the_resume_binding(tmp_path):
 
 
 def test_serial_roster_accepts_schedule_flags_as_common_args(tmp_path):
-    from .test_serial_roster import _inputs
+    from ..loop_test_support.serial_roster_fixtures import _inputs
     from . import serial_roster
     _resolved, _owners, argv = _inputs(tmp_path, backends=("cpu",))
     common = tmp_path / "common.json"

@@ -152,8 +152,10 @@ def test_existing_pool_and_archive_keep_invalid_distinct_from_null(tmp_path):
 
 @pytest.mark.parametrize("runtime_only", [False, True])
 def test_actual_main_reschedules_original_source_or_runtime_once(runtime_only):
-    from .test_existing_cpu_run import test_existing_main_cpu_five_iterations_preserves_canonical_champion
-    test_existing_main_cpu_five_iterations_preserves_canonical_champion(
+    from ..loop_test_support.existing_cpu_run_fixtures import (
+        run_five_iteration_cpu_fixture,
+    )
+    run_five_iteration_cpu_fixture(
         False, runtime_only=runtime_only, invalid_once=True)
 
 

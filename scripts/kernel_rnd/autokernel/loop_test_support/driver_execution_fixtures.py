@@ -19,11 +19,11 @@ from ..loop import scheduling
 from ..loop import unified_driver
 from ..loop import unified_worker
 from ..loop import worker_lifecycle as wl
-from .unified_driver_fixtures import runtime_driver
-from .unified_planner_fixtures import scheduler
-from .unified_worker_fixtures import _measure
-from .lifecycle_observation_fixtures import _budgets
-from .worker_lifecycle_fixtures import MockOwnedContainer
+from . import unified_driver_fixtures as _driver_fixtures
+from . import unified_planner_fixtures as _planner_fixtures
+from . import unified_worker_fixtures as _worker_fixtures
+from . import lifecycle_observation_fixtures as _observation_fixtures
+from . import worker_lifecycle_fixtures as _lifecycle_fixtures
 
 
 class HeldProvider:
@@ -38,7 +38,7 @@ class HeldProvider:
         del request
         grant = wl.GrantReceipt("test-grant", 1, deadline, wl.monotonic_clock_domain())
         self.authorization = wl.AuthorizedLaunch(
-            grant, container_id, MockOwnedContainer(self.root, container_id))
+            grant, container_id, _lifecycle_fixtures.MockOwnedContainer(self.root, container_id))
         return self.authorization
 
     def refresh(self, authorization, deadline):
@@ -138,7 +138,7 @@ def _command(controller, operation, request_id):
 
 
 def _owned_stack(tmp_path, monkeypatch, *, return_code=0, recipe=None):
-    driver, _old, enrolled, _target, target_digest = runtime_driver(
+    driver, _old, enrolled, _target, target_digest = _driver_fixtures.runtime_driver(
         git_source=True, recipe=recipe)
     original_input = driver.execution_inputs[target_digest]
     prompt_body = original_input.prompt_manifest.to_dict()
@@ -154,7 +154,7 @@ def _owned_stack(tmp_path, monkeypatch, *, return_code=0, recipe=None):
     for unit in plan_body["expected_units"]:
         unit["expected_prompt_ids"] = ["p1"]
     driver.experiment_plans = {plan_key: experiment_plan.ExperimentPlan.from_dict(plan_body)}
-    base, _ = scheduler()
+    base, _ = _planner_fixtures.scheduler()
     config = scheduling.SchedulerConfig.from_dict(
         base.to_dict() | {"config_id": enrolled.campaign_id})
     engine = scheduling.SchedulerEngine(
@@ -192,7 +192,7 @@ def _owned_stack(tmp_path, monkeypatch, *, return_code=0, recipe=None):
         times = iter(f"2026-09-09T00:00:{index:02d}Z" for index in range(20))
         reference = unified_worker.run_prepared_stage(
             planned_invocation.prepared, start, _test_authority=authority,
-            _test_membership_probe=lambda _: None, _test_measure=_measure,
+            _test_membership_probe=lambda _: None, _test_measure=_worker_fixtures._measure,
             clock=lambda: 1.0, wall_clock=times.__next__)
         planned_invocation._reference = reference
         planned_invocation._reference_digest = unified_worker._digest(reference.to_dict())
@@ -254,7 +254,7 @@ def _observation_configuration(prepared):
         # Its declared 30 s stage + 2 s teardown needs 329 samples at 100 ms.
         # Pin sufficient finite capacity; retain the 4 MiB byte cap and real
         # marker checks, rather than sizing from a successful run's duration.
-        requested, {}, 0.1, 0.2, _budgets(
+        requested, {}, 0.1, 0.2, _observation_fixtures._budgets(
             max_samples=512, phase_ack_timeout_s=0.5, join_timeout_s=0.5))
 
 
