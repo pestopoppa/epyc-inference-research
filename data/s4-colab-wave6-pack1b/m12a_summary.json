@@ -1,0 +1,337 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "pairs": 686,
+  "arms": {
+    "none": {
+      "summary": {
+        "scorer_version": 2,
+        "gold_binding": "chapter_set_v1",
+        "variant": "Udefault_Sdefault_seed0",
+        "chapters": 200,
+        "chapter_set": "200ch",
+        "book_chapters": 196,
+        "book_sha16": "afa5379c27e83459",
+        "row_binding": {
+          "recorded": 686
+        },
+        "finish_reason_by_row": {
+          "length": 12,
+          "stop": 674
+        },
+        "truncated_rows": 12,
+        "run_id": null,
+        "model_role": null,
+        "config_name": null,
+        "result_questions": 686,
+        "scored_questions": 686,
+        "missing_ground_truth": 0,
+        "unknown_get_style": 0,
+        "context_mode_by_prompt": {
+          "none": 686
+        },
+        "avg_f1": 0.14964189497839134,
+        "simple_recall_score": 0.1248529575404282,
+        "simple_recall_questions": 548,
+        "simple_recall_bin_basis": "nb_events",
+        "simple_recall_bins": {
+          "0": {
+            "count": 150,
+            "avg_f1": 0.5933333333333334
+          },
+          "1": {
+            "count": 150,
+            "avg_f1": 0.0022222222222222222
+          },
+          "2": {
+            "count": 90,
+            "avg_f1": 0.008602693602693603
+          },
+          "3-5": {
+            "count": 98,
+            "avg_f1": 0.006831193183233999
+          },
+          "6+": {
+            "count": 60,
+            "avg_f1": 0.013275345360657748
+          }
+        },
+        "chronological_awareness_score": 0.014709063378758382,
+        "latest_questions": 69,
+        "chronological_questions": 69,
+        "chronological_partial_coverage": 69,
+        "avg_tokens_per_second": 32.686180824057594,
+        "by_retrieval_type": {
+          "Entities": {
+            "count": 133,
+            "avg_f1": 0.16095527279737806
+          },
+          "Spaces": {
+            "count": 177,
+            "avg_f1": 0.14901667647725098
+          },
+          "Times": {
+            "count": 189,
+            "avg_f1": 0.18722286432674937
+          },
+          "Event contents": {
+            "count": 167,
+            "avg_f1": 0.1166839256221325
+          },
+          "Full event details": {
+            "count": 10,
+            "avg_f1": 0.0
+          },
+          "Other entities": {
+            "count": 10,
+            "avg_f1": 0.0
+          }
+        },
+        "chronological_tau": 0.0
+      },
+      "missing_ground_truth_ids": [],
+      "unknown_get_style_ids": [],
+      "truncated_ids": [
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0325",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0456",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0488",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0493",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0642",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0647",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0660",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0664",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0666",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0676",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0679",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0682"
+      ],
+      "chronological_partial_coverage_ids": [
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0082",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0083",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0084",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0085",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0086",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0087",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0088",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0089",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0090",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0091",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0092",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0093",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0094",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0095",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0096",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0132",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0133",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0134",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0135",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0136",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0152",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0153",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0154",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0155",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0156",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0167",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0168",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0169",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0170",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0171",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0197",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0198",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0199",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0200",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0201",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0202",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0203",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0204",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0205",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0206",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0222",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0223",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0224",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0225",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0226",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0237",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0238",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0239",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0240",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0241",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0257",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0258",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0259",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0260",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0261",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0267",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0268",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0269",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0270",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0271",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0298",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0299",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0300",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0304",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0305",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0306",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0313",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0314",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0315"
+      ]
+    },
+    "retrieved": {
+      "summary": {
+        "scorer_version": 2,
+        "gold_binding": "chapter_set_v1",
+        "variant": "Udefault_Sdefault_seed0",
+        "chapters": 200,
+        "chapter_set": "200ch",
+        "book_chapters": 196,
+        "book_sha16": "afa5379c27e83459",
+        "row_binding": {
+          "recorded": 686
+        },
+        "finish_reason_by_row": {
+          "stop": 686
+        },
+        "truncated_rows": 0,
+        "run_id": null,
+        "model_role": null,
+        "config_name": null,
+        "result_questions": 686,
+        "scored_questions": 686,
+        "missing_ground_truth": 0,
+        "unknown_get_style": 0,
+        "context_mode_by_prompt": {
+          "retrieved": 686
+        },
+        "avg_f1": 0.5752067196137356,
+        "simple_recall_score": 0.5715469195329148,
+        "simple_recall_questions": 548,
+        "simple_recall_bin_basis": "nb_events",
+        "simple_recall_bins": {
+          "0": {
+            "count": 150,
+            "avg_f1": 0.6533333333333333
+          },
+          "1": {
+            "count": 150,
+            "avg_f1": 0.613071979633554
+          },
+          "2": {
+            "count": 90,
+            "avg_f1": 0.6726615988082734
+          },
+          "3-5": {
+            "count": 98,
+            "avg_f1": 0.547582798642274
+          },
+          "6+": {
+            "count": 60,
+            "avg_f1": 0.37108488724713934
+          }
+        },
+        "chronological_awareness_score": 0.27599011935810924,
+        "latest_questions": 69,
+        "chronological_questions": 69,
+        "chronological_partial_coverage": 57,
+        "avg_tokens_per_second": 33.65306178511472,
+        "by_retrieval_type": {
+          "Entities": {
+            "count": 133,
+            "avg_f1": 0.6023292809946945
+          },
+          "Spaces": {
+            "count": 177,
+            "avg_f1": 0.6437571310715401
+          },
+          "Times": {
+            "count": 189,
+            "avg_f1": 0.8563209609784384
+          },
+          "Event contents": {
+            "count": 167,
+            "avg_f1": 0.20983826831610908
+          },
+          "Full event details": {
+            "count": 10,
+            "avg_f1": 0.0030303030303030303
+          },
+          "Other entities": {
+            "count": 10,
+            "avg_f1": 0.3619047619047619
+          }
+        },
+        "chronological_tau": 0.1323671497584541
+      },
+      "missing_ground_truth_ids": [],
+      "unknown_get_style_ids": [],
+      "truncated_ids": [],
+      "chronological_partial_coverage_ids": [
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0082",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0083",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0084",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0085",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0086",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0087",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0088",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0089",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0090",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0091",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0092",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0093",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0094",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0095",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0096",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0132",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0133",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0134",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0135",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0136",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0152",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0153",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0154",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0155",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0156",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0167",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0168",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0169",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0170",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0171",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0203",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0222",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0223",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0224",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0225",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0226",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0237",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0238",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0239",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0240",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0241",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0257",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0258",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0259",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0260",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0261",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0267",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0268",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0269",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0270",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0271",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0298",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0299",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0304",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0305",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0306",
+        "tulving_Udefault_Sdefault_seed0_200ch_ch-001_q0313"
+      ]
+    }
+  },
+  "retrieved_minus_none": {
+    "avg_f1": 0.4255648246353443,
+    "simple_recall_score": 0.4466939619924866,
+    "chronological_tau": 0.1323671497584541,
+    "chronological_awareness_score": 0.26128105597935086
+  },
+  "raw_m12a_summary_path": "/mnt/raid0/llm/tmp/colab_results/wave6_pack1b_v1_20261225/m12a_summary.json",
+  "raw_m12a_summary_sha256": "00ac3cc3314f358d234af30ad85e84c5fc6e26e0e1c818468ddd187120a7bdd8",
+  "raw_m12a_jsonl_sha256": "311b1beed0d12dcb08a77d3fbdf5cbd1b7387e9f3907479302b2b3143c2af217"
+}
