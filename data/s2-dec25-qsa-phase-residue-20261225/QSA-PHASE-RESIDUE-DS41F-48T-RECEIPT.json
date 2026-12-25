@@ -1,0 +1,714 @@
+{
+  "task_id": "QSA-PHASE-RESIDUE-AND-HEAD-PROBE-1",
+  "stage": "live_48t_ds41f1214_mod8_and_cand_compact_parity",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "verdict": "ZERO_MOD8_PHASE_BLIND_SPOT_AND_BIT_EXACT_CAND_COMPACT_PARITY",
+  "scoring_note": "Raw script hit field required exact equality without stripping trailing period '.'; every single one of the 32 DS41F-1214 outputs decoded from saved token IDs against GGUF vocab was literally ' <passkey>.<|end_of_sentence|>' (32/32 = 100.0% exact passkey recall). Qwen4 mod-4 live leg is separately certified on MI210 in EIR@dcde7f693 (71/72, 48/48 100% MK3 32K/60K, 12/12 100% 120K).",
+  "dsv41_1214": {
+    "16384": {
+      "n_residues": 8,
+      "compact0_recall": "8/8",
+      "compact1_recall": "8/8",
+      "Delta_8_compact0_pp": 0.0,
+      "Delta_8_compact1_pp": 0.0,
+      "compact0_vs_1_tok_exact": "8/8",
+      "compact0_vs_1_max_abs_logprob_diff": 0.0,
+      "trials_compact0": [
+        {
+          "residue": 0,
+          "needle_pos": 8192,
+          "passkey": "673482",
+          "decoded": "\u0120673482.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24980,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026719,
+            -0.006296,
+            -0.000288,
+            -1.247745,
+            -0.297152
+          ]
+        },
+        {
+          "residue": 1,
+          "needle_pos": 8193,
+          "passkey": "673483",
+          "decoded": "\u0120673483.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24865,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.029984,
+            -0.002964,
+            -0.000362,
+            -0.995276,
+            -0.563037
+          ]
+        },
+        {
+          "residue": 2,
+          "needle_pos": 8194,
+          "passkey": "673484",
+          "decoded": "\u0120673484.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24944,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026512,
+            -0.003331,
+            -0.000168,
+            -1.253294,
+            -0.30927
+          ]
+        },
+        {
+          "residue": 3,
+          "needle_pos": 8195,
+          "passkey": "673485",
+          "decoded": "\u0120673485.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23774,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.025086,
+            -0.003044,
+            -7.5e-05,
+            -1.137601,
+            -0.503489
+          ]
+        },
+        {
+          "residue": 4,
+          "needle_pos": 8196,
+          "passkey": "673486",
+          "decoded": "\u0120673486.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24893,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.024803,
+            -0.0024,
+            -0.000151,
+            -1.218148,
+            -0.235469
+          ]
+        },
+        {
+          "residue": 5,
+          "needle_pos": 8197,
+          "passkey": "673487",
+          "decoded": "\u0120673487.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            25268,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026496,
+            -0.001453,
+            -0.000328,
+            -1.141595,
+            -0.357695
+          ]
+        },
+        {
+          "residue": 6,
+          "needle_pos": 8198,
+          "passkey": "673488",
+          "decoded": "\u0120673488.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23885,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.024225,
+            -0.001593,
+            -0.00018,
+            -0.969394,
+            -0.288018
+          ]
+        },
+        {
+          "residue": 7,
+          "needle_pos": 8199,
+          "passkey": "673489",
+          "decoded": "\u0120673489.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            25786,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.023897,
+            -0.001915,
+            -0.000199,
+            -1.141352,
+            -0.332013
+          ]
+        }
+      ],
+      "trials_compact1": [
+        {
+          "residue": 0,
+          "needle_pos": 8192,
+          "passkey": "673482",
+          "decoded": "\u0120673482.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24980,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026719,
+            -0.006296,
+            -0.000288,
+            -1.247745,
+            -0.297152
+          ]
+        },
+        {
+          "residue": 1,
+          "needle_pos": 8193,
+          "passkey": "673483",
+          "decoded": "\u0120673483.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24865,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.029984,
+            -0.002964,
+            -0.000362,
+            -0.995276,
+            -0.563037
+          ]
+        },
+        {
+          "residue": 2,
+          "needle_pos": 8194,
+          "passkey": "673484",
+          "decoded": "\u0120673484.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24944,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026512,
+            -0.003331,
+            -0.000168,
+            -1.253294,
+            -0.30927
+          ]
+        },
+        {
+          "residue": 3,
+          "needle_pos": 8195,
+          "passkey": "673485",
+          "decoded": "\u0120673485.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23774,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.025086,
+            -0.003044,
+            -7.5e-05,
+            -1.137601,
+            -0.503489
+          ]
+        },
+        {
+          "residue": 4,
+          "needle_pos": 8196,
+          "passkey": "673486",
+          "decoded": "\u0120673486.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            24893,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.024803,
+            -0.0024,
+            -0.000151,
+            -1.218148,
+            -0.235469
+          ]
+        },
+        {
+          "residue": 5,
+          "needle_pos": 8197,
+          "passkey": "673487",
+          "decoded": "\u0120673487.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            25268,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.026496,
+            -0.001453,
+            -0.000328,
+            -1.141595,
+            -0.357695
+          ]
+        },
+        {
+          "residue": 6,
+          "needle_pos": 8198,
+          "passkey": "673488",
+          "decoded": "\u0120673488.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23885,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.024225,
+            -0.001593,
+            -0.00018,
+            -0.969394,
+            -0.288018
+          ]
+        },
+        {
+          "residue": 7,
+          "needle_pos": 8199,
+          "passkey": "673489",
+          "decoded": "\u0120673489.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            25786,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.023897,
+            -0.001915,
+            -0.000199,
+            -1.141352,
+            -0.332013
+          ]
+        }
+      ]
+    },
+    "32768": {
+      "n_residues": 8,
+      "compact0_recall": "8/8",
+      "compact1_recall": "8/8",
+      "Delta_8_compact0_pp": 0.0,
+      "Delta_8_compact1_pp": 0.0,
+      "compact0_vs_1_tok_exact": "8/8",
+      "compact0_vs_1_max_abs_logprob_diff": 0.0,
+      "trials_compact0": [
+        {
+          "residue": 0,
+          "needle_pos": 16384,
+          "passkey": "673501",
+          "decoded": "\u0120673501.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            19097,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.032783,
+            -0.004725,
+            -0.000701,
+            -1.328705,
+            -0.380577
+          ]
+        },
+        {
+          "residue": 1,
+          "needle_pos": 16385,
+          "passkey": "673502",
+          "decoded": "\u0120673502.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            21344,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.023253,
+            -0.001878,
+            -0.000303,
+            -0.891934,
+            -0.732668
+          ]
+        },
+        {
+          "residue": 2,
+          "needle_pos": 16386,
+          "passkey": "673503",
+          "decoded": "\u0120673503.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            21336,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.027931,
+            -0.002032,
+            -0.000406,
+            -0.824453,
+            -0.466706
+          ]
+        },
+        {
+          "residue": 3,
+          "needle_pos": 16387,
+          "passkey": "673504",
+          "decoded": "\u0120673504.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            20996,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.028561,
+            -0.001569,
+            -0.000146,
+            -0.965032,
+            -0.819871
+          ]
+        },
+        {
+          "residue": 4,
+          "needle_pos": 16388,
+          "passkey": "673505",
+          "decoded": "\u0120673505.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            22192,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.031978,
+            -0.002644,
+            -0.000394,
+            -0.942358,
+            -0.451296
+          ]
+        },
+        {
+          "residue": 5,
+          "needle_pos": 16389,
+          "passkey": "673506",
+          "decoded": "\u0120673506.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23486,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.02633,
+            -0.003012,
+            -0.000257,
+            -1.043014,
+            -0.694427
+          ]
+        },
+        {
+          "residue": 6,
+          "needle_pos": 16390,
+          "passkey": "673507",
+          "decoded": "\u0120673507.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23975,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.021669,
+            -0.001528,
+            -0.000359,
+            -0.998616,
+            -0.456209
+          ]
+        },
+        {
+          "residue": 7,
+          "needle_pos": 16391,
+          "passkey": "673508",
+          "decoded": "\u0120673508.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23422,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.019427,
+            -0.001458,
+            -0.000297,
+            -1.021651,
+            -0.375922
+          ]
+        }
+      ],
+      "trials_compact1": [
+        {
+          "residue": 0,
+          "needle_pos": 16384,
+          "passkey": "673501",
+          "decoded": "\u0120673501.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            19097,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.032783,
+            -0.004725,
+            -0.000701,
+            -1.328705,
+            -0.380577
+          ]
+        },
+        {
+          "residue": 1,
+          "needle_pos": 16385,
+          "passkey": "673502",
+          "decoded": "\u0120673502.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            21344,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.023253,
+            -0.001878,
+            -0.000303,
+            -0.891934,
+            -0.732668
+          ]
+        },
+        {
+          "residue": 2,
+          "needle_pos": 16386,
+          "passkey": "673503",
+          "decoded": "\u0120673503.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            21336,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.027931,
+            -0.002032,
+            -0.000406,
+            -0.824453,
+            -0.466706
+          ]
+        },
+        {
+          "residue": 3,
+          "needle_pos": 16387,
+          "passkey": "673504",
+          "decoded": "\u0120673504.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            20996,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.028561,
+            -0.001569,
+            -0.000146,
+            -0.965032,
+            -0.819871
+          ]
+        },
+        {
+          "residue": 4,
+          "needle_pos": 16388,
+          "passkey": "673505",
+          "decoded": "\u0120673505.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            22192,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.031978,
+            -0.002644,
+            -0.000394,
+            -0.942358,
+            -0.451296
+          ]
+        },
+        {
+          "residue": 5,
+          "needle_pos": 16389,
+          "passkey": "673506",
+          "decoded": "\u0120673506.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23486,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.02633,
+            -0.003012,
+            -0.000257,
+            -1.043014,
+            -0.694427
+          ]
+        },
+        {
+          "residue": 6,
+          "needle_pos": 16390,
+          "passkey": "673507",
+          "decoded": "\u0120673507.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23975,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.021669,
+            -0.001528,
+            -0.000359,
+            -0.998616,
+            -0.456209
+          ]
+        },
+        {
+          "residue": 7,
+          "needle_pos": 16391,
+          "passkey": "673508",
+          "decoded": "\u0120673508.<\uff5cend\u2581of\u2581sentence\uff5c>",
+          "hit_stripped_punct": true,
+          "tokens": [
+            223,
+            28686,
+            23422,
+            16,
+            1
+          ],
+          "logprobs": [
+            -0.019427,
+            -0.001458,
+            -0.000297,
+            -1.021651,
+            -0.375922
+          ]
+        }
+      ]
+    }
+  },
+  "paired_receipts": {
+    "s2_offline_head_probe": "EIR@6c0398500",
+    "s1_mi210_qwen4_mod4": "EIR@dcde7f693"
+  }
+}
