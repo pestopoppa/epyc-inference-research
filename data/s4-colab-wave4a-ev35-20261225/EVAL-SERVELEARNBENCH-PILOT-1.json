@@ -1,0 +1,108 @@
+{
+  "preflight": {
+    "lib_path": "/content/ServeLearnBench",
+    "pinned_commit": "57aa919",
+    "dry_run_synthetic": false,
+    "git_head": "57aa919b5ae71d60c38a7ed559262447406f1e8b",
+    "fingerprint": {
+      "n_windows": 4,
+      "n_serving": 336,
+      "n_test": 178,
+      "serving": "00b1bd3ba90ec94fcddec6b0f2f4c11d459fbd98f4aac67eca14c504cc8b1ce7",
+      "test": "01c660aa91c6ccea63a3e7dfdecff84b4b17ea41c1b5bdbd429b128c5da7c7d6",
+      "world": "4ebc585a587efe4f1fc97aa166c6fad039a047512f346b0f54ef22f86c5e5a2f",
+      "documents": "6137ce401f99a442805d244aad7ba5234591d0ac7d3483bd9d080eb00ecca0ea",
+      "system_prompt": "8f1d5258e00256d6569ad831347418f664ef6aaa2af2ff211c86d1c8e330853e",
+      "tools": "16b236c35ad753e521ff4ab1749eb3068528975ae129ab06e1b09c3495160a74",
+      "oracle_bulletins": "faa1ac4824f1bf8a8a46ad9a84213de2a74a0c45fe0c7ae640ceb47a4e8c4509"
+    },
+    "preflight": "PASS"
+  },
+  "t4_v11_protocol": {
+    "windows": "Native windowed serving and held-out test episodes",
+    "judge": "none (native deterministic banking outcome reward)",
+    "skillbank": "BM25 over successful serving trajectories, with capped records"
+  },
+  "shape": {
+    "windows": 4,
+    "workers": 8,
+    "max_tokens": 2048,
+    "reasoning_effort": null,
+    "judge": "none"
+  },
+  "arms": {
+    "blind": {
+      "n": 178,
+      "infra_error_rate": 0.0,
+      "hidden_acc": 0.023809523809523808,
+      "n_hidden": 84,
+      "fully_specified_acc": 0.7872340425531915,
+      "n_fully_specified": 94,
+      "per_window_hidden": [
+        0.0625,
+        0.0,
+        0.0,
+        0.041666666666666664
+      ]
+    },
+    "oracle": {
+      "n": 178,
+      "infra_error_rate": 0.0,
+      "hidden_acc": 0.9404761904761905,
+      "n_hidden": 84,
+      "fully_specified_acc": 0.9893617021276596,
+      "n_fully_specified": 94,
+      "per_window_hidden": [
+        1.0,
+        0.875,
+        1.0,
+        0.9166666666666666
+      ]
+    },
+    "rag": {
+      "n": 178,
+      "infra_error_rate": 0.0,
+      "hidden_acc": 0.07142857142857142,
+      "n_hidden": 84,
+      "fully_specified_acc": 0.851063829787234,
+      "n_fully_specified": 94,
+      "per_window_hidden": [
+        0.0,
+        0.0,
+        0.15,
+        0.125
+      ]
+    },
+    "skillbank": {
+      "n": 178,
+      "infra_error_rate": 0.0,
+      "hidden_acc": 0.011904761904761904,
+      "n_hidden": 84,
+      "fully_specified_acc": 0.8936170212765957,
+      "n_fully_specified": 94,
+      "per_window_hidden": [
+        0.0625,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "gate": {
+    "oracle_hidden_ge_90": true,
+    "n_hidden_oracle": 84,
+    "infra_error_le_5pct": true,
+    "counts": {
+      "serving": 336,
+      "test": 178
+    }
+  },
+  "verdict": "PILOT_PASS",
+  "task": "servelearn",
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "dry_run": false,
+  "n_requirement_met": null,
+  "wall_s": 1692.0,
+  "finished_utc": "2026-12-25T05:41:22Z"
+}

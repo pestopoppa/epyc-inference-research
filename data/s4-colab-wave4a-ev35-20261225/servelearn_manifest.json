@@ -1,0 +1,25 @@
+{
+  "task": "EVAL-SERVELEARNBENCH-PILOT-1",
+  "repo": "Infini-AI-Lab/ServeLearnBench@57aa919b5ae71d60c38a7ed559262447406f1e8b",
+  "cu_spent_resume": 9.01,
+  "cu_balance_after": 1868.93,
+  "local_raw_dir": "/mnt/raid0/llm/tmp/colab_results/wave4a_slb_resume_20261225",
+  "raw_jsonl_sha256": {
+    "servelearn.blind.jsonl": {
+      "bytes": 2084666,
+      "sha256": "48c668c04f37788adbb4895d240f83a6c6b75b70987fd490927bf16b5b30f067"
+    },
+    "servelearn.oracle.jsonl": {
+      "bytes": 938441,
+      "sha256": "313490a705719b5149c918681488b50834146cc4854d77c0153cdd1af9c131ca"
+    },
+    "servelearn.rag.jsonl": {
+      "bytes": 4772166,
+      "sha256": "2cb2f9d308cd28863071bc60b885c32778964479339717eee6c9745166e69208"
+    },
+    "servelearn.skillbank.jsonl": {
+      "bytes": 5347212,
+      "sha256": "1e7dcbe9878eab0c662e8d4f4167b01c9c3c70ed1bec11c02732c6ea3beeeb70"
+    }
+  }
+}
