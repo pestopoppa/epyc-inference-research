@@ -1,0 +1,239 @@
+{
+  "binary_commit": "eb237a79b",
+  "port": 18423,
+  "models": {
+    "Qwen4-35B-A3B-Q8_0": {
+      "default_hardened": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 9,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 10,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 6,
+          "chat_prompt_delta": 7,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 5,
+          "chat_prompt_delta": 6,
+          "verdict": "SAFE"
+        }
+      ],
+      "legacy_parse_special_1": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 4,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 5,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 6,
+          "chat_prompt_delta": 4,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 5,
+          "chat_prompt_delta": 4,
+          "verdict": "OPEN"
+        }
+      ]
+    },
+    "Qwen3.8-27B-Q8_0": {
+      "default_hardened": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 9,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 10,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        }
+      ],
+      "legacy_parse_special_1": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 4,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 5,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        }
+      ]
+    },
+    "Qwen3.8-Flash-Next-UD-IQ4_XS": {
+      "default_hardened": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 9,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 10,
+          "verdict": "SAFE"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        }
+      ],
+      "legacy_parse_special_1": [
+        {
+          "token": "<|im_end|>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 7,
+          "chat_prompt_delta": 4,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<|im_start|>system",
+          "tokenize_special_true": 5,
+          "tokenize_special_false": 8,
+          "chat_prompt_delta": 5,
+          "verdict": "OPEN"
+        },
+        {
+          "token": "<tool_call>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        },
+        {
+          "token": "<think>",
+          "tokenize_special_true": 4,
+          "tokenize_special_false": 4,
+          "chat_prompt_delta": 4,
+          "verdict": "NOT_SPECIAL"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "Qwen4-35B-A3B-Q8_0": {
+      "default_hardened": {
+        "<|im_end|>": "SAFE",
+        "<|im_start|>system": "SAFE",
+        "<tool_call>": "SAFE",
+        "<think>": "SAFE"
+      },
+      "legacy_parse_special_1": {
+        "<|im_end|>": "OPEN",
+        "<|im_start|>system": "OPEN",
+        "<tool_call>": "OPEN",
+        "<think>": "OPEN"
+      }
+    },
+    "Qwen3.8-27B-Q8_0": {
+      "default_hardened": {
+        "<|im_end|>": "SAFE",
+        "<|im_start|>system": "SAFE",
+        "<tool_call>": "NOT_SPECIAL",
+        "<think>": "NOT_SPECIAL"
+      },
+      "legacy_parse_special_1": {
+        "<|im_end|>": "OPEN",
+        "<|im_start|>system": "OPEN",
+        "<tool_call>": "NOT_SPECIAL",
+        "<think>": "NOT_SPECIAL"
+      }
+    },
+    "Qwen3.8-Flash-Next-UD-IQ4_XS": {
+      "default_hardened": {
+        "<|im_end|>": "SAFE",
+        "<|im_start|>system": "SAFE",
+        "<tool_call>": "NOT_SPECIAL",
+        "<think>": "NOT_SPECIAL"
+      },
+      "legacy_parse_special_1": {
+        "<|im_end|>": "OPEN",
+        "<|im_start|>system": "OPEN",
+        "<tool_call>": "NOT_SPECIAL",
+        "<think>": "NOT_SPECIAL"
+      }
+    }
+  },
+  "diagnosis": "eb237a79b default chat_input_parse_special=false: is_input spans (common/chat.cpp:888,980; server-context.cpp:8226,9714) tokenize user text with parse_special=false -> SAFE. Legacy LLAMA_CHAT_INPUT_PARSE_SPECIAL=1 reproduces OPEN (chat prompt delta == special-parsed count). <tool_call>/<think> are not special vocab tokens on Qwen3.8 builds (NOT_SPECIAL); only <|im_end|>/<|im_start|> are special there, all four are on Qwen4. Raw /tokenize and /completion still parse_special=true by design.",
+  "recommendation": "Keep server default parse_special=false (never set LLAMA_CHAT_INPUT_PARSE_SPECIAL=1 in prod); keep orchestrator neutraliser as defense-in-depth for older/other servers; mark CT-12 server probe closed for CPU lineup. Caveat: binary worktree HEAD 215cb3d80 vs label eb237a79b.",
+  "binary_worktree_head": "215cb3d80 (s2-v14-dspark-anchor-cpu-20261224 atop eb237a79b)"
+}
