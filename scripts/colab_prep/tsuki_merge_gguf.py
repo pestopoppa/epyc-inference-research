@@ -19,6 +19,12 @@ from colab_tsuki_qwen4_smoke import (bf16_array, bf16_bytes, projection_names, r
                                      write_bf16)
 
 
+def merge_quantized_gguf(*a, **k):
+    """Master-free SR / SR-Stay merge on a quantized GGUF (see q4k_codec_and_sr_stay)."""
+    from q4k_codec_and_sr_stay import merge_gguf_lora
+    return merge_gguf_lora(*a, **k)
+
+
 def gguf_dense_names(layer_types):
     projection_names(layer_types)
     return tuple(name for i, kind in enumerate(layer_types) for name in (
