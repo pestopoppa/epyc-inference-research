@@ -1,0 +1,2497 @@
+{
+  "task": "CS-22.A1",
+  "plan": {
+    "node": 1,
+    "cores": "32-39",
+    "threads": 4,
+    "HIP_VISIBLE_DEVICES": "-1",
+    "max_k10temp_c": 75.0,
+    "clips": 20,
+    "attention_rights": [
+      0,
+      3,
+      6,
+      13
+    ],
+    "f32_cache_pairs": 80,
+    "f32_offline_comparisons": 80,
+    "q8_pairs": 80,
+    "silence_seconds": 600,
+    "eos_wav_seconds": [
+      1,
+      2,
+      5
+    ],
+    "startup_menu_probes": 19
+  },
+  "binaries": {
+    "transcribe-cli": {
+      "gpu_hip_library_count": 0,
+      "source_revision": "db678a031cf4c524bcab2c45a0dc6a7813106e4a",
+      "ldd_libraries": [
+        "linux-vdso.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "/lib64/ld-linux-x86-64.so.2"
+      ]
+    },
+    "crispasr": {
+      "gpu_hip_library_count": 0,
+      "source_revision": "2aa8d7669fcaa18d98d61a4bc8a077464e6b9919",
+      "ldd_libraries": [
+        "linux-vdso.so.1",
+        "libcrispasr.so.1",
+        "libggml.so.0",
+        "libgomp.so.1",
+        "libggml-cpu.so.0",
+        "libggml-base.so.0",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "/lib64/ld-linux-x86-64.so.2"
+      ]
+    }
+  },
+  "peak_sampled_k10temp_c": 57.5,
+  "corpus": [
+    {
+      "clip_id": "tt1-p0001-a",
+      "recording_id": "rec-u-0001",
+      "split": "selection",
+      "user_full": "I was thinking we could go to the park after lunch tomorrow.",
+      "wav_sha256": "84e1801ec61153c2b40d1bb05f01492f8d5873d46ae33435cf968cc6cb552bca"
+    },
+    {
+      "clip_id": "tt1-p0002-a",
+      "recording_id": "rec-u-0002",
+      "split": "confirmation",
+      "user_full": "Could you please send me the report from last week?",
+      "wav_sha256": "5379a3f61d3af79d431db3e00ac5fbfcd96417c9eaec5e83d006fe2b1ce465b4"
+    },
+    {
+      "clip_id": "tt1-p0003-a",
+      "recording_id": "rec-u-0003",
+      "split": "selection",
+      "user_full": "I would like to book a table for two on Friday evening.",
+      "wav_sha256": "f0d1a17b11cc2e695b84324aff4cab397f976d2c3c8f7f2db35827903bd5c59e"
+    },
+    {
+      "clip_id": "tt1-p0004-a",
+      "recording_id": "rec-u-0004",
+      "split": "confirmation",
+      "user_full": "My flight lands at six but I still need to pick up my luggage first.",
+      "wav_sha256": "2872460ba3ede99fd35b92969c24c3772c7e1b3df48bfd8cabfecd197269e794"
+    },
+    {
+      "clip_id": "tt1-p0006-a",
+      "recording_id": "rec-u-0006",
+      "split": "confirmation",
+      "user_full": "We should probably leave early because the traffic gets really bad around five.",
+      "wav_sha256": "8e17da8e0f2e67cfb4e5444e6fbf79c8320f3dfb47aee058e0e871b0a8f00de0"
+    },
+    {
+      "clip_id": "tt1-p0007-a",
+      "recording_id": "rec-u-0007",
+      "split": "selection",
+      "user_full": "I think the best option is to wait until the prices come down a little.",
+      "wav_sha256": "6679852e46daaf7e75ac440eeaae7a02ce793ff5e8953e859021867206b2fe41"
+    },
+    {
+      "clip_id": "tt1-p0008-a",
+      "recording_id": "rec-u-0008",
+      "split": "confirmation",
+      "user_full": "Please turn the thermostat down to sixty eight degrees before bed.",
+      "wav_sha256": "63591ab0638ce849687413520ef93f37191a2280eacaca0065056f0f64e331d3"
+    },
+    {
+      "clip_id": "tt1-p0009-a",
+      "recording_id": "rec-u-0009",
+      "split": "selection",
+      "user_full": "She told me that the meeting was moved to Thursday afternoon at three.",
+      "wav_sha256": "95e7449209ef7ceddba7aa13b86740bd6f9db1efa7d9fd9c8576ef1788622568"
+    },
+    {
+      "clip_id": "tt1-p0010-a",
+      "recording_id": "rec-u-0010",
+      "split": "confirmation",
+      "user_full": "I'm trying to find a recipe that uses chicken and lemon but no dairy.",
+      "wav_sha256": "a38469be832302e00e94f08704ee28bdcb3e252124518b3d477e22fa8d642651"
+    },
+    {
+      "clip_id": "tt1-p0012-a",
+      "recording_id": "rec-u-0012",
+      "split": "confirmation",
+      "user_full": "If you have time this weekend I would love to show you the new garden.",
+      "wav_sha256": "e9ea7f4d95680cf00ea6fb9c33afb9e811ea02fa2fd631b4c5a886858a2a2cf8"
+    },
+    {
+      "clip_id": "tt1-p0013-a",
+      "recording_id": "rec-u-0013",
+      "split": "selection",
+      "user_full": "The package should arrive sometime between Monday and Wednesday of next week.",
+      "wav_sha256": "30fd27650815c28b7d21fb99bad04238d85413d81200bc1ca4a753d4fb7d2169"
+    },
+    {
+      "clip_id": "tt1-p0014-a",
+      "recording_id": "rec-u-0014",
+      "split": "confirmation",
+      "user_full": "I've been meaning to ask you about the conference in Berlin next spring.",
+      "wav_sha256": "b2db3100d17dc12a68af6281d81251c4153063f4261b7f5f6b4f689cb8690508"
+    },
+    {
+      "clip_id": "tt1-p0015-a",
+      "recording_id": "rec-u-0015",
+      "split": "selection",
+      "user_full": "Let's set up a call with the whole team and go over the budget together.",
+      "wav_sha256": "80875bfe0bf291633cad8241a7f8d232546ca6be04a8bf6bd1f2ab5c1fedd783"
+    },
+    {
+      "clip_id": "tt1-p0016-a",
+      "recording_id": "rec-u-0016",
+      "split": "confirmation",
+      "user_full": "He said he would bring the camera and also a spare battery for the long hike.",
+      "wav_sha256": "31c007ab10bafc23826b92cffbf43c9ac7501c5af5c86ee71b3ce7d4fa075735"
+    },
+    {
+      "clip_id": "tt1-p0017-a",
+      "recording_id": "rec-u-0017",
+      "split": "selection",
+      "user_full": "Could you add milk and eggs and maybe some fresh bread to my shopping list?",
+      "wav_sha256": "57a9512f60fcdd9634c7eb158c1b0d7e785572bad01ec9072b32dad001c40cc3"
+    },
+    {
+      "clip_id": "tt1-p0018-a",
+      "recording_id": "rec-u-0018",
+      "split": "confirmation",
+      "user_full": "I don't really remember where I put my keys after I came back from the store.",
+      "wav_sha256": "9c4007ec548fcaa9414d636f5416b9f68a5958137e8ad4f2df497467e658fe33"
+    },
+    {
+      "clip_id": "tt1-p0019-a",
+      "recording_id": "rec-u-0019",
+      "split": "selection",
+      "user_full": "What time does the museum open on Sunday morning during the winter months?",
+      "wav_sha256": "deb9e9e8285b5e8b3e23921b99c36a80546a1ba9ea59166a8bc587dd0c89ac62"
+    },
+    {
+      "clip_id": "tt1-p0021-a",
+      "recording_id": "rec-u-0021",
+      "split": "selection",
+      "user_full": "Tell me how to get from the airport to the hotel without taking a taxi.",
+      "wav_sha256": "dfaef1639b2c56aa41c4aeb1576c625f943e290ac1ba3946965bdf7d21b30ec2"
+    },
+    {
+      "clip_id": "tt1-p0022-a",
+      "recording_id": "rec-u-0022",
+      "split": "confirmation",
+      "user_full": "My daughter wants a birthday cake that looks like a big purple dinosaur with sprinkles.",
+      "wav_sha256": "e5cfcdc1253a363a3b03e4698781cded0efe21e1bfeecef569ef390289c4c9c3"
+    },
+    {
+      "clip_id": "tt1-p0025-a",
+      "recording_id": "rec-u-0025",
+      "split": "selection",
+      "user_full": "We are looking for an apartment with two bedrooms and a balcony that faces the river.",
+      "wav_sha256": "ff0baf409c809110cd9f578fade521c63ce71c06a05530cbb9c2b8f7d599744e"
+    }
+  ],
+  "runners": {
+    "transcribe.cpp": {
+      "revision": "db678a03",
+      "eligibility": "ELIGIBLE",
+      "verdict": "PASS"
+    },
+    "CrispASR": {
+      "revision": "2aa8d766",
+      "verdict": "EXCLUDED_FROM_STREAMING_L1_T1",
+      "reason": "no_incremental_80ms_cache_api_or_att_context_selector",
+      "reason_scope": "Nemotron file CLI invocation",
+      "internal_incremental_api": "nemotron_stream_append",
+      "preset_selector_environment": "CRISPASR_NEMOTRON_CONTEXT_PRESET=0",
+      "stderr_evidence": [
+        "full-audio / library-internal streaming",
+        "context preset 0 (L=56, R=3)"
+      ],
+      "returncode": 0
+    },
+    "NeMo-Speech.cpp": {
+      "revision": "2bdfb03b",
+      "verdict": "EXCLUDED_BUILD_BLOCKED",
+      "reason": "missing_host_libsentencepiece",
+      "binary_absent": true,
+      "evidence": "/mnt/raid0/llm/tmp/s1_cs8_stt4/CS-8-STT4-MI210-HIP-RUNNERS.json",
+      "evidence_scope": "Prior CS-8.STT2 / M13 build record"
+    }
+  },
+  "check_a": {
+    "pairs": [
+      {
+        "clip_id": "tt1-p0001-a",
+        "split": "selection",
+        "recording_id": "rec-u-0001",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 6
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 12,
+        "f32_wer": 0.083333,
+        "q8_wer": 0.083333,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0002-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0002",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 10,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0003-a",
+        "split": "selection",
+        "recording_id": "rec-u-0003",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0004-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0004",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0006-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0006",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0007-a",
+        "split": "selection",
+        "recording_id": "rec-u-0007",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0008-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0008",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 11,
+        "f32_wer": 0.090909,
+        "q8_wer": 0.090909,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0009-a",
+        "split": "selection",
+        "recording_id": "rec-u-0009",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0010-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0010",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 2
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 14,
+        "f32_wer": 0.071429,
+        "q8_wer": 0.071429,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0012-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0012",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 15,
+        "f32_wer": 0.066667,
+        "q8_wer": 0.066667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0013-a",
+        "split": "selection",
+        "recording_id": "rec-u-0013",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 2,
+        "q8_errors": 2,
+        "reference_words": 12,
+        "f32_wer": 0.166667,
+        "q8_wer": 0.166667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0014-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0014",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0015-a",
+        "split": "selection",
+        "recording_id": "rec-u-0015",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0016-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0016",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0017-a",
+        "split": "selection",
+        "recording_id": "rec-u-0017",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 15,
+        "f32_wer": 0.066667,
+        "q8_wer": 0.066667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0018-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0018",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0019-a",
+        "split": "selection",
+        "recording_id": "rec-u-0019",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0021-a",
+        "split": "selection",
+        "recording_id": "rec-u-0021",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 5
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 15,
+        "f32_wer": 0.066667,
+        "q8_wer": 0.066667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0022-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0022",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0025-a",
+        "split": "selection",
+        "recording_id": "rec-u-0025",
+        "right": 0,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0001-a",
+        "split": "selection",
+        "recording_id": "rec-u-0001",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0002-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0002",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 10,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0003-a",
+        "split": "selection",
+        "recording_id": "rec-u-0003",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0004-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0004",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0006-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0006",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0007-a",
+        "split": "selection",
+        "recording_id": "rec-u-0007",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0008-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0008",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 11,
+        "f32_wer": 0.090909,
+        "q8_wer": 0.090909,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0009-a",
+        "split": "selection",
+        "recording_id": "rec-u-0009",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0010-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0010",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 14,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0012-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0012",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0013-a",
+        "split": "selection",
+        "recording_id": "rec-u-0013",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 2,
+        "q8_errors": 2,
+        "reference_words": 12,
+        "f32_wer": 0.166667,
+        "q8_wer": 0.166667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0014-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0014",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0015-a",
+        "split": "selection",
+        "recording_id": "rec-u-0015",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0016-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0016",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0017-a",
+        "split": "selection",
+        "recording_id": "rec-u-0017",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0018-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0018",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0019-a",
+        "split": "selection",
+        "recording_id": "rec-u-0019",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0021-a",
+        "split": "selection",
+        "recording_id": "rec-u-0021",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0022-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0022",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 4
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0025-a",
+        "split": "selection",
+        "recording_id": "rec-u-0025",
+        "right": 3,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 3
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0001-a",
+        "split": "selection",
+        "recording_id": "rec-u-0001",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0002-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0002",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 10,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0003-a",
+        "split": "selection",
+        "recording_id": "rec-u-0003",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0004-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0004",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0006-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0006",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0007-a",
+        "split": "selection",
+        "recording_id": "rec-u-0007",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0008-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0008",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 11,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0009-a",
+        "split": "selection",
+        "recording_id": "rec-u-0009",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0010-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0010",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 2
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 14,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0012-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0012",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0013-a",
+        "split": "selection",
+        "recording_id": "rec-u-0013",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 2,
+        "q8_errors": 2,
+        "reference_words": 12,
+        "f32_wer": 0.166667,
+        "q8_wer": 0.166667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0014-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0014",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0015-a",
+        "split": "selection",
+        "recording_id": "rec-u-0015",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0016-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0016",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 1
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0017-a",
+        "split": "selection",
+        "recording_id": "rec-u-0017",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0018-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0018",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0019-a",
+        "split": "selection",
+        "recording_id": "rec-u-0019",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0021-a",
+        "split": "selection",
+        "recording_id": "rec-u-0021",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0022-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0022",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": false,
+          "text_exact_match": false,
+          "mismatch_count": 1
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0025-a",
+        "split": "selection",
+        "recording_id": "rec-u-0025",
+        "right": 6,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0001-a",
+        "split": "selection",
+        "recording_id": "rec-u-0001",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0002-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0002",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 10,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0003-a",
+        "split": "selection",
+        "recording_id": "rec-u-0003",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 12,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0004-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0004",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0006-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0006",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0007-a",
+        "split": "selection",
+        "recording_id": "rec-u-0007",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0008-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0008",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 11,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0009-a",
+        "split": "selection",
+        "recording_id": "rec-u-0009",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0010-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0010",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 14,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0012-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0012",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0013-a",
+        "split": "selection",
+        "recording_id": "rec-u-0013",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 2,
+        "q8_errors": 2,
+        "reference_words": 12,
+        "f32_wer": 0.166667,
+        "q8_wer": 0.166667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0014-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0014",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0015-a",
+        "split": "selection",
+        "recording_id": "rec-u-0015",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0016-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0016",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0017-a",
+        "split": "selection",
+        "recording_id": "rec-u-0017",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0018-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0018",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0019-a",
+        "split": "selection",
+        "recording_id": "rec-u-0019",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 13,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0021-a",
+        "split": "selection",
+        "recording_id": "rec-u-0021",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 15,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0022-a",
+        "split": "confirmation",
+        "recording_id": "rec-u-0022",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 1,
+        "q8_errors": 1,
+        "reference_words": 15,
+        "f32_wer": 0.066667,
+        "q8_wer": 0.066667,
+        "q8_minus_f32_wer_pp": 0.0
+      },
+      {
+        "clip_id": "tt1-p0025-a",
+        "split": "selection",
+        "recording_id": "rec-u-0025",
+        "right": 13,
+        "f32_cache_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "f32_offline_comparison": {
+          "tokens_exact_match": true,
+          "text_exact_match": true,
+          "mismatch_count": 0
+        },
+        "q8_tokens_exact_match": true,
+        "f32_errors": 0,
+        "q8_errors": 0,
+        "reference_words": 16,
+        "f32_wer": 0.0,
+        "q8_wer": 0.0,
+        "q8_minus_f32_wer_pp": 0.0
+      }
+    ],
+    "scored_pairs": 80,
+    "f32_cache_mismatched_pairs": 0,
+    "passed": true,
+    "paired_micro_wer": {
+      "all_rights": {
+        "overall": {
+          "pairs": 80,
+          "reference_words": 1104,
+          "f32_wer": 0.014493,
+          "q8_wer": 0.014493,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "selection": {
+          "pairs": 40,
+          "reference_words": 552,
+          "f32_wer": 0.019928,
+          "q8_wer": 0.019928,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "confirmation": {
+          "pairs": 40,
+          "reference_words": 552,
+          "f32_wer": 0.009058,
+          "q8_wer": 0.009058,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        }
+      },
+      "0": {
+        "overall": {
+          "pairs": 20,
+          "reference_words": 276,
+          "f32_wer": 0.028986,
+          "q8_wer": 0.028986,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "selection": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.036232,
+          "q8_wer": 0.036232,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "confirmation": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.021739,
+          "q8_wer": 0.021739,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        }
+      },
+      "3": {
+        "overall": {
+          "pairs": 20,
+          "reference_words": 276,
+          "f32_wer": 0.01087,
+          "q8_wer": 0.01087,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "selection": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.014493,
+          "q8_wer": 0.014493,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "confirmation": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.007246,
+          "q8_wer": 0.007246,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        }
+      },
+      "6": {
+        "overall": {
+          "pairs": 20,
+          "reference_words": 276,
+          "f32_wer": 0.007246,
+          "q8_wer": 0.007246,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "selection": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.014493,
+          "q8_wer": 0.014493,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "confirmation": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.0,
+          "q8_wer": 0.0,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        }
+      },
+      "13": {
+        "overall": {
+          "pairs": 20,
+          "reference_words": 276,
+          "f32_wer": 0.01087,
+          "q8_wer": 0.01087,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "selection": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.014493,
+          "q8_wer": 0.014493,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        },
+        "confirmation": {
+          "pairs": 10,
+          "reference_words": 138,
+          "f32_wer": 0.007246,
+          "q8_wer": 0.007246,
+          "q8_minus_f32_wer_pp": 0.0,
+          "q8_f32_token_match_rate": 1.0
+        }
+      }
+    },
+    "offline_right_applied": false,
+    "offline_note": "Offline single-pass uses the native default context.",
+    "wer_normalization": "Unicode NFKC, casefold, strip language tags and apostrophes, alphanumeric words"
+  },
+  "check_b": {
+    "clip_id": "tt1-p0001-a",
+    "rows": [
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+        "returncode": 0,
+        "wall_s": 51.507481,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "silence_s": 600,
+        "reference_match": true,
+        "wedged": false,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+        "returncode": 0,
+        "wall_s": 0.465215,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 1,
+        "final_after_eos_s": 0.066033,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+        "returncode": 0,
+        "wall_s": 0.615805,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 2,
+        "final_after_eos_s": 0.060964,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+        "returncode": 0,
+        "wall_s": 0.866649,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 5,
+        "final_after_eos_s": 0.042933,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-F32.gguf",
+        "returncode": 0,
+        "wall_s": 73.3068,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "silence_s": 600,
+        "reference_match": true,
+        "wedged": false,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-F32.gguf",
+        "returncode": 0,
+        "wall_s": 0.315002,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 1,
+        "final_after_eos_s": 0.084797,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-F32.gguf",
+        "returncode": 0,
+        "wall_s": 0.466192,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 2,
+        "final_after_eos_s": 0.084012,
+        "passed": true
+      },
+      {
+        "model": "nemotron-3.5-asr-streaming-0.6b-F32.gguf",
+        "returncode": 0,
+        "wall_s": 0.86616,
+        "run_ok": true,
+        "transcript_nonempty": true,
+        "duration_s": 5,
+        "final_after_eos_s": 0.071344,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "eos_timing_method": "Line-buffered monotonic observation from final feed completion to final text.",
+    "realtime_paced_input": false,
+    "threshold_s": 1.0,
+    "prior_8h_soak_cited": true,
+    "new_8h_soak_run": false,
+    "source": "/workspace/artifacts/compute/codex3-results-filing-1633-20261031/cs22-aggregate.json",
+    "realtime": {
+      "actual_wall_s": 28805.347125,
+      "continuous_silence_span_pass": true,
+      "latency_s": null,
+      "max_feed_lag_s": null,
+      "name": "soak28800",
+      "pass_within_1s": null
+    },
+    "native_sha256": "63bd9c68b28d092f85ea4f02bcfe73d3e48610b99279d600741eafe3289674bb",
+    "hours": 8.001485
+  },
+  "check_c": {
+    "probes": {
+      "nemotron-3.5-asr-streaming-0.6b-F32.gguf": [
+        {
+          "right": -1,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "--stream-att-right must be >= 0",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 0,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 1,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": true
+        },
+        {
+          "right": 2,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 3,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 4,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 6,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 7,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 13,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 14,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        }
+      ],
+      "nemotron-speech-streaming-en-0.6b-Q8_0.gguf": [
+        {
+          "right": -1,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "--stream-att-right must be >= 0",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 0,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 1,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 2,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 3,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 6,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 7,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        },
+        {
+          "right": 13,
+          "returncode": 0,
+          "expected_accept": true,
+          "passed": true,
+          "refusal_diagnostic": null,
+          "spec_discrepancy": false
+        },
+        {
+          "right": 14,
+          "returncode": 1,
+          "expected_accept": false,
+          "passed": true,
+          "refusal_diagnostic": "not in model's training menu",
+          "spec_discrepancy": false
+        }
+      ]
+    },
+    "passed": true,
+    "f32_a1_spec_menu": [
+      0,
+      1,
+      3,
+      6,
+      13
+    ],
+    "f32_training_menu": [
+      0,
+      3,
+      6,
+      13
+    ],
+    "f32_spec_discrepancy": true,
+    "en_training_menu": [
+      0,
+      1,
+      6,
+      13
+    ]
+  },
+  "passed": true
+}
