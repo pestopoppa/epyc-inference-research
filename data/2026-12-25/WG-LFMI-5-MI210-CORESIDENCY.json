@@ -1,0 +1,583 @@
+{
+  "schema": "epyc.wg_lfmi_5_mi210.v1",
+  "row": "WG-LFMI-5",
+  "date_utc": "2026-12-25T07:27:42Z",
+  "commit": "3be46ad2a",
+  "hardware": "MI210 gfx90a HIP:0 + Node 0 cores 0-11",
+  "models_sha256": {
+    "Q4_K_M": "79fdf00351b46cf26f020aead28d01889886be87c55fa0eb907e6f9b00bfee14",
+    "Q8_0": "36587fdf27bdfc69caf2637273679a0870ec155162161bde6fd16e8c70bdb757"
+  },
+  "standalone_bench_3x5": {
+    "Q4_K_M": {
+      "pp512": {
+        "mean_ts": 6819.9,
+        "stddev_ts": 291.97,
+        "rounds_ts": [
+          6483.0,
+          6999.25,
+          6977.46
+        ]
+      },
+      "pp2048": {
+        "mean_ts": 6833.66,
+        "stddev_ts": 9.78,
+        "rounds_ts": [
+          6843.35,
+          6833.83,
+          6823.8
+        ]
+      },
+      "tg128": {
+        "mean_ts": 267.16,
+        "stddev_ts": 5.38,
+        "rounds_ts": [
+          270.18,
+          270.34,
+          260.95
+        ]
+      },
+      "tg512": {
+        "mean_ts": 262.25,
+        "stddev_ts": 2.71,
+        "rounds_ts": [
+          264.18,
+          263.41,
+          259.15
+        ]
+      }
+    },
+    "Q8_0": {
+      "pp512": {
+        "mean_ts": 7684.91,
+        "stddev_ts": 46.86,
+        "rounds_ts": [
+          7661.11,
+          7654.72,
+          7738.89
+        ]
+      },
+      "pp2048": {
+        "mean_ts": 7391.76,
+        "stddev_ts": 70.71,
+        "rounds_ts": [
+          7472.02,
+          7364.63,
+          7338.64
+        ]
+      },
+      "tg128": {
+        "mean_ts": 252.02,
+        "stddev_ts": 3.39,
+        "rounds_ts": [
+          248.12,
+          253.66,
+          254.27
+        ]
+      },
+      "tg512": {
+        "mean_ts": 249.99,
+        "stddev_ts": 0.28,
+        "rounds_ts": [
+          250.3,
+          249.76,
+          249.9
+        ]
+      }
+    }
+  },
+  "standalone_12task_replay_c16384_np4": {
+    "Q4_K_M": {
+      "total_completion_tokens": 4315,
+      "mean_completion_tokens": 359.58,
+      "total_wall_s": 17.5995,
+      "mean_wall_s": 1.4666,
+      "median_wall_s": 0.7135,
+      "mean_predicted_per_second": 248.42,
+      "finish_reasons": {
+        "stop": 11,
+        "length": 1
+      },
+      "tasks": [
+        {
+          "id": "arith1",
+          "content": "391",
+          "reasoning_len_chars": 162,
+          "has_think_tag": true,
+          "norm_answer": "391",
+          "finish_reason": "stop",
+          "prompt_tokens": 23,
+          "completion_tokens": 60,
+          "prompt_ms": 18.15,
+          "predicted_ms": 238.96,
+          "predicted_per_second": 251.09,
+          "wall_s": 0.2585
+        },
+        {
+          "id": "arith2",
+          "content": "72",
+          "reasoning_len_chars": 203,
+          "has_think_tag": true,
+          "norm_answer": "72",
+          "finish_reason": "stop",
+          "prompt_tokens": 24,
+          "completion_tokens": 77,
+          "prompt_ms": 18.09,
+          "predicted_ms": 298.41,
+          "predicted_per_second": 258.04,
+          "wall_s": 0.3178
+        },
+        {
+          "id": "arith3",
+          "content": "12",
+          "reasoning_len_chars": 153,
+          "has_think_tag": true,
+          "norm_answer": "12",
+          "finish_reason": "stop",
+          "prompt_tokens": 25,
+          "completion_tokens": 45,
+          "prompt_ms": 18.0,
+          "predicted_ms": 173.86,
+          "predicted_per_second": 258.83,
+          "wall_s": 0.1929
+        },
+        {
+          "id": "capital",
+          "content": "\nCanberra",
+          "reasoning_len_chars": 301,
+          "has_think_tag": true,
+          "norm_answer": "canberra",
+          "finish_reason": "stop",
+          "prompt_tokens": 20,
+          "completion_tokens": 68,
+          "prompt_ms": 16.67,
+          "predicted_ms": 262.96,
+          "predicted_per_second": 258.59,
+          "wall_s": 0.2807
+        },
+        {
+          "id": "synonym",
+          "content": "\nSwift",
+          "reasoning_len_chars": 373,
+          "has_think_tag": true,
+          "norm_answer": "swift",
+          "finish_reason": "stop",
+          "prompt_tokens": 21,
+          "completion_tokens": 109,
+          "prompt_ms": 18.15,
+          "predicted_ms": 497.19,
+          "predicted_per_second": 219.23,
+          "wall_s": 0.5166
+        },
+        {
+          "id": "sort",
+          "content": "2, 4, 7, 9",
+          "reasoning_len_chars": 800,
+          "has_think_tag": true,
+          "norm_answer": "2, 4, 7, 9",
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 296,
+          "prompt_ms": 18.56,
+          "predicted_ms": 1172.86,
+          "predicted_per_second": 252.38,
+          "wall_s": 1.1928
+        },
+        {
+          "id": "json",
+          "content": "```json\n{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}\n```",
+          "reasoning_len_chars": 504,
+          "has_think_tag": true,
+          "norm_answer": "```json { \"name\": \"lfm\", \"size\": 1.2 } ```",
+          "finish_reason": "stop",
+          "prompt_tokens": 38,
+          "completion_tokens": 181,
+          "prompt_ms": 26.06,
+          "predicted_ms": 714.12,
+          "predicted_per_second": 253.46,
+          "wall_s": 0.7417
+        },
+        {
+          "id": "code",
+          "content": "```python\nsum(xs)\n```",
+          "reasoning_len_chars": 2272,
+          "has_think_tag": true,
+          "norm_answer": "```python sum(xs) ```",
+          "finish_reason": "stop",
+          "prompt_tokens": 26,
+          "completion_tokens": 585,
+          "prompt_ms": 19.2,
+          "predicted_ms": 2306.09,
+          "predicted_per_second": 253.68,
+          "wall_s": 2.3269
+        },
+        {
+          "id": "logic",
+          "content": "Yes",
+          "reasoning_len_chars": 1062,
+          "has_think_tag": true,
+          "norm_answer": "yes",
+          "finish_reason": "stop",
+          "prompt_tokens": 40,
+          "completion_tokens": 343,
+          "prompt_ms": 22.4,
+          "predicted_ms": 1409.84,
+          "predicted_per_second": 243.29,
+          "wall_s": 1.4425
+        },
+        {
+          "id": "reverse",
+          "content": "",
+          "reasoning_len_chars": 5929,
+          "has_think_tag": true,
+          "norm_answer": "",
+          "finish_reason": "length",
+          "prompt_tokens": 23,
+          "completion_tokens": 2048,
+          "prompt_ms": 18.65,
+          "predicted_ms": 8220.36,
+          "predicted_per_second": 249.14,
+          "wall_s": 8.2407
+        },
+        {
+          "id": "count",
+          "content": "3",
+          "reasoning_len_chars": 391,
+          "has_think_tag": true,
+          "norm_answer": "3",
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 153,
+          "prompt_ms": 18.88,
+          "predicted_ms": 664.76,
+          "predicted_per_second": 230.16,
+          "wall_s": 0.6852
+        },
+        {
+          "id": "summ",
+          "content": "\nThe MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+          "reasoning_len_chars": 1326,
+          "has_think_tag": true,
+          "norm_answer": "the mi210 is a datacenter gpu featuring 64 gb of hbm2e memory.",
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "completion_tokens": 350,
+          "prompt_ms": 19.18,
+          "predicted_ms": 1382.36,
+          "predicted_per_second": 253.19,
+          "wall_s": 1.403
+        }
+      ],
+      "vram_loaded": {
+        "vram_mib": {
+          "gpu0": 12.6,
+          "gpu1": 2285.4
+        },
+        "temps": {
+          "gpu0_junc_c": 34.0,
+          "gpu1_junc_c": 66.0
+        },
+        "active_card_mib": 2285.4
+      },
+      "agreement_vs_s2_cpu": "12/12"
+    },
+    "Q8_0": {
+      "total_completion_tokens": 3366,
+      "mean_completion_tokens": 280.5,
+      "total_wall_s": 14.1243,
+      "mean_wall_s": 1.177,
+      "median_wall_s": 0.5783,
+      "mean_predicted_per_second": 244.29,
+      "finish_reasons": {
+        "stop": 12
+      },
+      "tasks": [
+        {
+          "id": "arith1",
+          "content": "391",
+          "reasoning_len_chars": 254,
+          "has_think_tag": true,
+          "norm_answer": "391",
+          "finish_reason": "stop",
+          "prompt_tokens": 23,
+          "completion_tokens": 99,
+          "prompt_ms": 18.53,
+          "predicted_ms": 399.46,
+          "predicted_per_second": 247.84,
+          "wall_s": 0.4192
+        },
+        {
+          "id": "arith2",
+          "content": "72",
+          "reasoning_len_chars": 172,
+          "has_think_tag": true,
+          "norm_answer": "72",
+          "finish_reason": "stop",
+          "prompt_tokens": 24,
+          "completion_tokens": 66,
+          "prompt_ms": 18.44,
+          "predicted_ms": 265.93,
+          "predicted_per_second": 248.19,
+          "wall_s": 0.2856
+        },
+        {
+          "id": "arith3",
+          "content": "12",
+          "reasoning_len_chars": 186,
+          "has_think_tag": true,
+          "norm_answer": "12",
+          "finish_reason": "stop",
+          "prompt_tokens": 25,
+          "completion_tokens": 55,
+          "prompt_ms": 18.59,
+          "predicted_ms": 230.59,
+          "predicted_per_second": 238.52,
+          "wall_s": 0.2503
+        },
+        {
+          "id": "capital",
+          "content": "\nCanberra",
+          "reasoning_len_chars": 365,
+          "has_think_tag": true,
+          "norm_answer": "canberra",
+          "finish_reason": "stop",
+          "prompt_tokens": 20,
+          "completion_tokens": 85,
+          "prompt_ms": 16.73,
+          "predicted_ms": 342.94,
+          "predicted_per_second": 247.86,
+          "wall_s": 0.3608
+        },
+        {
+          "id": "synonym",
+          "content": "\nSwift",
+          "reasoning_len_chars": 321,
+          "has_think_tag": true,
+          "norm_answer": "swift",
+          "finish_reason": "stop",
+          "prompt_tokens": 21,
+          "completion_tokens": 97,
+          "prompt_ms": 18.3,
+          "predicted_ms": 391.16,
+          "predicted_per_second": 247.98,
+          "wall_s": 0.4106
+        },
+        {
+          "id": "sort",
+          "content": "\n2, 4, 7, 9",
+          "reasoning_len_chars": 302,
+          "has_think_tag": true,
+          "norm_answer": "2, 4, 7, 9",
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 115,
+          "prompt_ms": 19.16,
+          "predicted_ms": 471.53,
+          "predicted_per_second": 243.89,
+          "wall_s": 0.4919
+        },
+        {
+          "id": "json",
+          "content": "```json\n{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}\n```",
+          "reasoning_len_chars": 471,
+          "has_think_tag": true,
+          "norm_answer": "```json { \"name\": \"lfm\", \"size\": 1.2 } ```",
+          "finish_reason": "stop",
+          "prompt_tokens": 38,
+          "completion_tokens": 172,
+          "prompt_ms": 29.56,
+          "predicted_ms": 700.39,
+          "predicted_per_second": 245.58,
+          "wall_s": 0.7313
+        },
+        {
+          "id": "code",
+          "content": "```python\nsum(xs)\n```",
+          "reasoning_len_chars": 659,
+          "has_think_tag": true,
+          "norm_answer": "```python sum(xs) ```",
+          "finish_reason": "stop",
+          "prompt_tokens": 26,
+          "completion_tokens": 198,
+          "prompt_ms": 19.11,
+          "predicted_ms": 798.59,
+          "predicted_per_second": 247.94,
+          "wall_s": 0.8191
+        },
+        {
+          "id": "logic",
+          "content": "Yes. \n\nHere is the logical breakdown:\n1.  **All bloops are razzies.** (If it is a bloop, it is a razzie.)\n2.  **All razzies are lazzies.** (If it is a razzie, it is a lazzie.)\n3.  **Therefore, all bloops are lazzies.** (Since all bloops are razzies, and all razzies are lazzies, it follows that all bloops must be lazzies.)",
+          "reasoning_len_chars": 495,
+          "has_think_tag": true,
+          "norm_answer": "yes. here is the logical breakdown: 1. **all bloops are razzies.** (if it is a bloop, it is a razzie.) 2. **all razzies are lazzies.** (if it is a razzie, it is a lazzie.) 3. **therefore, all bloops are lazzies.** (since all bloops are razzies, and all razzies are lazzies, it follows that all bloops must be lazzies.)",
+          "finish_reason": "stop",
+          "prompt_tokens": 40,
+          "completion_tokens": 274,
+          "prompt_ms": 26.57,
+          "predicted_ms": 1180.9,
+          "predicted_per_second": 232.03,
+          "wall_s": 1.2104
+        },
+        {
+          "id": "reverse",
+          "content": "\necneerfni",
+          "reasoning_len_chars": 3467,
+          "has_think_tag": true,
+          "norm_answer": "ecneerfni",
+          "finish_reason": "stop",
+          "prompt_tokens": 23,
+          "completion_tokens": 1313,
+          "prompt_ms": 18.49,
+          "predicted_ms": 5442.56,
+          "predicted_per_second": 241.25,
+          "wall_s": 5.4626
+        },
+        {
+          "id": "count",
+          "content": "3",
+          "reasoning_len_chars": 405,
+          "has_think_tag": true,
+          "norm_answer": "3",
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 158,
+          "prompt_ms": 19.25,
+          "predicted_ms": 643.9,
+          "predicted_per_second": 245.38,
+          "wall_s": 0.6647
+        },
+        {
+          "id": "summ",
+          "content": "The MI210 is a datacenter GPU with 64 GB of HBM2e memory.",
+          "reasoning_len_chars": 2633,
+          "has_think_tag": true,
+          "norm_answer": "the mi210 is a datacenter gpu with 64 gb of hbm2e memory.",
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "completion_tokens": 734,
+          "prompt_ms": 19.7,
+          "predicted_ms": 2996.28,
+          "predicted_per_second": 244.97,
+          "wall_s": 3.0176
+        }
+      ],
+      "vram_loaded": {
+        "vram_mib": {
+          "gpu0": 12.6,
+          "gpu1": 3436.9
+        },
+        "temps": {
+          "gpu0_junc_c": 34.0,
+          "gpu1_junc_c": 65.0
+        },
+        "active_card_mib": 3436.9
+      },
+      "agreement_vs_s2_cpu": "9/12"
+    }
+  },
+  "q4_vs_q8_norm_ans_agreement": "9/12",
+  "coresidency_under_load": {
+    "qwen4_8070": {
+      "primary_solo_vram_mib": 24770.8,
+      "primary_solo_tps": {
+        "mean_tps": 118.89,
+        "samples_tps": [
+          86.09,
+          131.48,
+          139.11
+        ]
+      },
+      "co_tenants": {
+        "Q4_K_M": {
+          "combined_vram_mib": 27043.5,
+          "combined_vram_pct_64gib": 41.27,
+          "lfm_vram_delta_mib": 2272.7,
+          "primary_under_load_tps": {
+            "mean_tps": 84.56,
+            "samples_tps": [
+              85.55,
+              83.25,
+              84.88
+            ]
+          },
+          "primary_tps_delta_pct": -28.88,
+          "lfm_under_load_total_wall_s": 21.358,
+          "lfm_under_load_mean_wall_s": 1.7798,
+          "lfm_under_load_median_wall_s": 1.1407,
+          "lfm_under_load_mean_tps": 175.31,
+          "lfm_wall_delta_pct": 21.36,
+          "temps": {
+            "gpu0_junc_c": 33.0,
+            "gpu1_junc_c": 54.0
+          }
+        },
+        "Q8_0": {
+          "combined_vram_mib": 28195.0,
+          "combined_vram_pct_64gib": 43.02,
+          "lfm_vram_delta_mib": 3424.2,
+          "primary_under_load_tps": {
+            "mean_tps": 81.65,
+            "samples_tps": [
+              82.57,
+              82.14,
+              80.24
+            ]
+          },
+          "primary_tps_delta_pct": -31.32,
+          "lfm_under_load_total_wall_s": 17.8659,
+          "lfm_under_load_mean_wall_s": 1.4888,
+          "lfm_under_load_median_wall_s": 0.9129,
+          "lfm_under_load_mean_tps": 162.41,
+          "lfm_wall_delta_pct": 26.49,
+          "temps": {
+            "gpu0_junc_c": 34.0,
+            "gpu1_junc_c": 59.0
+          }
+        }
+      }
+    },
+    "q27b_8083": {
+      "primary_solo_vram_mib": 36021.9,
+      "primary_solo_tps": {
+        "mean_tps": 70.44,
+        "samples_tps": [
+          69.67,
+          71.76,
+          69.9
+        ]
+      },
+      "co_tenants": {
+        "Q8_0": {
+          "combined_vram_mib": 39446.2,
+          "combined_vram_pct_64gib": 60.19,
+          "lfm_vram_delta_mib": 3424.3,
+          "primary_under_load_tps": {
+            "mean_tps": 52.43,
+            "samples_tps": [
+              53.53,
+              51.59,
+              52.17
+            ]
+          },
+          "primary_tps_delta_pct": -25.57,
+          "lfm_under_load_total_wall_s": 19.9669,
+          "lfm_under_load_mean_wall_s": 1.6639,
+          "lfm_under_load_median_wall_s": 0.8451,
+          "lfm_under_load_mean_tps": 153.31,
+          "lfm_wall_delta_pct": 41.37,
+          "temps": {
+            "gpu0_junc_c": 34.0,
+            "gpu1_junc_c": 63.0
+          }
+        }
+      }
+    }
+  },
+  "s2_cpu_incumbent_ref": {
+    "eir_commit": "6ae096bce",
+    "qwen36_35b_mtp_cpu48t_think_off_mean_wall_s": 0.401,
+    "qwen36_35b_mtp_cpu48t_think_on_mean_wall_s": 9.49,
+    "lfm25_26b_q4km_cpu18t_mean_wall_s": 7.678,
+    "lfm25_26b_q8_cpu18t_mean_wall_s": 7.859
+  }
+}
