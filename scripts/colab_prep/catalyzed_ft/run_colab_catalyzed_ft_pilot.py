@@ -141,8 +141,9 @@ def real_run(args, log):
     from datasets import load_dataset
     from transformers import AutoModelForCausalLM, AutoTokenizer
     dev = "cuda"
-    tok = AutoTokenizer.from_pretrained(BASE_MODEL)
-    load = lambda: AutoModelForCausalLM.from_pretrained(BASE_MODEL, torch_dtype=torch.bfloat16).to(dev)
+    base_model = getattr(args, "base_model", BASE_MODEL)
+    tok = AutoTokenizer.from_pretrained(base_model)
+    load = lambda: AutoModelForCausalLM.from_pretrained(base_model, torch_dtype=torch.bfloat16).to(dev)
     gtr = load_dataset("openai/gsm8k", "main", split="train")
     gte = load_dataset("openai/gsm8k", "main", split="test").select(range(args.n_task_eval))
     ov = split_overlap(gtr["question"], gte["question"])
@@ -243,7 +244,7 @@ def real_run(args, log):
     del m; torch.cuda.empty_cache()
     d = load(); sft_tokens_dir = train(d, sft_batches(), args.sft_lr, args.sft_steps, "sft_direct")
     log("eval direct"); direct = evaluate(d); del d; torch.cuda.empty_cache()
-    t = load(); assert_k2(t.config.to_dict(), cfg, BASE_MODEL, BASE_MODEL, t.state_dict(), w_cat)
+    t = load(); assert_k2(t.config.to_dict(), cfg, base_model, base_model, t.state_dict(), w_cat)
     delta = extract_delta(w_cat_sft, w_cat)
     grid = {}
     for lam in LAMBDAS:
@@ -257,6 +258,8 @@ def real_run(args, log):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="catalyzed_out")
+    ap.add_argument("--base-model", default=BASE_MODEL)
+    ap.add_argument("--stage-tag", default="stage1_1p7b")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--catalysis-tokens", type=int, default=20_000_000)
     ap.add_argument("--catalysis-steps", type=int, default=None, help="overrides tokens; default tokens/(bs*seq_len)")
@@ -282,11 +285,12 @@ def main(argv=None):
     extra.setdefault("catalysis_tokens", 0 if args.dry_run else None)
     extra["catalysis_tokens_planned"] = args.catalysis_steps * args.bs * args.seq_len
     dec = decide(base, direct, grid)
-    rec = {"id": "COLAB-CATALYZED-FT-4B-PILOT-1.stage1_1p7b", "dry_run": args.dry_run, "base_model": BASE_MODEL,
+    rec = {"id": f"COLAB-CATALYZED-FT-4B-PILOT-1.{args.stage_tag}", "dry_run": args.dry_run, "base_model": args.base_model,
            "sources": CORPUS, "lambdas": LAMBDAS, "base": base, "direct_sft": direct,
            "grid": {str(k): v for k, v in grid.items()}, "pareto_table_md": pareto_table(base, direct, grid),
            "args": vars(args), "extra": extra, "wall_s": round(time.time() - t0, 1), **dec}
-    path = os.path.join(args.out, RECEIPT); tmp = path + ".tmp"
+    receipt_name = RECEIPT if args.stage_tag == "stage1_1p7b" else f"COLAB-CATALYZED-FT-4B-PILOT-1.{args.stage_tag}.json"
+    path = os.path.join(args.out, receipt_name); tmp = path + ".tmp"
     with open(tmp, "w") as f:
         json.dump(rec, f, indent=2)
     os.replace(tmp, path)

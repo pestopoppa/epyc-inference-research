@@ -1,0 +1,96 @@
+{
+  "id": "COLAB-CATALYZED-FT-4B-PILOT-1.stage2_4b",
+  "dry_run": false,
+  "base_model": "Qwen/Qwen3-4B",
+  "sources": {
+    "catalysis": "HuggingFaceFW/fineweb-edu (sample-10BT, streaming)",
+    "task": "openai/gsm8k main train/test",
+    "retention": "cais/mmlu all test + Salesforce/wikitext wikitext-2-raw-v1 test",
+    "repo": "https://github.com/ChenWu98/catalyzed-finetuning"
+  },
+  "lambdas": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.25
+  ],
+  "base": {
+    "task": 0.0,
+    "retention": 0.686,
+    "ppl": 15.3605375289917
+  },
+  "direct_sft": {
+    "task": 0.74,
+    "retention": 0.686,
+    "ppl": 12.176794052124023
+  },
+  "grid": {
+    "0.0": {
+      "task": 0.0,
+      "retention": 0.686,
+      "ppl": 15.3605375289917
+    },
+    "0.25": {
+      "task": 0.788,
+      "retention": 0.698,
+      "ppl": 13.297891616821289
+    },
+    "0.5": {
+      "task": 0.86,
+      "retention": 0.706,
+      "ppl": 12.426779747009277
+    },
+    "0.75": {
+      "task": 0.816,
+      "retention": 0.692,
+      "ppl": 12.136917114257812
+    },
+    "1.0": {
+      "task": 0.756,
+      "retention": 0.684,
+      "ppl": 12.201167106628418
+    },
+    "1.25": {
+      "task": 0.676,
+      "retention": 0.658,
+      "ppl": 12.531036376953125
+    }
+  },
+  "pareto_table_md": "| arm | task_acc | retention_acc | ppl | pareto_front |\n|---|---|---|---|---|\n| base | 0.0000 | 0.6860 | 15.361 |  |\n| direct_sft | 0.7400 | 0.6860 | 12.177 |  |\n| cat_lam=0.0 | 0.0000 | 0.6860 | 15.361 |  |\n| cat_lam=0.25 | 0.7880 | 0.6980 | 13.298 |  |\n| cat_lam=0.5 | 0.8600 | 0.7060 | 12.427 | Y |\n| cat_lam=0.75 | 0.8160 | 0.6920 | 12.137 |  |\n| cat_lam=1.0 | 0.7560 | 0.6840 | 12.201 |  |\n| cat_lam=1.25 | 0.6760 | 0.6580 | 12.531 |  |",
+  "args": {
+    "out": "/content/catalyzed_out_dir",
+    "base_model": "Qwen/Qwen3-4B",
+    "stage_tag": "stage2_4b",
+    "dry_run": false,
+    "catalysis_tokens": 20000000,
+    "catalysis_steps": 1220,
+    "catalysis_lr": 1e-07,
+    "sft_steps": 400,
+    "sft_lr": 3e-05,
+    "bs": 8,
+    "seq_len": 2048,
+    "n_task_eval": 250,
+    "n_ret_eval": 500,
+    "ppl_tokens": 65536,
+    "seed": 0
+  },
+  "extra": {
+    "catalysis_tokens": 19988480,
+    "sft_tokens_cat": 394868,
+    "sft_tokens_direct": 394868,
+    "train_test_overlap": 0,
+    "config_hash": "a7d5eb774585ee141d7d716360c4977b50ff2c26d00893d1bdbc7ccbda48c3b7",
+    "catalysis_tokens_planned": 19988480
+  },
+  "wall_s": 3075.4,
+  "decision": "GO_4B",
+  "best_lambda": 0.5,
+  "dominating_lambdas": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "rule": "GO iff some lam>0 Pareto-dominates direct SFT AND task>=base+0.02 AND retention>=base-0.01"
+}
