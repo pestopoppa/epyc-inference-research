@@ -707,6 +707,10 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
 
     model.train()
     bad, log = 0, []
+    best_val = None
+    best_state = None
+    val_history = []
+    no_improve = 0
     while step < args.steps:
         sh = tr[rnd.randrange(len(tr))]
         si = rnd.randrange(sh["ids"].shape[0])
@@ -738,13 +742,33 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         if step % args.log_every == 0 or step == args.steps:
             log.append({"step": step, "loss": float(loss), "nll": float(raw), "gnorm": float(gn)})
             print(json.dumps(log[-1]), flush=True)
+        if args.eval_every > 0 and (step % args.eval_every == 0 or step == args.steps):
+            ev = evaluate()
+            ev["step"] = step
+            val_history.append(ev)
+            print(json.dumps({"eval": ev}), flush=True)
+            if best_val is None or ev["val_nll"] < best_val["val_nll"]:
+                best_val = dict(ev)
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                no_improve = 0
+            else:
+                no_improve += 1
+            if args.patience > 0 and no_improve >= args.patience and step >= args.warmup:
+                print(json.dumps({"early_stop_step": step, "best_val": best_val}), flush=True)
+                break
         if step % args.save_every == 0 or step == args.steps:
             tmp = str(ck) + ".tmp"
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step,
                         "rng": rnd.getstate()}, tmp)
             os.replace(tmp, ck)
-    res = evaluate()
+    if best_state is not None:
+        model.load_state_dict(best_state)
+        res = dict(best_val)
+        res["selected_best_step"] = best_val["step"]
+    else:
+        res = evaluate()
     res["steps"] = step
+    res["val_history"] = val_history
     res["log"] = log
     state = {n_: p for n_, p in model.state_dict().items()}
     # Python module names -> GGUF names
@@ -819,6 +843,8 @@ def parser():
     p.add_argument("--pos-gamma", type=float, default=7.0)
     p.add_argument("--val-frac", type=float, default=0.05)
     p.add_argument("--log-every", type=int, default=50)
+    p.add_argument("--eval-every", type=int, default=500)
+    p.add_argument("--patience", type=int, default=6, help="early-stop after N non-improving evals (0=off)")
     p.add_argument("--save-every", type=int, default=500)
     p.add_argument("--max-bad", type=int, default=20)
     p.add_argument("--seed", type=int, default=0)

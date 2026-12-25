@@ -22,7 +22,8 @@ def pack(out_dir: Path | None = None, tarball: Path | None = None) -> Path:
     tmp = Path(str(tarball) + ".tmp")
     with tarfile.open(tmp, "w:gz") as tf:
         for p in sorted(out_dir.rglob("*")):
-            if p.is_file() and not p.name.endswith(".tmp") and "synthetic_dump" not in p.parts:
+            if (p.is_file() and not p.name.endswith(".tmp") and p.name != "ckpt.pt"
+                    and "synthetic_dump" not in p.parts):
                 tf.add(p, arcname=str(p.relative_to(out_dir.parent)))
     os.replace(tmp, tarball)
     return tarball
