@@ -25,6 +25,7 @@ from ..execution import inference_window, device_sampler, t0_provider, worktree
 from ..execution import cpu_region_claim
 from ..execution import instrument_integrity
 from ..evaluator import integrity
+from ..production_identity import BACKEND_BUILD_DIRS
 from ..resource import device_claim
 from . import build_recipe
 from . import build_store_lookup
@@ -995,10 +996,12 @@ def _production_runtime_snapshot(root: Path) -> tuple[tuple[evidence.BoundInputF
     files: dict[Path, evidence.BoundInputFile] = {}
     semantics: dict[str, Any] = {"production_head": deployment.FROZEN_PRODUCTION_HEAD,
                                  "closures": {}}
-    for flavor, required in (("build", frozenset()), ("build-hip", frozenset({"libggml-hip.so.0"}))):
+    for backend in ("llama_cpu", "llama_gpu"):
+        flavor = BACKEND_BUILD_DIRS[backend]
+        required = frozenset({"libggml-hip.so.0"}) if backend == "llama_gpu" else frozenset()
         directory = root / flavor / "bin"
         todo = [directory / "llama-server", directory / "llama-bench",
-                *(directory / name for name in sorted(required))]
+                *(directory / name for name in required)]
         topology: dict[str, Any] = {}
         seen_names: set[str] = set()
         while todo:
@@ -1030,7 +1033,7 @@ def _production_runtime_snapshot(root: Path) -> tuple[tuple[evidence.BoundInputF
         if not required.issubset(seen_names):
             raise DeploymentFactoryError(f"{flavor} production runtime lacks its reviewed backend")
         semantics["closures"][flavor] = {
-            "configuration": "cpu" if flavor == "build" else "rocm-gfx90a",
+            "configuration": "cpu" if backend == "llama_cpu" else "rocm-gfx90a",
             "entrypoints": ["llama-bench", "llama-server"],
             "topology": topology}
     return tuple(files[path] for path in sorted(files)), semantics

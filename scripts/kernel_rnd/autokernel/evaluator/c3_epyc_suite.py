@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 from .. import c5_seed_corpus, schemas
 from ..execution import provider as provider_isolation
+from ..production_identity import PRODUCTION_BRANCH, PRODUCTION_COMMIT
 
 
 SCHEMA = "epyc.autokernel.c3_epyc_suite.v1"
@@ -64,8 +65,6 @@ CANDIDATE_PROVIDER = "autokernel_candidate"
 #:   version "10125 (0db32c06e)"
 #:   artifacts/operator/ratify_v9_final_freeze_20260811.json
 #:   sha256 21c396477c1cdcc71dbaffd7452dd43e7bbf5941b1f199c8a5d217da830945ed
-PRODUCTION_BRANCH = "production-consolidated-v10"
-PRODUCTION_COMMIT = "ffc1bac82eeca6f9099e1ccd9ba49703c460a115"
 PRODUCTION_VERSION = "10303 (ffc1bac82)"
 PRODUCTION_FREEZE_ATTESTATION_REF = (
     "artifacts/operator/ratify_v10_final_freeze_20260922.json")
@@ -292,7 +291,7 @@ class FrozenProductionBaseline:
 
     A provider label alone is not provenance.  This record binds the timing
     binary and its linkage closure to the operator-ratified frozen source
-    identity of the CURRENT freeze (`PRODUCTION_*` above).
+    identity of the v10 measurement baseline (`PRODUCTION_*` above).
     No constructor default is provided because omission must fail closed.
     """
 

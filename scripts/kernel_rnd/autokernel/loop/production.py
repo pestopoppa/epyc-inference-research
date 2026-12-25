@@ -95,6 +95,7 @@ import subprocess
 import sys
 from typing import Any, Callable, Mapping, Sequence
 
+from ..production_identity import FROZEN_PRODUCTION_PATH as FROZEN_TREE
 from . import bench, headline_admissibility, status
 
 #: The contract `dashboard/loop_status.py` reads. Its reader REFUSES a bundle whose
@@ -105,14 +106,13 @@ SCHEMA = "epyc.autokernel.champion_vs_production.v1"
 FILENAME = "champion-vs-production.json"
 MECHANISM_ID = "champion-vs-production"
 
-#: The canonical FROZEN production tree. The baseline commit is resolved LIVE from its
-#: HEAD, never pinned here: the promotion process is what advances that tree, so the
+#: The baseline commit is resolved LIVE from the frozen production tree's HEAD.
+#: The promotion process is what advances that tree, so the
 #: headline's baseline follows a promotion with no constant for anyone to forget.
 #: (Operator, 2026-08-31: "once we promote a new frozen version in the future, the
 #: comparison should be against the newly promoted version, NOT stale v9. This is a
 #: classic mistake." The previous revision of this file had made it: a hardcoded
 #: `BASELINE_COMMIT` that would have silently kept measuring v9 past a v10 freeze.)
-FROZEN_TREE = Path("/mnt/raid0/llm/llama.cpp")
 #: The production branch contract (`production-consolidated-v9`, future `-v10`, ...) —
 #: the same family `scripts/session/verify_llama_cpp.sh` enforces in the root repo. A
 #: tree on any other branch is NOT the freeze, and no headline is measured against it.

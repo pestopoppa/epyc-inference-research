@@ -36,6 +36,7 @@ import subprocess
 from typing import Mapping
 
 from .. import schemas
+from ..production_identity import BACKEND_BUILD_DIRS
 from .champion import AnchorArtifact, AnchorIdentity, ChampionError
 
 __all__ = ["AnchorMeasurementError", "BACKEND_BUILD_DIRS",
@@ -45,14 +46,6 @@ __all__ = ["AnchorMeasurementError", "BACKEND_BUILD_DIRS",
 class AnchorMeasurementError(ChampionError):
     """A tree could not be measured into a sealed anchor."""
 
-
-#: Backend -> build subdirectory, for the llama.cpp source tree. `llama_cpu` and
-#: `llama_gpu` are exactly the backends `schemas.SOURCE_TREE_BY_BACKEND` maps to
-#: `llama.cpp`, and `AnchorIdentity` requires the set to match exactly.
-BACKEND_BUILD_DIRS: Mapping[str, str] = {
-    "llama_cpu": "build",
-    "llama_gpu": "build-hip",
-}
 
 _LDD_TIMEOUT_S = 120.0
 
