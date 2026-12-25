@@ -1,0 +1,223 @@
+{
+  "bpw_table": {
+    "BF16": 16.0,
+    "F16": 16.0,
+    "F32": 32.0,
+    "IQ1_M": 1.75,
+    "IQ1_S": 1.5625,
+    "IQ2_S": 2.5625,
+    "IQ2_XS": 2.3125,
+    "IQ2_XXS": 2.0625,
+    "IQ3_S": 3.4375,
+    "IQ3_XXS": 3.0625,
+    "IQ4_NL": 4.5,
+    "IQ4_XS": 4.25,
+    "Q2_0": 2.0,
+    "Q4_K": 4.5,
+    "Q5_K": 5.5,
+    "Q6_K": 6.5625,
+    "Q8_0": 8.5
+  },
+  "compatible_with": "epyc.gguf_recipe_scorer.v1",
+  "consumer": "GGUF-RECIPE-REFTRACES",
+  "date": "2026-12-25",
+  "dense_floor_rules": {
+    "BF16": [
+      "router(ffn_gate_inp)",
+      "indexer",
+      "compressor"
+    ],
+    "Q5_K": [
+      "shared_experts",
+      "attn_q_b",
+      "attn_output"
+    ],
+    "Q8_0": [
+      "attn_kv",
+      "attn_q_a"
+    ]
+  },
+  "handoff": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1",
+  "invariants": {
+    "a_gate_up_tied": {
+      "ds41f": true,
+      "q38fn_coder": true
+    },
+    "b_down_more_high": {
+      "ds41f": true,
+      "glm54": {
+        "IQ1_M": true,
+        "IQ2_XXS": true
+      },
+      "note": "block-count form is DS41F/GLM only; Q38FN-Coder has a 3-type ladder, judged on mean bpw",
+      "q38fn_coder_mean_bpw": true
+    },
+    "c_final_block_highest": {
+      "ds41f": true
+    },
+    "d_dense_floor": {
+      "ds41f": true
+    }
+  },
+  "models": {
+    "ds41f_iq1_m": {
+      "dense_floor": {
+        "invariant_holds": true,
+        "violations": {
+          "bf16_required": 0,
+          "q5k_floor": 0,
+          "q8_floor": 0
+        }
+      },
+      "down_vs_gate_up": {
+        "down_high_blocks": 24,
+        "down_mean_bpw": 1.8875,
+        "gate_up_high_blocks": 3,
+        "gate_up_mean_bpw": 1.5921875,
+        "invariant_holds": true,
+        "mean_bpw_invariant_holds": true
+      },
+      "final_block": {
+        "final_block": 39,
+        "final_score": 6.6875,
+        "invariant_holds": true,
+        "max_score": 6.6875
+      },
+      "gate_up_tied": {
+        "fraction": 1.0,
+        "invariant_holds": true,
+        "layers": 40,
+        "tied": 40
+      },
+      "header": {
+        "Quant-type counts": "BF16=67, F32=531, IQ1_M=6, IQ1_S=90, IQ2_S=4, IQ2_XS=1, IQ2_XXS=19, IQ4_NL=1, Q5_K=244, Q8_0=80",
+        "Target bpw over the backbone without the token embedding": "1.75 (measured: 1.7500)",
+        "Tensor count": "1043"
+      },
+      "model": "DeepSeek-V4.1-Flash-1214-GSQ-RCO",
+      "rung": "IQ1_M",
+      "tensor_count": 1043,
+      "type_counts": {
+        "BF16": 67,
+        "F32": 531,
+        "IQ1_M": 6,
+        "IQ1_S": 90,
+        "IQ2_S": 4,
+        "IQ2_XS": 1,
+        "IQ2_XXS": 19,
+        "IQ4_NL": 1,
+        "Q5_K": 244,
+        "Q8_0": 80
+      }
+    },
+    "glm54": {
+      "IQ1_M": {
+        "down": [
+          44,
+          31
+        ],
+        "down_blocks_sum": 75,
+        "expert_budget_gb": 167.98,
+        "gate_up": [
+          53,
+          22
+        ],
+        "gate_up_blocks_sum": 75,
+        "high": "IQ2_XXS",
+        "invariant_down_more_high": true,
+        "low": "IQ1_M",
+        "routed_blocks": 75,
+        "sums_match_routed_blocks": true,
+        "tensors": 1501
+      },
+      "IQ2_XXS": {
+        "down": [
+          42,
+          33
+        ],
+        "down_blocks_sum": 75,
+        "expert_budget_gb": 194.41,
+        "gate_up": [
+          54,
+          21
+        ],
+        "gate_up_blocks_sum": 75,
+        "high": "IQ2_XS",
+        "invariant_down_more_high": true,
+        "low": "IQ2_XXS",
+        "routed_blocks": 75,
+        "sums_match_routed_blocks": true,
+        "tensors": 1501
+      }
+    },
+    "q38fn_coder": {
+      "allocation_present": true,
+      "down_vs_gate_up": {
+        "down_high_blocks": 39,
+        "down_mean_bpw": 4.03125,
+        "gate_up_high_blocks": 48,
+        "gate_up_mean_bpw": 2.95703125,
+        "invariant_holds": false,
+        "mean_bpw_invariant_holds": true
+      },
+      "gate_up_tied": {
+        "fraction": 1.0,
+        "invariant_holds": true,
+        "layers": 48,
+        "tied": 48
+      },
+      "header": {
+        "Experts": "256 of 512 retained per layer, 48 layers (12288 of 24576 total)",
+        "Quant-type counts": "BF16=484, F16=1, F32=292, IQ2_S=40, IQ3_S=20, IQ3_XXS=34, IQ4_NL=86, IQ4_XS=45, Q2_0=9, Q4_K=47, Q5_K=35, Q6_K=129, Q8_0=1",
+        "Target whole-file bpw": "1.89",
+        "Tensor count": "1223"
+      },
+      "kept_experts_per_layer_max": 256,
+      "kept_experts_per_layer_min": 256,
+      "meta": {
+        "active_per_token": 10,
+        "experts_retained": 256,
+        "experts_unpruned": 512,
+        "layers": 48,
+        "mmproj_bytes": 907543008,
+        "shard1_gb": 29.6,
+        "shard2_gb": 28.8,
+        "shard2_type": "IQ4_NL",
+        "source": "w2a.md"
+      },
+      "moe_layers": 48,
+      "tensor_count": 1223,
+      "type_counts": {
+        "BF16": 484,
+        "F16": 1,
+        "F32": 292,
+        "IQ2_S": 40,
+        "IQ3_S": 20,
+        "IQ3_XXS": 34,
+        "IQ4_NL": 86,
+        "IQ4_XS": 45,
+        "Q2_0": 9,
+        "Q4_K": 47,
+        "Q5_K": 35,
+        "Q6_K": 129,
+        "Q8_0": 1
+      }
+    }
+  },
+  "q38fn_coder_ab_gate": {
+    "fail_closed": true,
+    "kld_gate_over_aa_floor": 0.01,
+    "retention_gate": 0.95,
+    "roles": [
+      "coding",
+      "general",
+      "vision"
+    ]
+  },
+  "schema": "epyc.rco_prior_table.v1",
+  "sources": {
+    "ds41f": "/mnt/raid0/llm/models/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/tensor-allocation/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M.rco-allocation.txt",
+    "glm54": "w0m.md",
+    "q38fn_coder": "/mnt/raid0/llm/tmp/s1_q38fn_coder_run/tensor-allocation/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.rco-allocation.txt"
+  }
+}

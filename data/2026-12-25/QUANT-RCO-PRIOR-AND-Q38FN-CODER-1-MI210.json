@@ -1,0 +1,251 @@
+{
+  "schema": "epyc.quant_rco_q38fn_coder.mi210.v1",
+  "row": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1",
+  "date_utc": "2026-12-25T10:51:50Z",
+  "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin (v14@3be46ad2a)",
+  "hardware": "1x AMD Instinct MI210 gfx90a (64 GiB HBM2e) + Node 0 12T (PLE/ngram table on CPU RAM)",
+  "rco_prior_artifact": "data/2026-12-25/rco_tensor_allocation_priors.json",
+  "arms": {
+    "unpruned_iq3xxs": {
+      "metadata": {
+        "shards": [
+          "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+          "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf"
+        ],
+        "arch": "qwen4exp",
+        "expert_count": 512,
+        "expert_used_count": 10,
+        "block_count": 48,
+        "tensor_count": 1224,
+        "ple_tensors": [
+          [
+            "per_layer_token_embd.weight",
+            "IQ4_NL",
+            26.822
+          ]
+        ],
+        "ple_gib": 26.822,
+        "transformer_gib": 43.799,
+        "total_gib": 70.621
+      },
+      "batched_bench": {
+        "wall_s": 0.0,
+        "rows": [
+          {
+            "n_kv_max": 16384,
+            "n_batch": 2048,
+            "n_ubatch": 512,
+            "flash_attn": 1,
+            "is_pp_shared": 1,
+            "n_gpu_layers": 99,
+            "n_threads": 12,
+            "n_threads_batch": 12,
+            "pp": 512,
+            "tg": 128,
+            "pl": 1,
+            "n_kv": 640,
+            "t_pp": 0.628713,
+            "speed_pp": 814.362,
+            "t_tg": 2.214147,
+            "speed_tg": 57.81007,
+            "t": 2.84286,
+            "speed": 225.125381
+          },
+          {
+            "n_kv_max": 16384,
+            "n_batch": 2048,
+            "n_ubatch": 512,
+            "flash_attn": 1,
+            "is_pp_shared": 1,
+            "n_gpu_layers": 99,
+            "n_threads": 12,
+            "n_threads_batch": 12,
+            "pp": 512,
+            "tg": 128,
+            "pl": 4,
+            "n_kv": 1024,
+            "t_pp": 0.68504,
+            "speed_pp": 747.401611,
+            "t_tg": 5.018046,
+            "speed_tg": 102.031746,
+            "t": 5.703086,
+            "speed": 179.55191
+          }
+        ]
+      },
+      "ppl_ref": {
+        "wall_s": 0.0,
+        "metrics": {
+          "ppl": 3.0406,
+          "ppl_err": 0.06218
+        }
+      },
+      "kld_aa_floor": {
+        "wall_s": 0.0,
+        "metrics": {
+          "ppl_q": 3.040575,
+          "ppl_q_err": 0.062183,
+          "ppl_base": 3.040574,
+          "ppl_base_err": 0.062183,
+          "mean_kld": -0.0,
+          "mean_kld_err": 0.0,
+          "max_kld": 5.6e-05,
+          "q999_kld": 4.9e-05,
+          "q990_kld": 3.4e-05,
+          "median_kld": -0.0,
+          "same_top_p_pct": 100.0,
+          "same_top_p_pct_err": 0.0,
+          "mean_delta_p_pct": 0.0,
+          "mean_delta_p_pct_err": 0.0,
+          "rms_delta_p_pct": 0.001,
+          "rms_delta_p_pct_err": 0.0,
+          "mean_ln_ppl_ratio": 0.0,
+          "ear_full_vocab_pct": 99.999312,
+          "ear_full_vocab_pct_err": 1e-05,
+          "ear_top10_renorm_pct": 99.999289,
+          "ear_top10_renorm_pct_err": 8e-06,
+          "ear_pinsker_floor_pct": 100.0
+        }
+      },
+      "holdout_16_summary": {
+        "by_group": {
+          "coding_agentic": "6/6",
+          "math_reasoning": "4/4",
+          "knowledge_omniscience_guard": "6/6"
+        },
+        "total_pass": "16/16",
+        "total_passed_int": 16,
+        "total_items": 16,
+        "mean_tps": 59.377,
+        "median_tps": 59.382,
+        "total_tokens": 5899,
+        "total_wall_s": 109.75
+      }
+    },
+    "coder_iq1m": {
+      "metadata": {
+        "shards": [
+          "/mnt/raid0/llm/cache/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF/IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.gguf",
+          "/mnt/raid0/llm/cache/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF/IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf"
+        ],
+        "arch": "qwen4exp",
+        "expert_count": 256,
+        "expert_used_count": 10,
+        "block_count": 48,
+        "tensor_count": 1224,
+        "ple_tensors": [
+          [
+            "per_layer_token_embd.weight",
+            "IQ4_NL",
+            26.822
+          ]
+        ],
+        "ple_gib": 26.822,
+        "transformer_gib": 27.565,
+        "total_gib": 54.387
+      },
+      "batched_bench": {
+        "wall_s": 13.537,
+        "rows": [
+          {
+            "n_kv_max": 16384,
+            "n_batch": 2048,
+            "n_ubatch": 512,
+            "flash_attn": 1,
+            "is_pp_shared": 1,
+            "n_gpu_layers": 99,
+            "n_threads": 12,
+            "n_threads_batch": 12,
+            "pp": 512,
+            "tg": 128,
+            "pl": 1,
+            "n_kv": 640,
+            "t_pp": 0.550511,
+            "speed_pp": 930.044983,
+            "t_tg": 2.288805,
+            "speed_tg": 55.924381,
+            "t": 2.839316,
+            "speed": 225.406403
+          },
+          {
+            "n_kv_max": 16384,
+            "n_batch": 2048,
+            "n_ubatch": 512,
+            "flash_attn": 1,
+            "is_pp_shared": 1,
+            "n_gpu_layers": 99,
+            "n_threads": 12,
+            "n_threads_batch": 12,
+            "pp": 512,
+            "tg": 128,
+            "pl": 4,
+            "n_kv": 1024,
+            "t_pp": 0.536752,
+            "speed_pp": 953.88562,
+            "t_tg": 5.065644,
+            "speed_tg": 101.073036,
+            "t": 5.602396,
+            "speed": 182.778946
+          }
+        ]
+      },
+      "kld_vs_unpruned": {
+        "wall_s": 48.73,
+        "metrics": {
+          "ppl_q": 5.4176,
+          "ppl_q_err": 0.133062,
+          "ppl_base": 3.040574,
+          "ppl_base_err": 0.062183,
+          "mean_kld": 0.873852,
+          "mean_kld_err": 0.014477,
+          "max_kld": 14.279617,
+          "q999_kld": 10.758599,
+          "q990_kld": 7.403465,
+          "median_kld": 0.288274,
+          "same_top_p_pct": 69.539,
+          "same_top_p_pct_err": 0.456,
+          "mean_delta_p_pct": -13.479,
+          "mean_delta_p_pct_err": 0.291,
+          "rms_delta_p_pct": 32.307,
+          "rms_delta_p_pct_err": 0.338,
+          "mean_ln_ppl_ratio": 0.577607,
+          "mean_ln_ppl_ratio_err": 0.017896,
+          "ear_full_vocab_pct": 67.711027,
+          "ear_full_vocab_pct_err": 0.301755,
+          "ear_top10_renorm_pct": 73.484381,
+          "ear_top10_renorm_pct_err": 0.276127,
+          "ear_pinsker_floor_pct": 33.899605
+        }
+      },
+      "holdout_16_summary": {
+        "by_group": {
+          "coding_agentic": "6/6",
+          "math_reasoning": "4/4",
+          "knowledge_omniscience_guard": "4/6"
+        },
+        "total_pass": "14/16",
+        "total_passed_int": 14,
+        "total_items": 16,
+        "mean_tps": 59.582,
+        "median_tps": 59.674,
+        "total_tokens": 9136,
+        "total_wall_s": 162.72
+      }
+    }
+  },
+  "comparison": {
+    "transformer_vram_saved_gib": 16.234,
+    "np1_pp512_ratio": 1.1421,
+    "np1_tg128_ratio": 0.9674,
+    "np4_pp512_ratio": 1.2763,
+    "np4_tg128_ratio": 0.9906,
+    "wikitext2_40c_mean_kld": 0.873852,
+    "wikitext2_40c_same_top_p_pct": 69.539,
+    "holdout_coding_math_unpruned": "10/10",
+    "holdout_coding_math_coder": "10/10",
+    "holdout_knowledge_unpruned": "6/6",
+    "holdout_knowledge_coder": "4/6"
+  },
+  "verdict": "CODER_ONLY_CANDIDATE_NOT_GENERAL_REPLACEMENT",
+  "verdict_rationale": "256-expert Q38FN-Coder IQ1_M saves 16.23 GiB HBM (27.57 vs 43.80 GiB on 1x MI210), lifts prefill +14.2% (np=1) / +27.6% (np=4), holds 10/10 coding+math (matching S4 Colab +10pp HumanEval), but suffers 0.8739 WikiText-2 KLD (PPL 3.04->5.42, 69.5% same-top-p) and drops general knowledge 6/6->4/6 (2 length truncations). Keep unpruned Q38FN for general roles; evaluate Q38FN-Coder strictly in the Specialist Coder Showdown (EVL-EVALPERF + SSU-F16 + MTP compat)."
+}
