@@ -1,0 +1,261 @@
+{
+  "task_id": "MOE-TOKEN-ALPHA-MI210-FUSION-SCREEN-1",
+  "date_utc": "2026-12-25T02:06:47Z",
+  "commit": "dfd5c8319",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1], cores 0-15)",
+  "rocprof_fusion_check": {
+    "r8_off": {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 0,
+      "topk_and_softmax_kernels": [
+        {
+          "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+          "calls": 2603,
+          "avg_ns": 9154.1,
+          "pct": 3.8
+        },
+        {
+          "name": "aiter::topksoftmax_4x256x8",
+          "calls": 117,
+          "avg_ns": 9038.0,
+          "pct": 0.1686
+        },
+        {
+          "name": "topk_asm_unique_ids(int const*, long, int*, long, int, int, int)",
+          "calls": 117,
+          "avg_ns": 8562.1,
+          "pct": 0.1597
+        }
+      ]
+    },
+    "r8_alpha8": {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 8,
+      "topk_and_softmax_kernels": [
+        {
+          "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+          "calls": 2603,
+          "avg_ns": 8504.4,
+          "pct": 3.55
+        },
+        {
+          "name": "aiter::topksoftmax_4x256x8",
+          "calls": 117,
+          "avg_ns": 9014.8,
+          "pct": 0.1692
+        },
+        {
+          "name": "topk_asm_unique_ids(int const*, long, int*, long, int, int, int)",
+          "calls": 117,
+          "avg_ns": 8584.0,
+          "pct": 0.1611
+        }
+      ]
+    },
+    "r6_alpha8": {
+      "rc": 0,
+      "r": 6,
+      "alpha_ktrain": 8,
+      "topk_and_softmax_kernels": [
+        {
+          "name": "void k_argsort_f32_i32_lds<(ggml_sort_order)1>(float const*, int*, int, int)",
+          "calls": 5440,
+          "avg_ns": 13726.7,
+          "pct": 8.67
+        },
+        {
+          "name": "void soft_max_f32<true, 256, 256, float>(float const*, float const*, float const*, float*,",
+          "calls": 2720,
+          "avg_ns": 6759.6,
+          "pct": 2.13
+        }
+      ]
+    }
+  },
+  "bench_grid": [
+    {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 0,
+      "pp4_b4_ts": 312.483,
+      "pp512_ts": 3487.449,
+      "tg128_b1_ts": 137.762
+    },
+    {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 8,
+      "pp4_b4_ts": 309.813,
+      "pp512_ts": 3485.376,
+      "tg128_b1_ts": 137.756
+    },
+    {
+      "rc": 0,
+      "r": 4,
+      "alpha_ktrain": 0,
+      "pp4_b4_ts": 264.688,
+      "pp512_ts": 3925.292,
+      "tg128_b1_ts": 128.198
+    },
+    {
+      "rc": 0,
+      "r": 4,
+      "alpha_ktrain": 8,
+      "pp4_b4_ts": 223.818,
+      "pp512_ts": 3930.178,
+      "tg128_b1_ts": 101.52
+    },
+    {
+      "rc": 0,
+      "r": 6,
+      "alpha_ktrain": 0,
+      "pp4_b4_ts": 248.943,
+      "pp512_ts": 3665.279,
+      "tg128_b1_ts": 128.45
+    },
+    {
+      "rc": 0,
+      "r": 6,
+      "alpha_ktrain": 8,
+      "pp4_b4_ts": 190.788,
+      "pp512_ts": 3469.286,
+      "tg128_b1_ts": 97.679
+    },
+    {
+      "rc": 0,
+      "r": 12,
+      "alpha_ktrain": 0,
+      "pp4_b4_ts": 199.547,
+      "pp512_ts": 2766.284,
+      "tg128_b1_ts": 113.249
+    },
+    {
+      "rc": 0,
+      "r": 12,
+      "alpha_ktrain": 8,
+      "pp4_b4_ts": 205.038,
+      "pp512_ts": 2782.131,
+      "tg128_b1_ts": 112.797
+    },
+    {
+      "rc": 0,
+      "r": 16,
+      "alpha_ktrain": 0,
+      "pp4_b4_ts": 180.098,
+      "pp512_ts": 2570.639,
+      "tg128_b1_ts": 103.802
+    },
+    {
+      "rc": 0,
+      "r": 16,
+      "alpha_ktrain": 8,
+      "pp4_b4_ts": 184.622,
+      "pp512_ts": 2751.035,
+      "tg128_b1_ts": 104.997
+    }
+  ],
+  "kld_grid": [
+    {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 0,
+      "ppl": 7.3116,
+      "mean_kld": null,
+      "median_kld": null,
+      "p99_kld": null,
+      "tail": "21 I perplexity: saving all logits to /mnt/raid0/llm/tmp/s1_moe_alpha_run/qwen4_r8_base.logits\n0.05.907.726 I perplexity: tokenizing the input ..\n0.06.007.759 I perplexity: tokenization took 100.023 ms\n0.06.007.891 I perplexity: calculating perplexity over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.158.593 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=8 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.929.487 I perplexity: 0.91 seconds per pass - ETA 0.08.327.237 I Final estimate: PPL = 7.3116 +/- 0.43272\nllama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 8,
+      "alpha_ktrain": 8,
+      "ppl": null,
+      "mean_kld": -0.0,
+      "median_kld": -0.0,
+      "p99_kld": 3.7e-05,
+      "tail": "_batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.858.127 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.072.113 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=8 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.865.932 I kl_divergence: 1.01 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 4,
+      "alpha_ktrain": 0,
+      "ppl": null,
+      "mean_kld": 0.574404,
+      "median_kld": 0.266834,
+      "p99_kld": 4.963865,
+      "tail": "_batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.855.363 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.05.991.835 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=4 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.693.671 I kl_divergence: 0.84 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 4,
+      "alpha_ktrain": 8,
+      "ppl": null,
+      "mean_kld": 0.292131,
+      "median_kld": 0.119489,
+      "p99_kld": 2.322275,
+      "tail": "_batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.802.821 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.05.943.726 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=4 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.643.753 I kl_divergence: 0.84 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 6,
+      "alpha_ktrain": 0,
+      "ppl": null,
+      "mean_kld": 0.181791,
+      "median_kld": 0.065576,
+      "p99_kld": 1.890193,
+      "tail": "_batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.918.149 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.056.338 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=6 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.790.500 I kl_divergence: 0.87 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 6,
+      "alpha_ktrain": 8,
+      "ppl": null,
+      "mean_kld": 0.123041,
+      "median_kld": 0.040936,
+      "p99_kld": 1.199701,
+      "tail": "_batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.875.753 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.013.295 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=6 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.762.294 I kl_divergence: 0.89 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 12,
+      "alpha_ktrain": 0,
+      "ppl": null,
+      "mean_kld": 0.152925,
+      "median_kld": 0.049861,
+      "p99_kld": 1.595939,
+      "tail": "batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.923.362 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.071.471 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=12 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.986.354 I kl_divergence: 1.06 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 12,
+      "alpha_ktrain": 8,
+      "ppl": null,
+      "mean_kld": 0.152925,
+      "median_kld": 0.049861,
+      "p99_kld": 1.595939,
+      "tail": "batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.994.205 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.142.302 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=12 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.07.049.618 I kl_divergence: 1.06 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 16,
+      "alpha_ktrain": 0,
+      "ppl": null,
+      "mean_kld": 0.247234,
+      "median_kld": 0.094269,
+      "p99_kld": 2.347522,
+      "tail": "batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.599.609 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.05.739.838 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=16 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.06.739.131 I kl_divergence: 1.14 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    {
+      "rc": 0,
+      "r": 16,
+      "alpha_ktrain": 8,
+      "ppl": null,
+      "mean_kld": 0.247234,
+      "median_kld": 0.094269,
+      "p99_kld": 2.347522,
+      "tail": "batch = 16) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.05.984.571 I kl_divergence: computing over 8 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.06.126.772 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n[GGML_HIP_GLU_MMQ] fused GLU(2)+MUL_MAT_ID into quantize_mmq_q8_1 (ne0=512 ne1=16 ne2=512)\nmmq_scratch_reuse: C26-MMQ-SCRATCH reused MMQ_MMID q8_1+ids_dst+expert_bounds (#31898 add_scratch, ne00=2048, ne12=512, n_exp=256)\n0.07.052.794 I kl_divergence: 1.07 seconds per pass - ETA llama_device_accept: lazy_skipped=1 flushed=0\n"
+    }
+  ]
+}
