@@ -1,0 +1,152 @@
+{
+  "task_id": "COLAB-SELECTOR-FIT-1",
+  "date_utc": "2026-12-25T02:20:50Z",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1], cores 0-15, port 18310)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "stock_draft": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+  "fit_draft": "/mnt/raid0/llm/tmp/s1_colab_val/qwen4-dflash2-selector-fit-bf16.gguf",
+  "fit_draft_sha256": "fd984cd09bc69dc63f85271048de3a638d1553df038cbb5e7c46018e5111b907",
+  "summary": {
+    "abba_cycles": 3,
+    "stock_decode_tps": 161.873,
+    "fit_decode_tps": 116.557,
+    "decode_ratio": 0.7201,
+    "stock_prefill_tps": 328.522,
+    "fit_prefill_tps": 321.334,
+    "prefill_ratio": 0.9781,
+    "stock_acc_rate": 0.272,
+    "fit_acc_rate": 0.1729,
+    "acceptance_delta_abs": -0.0991,
+    "greedy_diffs_vs_stock": 18,
+    "gate_acc_delta_ge_002": false,
+    "gate_decode_ge_105x": false,
+    "gate_prefill_ge_098x": false
+  },
+  "runs": {
+    "stock": [
+      {
+        "mean_decode_tps": 165.261,
+        "mean_prefill_tps": 315.205,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.435.843 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 166.106,
+        "mean_prefill_tps": 339.644,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.126.708 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 142.633,
+        "mean_prefill_tps": 317.753,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.491.762 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 163.895,
+        "mean_prefill_tps": 329.635,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.545.370 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 167.1,
+        "mean_prefill_tps": 331.283,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.391.982 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 166.245,
+        "mean_prefill_tps": 337.61,
+        "acc_rate": 0.272,
+        "tot_draft_n": 2445,
+        "tot_draft_n_accepted": 665,
+        "selector_log": [
+          "0.06.375.375 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      }
+    ],
+    "fit": [
+      {
+        "mean_decode_tps": 112.373,
+        "mean_prefill_tps": 280.794,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.06.443.541 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 121.205,
+        "mean_prefill_tps": 333.302,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.06.535.057 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 119.356,
+        "mean_prefill_tps": 336.057,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.06.432.596 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 118.469,
+        "mean_prefill_tps": 330.62,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.05.957.936 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 113.999,
+        "mean_prefill_tps": 325.764,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.06.520.362 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      },
+      {
+        "mean_decode_tps": 113.942,
+        "mean_prefill_tps": 321.467,
+        "acc_rate": 0.1729,
+        "tot_draft_n": 3210,
+        "tot_draft_n_accepted": 555,
+        "selector_log": [
+          "0.06.342.505 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=1 inject_multi=1 kv_unified=0)"
+        ]
+      }
+    ]
+  }
+}
