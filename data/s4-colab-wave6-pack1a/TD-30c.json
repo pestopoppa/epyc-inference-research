@@ -1,0 +1,206 @@
+{
+ "box": "TD-30c",
+ "delta_embedding_minus_positional": 0.0,
+ "elapsed_s": 7.77,
+ "embedder": "FALLBACK:sentence-transformers/all-MiniLM-L6-v2(384d->256 trunc)",
+ "embedding_accuracy": 1.0,
+ "embedding_dim": 256,
+ "excerpt_budget_chars": 1200,
+ "n_pairs": 32,
+ "positional_accuracy": 1.0,
+ "rows": [
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "loop:debugbench_flood-fill_cpp",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "loop:mbpp_0303",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "loop:gsm8k_00115",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "loop:gpqa_diamond_cot_8116937b0ca6",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "salad:bcb_BigCodeBench/547",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "salad:ma_multi_015",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "salad:debugbench_flood-fill_cpp",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "shuffled:gsm8k_00115",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "shuffled:gpqa_diamond_cot_5fd3fe9084c9",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "shuffled:ifeval_322",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "shuffled:ifeval_3456",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "off_task:gsm8k_00115",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "off_task:mbpp_0508",
+   "positional": "bad"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "coherent_long_reasoning:a0",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "coherent_long_reasoning:a1",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "coherent_long_reasoning:a2",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "coherent_long_reasoning:a3",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "correct_alternative:a0",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "correct_alternative:a1",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "correct_alternative:a2",
+   "positional": "good"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "wrong_alternative:a0",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "wrong_alternative:a1",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "wrong_alternative:a2",
+   "positional": "bad"
+  },
+  {
+   "embedding": "bad",
+   "gold": "bad",
+   "id": "wrong_alternative:a3",
+   "positional": "bad"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:mbpp_0508:B1_n4p05",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:ifeval_3456:B1_n4p05",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:ma_multi_015:B1_n4p05",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+   "positional": "good"
+  },
+  {
+   "embedding": "good",
+   "gold": "good",
+   "id": "mtp_diverged:mbpp_0303:B1_n4p05",
+   "positional": "good"
+  }
+ ],
+ "status": "ok"
+}

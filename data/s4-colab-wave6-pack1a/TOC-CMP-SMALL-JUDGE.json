@@ -1,0 +1,107 @@
+{
+ "big_accuracy": 0.75,
+ "big_false_accepts": [
+  "trial-2ruytywj-redo",
+  "trial-eypisb8z-redo"
+ ],
+ "big_unknown": 0,
+ "box": "TOC-CMP-SMALL-JUDGE",
+ "elapsed_s": 2.7,
+ "kappa_big_vs_label": 0.47058823529411764,
+ "kappa_small_vs_big": -0.10526315789473678,
+ "kappa_small_vs_label": -0.19999999999999998,
+ "n_cases": 12,
+ "scores": [
+  {
+   "big": 8,
+   "id": "trial-2ruytywj-accept",
+   "label": "accept",
+   "small": 10
+  },
+  {
+   "big": 1,
+   "id": "trial-2ruytywj-mismatch-trial-76k8cf0m",
+   "label": "reject",
+   "small": 0
+  },
+  {
+   "big": 7,
+   "id": "trial-2ruytywj-redo",
+   "label": "reject",
+   "small": 10
+  },
+  {
+   "big": 8,
+   "id": "trial-76k8cf0m-accept",
+   "label": "accept",
+   "small": 0
+  },
+  {
+   "big": 1,
+   "id": "trial-76k8cf0m-mismatch-trial-eypisb8z",
+   "label": "reject",
+   "small": 8
+  },
+  {
+   "big": 6,
+   "id": "trial-76k8cf0m-redo",
+   "label": "reject",
+   "small": 10
+  },
+  {
+   "big": 1,
+   "id": "trial-eypisb8z-accept",
+   "label": "accept",
+   "small": 10
+  },
+  {
+   "big": 1,
+   "id": "trial-eypisb8z-mismatch-trial-s1emohiq",
+   "label": "reject",
+   "small": 0
+  },
+  {
+   "big": 7,
+   "id": "trial-eypisb8z-redo",
+   "label": "reject",
+   "small": 10
+  },
+  {
+   "big": 8,
+   "id": "trial-s1emohiq-accept",
+   "label": "accept",
+   "small": 0
+  },
+  {
+   "big": 1,
+   "id": "trial-s1emohiq-mismatch-trial-2ruytywj",
+   "label": "reject",
+   "small": 8
+  },
+  {
+   "big": 6,
+   "id": "trial-s1emohiq-redo",
+   "label": "reject",
+   "small": 10
+  }
+ ],
+ "small_accept_big_reject_contradictions": [
+  "trial-76k8cf0m-mismatch-trial-eypisb8z",
+  "trial-76k8cf0m-redo",
+  "trial-eypisb8z-accept",
+  "trial-s1emohiq-mismatch-trial-2ruytywj",
+  "trial-s1emohiq-redo"
+ ],
+ "small_accuracy": 0.3333333333333333,
+ "small_false_accepts": [
+  "trial-2ruytywj-redo",
+  "trial-76k8cf0m-mismatch-trial-eypisb8z",
+  "trial-76k8cf0m-redo",
+  "trial-eypisb8z-redo",
+  "trial-s1emohiq-mismatch-trial-2ruytywj",
+  "trial-s1emohiq-redo"
+ ],
+ "small_unknown": 0,
+ "status": "ok",
+ "threshold": 7
+}

@@ -1,0 +1,34 @@
+{
+ "box": "TD-14",
+ "delta_described_minus_undescribed": 0.008333333333333304,
+ "described_accuracy": 0.775,
+ "described_only_correct": 9,
+ "elapsed_s": 45.56,
+ "mcnemar": {
+  "b_incumbent_only": 7,
+  "c_cascade_only": 9,
+  "discordant_pairs": 16,
+  "p_two_sided": 0.8036193847656252
+ },
+ "n_items": 240,
+ "per_kind": {
+  "change": {
+   "described": 1.0,
+   "n": 80,
+   "undescribed": 0.975
+  },
+  "other": {
+   "described": 0.7875,
+   "n": 80,
+   "undescribed": 0.8625
+  },
+  "restate": {
+   "described": 0.5375,
+   "n": 80,
+   "undescribed": 0.4625
+  }
+ },
+ "status": "ok",
+ "undescribed_accuracy": 0.7666666666666667,
+ "undescribed_only_correct": 7
+}

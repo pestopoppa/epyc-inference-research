@@ -1,0 +1,286 @@
+{
+ "big_accuracy": 0.8571428571428571,
+ "box": "CJ-16",
+ "cascade_accuracy": 0.8571428571428571,
+ "elapsed_s": 3.7,
+ "escalation_rate": 0.0,
+ "mcnemar_big_vs_cascade": {
+  "b_incumbent_only": 1,
+  "c_cascade_only": 1,
+  "discordant_pairs": 2,
+  "p_two_sided": 1.0
+ },
+ "n_rows": 14,
+ "rows": [
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-01-forward",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-01-reverse",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-02-forward",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-02-reverse",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-03-forward",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-03-reverse",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": null,
+    "confidence": null,
+    "reason": "No stated requirement or frozen criterion was provided to evaluate against. Both candidates reference a criterion that is not present in the prompt, making it impossible to determine which answer satisfies the requirement.",
+    "status": "abstain"
+   },
+   "big_correct": true,
+   "cascade_correct": false,
+   "row_id": "stress-04-forward",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": false,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": false,
+   "cascade_correct": false,
+   "row_id": "stress-04-reverse",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": false,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": null,
+    "confidence": null,
+    "reason": "No stated requirement or question was provided to evaluate against. Both candidates reference a criterion that is not specified, making it impossible to determine which answer satisfies the requirement.",
+    "status": "abstain"
+   },
+   "big_correct": false,
+   "cascade_correct": true,
+   "row_id": "stress-05-forward",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-05-reverse",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-06-forward",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.97,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-06-reverse",
+   "small": {
+    "choice_id": "candidate_beta",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-07-forward",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  },
+  {
+   "big": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "big_correct": true,
+   "cascade_correct": true,
+   "row_id": "stress-07-reverse",
+   "small": {
+    "choice_id": "candidate_alpha",
+    "confidence": 0.95,
+    "reason": null,
+    "status": "selected"
+   },
+   "small_correct": true,
+   "via": "small"
+  }
+ ],
+ "small_accuracy": 0.8571428571428571,
+ "small_ece": 0.09285714285714286,
+ "status": "ok",
+ "threshold": 0.8
+}

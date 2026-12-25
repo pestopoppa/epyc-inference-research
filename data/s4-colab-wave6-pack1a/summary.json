@@ -1,0 +1,36 @@
+{
+ "boxes": {
+  "CJ-13": {
+   "elapsed_s": 9.33,
+   "error": null,
+   "status": "ok"
+  },
+  "CJ-16": {
+   "elapsed_s": 3.7,
+   "error": null,
+   "status": "ok"
+  },
+  "EV-CONF-2": {
+   "elapsed_s": 235.56,
+   "error": null,
+   "status": "ok"
+  },
+  "TD-14": {
+   "elapsed_s": 45.56,
+   "error": null,
+   "status": "ok"
+  },
+  "TD-30c": {
+   "elapsed_s": 7.77,
+   "error": null,
+   "status": "ok"
+  },
+  "TOC-CMP-SMALL-JUDGE": {
+   "elapsed_s": 2.7,
+   "error": null,
+   "status": "ok"
+  }
+ },
+ "n_ok": 6,
+ "n_total": 6
+}

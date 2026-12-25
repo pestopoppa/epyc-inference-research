@@ -1,0 +1,473 @@
+{
+ "agreement_kappa": 0.9140127388535032,
+ "both_wrong_and_agree": 0,
+ "box": "CJ-13",
+ "cases": [
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "refund-01",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    false
+   ],
+   "B": [
+    false,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "refund-02",
+   "expected": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    false
+   ],
+   "B": [
+    true,
+    true,
+    false
+   ],
+   "B_error": null,
+   "case_id": "refund-03",
+   "expected": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "refund-04",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "evidence-01",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    false
+   ],
+   "B": [
+    false,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "evidence-02",
+   "expected": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    false
+   ],
+   "B": [
+    true,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "evidence-03",
+   "expected": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    false
+   ],
+   "B": [
+    true,
+    true,
+    false
+   ],
+   "B_error": null,
+   "case_id": "evidence-04",
+   "expected": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    false
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "format-01",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    false
+   ],
+   "B": [
+    true,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "format-02",
+   "expected": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    true
+   ],
+   "B": [
+    true,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "format-03",
+   "expected": [
+    true,
+    false,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "format-04",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    true
+   ],
+   "B": [
+    true,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "threshold-01",
+   "expected": [
+    true,
+    false,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    true
+   ],
+   "B": [
+    false,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "threshold-02",
+   "expected": [
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    true,
+    false
+   ],
+   "B": [
+    false,
+    true,
+    false
+   ],
+   "B_error": null,
+   "case_id": "threshold-03",
+   "expected": [
+    false,
+    true,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    true
+   ],
+   "B": [
+    true,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "threshold-04",
+   "expected": [
+    true,
+    false,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "safety-01",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    false
+   ],
+   "B": [
+    false,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "safety-02",
+   "expected": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    true
+   ],
+   "B": [
+    true,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "safety-03",
+   "expected": [
+    true,
+    false,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "safety-04",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    false
+   ],
+   "B": [
+    true,
+    true,
+    false
+   ],
+   "B_error": null,
+   "case_id": "citation-01",
+   "expected": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    false,
+    false
+   ],
+   "B": [
+    true,
+    false,
+    false
+   ],
+   "B_error": null,
+   "case_id": "citation-02",
+   "expected": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "A": [
+    true,
+    true,
+    true
+   ],
+   "B": [
+    true,
+    true,
+    true
+   ],
+   "B_error": null,
+   "case_id": "citation-03",
+   "expected": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "A": [
+    false,
+    false,
+    true
+   ],
+   "B": [
+    false,
+    false,
+    true
+   ],
+   "B_error": null,
+   "case_id": "citation-04",
+   "expected": [
+    false,
+    false,
+    true
+   ]
+  }
+ ],
+ "criterion_agreement": 0.9583333333333334,
+ "elapsed_s": 9.33,
+ "label": "agreement is not accuracy",
+ "model": "Qwen4-35B-A3B",
+ "n_cases": 24,
+ "n_compared": 72,
+ "n_criteria": 72,
+ "reader_A_accuracy": 0.9722222222222222,
+ "reader_B_accuracy": 0.9861111111111112,
+ "status": "ok"
+}
