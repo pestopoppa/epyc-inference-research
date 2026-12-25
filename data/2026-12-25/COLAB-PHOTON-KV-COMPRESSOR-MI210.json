@@ -1,0 +1,35 @@
+{
+  "task_id": "COLAB-PHOTON-KV-COMPRESSOR-27B-1",
+  "date_utc": "2026-12-25T02:36:08Z",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1])",
+  "v3_longctx_sha256": "85a63c33e9bc1d8cce5efa6bb5c90181b9d64da4f8cb94d47f62a7687818f7cd",
+  "v3_colab_verdict": "DROP_KLD_GATE",
+  "v3_c4_16k_kld_c1_vs_c3": [
+    0.025386538356542587,
+    0.02228086069226265
+  ],
+  "v3_c4_32k_kld_c1_vs_c3": [
+    0.07165871560573578,
+    0.0781388208270073
+  ],
+  "v3_c10_32k_kld_c1_vs_c3": [
+    0.12561257183551788,
+    0.12070490419864655
+  ],
+  "hip_mi210_gate": {
+    "max_err_vs_fp64": 6.439004252e-08,
+    "compress_10layers_kv_16k_p50_ms": 14.402,
+    "compress_10layers_kv_32k_p50_ms": 28.586
+  },
+  "hipcc_resource_usage": [
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark: Function Name: _Z24k_photon_compress_chunk4PKfS0_S0_S0_Pfi [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     SGPRs: 24 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     VGPRs: 48 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     ScratchSize [bytes/lane]: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     Occupancy [waves/SIMD]: 8 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     SGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     VGPRs Spill: 0 [-Rpass-analysis=kernel-resource-usage]",
+    "/mnt/raid0/llm/tmp/s1_photon_kv_mi210/photon_kv_hip_gate.hip:19:1: remark:     LDS Size [bytes/block]: 160 [-Rpass-analysis=kernel-resource-usage]"
+  ],
+  "verdict": "KERNEL_PARITY_AND_SPEED_PASS__V3_LONGCTX_DROP_KLD_GATE_HOLD_FOR_QWEN4_27B"
+}
