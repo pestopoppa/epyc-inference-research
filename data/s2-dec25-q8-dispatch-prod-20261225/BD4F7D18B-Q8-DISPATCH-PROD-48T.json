@@ -1,0 +1,128 @@
+{
+  "task_id": "CPU-TINYBLAS-N67-TAIL-1-PROD-SPOTCHECK",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "commit": "bd4f7d18b (eb237a79b + 1044ca98a + 2468e6600; included in s2-v14-cpu-super-candidate-20261225@1eb7be8f0)",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "arms": {
+    "A": "GGML_IQK_Q8_TINYBLAS_MAX_N=0 (OFF)",
+    "B": "GGML_IQK_Q8_TINYBLAS_MAX_N=12 (default ON)"
+  },
+  "verdict": "GO_CONFIRMED_ON_PRODUCTION_CPU_MODELS",
+  "results": {
+    "Q38FN-UD-IQ4_XS": {
+      "pp0_tg128": {
+        "off_ts": 24.4419,
+        "on_ts": 24.9081,
+        "delta_pct": 1.91,
+        "arms": {
+          "A1": 24.1028,
+          "B1": 24.9218,
+          "B2": 24.8943,
+          "A2": 24.7811
+        }
+      },
+      "pp5_tg0": {
+        "off_ts": 67.823,
+        "on_ts": 73.0136,
+        "delta_pct": 7.65,
+        "arms": {
+          "A1": 65.6315,
+          "B1": 71.6169,
+          "B2": 74.4103,
+          "A2": 70.0145
+        }
+      },
+      "pp6_tg0": {
+        "off_ts": 71.1817,
+        "on_ts": 86.6887,
+        "delta_pct": 21.79,
+        "arms": {
+          "A1": 66.0325,
+          "B1": 84.9329,
+          "B2": 88.4446,
+          "A2": 76.331
+        }
+      },
+      "pp7_tg0": {
+        "off_ts": 86.4096,
+        "on_ts": 88.2311,
+        "delta_pct": 2.11,
+        "arms": {
+          "A1": 84.8506,
+          "B1": 92.7441,
+          "B2": 83.7182,
+          "A2": 87.9686
+        }
+      },
+      "pp8_tg0": {
+        "off_ts": 98.1469,
+        "on_ts": 107.1274,
+        "delta_pct": 9.15,
+        "arms": {
+          "A1": 89.3821,
+          "B1": 106.0459,
+          "B2": 108.2088,
+          "A2": 106.9117
+        }
+      }
+    },
+    "DS41F-1214-AD-MXFP4": {
+      "pp0_tg32": {
+        "off_ts": 9.6658,
+        "on_ts": 9.7543,
+        "delta_pct": 0.92,
+        "arms": {
+          "A1": 9.5875,
+          "B1": 9.8476,
+          "B2": 9.661,
+          "A2": 9.7441
+        }
+      },
+      "pp5_tg0": {
+        "off_ts": 23.7107,
+        "on_ts": 27.9062,
+        "delta_pct": 17.69,
+        "arms": {
+          "A1": 21.0471,
+          "B1": 28.5866,
+          "B2": 27.2259,
+          "A2": 26.3743
+        }
+      },
+      "pp6_tg0": {
+        "off_ts": 27.8294,
+        "on_ts": 30.9946,
+        "delta_pct": 11.37,
+        "arms": {
+          "A1": 27.4265,
+          "B1": 31.6064,
+          "B2": 30.3827,
+          "A2": 28.2323
+        }
+      },
+      "pp7_tg0": {
+        "off_ts": 29.4504,
+        "on_ts": 31.1793,
+        "delta_pct": 5.87,
+        "arms": {
+          "A1": 27.8587,
+          "B1": 30.4065,
+          "B2": 31.952,
+          "A2": 31.0421
+        }
+      },
+      "pp8_tg0": {
+        "off_ts": 34.9392,
+        "on_ts": 33.8917,
+        "delta_pct": -3.0,
+        "arms": {
+          "A1": 34.3461,
+          "B1": 35.6413,
+          "B2": 32.1421,
+          "A2": 35.5323
+        }
+      }
+    }
+  }
+}
