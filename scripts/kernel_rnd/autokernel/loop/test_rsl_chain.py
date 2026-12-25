@@ -379,7 +379,8 @@ def test_cpu_oracle_decides_on_the_cpu_clause_not_the_gpu_one(tmp_path):
 # ---- serving-screen --------------------------------------------------------------------------------------------
 
 def _screen_cand(tmp_path, k4, *, oom=None):
-    from .test_serving_knob_measure import burst_unit, runs
+    from ..loop_test_support.serving_knob_measure_fixtures import burst_unit
+    from ..loop_test_support.serving_knob_measure_fixtures import runs
     steady = [*runs("A", 100, 160), *runs("B", 100, k4, oom=oom)]
     burst_file = tmp_path / "burst.jsonl"
     burst_file.write_text("\n".join(json.dumps(burst_unit(agg=30.0 + i * 0.1)) for i in range(3)) + "\n")

@@ -885,7 +885,7 @@ class Backends(unittest.TestCase):
 
     def test_plain_seat_gets_only_snapshot_off_and_non_opencode_backends_are_untouched(self):
         import tempfile
-        from autokernel.loop import test_actor_context as fx
+        from ..loop_test_support import actor_context_fixtures as fx
         with tempfile.TemporaryDirectory() as tmp:
             ws = Path(tmp) / "workers" / "lane0"; ws.mkdir(parents=True)
             for seat in (actors.ActorSeat(bounded=False), None):

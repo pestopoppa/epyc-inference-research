@@ -237,7 +237,7 @@ def test_control_only_rebaseline_refuses_incomplete_native_result(tmp_path):
 
 def test_control_only_cpu_native_serving_result_and_incomplete_refusal(tmp_path):
     from . import run, serving
-    from .test_serving import RECIPE
+    from ..loop_test_support.serving_fixtures import RECIPE
     # CONTROL_ONLY: invoke the real serving reducer with mocked launch samples.
     A.load_bundle(tmp_path, anchor_commit="c0", is_ancestor=_ancestor, surface="gpu")
     A.load_bundle(tmp_path, anchor_commit="c0", is_ancestor=_ancestor, surface="cpu")

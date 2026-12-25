@@ -27,32 +27,13 @@ Synthetic rates only: `serving._measure_once` is replaced, no server is launched
 import pytest
 
 from . import claim, serving
-from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
-
-MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}
-REQUESTS = (("p", b'{"prompt":[1],"n_predict":8}'),)
-
+from ..loop_test_support.resolved_recipe_fixtures import BUILD
+from ..loop_test_support.serving_outlier_guard_fixtures import MODE, REQUESTS, _inputs, _residency
 
 @pytest.fixture(autouse=True)
 def _isolated_gpu_exclusion(tmp_path, monkeypatch):
     """Synthetic CPU windows must not wait on the host's real MI210 runner."""
     monkeypatch.setattr(claim, "DEVICE_LOCK", tmp_path / "mi210.lock")
-
-
-def _inputs():
-    recipe = serving.Recipe(name="outlier-guard", model="/fixture-model", device="none",
-                            ngl=0, np=1, temperature=0.6)
-    return recipe, _resolve(recipe, backend="cpu")
-
-
-def _residency(idx, *, degraded):
-    record = {"schema": serving.RESIDENCY_SCHEMA, "backend": "cpu",
-             "status": "not_applicable", "window_start": float(idx),
-             "window_end": float(idx), "samples": 0}
-    if degraded:
-        record["measurement_validity"] = {"status": "invalid",
-                                          "failed_conditions": ["cpu_lifecycle"]}
-    return record
 
 
 def _measure_with_degraded_calls(calls, degraded_calls, *, remeasure_clean=True):

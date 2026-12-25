@@ -1,34 +1,14 @@
 """AKU-08c3: producer journals a pre-run comparison receipt the feed projector consumes."""
 from __future__ import annotations
 
-import hashlib
 import json
 
 import pytest
 
-from . import comparison_receipt_journal as C, scoped_evidence as E
-from . import validation_claim_receipt as cr
+from . import comparison_receipt_journal as C
 from ..loop_test_support.evidence_feed_fixtures import _native_event
 from ..loop_test_support.feed_runtime_fixtures import _receipt_feed
-from ..loop_test_support.scoped_evidence_fixtures import claim_dict
-
-
-def _sha(label):
-    return hashlib.sha256(label.encode()).hexdigest()
-
-
-def _pair(candidate_measurement_id):
-    def ref(arm):  # labelled fixture claim-grade receipt references
-        return cr.ClaimGradeReceiptReference(f"fixture-{arm}", f"fixture-{arm}.json", _sha(arm))
-    return cr.ClaimGradeReceiptPairReference(ref("anchor"), ref("candidate"), _sha("anchor-m"),
-                                             candidate_measurement_id, _sha("view"))
-
-
-def _register(journal, candidate_measurement_id, claim=None):
-    return journal.register(claim_key=claim or E.ClaimKey.from_dict(claim_dict()),
-                            pair=_pair(candidate_measurement_id), estimator_id="paired_median.v1",
-                            record_class="strict_search", intended_use="screen_out",
-                            fixture_only=True)
+from ..loop_test_support.evidence_feed_fixtures import _sha, _pair, _register
 
 
 def test_pre_run_registration_then_estimator_conclusion_feeds_projector(tmp_path):

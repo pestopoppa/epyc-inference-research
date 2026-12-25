@@ -10,7 +10,10 @@ import pytest
 from .. import journal as journal_module
 from ..evaluator import api, correctness
 from ..execution import t0_provider as t0
-from ..execution.test_t0_provider import candidate_build, evaluation_request, execution_plan, t0_policy
+from ..execution.t0_fixtures import candidate_build
+from ..execution.t0_fixtures import evaluation_request
+from ..execution.t0_fixtures import execution_plan
+from ..execution.t0_fixtures import t0_policy
 from . import experiment_plan as ep
 from . import campaign
 from . import campaign_control
@@ -30,9 +33,9 @@ from . import worker_lifecycle as wl
 from ..loop_test_support.driver_execution_fixtures import (
     _run_real_controller_child_v2_capture_and_restart,
 )
-from .test_native_model_preparation import _inventory
-from .test_native_server_response import _CONTAINED_HTTP_FIXTURE
-from .test_native_server_t0_witness import _owning_run
+from ..loop_test_support.native_final_inputs_fixtures import _inventory
+from ..loop_test_support.native_final_inputs_fixtures import _CONTAINED_HTTP_FIXTURE
+from ..loop_test_support.native_witness_fixtures import _owning_run
 from ..loop_test_support.unified_planner_fixtures import canonical_recipe
 from ..loop_test_support.experiment_plan_fixtures import plan_dict
 

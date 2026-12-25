@@ -11,7 +11,9 @@ from . import maintenance_execution as me
 from . import native_retention_catalog as catalog
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
-from .test_maintenance_broker import InMemoryMaintenanceBroker, _prepared, root  # noqa: F401
+from ..loop_test_support.maintenance_broker_fixtures import InMemoryMaintenanceBroker
+from ..loop_test_support.maintenance_broker_fixtures import _prepared
+from ..loop_test_support.maintenance_broker_fixtures import root as root
 from ..loop_test_support.native_retention_catalog_fixtures import (
     _controller,
     _preparations,

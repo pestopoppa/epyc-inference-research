@@ -10,8 +10,9 @@ import pytest
 from ..execution import sandbox, worktree as W
 from . import authoring_chain as chain, contained_authoring as ca
 from . import source_build_preparation as bridge
-from .test_contained_authoring import _reserve, actor_state  # noqa: F401 (fixture)
-from .test_source_build_preparation import tiny_source  # noqa: F401 (fixture)
+from ..loop_test_support.contained_authoring_fixtures import _reserve
+from ..loop_test_support.contained_authoring_fixtures import actor_state as actor_state
+from ..loop_test_support.source_preparation_fixtures import tiny_source as tiny_source
 
 
 def _h(label: str) -> str:

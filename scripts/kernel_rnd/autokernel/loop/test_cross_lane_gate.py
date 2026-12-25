@@ -1,18 +1,6 @@
 
 from . import cross_lane_gate as g
-
-C = "c" * 40
-
-
-def ev(lane="q38fn"):
-    return {"lane": lane, "candidate_commit": C, "anchor_commit": "a" * 40,
-            "nmse": {"served_shapes": True, "widths": [1, 2, 3, 4, 5], "quant_types": ["IQ2_XXS"], "max_nmse": 1e-4},
-            "ppl": {"anchor_ppl": 10.0, "candidate_ppl": 10.02, "reference_ppl": 10.0},
-            "coherence": {"prompts": [{"prompt_tokens": 5000, "agreement": 0.99},
-                                      {"prompt_tokens": 6000, "agreement": 0.98}],
-                          "reference_agreement": [0.99, 0.99]},
-            "canary": {"tokens": 1024, "distinct4_ratio": 0.9, "anchor_distinct4_ratio": 0.9, "longest_repeat_run": 4}}
-
+from ..loop_test_support.cross_target_fixtures import C, ev
 
 def mut(path, value, lane="q38fn"):
     e = ev(lane)

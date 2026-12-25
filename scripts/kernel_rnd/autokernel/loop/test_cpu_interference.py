@@ -6,7 +6,8 @@ import sqlite3
 import pytest
 
 from . import archive, loop, residency, serving
-from .test_cpu_lifecycle_facts import _fixture, _proc
+from ..loop_test_support.cpu_interference_fixtures import _fixture
+from ..loop_test_support.cpu_interference_fixtures import _proc
 from ..loop_test_support.loop_fixtures import _Critic, _Planner, _hypothesis, drive_single_lane
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 

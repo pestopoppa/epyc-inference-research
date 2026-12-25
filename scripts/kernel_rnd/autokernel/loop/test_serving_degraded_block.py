@@ -4,7 +4,10 @@ import pytest
 
 from . import claim, serving
 from ..loop_test_support.resolved_recipe_fixtures import BUILD
-from .test_serving_outlier_guard import MODE, REQUESTS, _inputs, _residency
+from ..loop_test_support.serving_outlier_guard_fixtures import MODE
+from ..loop_test_support.serving_outlier_guard_fixtures import REQUESTS
+from ..loop_test_support.serving_outlier_guard_fixtures import _inputs
+from ..loop_test_support.serving_outlier_guard_fixtures import _residency
 
 
 @pytest.fixture(autouse=True)

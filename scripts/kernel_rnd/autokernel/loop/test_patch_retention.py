@@ -7,7 +7,9 @@ from unittest import mock
 import pytest
 
 from . import archive, pool, run
-from .test_archive_commit import _git, _index_bytes, _repo
+from ..loop_test_support.patch_custody_fixtures import _git
+from ..loop_test_support.patch_custody_fixtures import _index_bytes
+from ..loop_test_support.patch_custody_fixtures import _repo
 from ..loop_test_support.promotion_targets_fixtures import AnchorKeepFixture
 
 

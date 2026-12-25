@@ -12,7 +12,7 @@ from . import cpu_profile, cpu_screen, gates, loop, pool
 from . import run, serial_run as sr, serving
 from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch, _manifest, _request
 from ..loop_test_support import promotion_targets_fixtures as fixtures
-from .test_shared_history import _record
+from ..loop_test_support.shared_history_fixtures import _record
 from ..loop_test_support.cpu_screen_fixtures import _inputs
 
 

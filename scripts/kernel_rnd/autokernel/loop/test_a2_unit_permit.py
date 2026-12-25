@@ -5,31 +5,11 @@ import pytest
 
 from . import a2_execution_state as AX
 from . import a2_unit_permit as P
-from .test_a2_execution_state import PLAN, FRAME, _event, _transition
-
-EXEC = "5" * 64
-PRODUCER = {"frame_digest": FRAME, "recipe_snapshot_digest": "6" * 64,
-            "recipe_execution_digest": "7" * 64}
-RESULT = "8" * 64
-
-
-def _intent(owner=1, attempt=1, index=1, rng=(1, 1), prev=None):
-    r = P.select_unit_range(PLAN, *rng)
-    return P.make_intent(plan=PLAN, unit_range=r, unit_index=index, execution_id=EXEC,
-                         frame_digest=FRAME, producer_identity=PRODUCER,
-                         owner_incarnation=owner, attempt=attempt, prev_digest=prev)
-
-
-def _chain(owner=1, upto="LAUNCHED"):
-    intent = _intent(owner)
-    rows = [intent]
-    for kind in ("PERMIT_ISSUED", "LAUNCHED"):
-        rows.append(P.make_follow(kind, intent, owner_incarnation=owner,
-                                  prev_digest=rows[-1]["record_digest"]))
-        if kind == upto:
-            break
-    return intent, rows
-
+from ..loop_test_support.a2_state_fixtures import PLAN
+from ..loop_test_support.a2_state_fixtures import FRAME
+from ..loop_test_support.a2_state_fixtures import _event
+from ..loop_test_support.a2_state_fixtures import _transition
+from ..loop_test_support.a2_state_fixtures import EXEC, PRODUCER, RESULT, _intent, _chain
 
 def _terminal(intent, rows, status="valid", reason=None, result=RESULT, owner=1):
     return P.make_follow("TERMINAL", intent, owner_incarnation=owner,

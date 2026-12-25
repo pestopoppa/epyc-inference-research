@@ -11,7 +11,8 @@ from . import native_server_t0_witness as server
 from . import scientific_adapter_selection as sel
 from . import standalone_inputs as inputs
 from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider
-from .test_standalone_native_inputs import feed_binding, native_document
+from ..loop_test_support.feed_runtime_fixtures import binding as feed_binding
+from ..loop_test_support.standalone_inputs_fixtures import native_document
 
 V2 = {"schema": sel.SCHEMA_V2, "correctness": {"adapter_id": server.ADAPTER_ID, "max_units": 8},
       "purpose": None, "contention": {"adapter_id": now.ADAPTER_ID_CONTENTION},

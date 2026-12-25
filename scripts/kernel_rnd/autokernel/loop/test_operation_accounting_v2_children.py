@@ -12,23 +12,16 @@ import pytest
 from .. import journal
 from . import (actor_preparation, campaign_control, operation_accounting as oa,
                scheduling as S, source_build_execution as execution)
-from .test_operation_accounting import child, engine_and_selection
-from .test_operation_settlement_v2 import (SHA, _close, _execute, _fixture, _record,
-                                           _reopen, _terminal)
-
-
-def _settle_request(box, outcome):
-    rows = box.controller.unified_driver_children(box.selected.transition_id)
-    return {"schema": oa.SETTLEMENT_REQUEST_V2_SCHEMA,
-            "catalog_id": box.selected.catalog_id,
-            "transition_id": box.selected.transition_id,
-            "selection": box.selected.selection.to_dict(), "outcome": outcome,
-            "children": [r["digest"] for r in rows], "denial_ref": None}
-
-
-def _prepare(box):
-    return box.owner.actor_consumer.prepare(
-        box.selected.actor_request, stage_plan_digest=box.selected.stage_plan_digest)
+from ..loop_test_support.operation_settlement_fixtures import child
+from ..loop_test_support.operation_settlement_fixtures import engine_and_selection
+from ..loop_test_support.operation_settlement_fixtures import SHA
+from ..loop_test_support.operation_settlement_fixtures import _close
+from ..loop_test_support.operation_settlement_fixtures import _execute
+from ..loop_test_support.operation_settlement_fixtures import _fixture
+from ..loop_test_support.operation_settlement_fixtures import _record
+from ..loop_test_support.operation_settlement_fixtures import _reopen
+from ..loop_test_support.operation_settlement_fixtures import _terminal
+from ..loop_test_support.operation_settlement_fixtures import _settle_request, _prepare, _Crash
 
 
 # ------------------------------------------------------------ fallback attempts (pure) ---
@@ -194,10 +187,6 @@ def test_build_intent_is_durable_before_launch_and_joins_the_build_child(tmp_pat
         assert box.controller._driver_child_intents[transition] == durable
     finally:
         _close(box)
-
-
-class _Crash(BaseException):
-    pass
 
 
 def test_crash_between_build_intent_and_launch_replays_uncertain_never_success(

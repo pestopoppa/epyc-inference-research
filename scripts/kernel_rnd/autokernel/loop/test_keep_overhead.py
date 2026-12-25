@@ -15,7 +15,9 @@ from types import SimpleNamespace
 import pytest
 
 from . import accumulate, anchor, loop, run, serial_run as sr
-from .test_anchor import CHAMPION, FLOOR, _comparison
+from ..loop_test_support.anchor_fixtures import CHAMPION
+from ..loop_test_support.anchor_fixtures import FLOOR
+from ..loop_test_support.anchor_fixtures import _comparison
 
 
 POLICY = accumulate.AccumulatorPolicy()  # every_keeps = 8 (operator 2026-09-28)

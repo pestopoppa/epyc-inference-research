@@ -23,8 +23,9 @@ from . import validation_semantic_adapter as sa
 from .measurement_capture import StoredArtifact
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _state
-from .test_feed_root_projection import actual_final as actual_final  # noqa: F401 (fixture)
-from .test_validation_final_receipt import _qualified_service, real as real  # noqa: F401 (fixture)
+from ..loop_test_support.evidence_feed_fixtures import actual_final as actual_final
+from ..loop_test_support.validation_consumer_fixtures import _qualified_service
+from ..loop_test_support.validation_consumer_fixtures import real as real
 
 
 class FixtureRuntimeAdmission:

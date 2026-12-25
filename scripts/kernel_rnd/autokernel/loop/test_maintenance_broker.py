@@ -8,176 +8,32 @@ from __future__ import annotations
 
 from dataclasses import replace
 import copy
-import itertools
 import multiprocessing
 import os
 from pathlib import Path
-import shutil
-import tempfile
 import threading
-import time
 
 import pytest
 
-from .. import journal as journal_module
 from . import maintenance_execution as me
 from . import native_retention_catalog as catalog
 from . import provider_factories
 from . import retention_consumer as rc
-from .test_maintenance_execution import _native_view, _plain_view
+from ..loop_test_support.maintenance_broker_fixtures import _native_view
+from ..loop_test_support.maintenance_broker_fixtures import _plain_view
 from ..loop_test_support.native_retention_catalog_fixtures import (
     _controller,
-    _preparations,
     _seed,
 )
-from ..loop_test_support.retention_consumer_fixtures import NOW, _policy, _view
-
-_REAL_RMTREE = shutil.rmtree
-ZERO = me.MaintenanceCost(0, 0, 0, 0)
-
-
-class InMemoryMaintenanceBroker(me.BrokerHoldProvider):
-    """FIXTURE ONLY: in-memory stand-in for the OP-41 maintenance hold broker."""
-
-    PROVIDER_ID = "fixture-in-memory-broker"
-
-    def __init__(self, *, state=None, mutex=None, clock_start=1000, lease_s=3600.0):
-        self.state = state or {"holds": {}, "ledger": [], "max_active": 0}
-        self.mutex, self.lease_s = mutex, lease_s
-        self._clock = itertools.count(clock_start, 250)
-        self.lock = threading.Lock()
-        self.calls, self.violations, self.gate, self.fail = [], [], {}, {}
-
-    def _enter(self, name):
-        self.calls.append(name)
-        if self.mutex is not None:
-            if self.mutex._is_owned() or not self.mutex.acquire(blocking=False):
-                self.violations.append(name)
-            else:
-                self.mutex.release()
-        if name in self.gate:
-            entered, release = self.gate[name]
-            entered.set()
-            assert release.wait(10)
-        if name in self.fail:
-            raise self.fail.pop(name)
-
-    def _receipt(self, hold_id):
-        row = self.state["holds"][hold_id]
-        return me.HoldReceipt(self.PROVIDER_ID, hold_id, row["request_digest"], 1, 1,
-                              row["deadline"], True, False)
-
-    def _issue(self, hold_id):
-        receipt = self._receipt(hold_id)
-        self.state["holds"][hold_id]["issued"].append(receipt.receipt_digest)
-        return receipt
-
-    def latest(self, hold_id):
-        return self._receipt(hold_id)
-
-    def acquire(self, token):
-        self._enter("acquire")
-        with self.lock:
-            holds = self.state["holds"]
-            hold_id = f"hold-{len(holds) + 1}"
-            holds[hold_id] = {"request_digest": me._request_digest(token),
-                              "token_digest": token.token_digest,
-                              "acquired_ms": next(self._clock),
-                              "deadline": time.time() + self.lease_s,
-                              "refreshes": 0, "issued": [], "settlement": None}
-            active = sum(row["settlement"] is None for row in holds.values())
-            self.state["max_active"] = max(self.state["max_active"], active)
-            return self._issue(hold_id)
-
-    def refresh(self, hold, token):
-        self._enter("refresh")
-        with self.lock:
-            row = self.state["holds"].get(hold.hold_id)
-            if (row is None or row["settlement"] is not None
-                    or row["request_digest"] != me._request_digest(token)):
-                raise me.MaintenanceExecutionRefused("broker hold is unknown or settled")
-            row["deadline"] = time.time() + self.lease_s
-            row["refreshes"] += 1
-            return self._issue(hold.hold_id)
-
-    def _settle_locked(self, hold, token, cost, disposition):
-        row = self.state["holds"].get(hold.hold_id)
-        if (row is None or hold.receipt_digest not in row["issued"]
-                or row["token_digest"] != token.token_digest):
-            raise me.MaintenanceExecutionRefused("broker never issued this hold receipt")
-        if row["settlement"] is not None:
-            existing = me.HoldSettlement.from_dict(row["settlement"])
-            if (existing.hold_receipt_digest, existing.cost, existing.disposition) \
-                    == (hold.receipt_digest, cost, disposition):
-                return existing
-            raise me.MaintenanceExecutionRefused("broker hold already settled differently")
-        settled_at = next(self._clock)
-        settlement = me.HoldSettlement(
-            self.PROVIDER_ID, hold.hold_id, hold.receipt_digest, token.token_digest, cost,
-            disposition, me.AccountingReceipt(hold.receipt_digest, token.token_digest, cost,
-                                              disposition).receipt_digest,
-            row["acquired_ms"], settled_at, settled_at - row["acquired_ms"], row["refreshes"])
-        row["settlement"] = settlement.to_dict()
-        self.state["ledger"].append(settlement.to_dict())
-        return settlement
-
-    def settle(self, hold, token, cost, disposition):
-        self._enter("settle")
-        with self.lock:
-            return self._settle_locked(hold, token, cost, disposition)
-
-    def resolve(self, token, hold):
-        self._enter("resolve")
-        request = me._request_digest(token)
-        with self.lock:
-            for hold_id, row in self.state["holds"].items():
-                if row["request_digest"] == request:
-                    if row["settlement"] is not None:
-                        return me.HoldSettlement.from_dict(row["settlement"])
-                    return self._settle_locked(self._receipt(hold_id), token, ZERO, "aborted")
-            return me.NoHoldReceipt(self.PROVIDER_ID, request, 1, NOW.isoformat(),
-                                    "no hold exists for the unresolved request")
-
-
-@pytest.fixture
-def root():
-    path = Path(tempfile.mkdtemp(prefix="_maintenance_broker_", dir=Path(__file__).parent))
-    try:
-        yield path
-    finally:
-        _REAL_RMTREE(path, ignore_errors=True)
-
-
-def _runtime(path, seeded=None, *, artifact_root=True, bind=True):
-    # A declared artifact store lets every owner class register a gap-free record.
-    artifact_root = path / "artifacts" if artifact_root else None
-    resolved, anchors, seed = seeded or _seed(artifact_root=artifact_root)
-    store = path / "service"
-    store.mkdir(mode=0o700)
-    store.chmod(0o700)
-    controller = _controller(resolved, store)
-    controller.__enter__()
-    controller.install_native_retention_catalog(
-        seed, runtime_anchors=anchors, model_preparations=_preparations(seed),
-        artifact_root=artifact_root)
-    frontier = controller.native_retention_catalog_capture()["frontier"]
-    view, old = _view(path)
-    node = view.nodes[-1]
-    node = replace(node, expiry=replace(node.expiry, campaign_id=resolved.campaign_id))
-    view = replace(view, snapshot_id=seed.seed_digest,
-                   generation=max(1, int(frontier[2]) + 1), nodes=view.nodes[:-1] + (node,))
-    prepared = _prepared(view, frontier)
-    policy = _policy(path)
-    job, _ = rc.prepare(view, policy, limit=1, now=NOW)
-    if bind:
-        controller.bind_prepared_retention_job(job, prepared=prepared, policy=policy)
-    return controller, prepared, policy, job, old
-
-
-def _prepared(view, frontier):
-    return catalog.PreparedCatalogView(
-        view, frontier, rc.collect_native_snapshot(view).snapshot_digest, catalog._VIEW_TOKEN)
-
+from ..loop_test_support.retention_consumer_fixtures import NOW, _policy
+from ..loop_test_support.maintenance_broker_fixtures import (
+    ZERO,
+    InMemoryMaintenanceBroker,
+    root as root,
+    _runtime,
+    _prepared,
+    _events,
+)
 
 @pytest.fixture
 def runtime(root):
@@ -187,11 +43,6 @@ def runtime(root):
     finally:
         if values[0]._entered and not values[0]._maintenance_state.owned:
             values[0].close()
-
-
-def _events(controller):
-    return [entry.payload for entry in controller._journal.read_all()
-            if entry.kind == journal_module.KIND_MAINTENANCE_EXECUTION]
 
 
 def _held_ms(rows):

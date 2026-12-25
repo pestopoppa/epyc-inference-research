@@ -12,7 +12,10 @@ from . import host_claim_provider as hcp
 from . import maintenance_broker as mb
 from . import maintenance_execution as me
 from . import provider_factories
-from .test_maintenance_broker import ZERO, _events, _runtime, root  # noqa: F401
+from ..loop_test_support.maintenance_broker_fixtures import ZERO
+from ..loop_test_support.maintenance_broker_fixtures import _events
+from ..loop_test_support.maintenance_broker_fixtures import _runtime
+from ..loop_test_support.maintenance_broker_fixtures import root as root
 from ..loop_test_support.retention_consumer_fixtures import NOW
 
 SPEC = hcp.ClaimSpec("cpu", cpu_list="24-27")

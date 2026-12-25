@@ -9,6 +9,10 @@ from ..loop import measurement_capture as mc
 from ..loop import native_capture_control as native
 from ..loop import planned_serving as ps
 
+import json
+from . import measurement_capture_fixtures as _measurement_capture
+from . import planned_serving_fixtures as _planned_serving
+
 
 class _Provider:
     def __init__(self, context: mc.CaptureContext):
@@ -68,3 +72,55 @@ def _fence(context: mc.CaptureContext, **changes) -> native.TrustedWorkerResultF
     }
     row.update(changes)
     return native.TrustedWorkerResultFence.from_dict(row)
+
+
+def _validator(context, store, provider=True):
+    callback = (lambda measurement_id, actual: _fence(actual)) if provider else None
+    return native.NativeCaptureValidator(
+        binding=_binding(context), store=store, fence_provider=callback)
+
+
+def _produce(controller, tmp_path, transaction=None, *, partial=False,
+             unit="process"):
+    at, ct, anchor, candidate = _planned_serving._recipes()
+    plan_row = _planned_serving._plan(at, ct, anchor, candidate).to_dict()
+    plan_row["campaign_id"] = controller.resolved.campaign_id
+    plan_row["unit"] = unit
+    plan = ep.ExperimentPlan.from_dict(plan_row)
+    prompts = _planned_serving._prompts(at)
+    base = _measurement_capture._context(at, ct, anchor, candidate).to_dict()
+    base.update({
+        "campaign_id": controller.resolved.campaign_id,
+        "config_digest": controller.config_digest,
+        "config_generation": controller.config_generation,
+        "supervisor_incarnation": controller.supervisor_incarnation,
+    })
+    context = mc.CaptureContext.from_dict(base)
+    store = mc.ArtifactStore(tmp_path / "artifacts")
+    captured = {}
+    callback_scope = None
+    if transaction is None:
+        controller.register_native_capture(_validator(context, store))
+        callback_scope = controller.native_capture_callback()
+        transaction = callback_scope.__enter__()
+
+    def recording(measurement_id, payload):
+        captured[measurement_id] = json.loads(json.dumps(payload))
+        return transaction(measurement_id, payload)
+
+    sink = mc.NativeMeasurementSink(
+        context=context, store=store, capture_transaction=recording)
+    ticks = iter(("2026-09-09T00:00:00Z", "2026-09-09T00:00:01Z",
+                  "2026-09-09T00:00:02Z", "2026-09-09T00:00:03Z"))
+    try:
+        result = ps.run_planned_comparison(
+            plan, anchor_template=at, candidate_template=ct, anchor_recipe=anchor,
+            candidate_recipe=candidate, prompts=prompts,
+            stage_provider=_Provider(context), artifact_sink=sink,
+            lineage_id=context.lineage_id, clock=lambda: 1.0,
+            wall_clock=lambda: next(ticks),
+            measure=_planned_serving._measure([], partial=partial))
+    finally:
+        if callback_scope is not None:
+            callback_scope.__exit__(None, None, None)
+    return result, captured, context, store

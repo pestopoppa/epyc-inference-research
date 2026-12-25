@@ -24,7 +24,9 @@ from autokernel.controller import build_recipe, experiments
 from autokernel.loop import (campaign, dispatch_guard, epoch_aliases, run, serving,
                              status)
 from autokernel.loop.loop import Hypothesis
-from autokernel.loop.test_measurement_epoch import EXEC, REQUESTS, _resolved
+from ..loop_test_support.measurement_epoch_fixtures import EXEC
+from ..loop_test_support.measurement_epoch_fixtures import REQUESTS
+from ..loop_test_support.measurement_epoch_fixtures import _resolved
 
 RECIPE = build_recipe.NATIVE_CPU_RECIPE.to_dict()
 ANCHOR = "c" * 40
@@ -390,7 +392,8 @@ class Backfill(Fixture):
 class OneDerivation(unittest.TestCase):
 
     def test_launch_inputs_match_the_measurement_epoch_fixture(self):
-        from autokernel.loop.test_measurement_epoch import _epochs, RECIPE as FIXTURE_RECIPE
+        from ..loop_test_support.measurement_epoch_fixtures import _epochs
+        from ..loop_test_support.measurement_epoch_fixtures import RECIPE as FIXTURE_RECIPE
         resolved = _resolved(critic="gpt-6-sol")
         inputs = epoch_aliases.launch_epoch_inputs(
             cpu_execution_digest=EXEC, frozen_prompt_digest=REQUESTS,

@@ -5,7 +5,9 @@ import pytest
 
 from . import claim, clock_policy as cp, residency, serving
 from ..loop_test_support.resolved_recipe_fixtures import BUILD
-from .test_serving_degraded_block import MODE, REQUESTS, _inputs
+from ..loop_test_support.serving_outlier_guard_fixtures import MODE
+from ..loop_test_support.serving_outlier_guard_fixtures import REQUESTS
+from ..loop_test_support.serving_outlier_guard_fixtures import _inputs
 
 #: Test fixture values only; the real band is the operator's to ratify.
 BAND = {"schema": cp.SCHEMA, "mode": cp.BAND, "pinned_level": "high", "nominal_sclk_mhz": 1000,

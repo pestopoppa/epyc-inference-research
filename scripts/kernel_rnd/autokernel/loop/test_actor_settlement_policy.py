@@ -5,8 +5,13 @@ import pytest
 
 from . import actor_settlement_policy as policy
 from . import operation_accounting as oa
-from .test_operation_accounting_v2_children import _prepare, _settle_request
-from .test_operation_settlement_v2 import SHA, _close, _fixture, _record, _reopen
+from ..loop_test_support.operation_settlement_fixtures import _prepare
+from ..loop_test_support.operation_settlement_fixtures import _settle_request
+from ..loop_test_support.operation_settlement_fixtures import SHA
+from ..loop_test_support.operation_settlement_fixtures import _close
+from ..loop_test_support.operation_settlement_fixtures import _fixture
+from ..loop_test_support.operation_settlement_fixtures import _record
+from ..loop_test_support.operation_settlement_fixtures import _reopen
 
 
 def _actor(role, previous=None, **changes):

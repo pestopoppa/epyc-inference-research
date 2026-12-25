@@ -1,7 +1,7 @@
 """AKU-10f4: evidence-owner coverage advances through the real native capture append."""
 from __future__ import annotations
 
-from .test_native_capture_control import _produce
+from ..loop_test_support.native_capture_control_fixtures import _produce
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from ..loop_test_support.native_retention_catalog_fixtures import _complete_controller
 

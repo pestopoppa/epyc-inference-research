@@ -212,7 +212,7 @@ def test_request_count_and_byte_bounds_precede_any_parser_work(monkeypatch):
 ])
 def test_public_scheduler_materializes_true_aa_v3_without_schema_upgrade(tmp_path, case):
     from . import unified_driver as driver, unified_worker as worker
-    from .test_unified_driver_plan_versions import _stack
+    from ..loop_test_support.unified_driver_fixtures import _stack
     with _stack(tmp_path, version=2) as (original_driver, engine, _plan, _pair, _loaded):
         original = request(tmp_path)
         target = next(iter(original_driver.runtime_anchors.recipes))

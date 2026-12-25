@@ -9,6 +9,13 @@ from ..loop import unified_driver as driver
 from ..loop import unified_planner as planner
 from . import unified_planner_fixtures as _planner_fixtures  # patched via module attrs
 
+from contextlib import contextmanager
+import time
+from ..loop import campaign, campaign_control, experiment_plan as ep, measurement_capture as mc
+from ..loop import planned_serving as ps, scoped_evidence, serving
+from . import experiment_plan_fixtures as _experiment_plan
+from . import unified_planner_fixtures as _unified_planner
+
 
 class FakeController:
     def __init__(self, campaign_id: str, config_digest: str, *, available: bool = True,
@@ -119,3 +126,80 @@ def runtime_driver(*, controller=None, git_source=False, with_execution_input=Tr
             digest, _prompt_manifest(recipe), 30.0, 2.0, "planned-serving/v1")}
             if with_execution_input else {}))
     return instance, engine, enrolled, target, digest
+
+
+@contextmanager
+def _stack(tmp_path, *, version, backend="cpu", instrument_id_override=None,
+           wrong_model=False):
+    recipe = _unified_planner.canonical_recipe(backend=backend)
+    campaign_row = _unified_planner.campaign_for_recipe(recipe).to_dict()
+    source_ref = "production-source:kernel:" + "a" * 40
+    campaign_row["source_refs"] = {"kernel": source_ref}
+    campaign_row["source_snapshot"]["kernel"]["ref"] = source_ref
+    resolved = campaign.ResolvedCampaign.from_dict(campaign_row)
+    target = resolved.targets[0]
+    digest = planner._target_digest(target)
+    anchors = planner.prepare_runtime_anchors(
+        resolved, {digest: _unified_planner.runtime_anchor(target, recipe, tmp_path)})
+    pair = planner.enumerate_runtime_dimensions(anchors.recipes[digest], [_unified_planner.dimension()])[0]
+    scheduler_config, _ = _unified_planner.scheduler(backend)
+    scheduler_config = scheduling.SchedulerConfig.from_dict(
+        scheduler_config.to_dict() | {"config_id": resolved.campaign_id})
+    engine = scheduling.SchedulerEngine(
+        scheduler_config, scheduling.initial_state(scheduler_config, resolved.campaign_id))
+    store_path = tmp_path / "controller"
+    store_path.mkdir(mode=0o700)
+    loaded = None
+    if version == 2:
+        from ..loop import observation_binding as ob
+        store = mc.ArtifactStore(store_path / "unified-native-artifacts")
+        try:
+            loaded = ob.seal_loaded_instrument(
+                store=store, measurement_callable=serving._measure_once,
+                fence_clock=time.monotonic, serving_timer=time.time).to_dict()
+        finally:
+            store.close()
+    identity_kwargs = {} if loaded is None else {"loaded_instrument": loaded}
+    # Construct startup configuration in the requested version before planning.
+    plan_row = {
+        **_experiment_plan.plan_dict(instrument="serving", unit="process"),
+        "schema": ep.PLAN_SCHEMA if version == 1 else ep.PLAN_SCHEMA_V2,
+        "campaign_id": resolved.campaign_id, "target_revision": digest,
+        "metric": "aggregate_tok_s", "changed_factors": ["threads"],
+        "required_witnesses": ["native-capture-v1"],
+        "anchor_identity": ps.arm_identity(pair.anchor.template, pair.anchor,
+                                           **identity_kwargs),
+        "candidate_identity": ps.arm_identity(pair.candidate.template, pair.candidate,
+                                              **identity_kwargs),
+        **({} if loaded is None else {"loaded_instrument": loaded}),
+    }
+    if wrong_model:
+        plan_row["anchor_identity"]["model_digest"] = "f" * 64
+    plan = ep.ExperimentPlan.from_dict(plan_row)
+    instrument_id = ("planned-serving/v1" if loaded is None
+                     else loaded["identity_sha256"])
+    if instrument_id_override is not None:
+        instrument_id = instrument_id_override
+    with campaign_control.CampaignController(
+            resolved, store_path, snapshot_version=3, scheduler_engine=engine,
+            readiness_check=lambda: (True, None)) as controller:
+        instance = driver.UnifiedCampaignDriver(
+            resolved_campaign=resolved, controller=controller, scheduler_engine=engine,
+            profiles={digest: _unified_planner.profile(target, backend=backend, pair=pair)},
+            evidence_index=scoped_evidence.EvidenceIndex((), current_epoch="epoch-1"),
+            runtime_anchors=anchors, runtime_dimensions={digest: [_unified_planner.dimension()]},
+            experiment_plans={"opp-runtime_recipe:threads-4-8": plan},
+            profile_requests={}, actor_identities={}, native_artifact_sink_ref="native:capture",
+            execution_inputs={digest: driver.ExecutionInput(
+                digest, _prompt_manifest(recipe), 30.0, 2.0, instrument_id)},
+        )
+        payload_digest = campaign_control.command_digest(
+            operation="resume", payload={}, campaign_id=resolved.campaign_id,
+            config_generation=1)
+        controller.apply_command({
+            "schema": campaign_control.COMMAND_SCHEMA,
+            "campaign_id": resolved.campaign_id, "config_generation": 1,
+            "request_id": "resume-version-test", "operation": "resume", "payload": {},
+            "payload_digest": payload_digest, "expected_control_revision": 0,
+        })
+        yield instance, engine, plan, pair, loaded

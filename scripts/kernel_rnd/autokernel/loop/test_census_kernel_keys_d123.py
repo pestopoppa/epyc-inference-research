@@ -4,7 +4,7 @@ import json
 
 from autokernel import bnsig_planner as bp
 from autokernel.loop import census_coverage, census_update as cu
-from autokernel.loop.test_census_kernel_keys import _trace
+from ..loop_test_support.census_kernel_keys_fixtures import _trace
 from autokernel.loop.census_extract import extract_trace_kernels
 
 SIG = {"class": "latency_bound", "classes": ["latency_bound"], "ruled_out": ["over_fetch"], "rule": "x"}

@@ -7,7 +7,6 @@ import os
 import socket
 import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
@@ -22,36 +21,15 @@ from . import native_parent_service as service
 from . import observation_binding as ob
 from . import scheduling
 from . import unified_worker as uw
-from . import worker_lifecycle as wl
 from .. import journal as journal_module
-from ..loop_test_support.native_parent_evidence_fixtures import _case, _result
 from ..loop_test_support.unified_worker_fixtures import _prepared, _start
 from ..loop_test_support.driver_execution_fixtures import (
     _run_real_controller_child_v2_capture_and_restart,
 )
-
-
-@pytest.fixture
-def issued(tmp_path):
-    case = _case(tmp_path)
-    result, _receipt = _result(case)
-    registry = replay.IssuedNativeEvidenceRegistry(
-        artifact_root=case["store"].root, max_units=1)
-    registry.record(producer=case["producer"], request=case["request"], result=result)
-    context = case["context"]
-    attempt = {"kind": "completed_attempt", "unit_id": context.unit_id,
-        "stage_witnesses": {name: item.to_dict() for name, item
-                            in result.completion.stage_witnesses.items()},
-        "terminal": result.completion.terminal,
-        "provider_recorded_screen": result.completion.recorded_screen,
-        "recorded_screen": result.completion.recorded_screen}
-    carrier = {"plan": context.plan.to_dict(), "capture_context": {
-        "worker_id": context.fence.worker_id, "worker_incarnation": context.fence.worker_incarnation},
-        "raw_artifacts": [{"document": ob._plain(case["native"])}, {"document": attempt}]}
-    try:
-        yield case, registry, carrier, result
-    finally:
-        case["store"].close()
+from ..loop_test_support.native_parent_integration_fixtures import (
+    issued as issued,
+    phase_invocation as phase_invocation,
+)
 
 
 def test_original_issued_receipt_reopens_and_replays_without_resampling(issued):
@@ -136,32 +114,6 @@ def test_reopen_omitted_and_explicit_empty_verifiers_are_identical(issued):
             "capture_context": ob._plain(context.binding.worker_binding)}}
     assert ob.validate_reopened_observation(reference, **args) == ob.validate_reopened_observation(
         reference, **args, verifiers=ob.ParentObservationVerifiers())
-
-
-@pytest.fixture
-def phase_invocation(tmp_path, issued):
-    case, _registry, _carrier, _result_value = issued
-    context = case["context"]
-    prepared = _prepared(tmp_path)
-    authority = uw.ParentUnitEvidenceAuthority(max_records=len(uw.OBSERVATION_WINDOW_MARKERS))
-    invocation = uw.PlannedWorkerInvocation(prepared, authority)
-    invocation.prepared = SimpleNamespace(
-        schema=uw.PREPARED_SCHEMA_V2, native_observed=True, plan=context.plan)
-    invocation.start = _start(prepared)
-    invocation._next = context.unit.order_index
-    invocation._active = (context.unit.order_index + 1, context.fence)
-    invocation._active_observation_binding = context.binding
-    invocation._active_observation_target = {"binding_ref": wl._digest(ob._plain(context.descendant_event))}
-    body = {"schema": uw.OBSERVATION_PHASE_REQUEST_SCHEMA, "nonce": invocation.start.nonce,
-        "sequence": context.unit.order_index + 1, "unit_id": context.unit_id,
-        "process_generation_id": context.unit.process_id, "fence_id": context.fence.fence_id,
-        "binding_digest": context.binding.to_dict()["binding_digest"],
-        "descendant_binding_ref": invocation._active_observation_target["binding_ref"],
-        "phase": "health", "boundary_monotonic_s": time.monotonic()}
-    try:
-        yield invocation, authority, body | {"request_digest": uw._digest(body)}, case
-    finally:
-        invocation.close()
 
 
 @pytest.mark.parametrize("field,value", [("schema", "v1"), ("nonce", "other"),
@@ -288,7 +240,9 @@ def test_actual_tiny_child_artifact_phase_and_parent_replay_then_restart_duplica
     original_enter = cc.CampaignController.__enter__
     window_config = None
     if with_window:
-        from .test_search_window_owner import configuration as window_configuration
+        from ..loop_test_support.search_window_fixtures import (
+            configuration as window_configuration,
+        )
         from .search_window import WindowLimits
         root = tmp_path / "window-probe"
         root.mkdir()

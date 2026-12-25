@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from . import cpu_screen, scheduling, serial_run as sr, serial_scheduling as ss
-from .test_serial_scheduling import manifest
+from ..loop_test_support.scheduling_fixtures import manifest
 from ..loop_test_support.serial_roster_fixtures import _inputs, _build, _confine_fixture_child
 from ..loop_test_support.serial_run_fixtures import CHILD
-from .test_shared_history import _record
+from ..loop_test_support.shared_history_fixtures import _record
 
 
 @pytest.mark.parametrize("cpu_list,reason", [(None, "inherits owned affinity"),

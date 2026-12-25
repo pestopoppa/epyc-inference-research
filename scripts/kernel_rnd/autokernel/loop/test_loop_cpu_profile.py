@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 from . import actors, cpu_profile as cp, measurement_capture as mc, planned_serving as ps, resolved_recipe as rr, serial_run as sr, status
-from .test_cpu_profile_runtime import fixture
+from ..loop_test_support.cpu_profile_runtime_fixtures import fixture
 from ..loop_test_support.glm_frozen_requests_fixtures import _request
 from ..loop_test_support.existing_cpu_run_fixtures import (
     run_five_iteration_cpu_fixture as _run,

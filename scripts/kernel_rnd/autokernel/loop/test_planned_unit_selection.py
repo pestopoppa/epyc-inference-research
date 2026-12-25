@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from . import discovery_screen as discovery, experiment_plan as ep
+from . import experiment_plan as ep
 from . import planned_unit_selection as selected, unified_worker as worker
 from . import observation_binding as ob, serving
 from . import native_capture_control as capture_control, measurement_capture as capture
@@ -16,34 +16,9 @@ from ..loop_test_support.driver_execution_fixtures import (
     _as_observed_v2,
     _run_real_controller_child_v2_capture_and_restart,
 )
-from .test_discovery_screen import _pair, _plan
-
-
-def _six_unit_transport(prepared, order=3, attempt_id="fixture-attempt-0"):
-    """Predeclare six fixture units before execution; only observation is synthetic."""
-    row = prepared.plan.to_dict()
-    row.update(phase="discovery", record_class="discovery_screen", intended_use="nominate",
-               protocol_ref=discovery.A2_PROTOCOL, protocol_status="ratified",
-               stopping={"kind": "fixed_n", "n_per_arm": 3, "paired": False},
-               required_witnesses=sorted(discovery.MANDATORY_WITNESSES))
-    units = []
-    for arm in ("anchor", "candidate"):
-        original = next(unit.to_dict() for unit in prepared.plan.expected_units if unit.arm == arm)
-        for index in range(3):
-            unit = original | {"unit_id": f"selected-{arm}-{index}",
-                "process_id": f"selected-process-{len(units)}", "order_index": len(units),
-                "pair_id": None}
-            units.append(unit)
-    row["expected_units"] = units
-    plan = ep.ExperimentPlan.from_dict(row)
-    scope = selected.SelectedPlanUnitRange.from_plan(plan, order, order + 1)
-    dispatch = selected.SelectedUnitDispatch(plan.digest, plan.target_revision, scope, attempt_id)
-    body = prepared.body() | {"schema": worker.PREPARED_SCHEMA_V4,
-        "plan": plan.to_dict(), "dispatch": dispatch.to_dict(),
-        "capture_context_base": worker._plain(prepared.capture_context_base) | {
-            "protocol_id": plan.protocol_ref, "protocol_status": plan.protocol_status}}
-    return worker.PreparedPlannedServingStage.from_dict(
-        body | {"prepared_digest": worker._digest(body)})
+from ..loop_test_support.discovery_plan_fixtures import _pair
+from ..loop_test_support.discovery_plan_fixtures import _plan
+from ..loop_test_support.planned_unit_selection_fixtures import _six_unit_transport
 
 
 def test_range_is_full_plan_absolute_membership_and_immutable():

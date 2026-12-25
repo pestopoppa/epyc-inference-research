@@ -9,9 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from . import actors, archive, serving, serving_beliefs
-from .test_existing_gpu_serving_run import (
-    test_existing_gpu_pool_uses_selected_requests_and_original_keep_owners as exercise,
-)
+from ..loop_test_support.existing_gpu_run_fixtures import exercise_existing_gpu_pool as exercise
 
 
 @pytest.mark.parametrize("promoted", [True, False])

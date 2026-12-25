@@ -18,49 +18,22 @@ build too, so the whole promotion path is executable in a temporary directory.
 from __future__ import annotations
 
 from pathlib import Path
-import statistics as st
 import tempfile
 import threading
 import unittest
 
-from autokernel.loop import anchor, bench, gates, loop, pipeline, pool
-from autokernel.loop import run as run_mod
+from autokernel.loop import anchor, gates, loop, pipeline, pool
 from ..loop_test_support.loop_fixtures import drive_single_lane
+from ..loop_test_support.anchor_fixtures import FLOOR, CHAMPION, _comparison
 
 #: The bar the run itself enforces on prefill at 5 pairs. Read from `run.noise_floor_pct`
 #: rather than typed, so a change to the run's floor cannot leave this suite testing a
 #: bar the loop no longer uses. It is 0.973% today.
-FLOOR = run_mod.noise_floor_pct("pp512", 5,
-                                f"{bench.MEASURED_FLOOR_MODEL_STEM}.gguf")
-
 #: Run 18's post-promotion median effect (n=114), and the champion advance the promotion
 #: had just kept. The guard must fire on either sign: the anchor being 9.5% too fast and
 #: the anchor being 9.3% too slow are the same defect seen from two directions.
 RUN_18_EFFECT_PCT = -9.539
 CHAMPION_ADVANCE_PCT = 9.321
-
-CHAMPION = "5ad3e36d" + "0" * 32
-
-
-def _comparison(effect_pct, *, anchor_samples=None, candidate_samples=None,
-                pairs=5, surface="pp512", drift=False):
-    """A `Comparison` whose `effect` is COMPUTED from its own samples.
-
-    The fixture therefore cannot lie about its own number -- if the samples do not
-    produce the effect a test names, the test's assertion on `effect_pct` fails before
-    anything about the guard is exercised.
-    """
-    left = list(anchor_samples or [100.0] * 9)
-    right = list(candidate_samples
-                 or [100.0 * (1 + effect_pct / 100.0)] * 9)
-    return bench.Comparison(
-        surface=surface, anchor_samples=left, candidate_samples=right,
-        effect=st.median(right) / st.median(left) - 1.0,
-        estimator="median_over_median", pairs=pairs, noise_floor_pct=FLOOR,
-        residency={"invocations": 2 * pairs, "resident": 2 * pairs},
-        anchor_drift_pct=bench.drift_pct(left) if drift else 0.0,
-        candidate_drift_pct=bench.drift_pct(right) if drift else 0.0)
-
 
 def _ramping_run18():
     """The run-18 effect on a DRIFTING pair of arms.

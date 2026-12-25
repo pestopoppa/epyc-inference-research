@@ -9,7 +9,7 @@ import pytest
 
 from . import cross_lane_gate as clg
 from . import cross_target as ct
-from .test_cross_lane_gate import ev
+from ..loop_test_support.cross_target_fixtures import ev
 
 GUARD = "autokernel.loop.kernel_mutation_guard.ensure_kernel_mutation_allowed"
 

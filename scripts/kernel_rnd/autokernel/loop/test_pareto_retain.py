@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from . import pareto_retain as pr
-from .test_cross_target import world, _hold, _gate  # noqa: F401  (fixtures)
+from ..loop_test_support.cross_target_fixtures import world as world
+from ..loop_test_support.cross_target_fixtures import _hold
+from ..loop_test_support.cross_target_fixtures import _gate
 from . import cross_target as ct
 
 

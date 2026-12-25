@@ -10,7 +10,6 @@ import json
 import pytest
 
 from .. import schemas
-from ..evaluator import devices
 from ..execution import device_sampler as ds
 from . import actors, claim, gates, measurement_capture as mc, resolved_recipe as rr
 from . import runtime_admission as ra, runtime_calibration as rc, runtime_window as rw, serving
@@ -20,6 +19,7 @@ from ..loop_test_support.serving_preparation_fixtures import statistics
 from ..loop_test_support.planned_serving_fixtures import _prompts
 from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions
+from ..loop_test_support.existing_gpu_run_fixtures import device_body
 
 
 def gpu_pair(tmp_path):
@@ -59,16 +59,6 @@ def test_gpu_actor_preserves_original_model_requests_binary_and_device(tmp_path)
     with pytest.raises(actors.ProviderTransient, match="installed runtime keys"):
         actors._runtime_pair({"kind": "env", "candidate": {"key": "GGML_IQK", "value": "1"}},
                             context, "not-gpu-evidence")
-
-
-def device_body(*, clock=1700, count=3, offsets=None):
-    samples = tuple(ds.TimedDeviceStateSample(float(offset),
-        devices.DeviceStateSample(clock, 1200, 100, 60, True))
-        for offset in (range(1, count + 1) if offsets is None else offsets))
-    receipt = ds.DeviceSamplingReceipt("original-fixture", "ROCm0", "synthetic-device",
-        "2026-09-10T00:00:00Z", "2026-09-10T00:00:04Z", 1, 4, ("synthetic-reader",), samples)
-    return {"gpu_device": {"receipt": receipt.to_dict(), "error": None,
-        "started_monotonic_s": 10, "ended_monotonic_s": 14}}
 
 
 def test_original_device_parser_preserves_throttle_missing_and_exact_request_window():
@@ -194,13 +184,13 @@ def test_gpu_oracle_uses_actual_backend_and_original_launch_environment(tmp_path
 def test_actual_gpu_main_runtime_observation_preserves_source_and_skips_unavailable_setup(
         runtime_statistics, capsys):
     from . import loop, run
-    from . import test_existing_gpu_serving_run as gpu_inputs
+    from ..loop_test_support import campaign_fixtures, existing_gpu_run_fixtures as gpu_inputs
     from ..loop_test_support.promotion_targets_fixtures import AnchorKeepFixture
     fixture = AnchorKeepFixture()
     fixture.setUp()
     try:
-        manifest_factory = gpu_inputs._campaign
-        with mock.patch.object(gpu_inputs, "_campaign", lambda **kwargs:
+        manifest_factory = campaign_fixtures._manifest
+        with mock.patch.object(campaign_fixtures, "_manifest", lambda **kwargs:
                 {**manifest_factory(**kwargs), "campaign_id": "ak-gpu-runtime-fixture"}):
             selected, manifest, _resolved, options, _install = gpu_inputs._inputs(fixture, experimental=True)
         if runtime_statistics:

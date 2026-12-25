@@ -349,7 +349,7 @@ def test_serving_launch_hands_stderr_to_the_sink_and_compacts_it(tmp_path, monke
     """`serving._measure_once` gives llama-server's stderr to the capture sink when it is
     enabled, and closes it (sidecar written, raw log deleted) at teardown."""
     from . import serving
-    from .test_serving import LifecycleObservationHook
+    from ..loop_test_support.serving_fixtures import LifecycleObservationHook
     seen = {}
     original_open = kc.open_launch_sink
 

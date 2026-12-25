@@ -6,29 +6,10 @@ from __future__ import annotations
 import pytest
 
 from . import scheduling as S
-from ..loop_test_support.scheduling_fixtures import config, proposal, receipt
+from ..loop_test_support.scheduling_fixtures import receipt
+from ..loop_test_support.operation_settlement_fixtures import engine_and_selection, child
 
 DENIAL = "d" * 64
-
-
-def engine_and_selection(*, name="op", seed=None, **cfg):
-    cfg_obj = S.SchedulerConfig.from_dict(config(**cfg))
-    engine = S.SchedulerEngine(cfg_obj, S.initial_state(cfg_obj, "scheduler"))
-    prop = proposal(name, seed=seed)
-    selection = engine.select_stage([prop], now=1.0)
-    assert selection.status == "selected"
-    return engine, selection, prop
-
-
-def child(selection, role, name, *, start, end, affinity=("0",), claims=None,
-          fraction=0.25, memory=100):
-    # Original child receipts keep their own (setup/build) provider identity,
-    # deliberately NOT the selected proposal's identity.
-    row = receipt({"proposal_id": f"{role}-request", "backend": "cpu",
-                   "stage_class": "search"}, name, start=start, end=end,
-                  fraction=fraction, memory=memory, affinity=affinity,
-                  claims=claims or (f"claim-{name}",))
-    return S.OperationChild(role, selection.digest, S.HeldClaimReceipt.from_dict(row))
 
 
 def test_operation_accounts_original_children_once_without_composite_receipt():

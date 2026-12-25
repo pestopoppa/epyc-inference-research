@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from . import actors, gates, loop, runtime_combinations
-from .test_runtime_arms import _launch
+from ..loop_test_support.runtime_treatment_fixtures import _launch
 from .unified_planner import RuntimeArmPair
 
 
@@ -70,7 +70,8 @@ def test_combination_rejects_duplicate_or_uninstalled_dimensions(tmp_path):
 
 def test_multi_option_pair_cannot_be_mislabeled_single_factor_a2(tmp_path):
     from . import discovery_screen
-    from .test_discovery_screen import _context, _plan
+    from ..loop_test_support.discovery_plan_fixtures import _context
+    from ..loop_test_support.discovery_plan_fixtures import _plan
     anchor = _launch(tmp_path / "build")
     context = {"runtime_anchor": anchor.to_dict(), "runtime_env_keys": ["OMP_PLACES"]}
     pair = actors._runtime_pair({"kind": "combination", "candidate": [

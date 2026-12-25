@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from . import unified_worker as uw
-from . import test_native_parent_integration as parent_fixtures
+from ..loop_test_support import native_parent_integration_fixtures as parent_fixtures
 
 # Pytest discovers these original fixtures; no receipt cache is seeded here.
 phase_invocation = parent_fixtures.phase_invocation

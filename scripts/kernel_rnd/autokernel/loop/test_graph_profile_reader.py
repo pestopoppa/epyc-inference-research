@@ -3,12 +3,12 @@ import copy,hashlib,json,unittest
 from pathlib import Path
 from . import graph_profile_reader as r
 from . import graph_profile_capture as c
-from . import test_graph_profile_capture as capture_fixtures
+from ..loop_test_support import graph_profile_fixtures as capture_fixtures
 
 class ReaderTests(unittest.TestCase):
-    phases=capture_fixtures.CaptureTests.phases
+    phases=capture_fixtures.CaptureFixture.phases
     def setUp(self):
-        capture_fixtures.CaptureTests.setUp(self)
+        capture_fixtures.CaptureFixture.setUp(self)
         self.p['source']['profiler_source_sha256']=r.SOURCE_SHA256
         self.graph={'schema':'epyc.graph_structural_receipt.v1','source':self.p['source'],
                     'nodes':[{'idx':0,'op':'MUL_MAT','name':'test','src0_type':'Q4_K','src0_ne':[4,4,1],

@@ -25,7 +25,7 @@ import unittest
 from unittest import mock
 
 from autokernel.loop import actor_metrics, actors, bestof, loop
-from autokernel.loop import test_bestof as tb
+from ..loop_test_support import bestof_fixtures as tb
 from autokernel.loop.loop import Abstain, ActorStopped, ActorTransient
 
 

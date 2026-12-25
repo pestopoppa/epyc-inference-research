@@ -2,15 +2,17 @@
 from dataclasses import replace
 import hashlib
 import json
-from pathlib import Path
 import time
 
 import pytest
 
 from ..evaluator import api, correctness
 from ..execution import t0_provider as t0
-from ..execution.test_t0_provider import (
-    FakeClaim, candidate_build, evaluation_request, execution_plan, t0_policy)
+from ..execution.t0_fixtures import FakeClaim
+from ..execution.t0_fixtures import candidate_build
+from ..execution.t0_fixtures import evaluation_request
+from ..execution.t0_fixtures import execution_plan
+from ..execution.t0_fixtures import t0_policy
 from . import experiment_plan as ep
 from . import lifecycle_observation as lo
 from . import native_parent_evidence as npe
@@ -25,6 +27,7 @@ from . import worker_lifecycle as wl
 from ..loop_test_support import native_parent_evidence_fixtures as native_fixture
 from ..loop_test_support.planned_serving_fixtures import _prompts
 from ..loop_test_support.resolved_recipe_fixtures import _resolve, _policy
+from ..loop_test_support.native_witness_fixtures import _owning_run
 
 
 def _server_source_record():
@@ -98,24 +101,6 @@ def test_legacy_v1_raw_source_rejects_v2_fields_instead_of_relabeling():
     with pytest.raises(producer_source.ProducerSourceRefused,
                        match="missing or unknown fields"):
         server.validate_server_source(row)
-
-
-def _owning_run(_self, argv, *, env, cwd, timeout_s):
-    binary = str(Path(cwd) / "build" / "bin" / "llama-server")
-    library = str(Path(binary).with_name("libggml-base.so"))
-    bindir = str(Path(binary).parent)
-    if "test-backend-ops" in " ".join(argv):
-        receipt = "AK_REF_V1 metric=test_backend_ops_error/v1 observed=0 tolerance=1e-07 comparisons=2 oracle=ggml_cpu_reference/v1"
-        output = ("Testing 1 devices\n\nBackend 1/1: CPU\n"
-            f"  MUL_MAT(type_a=f32,type_b=f32,m=16,n=1,k=256): {receipt} OK\n"
-            f"  MUL_MAT_ID(type_a=f32,type_b=f32,n_mats=4,n_used=2): {receipt} OK\n"
-            "  2/2 tests passed\n  Backend CPU: OK\n1/1 backends passed\nOK\n")
-    else:
-        output = (f"binary : {binary}\nexpect : libraries under {bindir}\n"
-            f"  OK   libggml-base.so -> {library}\n"
-            f"PASS: all linked ggml libraries resolve inside {bindir}\n")
-    return t0.CompletedProcess(tuple(argv), tuple(sorted(env.items())), cwd, 0,
-                              output, "", 0.01, False, False)
 
 
 @pytest.fixture

@@ -8,7 +8,9 @@ import tempfile
 from unittest import mock
 
 from autokernel.loop import bench, headline_admissibility as H, production, serving
-from autokernel.loop.test_production import _comparison, _refresh, _warm_baseline
+from ..loop_test_support.production_fixtures import _comparison
+from ..loop_test_support.production_fixtures import _refresh
+from ..loop_test_support.production_fixtures import _warm_baseline
 
 
 def test_planned_n_is_reproducible_and_explicit():

@@ -29,36 +29,9 @@ from pathlib import Path
 import unittest
 
 from autokernel.controller import experiments
-from autokernel.loop import archive, campaign, loop, resume, run, serving
-from autokernel.loop import test_campaign as tc
+from autokernel.loop import loop, resume, run, serving
 from ..loop_test_support.resume_fixtures import EPOCH, TARGET, Fixture, Owner, rows_with
-
-RECIPE = {"name": "native-cpu", "flags": ["-O3"]}
-EXEC = "a" * 64
-REQUESTS = "b" * 64
-
-
-def _resolved(*, model: str = "model-a", **actors) -> campaign.ResolvedCampaign:
-    raw = tc._manifest(production=[tc._target("prod", model=model)])
-    raw["actors"].update(actors)
-    raw["fallbacks"] = {role: raw["fallbacks"].get(role, []) for role in raw["actors"]}
-    manifest = campaign.CampaignManifest.from_dict(raw)
-    return campaign.resolve_manifest(manifest, registry_snapshot=tc._registry())
-
-
-def _epochs(resolved, *, anchor="c" * 40, execution=EXEC, requests=REQUESTS, pairs=5,
-            target=None):
-    """(full epoch, measurement epoch) exactly as run.py derives them."""
-    target = target if target is not None else resolved.targets[0]
-    inputs = {"cpu_execution_digest": execution, "frozen_prompt_digest": requests,
-              "enrolled_manifest_digest": resolved.manifest_digest,
-              "enrolled_target_digest": campaign._digest(target.to_dict()),
-              "serving_instrument": {"version": serving.MATCHED_INSTRUMENT, "pairs": pairs}}
-    full = archive.epoch_for(anchor_commit=anchor, build_recipe=RECIPE, host_state=inputs)
-    measured = archive.epoch_for(anchor_commit=anchor, build_recipe=RECIPE,
-                                 host_state=run.measurement_epoch_inputs(inputs, resolved))
-    return full, measured
-
+from ..loop_test_support.measurement_epoch_fixtures import EXEC, REQUESTS, _resolved, _epochs
 
 class EpochSplit(unittest.TestCase):
 

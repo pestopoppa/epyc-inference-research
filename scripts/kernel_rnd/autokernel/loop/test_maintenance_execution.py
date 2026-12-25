@@ -19,6 +19,7 @@ from . import retention_consumer as rc
 from ..loop_test_support.campaign_control_fixtures import _command
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend, _manager
 from ..loop_test_support.retention_consumer_fixtures import NOW, _policy, _view
+from ..loop_test_support.maintenance_broker_fixtures import _plain_view, _native_view
 
 
 # Captured at import: several tests replace shutil.rmtree with a fake that does not take
@@ -302,40 +303,6 @@ def runtime(native_root):
         controller = values[0]
         if controller._entered and not controller._maintenance_state.owned:
             controller.close()
-
-
-def _plain_view(view):
-    return {
-        "snapshot_id": view.snapshot_id, "generation": view.generation,
-        "candidate_state": view.candidate_state.to_dict(),
-        "manifests": [{"manifest": item.manifest.to_dict(),
-                       "artifact_ids": list(item.artifact_ids)}
-                      for item in view.manifests],
-        "nodes": [item.to_dict() for item in view.nodes],
-        "roots": {name: list(getattr(view.roots, name))
-                  for name in view.roots.__dataclass_fields__},
-        "identities": [{"artifact_id": item.artifact_id, "path": item.path,
-                        "sha256": item.sha256, "branch": item.branch,
-                        "source": item.source.to_dict()}
-                       for item in view.identities],
-        "uncertain_scopes": list(view.uncertain_scopes),
-    }
-
-
-def _native_view(value):
-    return rc.NativeRetentionView(
-        value["snapshot_id"], value["generation"],
-        rc.cm.CandidateState.from_dict(value["candidate_state"]),
-        tuple(rc.ManifestArtifacts(
-            rc.cm.CandidateManifest.from_dict(item["manifest"]),
-            tuple(item["artifact_ids"])) for item in value["manifests"]),
-        tuple(rc.retention.ArtifactNode.from_dict(item) for item in value["nodes"]),
-        rc.NativeRoots(**{key: tuple(items) for key, items in value["roots"].items()}),
-        tuple(rc.NativeArtifactIdentity(
-            item["artifact_id"], item["path"], item["sha256"], item["branch"],
-            rc.cm.SourceIdentity.from_dict(item["source"]))
-              for item in value["identities"]),
-        tuple(value["uncertain_scopes"]))
 
 
 def _crash_owner(root: str, scenario: str, connection) -> None:

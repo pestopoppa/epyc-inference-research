@@ -7,84 +7,17 @@ from pathlib import Path
 import pytest
 
 from .. import source_candidate as source
-from ..controller.discovery_controller import AuthoringAssignment
 from ..execution import worktree as W
-from .. import test_source_candidate as source_fixture
-from ..test_source_candidate import PATH, SYMBOL
-from . import actor_preparation as actor, campaign, campaign_control, scheduling
+from ..loop_test_support.source_candidate_fixtures import PATH
+from . import actor_preparation as actor
 from . import source_build_preparation as bridge, unified_driver as driver
-from ..loop_test_support.campaign_control_fixtures import _command
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
-from ..loop_test_support.unified_planner_fixtures import (
-    opportunity,
-    prepared,
-    profile,
-    runtime_anchor,
-    scheduler,
+from ..loop_test_support.source_preparation_fixtures import (
+    tiny_source as tiny_source,
+    selected_actor,
+    advice,
+    source_inputs,
 )
-
-
-@pytest.fixture
-def tiny_source():
-    fixture = source_fixture.SourceCase("runTest")
-    fixture.setUp()
-    try:
-        yield fixture
-    finally:
-        fixture.doCleanups()
-
-
-def selected_actor(tmp_path, *, kind="source", revision="a" * 40):
-    instance, _, enrolled, target, target_digest = runtime_driver(git_source=True)
-    raw = enrolled.to_dict()
-    raw["campaign_id"] = "ak-source-bridge"
-    ref = f"production-source:kernel:{revision}"
-    raw["source_refs"] = {"kernel": ref}
-    raw["source_snapshot"]["kernel"]["ref"] = ref
-    enrolled = campaign.ResolvedCampaign.from_dict(raw)
-    instance.runtime_anchors = prepared(
-        enrolled, {target_digest: runtime_anchor(
-            target, instance.runtime_anchors.recipes[target_digest], tmp_path)})
-    instance.resolved = enrolled
-    base, _ = scheduler()
-    config = scheduling.SchedulerConfig.from_dict(
-        base.to_dict() | {"config_id": enrolled.campaign_id})
-    engine = scheduling.SchedulerEngine(
-        config, scheduling.initial_state(config, enrolled.campaign_id))
-    instance.scheduler = engine
-    cost = scheduling.ResourceVector(1.0, (), 0)
-    instance.profiles = {target_digest: profile(
-        target, opportunities=[opportunity(kind=kind, target=target, allocation=cost.digest)])}
-    controller = campaign_control.CampaignController(
-        enrolled, tmp_path / "owner", snapshot_version=3,
-        scheduler_engine=engine, readiness_check=lambda: (True, None))
-    controller.__enter__()
-    controller.apply_command(_command(enrolled, "resume", "resume", 0))
-    instance.controller = controller
-    outcome = instance.tick(now=1.0)
-    return instance, controller, outcome
-
-
-def advice(selected, *, options=()):
-    value = ({"mechanism": "threads", "target_surface": PATH,
-              "target_symbol": SYMBOL, "implementation_plan": "change the fixture addition"}
-             if selected.actor_request.actor_kind == "source" else
-             {"build_system": "cmake", "configured_options": list(options),
-              "artifact_expectations": "unverified output; owner must build and identify it"})
-    return actor.PreparationResult(
-        "proposed", actor._digest(selected.actor_request.to_dict()),
-        selected.actor_request.proposal.target_revision_digest, "b" * 64, value)
-
-
-def source_inputs(fixture, selected):
-    assignment = AuthoringAssignment(
-        selected.controller_binding["campaign_id"], "akp-source-bridge", "akc-source-bridge",
-        fixture.prod, fixture.base)
-    manifest = fixture.manifest(campaign_id=assignment.campaign_id,
-                                proposal_id=assignment.proposal_id,
-                                candidate_id=assignment.candidate_id, mechanism_id="threads")
-    proposal = fixture.proposal() | {"proposal_id": assignment.proposal_id}
-    return assignment, manifest, proposal
 
 
 def bound_source(instance, selected, fixture, result=None, **changes):

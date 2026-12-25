@@ -52,14 +52,20 @@ import unittest
 from autokernel.loop import (anchor, archive, bench, gates, headline_admissibility,
                              loop, production, pool, status)
 from ..loop_test_support.loop_fixtures import drive_single_lane
+from ..loop_test_support.production_fixtures import (
+    SEEDS,
+    PUBLISHED,
+    MEASURED,
+    CHAMPION,
+    V9,
+    V9_LABEL,
+    _resolve,
+    _comparison,
+    _built,
+    _warm_baseline,
+    _refresh,
+)
 
-SEEDS = Path(__file__).resolve().parent / "seeds"
-PUBLISHED = json.loads(
-    (SEEDS / "champion-vs-production.published.json").read_text(encoding="utf-8"))
-MEASURED = json.loads(
-    (SEEDS / "champion-vs-production.measurement.json").read_text(encoding="utf-8"))
-
-CHAMPION = MEASURED["champion_commit"]
 OTHER_CHAMPION = "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
 FLOOR = 1.544
 
@@ -67,13 +73,6 @@ FLOOR = 1.544
 #: emitter no longer pins any baseline commit -- it resolves the frozen tree at every
 #: refresh (the 2026-08-31 "stale v9" correction) -- so the tests inject a resolver
 #: that answers what the real tree answered when the fixture was captured.
-V9 = PUBLISHED["baseline"]["commit"]
-V9_LABEL = PUBLISHED["baseline"]["label"]
-
-
-def _resolve():
-    return V9, V9_LABEL
-
 #: `capabilities` is the ONE field the live bundle carries that this emitter does not,
 #: and its absence is deliberate rather than an oversight: the reader treats a
 #: DECLARED-EMPTY array as the producer saying "this tree enables nothing", which is a
@@ -91,19 +90,6 @@ NOT_EMITTED = {"capabilities"}
 PUBLISHED_FILENAME = "champion-vs-production.published.json".replace(".published", "")
 
 
-def _comparison(surface: str = "tg128") -> bench.Comparison:
-    """The REAL comparison dataclass over the REAL measured samples."""
-    row = MEASURED["surfaces"][surface]
-    return bench.Comparison(
-        surface=row["surface"], anchor_samples=list(row["anchor_samples"]),
-        candidate_samples=list(row["candidate_samples"]), effect=row["effect"],
-        estimator=row["estimator"], pairs=row["pairs"],
-        noise_floor_pct=row["noise_floor_pct"], residency=dict(row["residency"]),
-        device_seconds=row["device_seconds"],
-        anchor_drift_pct=row["anchor_drift_pct"],
-        candidate_drift_pct=row["candidate_drift_pct"])
-
-
 def _aa() -> bench.Comparison:
     """An A/A the promotion guard passes: the same arm compared against itself."""
     row = MEASURED["surfaces"]["tg128"]
@@ -112,29 +98,6 @@ def _aa() -> bench.Comparison:
         candidate_samples=list(row["anchor_samples"]), effect=0.0,
         estimator=row["estimator"], pairs=row["pairs"], noise_floor_pct=FLOOR,
         residency=dict(row["residency"]))
-
-
-def _built(dest) -> gates.Verdict:
-    (Path(dest) / "bin").mkdir(parents=True, exist_ok=True)
-    (Path(dest) / "bin" / "llama-bench").write_text("elf", encoding="utf-8")
-    return gates.Verdict("compile", True)
-
-
-def _warm_baseline(root: Path) -> Path:
-    """A cache in the state the verified prebuilt is in: binary present, no stamp."""
-    base = root / "v9-build"
-    _built(base)
-    return base
-
-
-def _refresh(store: Path, base: Path, *, champion=CHAMPION, surface="tg128",
-             compare=None, build_baseline=None, champion_build=None,
-             resolve=_resolve, note=None):
-    return production.refresh(
-        store=store, champion_commit=champion,
-        champion_build=champion_build or (store / "anchor-gen-001"),
-        baseline_build=base, build_baseline=build_baseline, resolve=resolve,
-        compare=compare or (lambda _b, _c: _comparison(surface)), note=note)
 
 
 def _bundle(store: Path) -> dict:

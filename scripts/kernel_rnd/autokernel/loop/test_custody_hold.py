@@ -7,7 +7,10 @@ from unittest import mock
 
 import pytest
 from . import loop, pipeline, pool
-from .test_candidate_dispositions import _Planner, _Critic, _hypothesis, _refusing_gate
+from ..loop_test_support.patch_disposition_fixtures import _Planner
+from ..loop_test_support.patch_disposition_fixtures import _Critic
+from ..loop_test_support.patch_disposition_fixtures import _hypothesis
+from ..loop_test_support.patch_disposition_fixtures import _refusing_gate
 
 
 def test_recorder_failure_stops_before_next_author(tmp_path):

@@ -1,7 +1,6 @@
 """The real serving launcher consumes resolved CPU/GPU recipes without live compute."""
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 from pathlib import Path
 from unittest import mock
@@ -11,46 +10,8 @@ import pytest
 from . import resolved_recipe as rr, serving
 from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _policy, _rehash, _resolve
-from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
-
-
-def _launch(recipe, resolved, proof, evidence=None):
-    seen = {}
-
-    class Process:
-        pid = 4321
-        returncode = 0
-
-        def poll(self):
-            return None
-
-        def terminate(self):
-            seen["terminated"] = True
-
-        def wait(self, _timeout=None):
-            return 0
-
-    def popen(argv, **kwargs):
-        seen["argv"] = argv
-        seen["env"] = kwargs["env"]
-        return Process()
-
-    class Response:
-        def read(self):
-            return json.dumps({"timings": {
-                "predicted_n": recipe.n_predict,
-                "predicted_per_second": 25.0}}).encode()
-
-    # Synthetic launch fixture; actual socket ownership has separate real-child controls.
-    with mock.patch.object(serving, "require_free_port"), \
-            mock.patch.object(serving, "ServerPortOwner"), \
-            mock.patch.object(serving.subprocess, "Popen", side_effect=popen), \
-            mock.patch.object(serving.urllib.request, "urlopen", return_value=Response()), \
-            mock.patch.object(serving.residency, "Sampler", _sampler_class(proof)), \
-            mock.patch.object(serving, "verify_env_readback") as verify:
-        value = serving._measure_once(recipe, BUILD, 18311, evidence=evidence,
-                                      resolved_recipe=resolved)
-    return value, seen, verify
+from ..loop_test_support.serving_residency_fixtures import _proof
+from ..loop_test_support.cpu_interference_fixtures import _launch
 
 
 def test_cpu_zero_vram_is_not_a_gpu_veto_and_evidence_stays_unproven():

@@ -10,10 +10,12 @@ from dataclasses import replace
 import pytest
 
 from . import actor_lifecycle, actor_preparation, campaign_control, target_profile_execution
-from .test_target_profile_execution import test_selected_profile_requires_success_after_binding_held_cost as _run_owned_profiler
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
+    exercise_owned_profiler as _run_owned_profiler,
+)
 from ..loop_test_support.worker_lifecycle_fixtures import MockProvider
-from .test_actor_lifecycle import test_actual_worker_lifecycle_runs_backend_and_retains_native_journal as _run_owned_actor
-from .test_actor_lifecycle import _profile_receipt
+from ..loop_test_support.worker_lifecycle_fixtures import exercise_owned_actor as _run_owned_actor
+from ..loop_test_support.worker_lifecycle_fixtures import _profile_receipt
 from ..loop_test_support.actor_preparation_fixtures import _resolved
 from ..loop_test_support.campaign_control_fixtures import _command
 

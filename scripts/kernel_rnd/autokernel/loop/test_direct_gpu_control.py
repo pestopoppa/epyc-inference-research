@@ -13,8 +13,8 @@ from .. import schemas
 from ..evaluator import api, controls
 from . import claim, direct_gpu_control as owner, runtime_admission as admission
 from .measurement_capture import ArtifactStore
-from .test_direct_historical_control import held
-from .test_gpu_runtime import device_body
+from ..loop_test_support.direct_historical_control_fixtures import held
+from ..loop_test_support.existing_gpu_run_fixtures import device_body
 from ..loop_test_support.serving_preparation_fixtures import statistics
 
 
@@ -220,7 +220,7 @@ def test_gpu_supplier_unavailable_checked_before_calibration(tmp_path, monkeypat
 
 
 def test_native_vectors_calibration_original_tiers_and_observation_writer(tmp_path, monkeypatch):
-    from ..evaluator.test_api import window as fixture_window
+    from ..loop_test_support.runtime_evaluator_fixtures import window as fixture_window
     calls = synthetic_bench(tmp_path, monkeypatch)
     def identities(store, frame):
         return {arm: {"source": store.write("direct-gpu-source", {

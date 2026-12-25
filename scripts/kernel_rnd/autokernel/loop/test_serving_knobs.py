@@ -8,23 +8,9 @@ from pathlib import Path
 import pytest
 
 from . import seed as seed_mod, serving, serving_knobs as sk, typed_planner
+from ..loop_test_support.serving_knob_measure_fixtures import MODEL, REGISTRY
 
 SEED_FILE = Path(__file__).parent / "seeds" / "hypotheses" / "14-architect-critic-serving-knobs-20261124.serving-knob.json"
-MODEL = "/m/target.gguf"
-REGISTRY = {
-    "server_mode": {"srv": {
-        "slots": 4, "cache_ram": 65536, "ctx_checkpoints": 32, "model_role": "big", "shared_with": ["coder"],
-        "serving_shape": {"n_ctx": 393216, "batch": 512, "ubatch": 512, "kv_unified": True,
-                          "kv_quant": {"k": "q8_0", "v": "q8_0"}},
-        "acceleration": {"draft_max": 7, "drafter_selection": {"drafter": "dflash2"}}, "model": MODEL}},
-    "roles": {
-        "big": {"generation_defaults": {"temperature": 1.0, "top_p": 0.95, "top_k": 20},
-                "drafters": {"dflash2": {"spec_type": "draft-dflash", "draft_model": "/m/dflash.gguf", "draft_max": 7, "ngld": 99},
-                             "mtp": {"spec_type": "draft-mtp", "draft_model": MODEL, "draft_max": 4},
-                             "dspark": {"spec_type": "draft-dspark", "draft_model": "/m/dspark.gguf", "draft_max": 4}}},
-        "coder": {"generation_defaults": {"temperature": 0.3}}}}
-
-
 @pytest.fixture
 def base():
     return sk.base_from_registry("srv", REGISTRY)

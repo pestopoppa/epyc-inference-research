@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 import threading
 from types import SimpleNamespace
@@ -21,27 +19,7 @@ from ..loop_test_support.driver_execution_fixtures import (
     _run_real_controller_child_v2_capture_and_restart,
 )
 from ..loop_test_support.unified_planner_fixtures import canonical_recipe
-
-
-def _inventory(tmp_path: Path):
-    root = tmp_path / "model"
-    root.mkdir()
-    files = []
-    for index in range(6):
-        path = root / f"part-{index}.gguf"
-        path.write_bytes(f"fixture shard {index}".encode())
-        files.append({"path": path.name,
-                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-    material = {"model_path": str(root), "files": files}
-    manifest = tmp_path / "model-manifest.json"
-    manifest.write_text(json.dumps({"schema": "epyc.autokernel.model_identity.v1",
-                                    **material}), encoding="utf-8")
-    identity = {"model_id": str(root), "model_manifest": str(manifest),
-        "model_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
-        "model_sha256": hashlib.sha256(
-            scientific.tensor_capture._canonical(material).encode()).hexdigest()}
-    entry = root / files[0]["path"]
-    return identity, entry, files[0]["sha256"]
+from ..loop_test_support.native_final_inputs_fixtures import _inventory
 
 
 def _spec(tmp_path: Path, *, target="1" * 64, execution="2" * 64):

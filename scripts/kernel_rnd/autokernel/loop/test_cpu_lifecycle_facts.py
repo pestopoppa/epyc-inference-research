@@ -8,29 +8,10 @@ from unittest import mock
 import pytest
 
 from . import residency, serving
-from .test_cpu_serving_recipe import _launch
+from ..loop_test_support.cpu_interference_fixtures import _launch
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
-
-
-def _proc(root, pid, *, ticks=100, cpus="0-95", mems="0-1"):
-    root.mkdir(parents=True, exist_ok=True)
-    # Kernel stat fields 3..22: state + eighteen intermediate fields + starttime.
-    (root / "stat").write_text(f"{pid} (fixture worker) S " + "0 " * 18 + f"{ticks} 0\n")
-    (root / "status").write_text(
-        f"Name:\tfixture\nCpus_allowed_list:\t{cpus}\nMems_allowed_list:\t{mems}\n")
-
-
-def _fixture(tmp_path, **budgets):
-    _proc(tmp_path / "4321", 4321)
-    _proc(tmp_path / "4321/task/4321", 4321)
-    _proc(tmp_path / "4321/task/4322", 4322, ticks=101)
-    boot = tmp_path / "sys/kernel/random"
-    boot.mkdir(parents=True)
-    (boot / "boot_id").write_text("synthetic-boot-id\n")
-    sampler = residency.CpuLifecycleSampler(proc_root=tmp_path, **budgets)
-    sampler.attach_target(4321)
-    return sampler
+from ..loop_test_support.cpu_interference_fixtures import _proc, _fixture
 
 
 def test_raw_thread_change_during_request_and_numa_permissions_are_preserved(tmp_path):

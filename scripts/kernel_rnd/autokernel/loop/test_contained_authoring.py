@@ -6,26 +6,10 @@ from dataclasses import replace
 import pytest
 
 from . import contained_authoring as ca, source_build_preparation as bridge
-from .test_source_build_preparation import (  # noqa: F401 (fixture)
-    advice, selected_actor, source_inputs, tiny_source)
-
-
-def _reserve(owner, instance, selected, fixture, **changes):
-    assignment, _manifest, proposal = source_inputs(fixture, selected)
-    inputs = dict(selected_actor_work=selected, preparation_result=advice(selected),
-                  resolved_campaign=instance.resolved, assignment=assignment,
-                  legacy_proposal=proposal)
-    inputs.update(changes)
-    return owner.reserve(**inputs)
-
-
-@pytest.fixture
-def actor_state(tmp_path, tiny_source):  # noqa: F811
-    instance, controller, outcome = selected_actor(tmp_path, revision=tiny_source.base)
-    try:
-        yield instance, instance.materialize_actor(outcome), tiny_source
-    finally:
-        controller.close()
+from ..loop_test_support.source_preparation_fixtures import advice
+from ..loop_test_support.source_preparation_fixtures import source_inputs
+from ..loop_test_support.source_preparation_fixtures import tiny_source as tiny_source
+from ..loop_test_support.contained_authoring_fixtures import _reserve, actor_state as actor_state
 
 
 def test_authenticated_output_constructs_bound_native_manifest(actor_state):

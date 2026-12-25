@@ -19,7 +19,7 @@ from unittest import mock
 
 from autokernel.loop import scratch, run as run_mod
 from autokernel.loop.scratch import ScratchRefused, ScratchRegistry
-from .test_cpu_quiet_region_backoff import native  # noqa: F401  (fixture)
+from ..loop_test_support.cpu_quiet_region_backoff_fixtures import native as native
 
 PKG = Path(__file__).resolve().parent
 
@@ -1078,7 +1078,7 @@ class ScratchInventory(unittest.TestCase):
 class NewWriterScratchBoundaries(Base):
     def test_checked_cookie_excludes_only_proven_older_unreadable_processes(self):
         from . import procguard
-        from .test_procguard import FakeProc
+        from ..loop_test_support.procguard_fixtures import FakeProc
         fake = FakeProc(self.tmp / "proc")
         fake.add(100, start=5000)
         fake.add(200, start=4999)

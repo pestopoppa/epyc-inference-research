@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from ..evaluator import controls
-from ..evaluator.test_controls import _available
+from ..evaluator._controls_fixtures import _available
 from . import runtime_admission as admission, runtime_calibration as rc
 from . import runtime_window as rw
 from . import measurement_capture as mc
@@ -135,7 +135,8 @@ def test_nonprefix_campaign_uses_original_owned_runtime_frame(tmp_path, monkeypa
 
 def test_admission_uses_installed_historical_original_tiers_and_reopens(tmp_path, monkeypatch):
     from . import direct_historical_control as historical
-    from .test_direct_historical_control import synthetic_execution, held as historical_held
+    from ..loop_test_support.direct_historical_control_fixtures import synthetic_execution
+    from ..loop_test_support.direct_historical_control_fixtures import held as historical_held
     original_boundary, original_run = rw.boundary, admission.subprocess.run
     pair, store, counter, make_owner = installed_fixture(tmp_path, monkeypatch,
         campaign_id="ak-test-historical-original")
@@ -309,7 +310,7 @@ def _historical_only(monkeypatch, resolution, observation):
 @pytest.mark.parametrize("kind", ["could_not_run", "unavailable"])
 def test_aku07x_failed_or_missing_control_cannot_bank_runtime_recipe(tmp_path, monkeypatch, kind):
     """(c) a failed/missing measured control leaves the original recipe; typed refusal."""
-    from ..evaluator.test_controls import _unavailable
+    from ..evaluator._controls_fixtures import _unavailable
     pair, store, counter, make_owner = installed_fixture(tmp_path, monkeypatch)
     not_run = controls.ControlObservation(controls.CONTROL_HISTORICAL_WIN_REPLAY, False,
         could_not_run_reason="fixture: historical replay did not run", evidence_ref="fixture")

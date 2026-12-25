@@ -32,8 +32,10 @@ from unittest import mock
 
 from autokernel.loop import actor_metrics, actors, integrity
 from autokernel.loop import loop as loop_mod
-from autokernel.loop.test_author_report_recovery import (TARGET, _git,
-                                                         _hypothesis, _Lane)
+from ..loop_test_support.author_recovery_fixtures import TARGET
+from ..loop_test_support.author_recovery_fixtures import _git
+from ..loop_test_support.author_recovery_fixtures import _hypothesis
+from ..loop_test_support.author_recovery_fixtures import _Lane
 
 FIXTURES = Path(__file__).resolve().parent / "testdata" / "ak_run10d_author"
 PATCH = FIXTURES / "akm-q4k-x4t-avx512.lane0.patch"

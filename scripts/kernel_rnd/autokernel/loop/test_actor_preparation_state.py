@@ -133,7 +133,8 @@ def _public_actor_sequence(tmp_path):
     from ..execution import worktree
     from . import actor_lifecycle
     from ..loop_test_support.profile_preparation_runtime_fixtures import _start
-    from .test_source_build_execution import _git, _profiled_build_runtime
+    from ..loop_test_support.source_build_execution_fixtures import _git
+    from ..loop_test_support.source_build_execution_fixtures import _profiled_build_runtime
     runtime_root = tmp_path / "runtime"
     runtime_root.mkdir()
     repo_root = tmp_path / "source"
@@ -294,7 +295,8 @@ def test_durable_budget_drift_refuses_with_valid_current_producer_receipt(tmp_pa
 
 
 def test_actual_driver_profile_requires_native_scheduler_binding(tmp_path):
-    from .test_target_profile_execution import prepare_selected, selected_profile_owner
+    from ..loop_test_support.profile_preparation_runtime_fixtures import prepare_selected
+    from ..loop_test_support.profile_preparation_runtime_fixtures import selected_profile_owner
     owner = selected_profile_owner(tmp_path)
     controller = owner.controller
     try:

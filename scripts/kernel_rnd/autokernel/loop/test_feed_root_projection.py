@@ -5,9 +5,6 @@ from collections.abc import Mapping
 from dataclasses import asdict, replace
 import hashlib
 import json
-import os
-from pathlib import Path
-import subprocess
 import sys
 from types import ModuleType
 
@@ -16,6 +13,7 @@ import pytest
 from . import evidence_feed, feed_runtime as F
 from ..loop_test_support.evidence_feed_fixtures import _native_event, _root_repo
 from ..loop_test_support.feed_runtime_fixtures import config
+from ..loop_test_support.evidence_feed_fixtures import actual_final as actual_final
 
 
 def _pins(root, paths=F.ROOT_SOURCES):
@@ -180,28 +178,6 @@ def test_helper_exec_or_import_failure_cleans_every_synthetic_module(tmp_path, s
     with pytest.raises(exception):
         F.LoadedFeedProjection.load(root, _pins(root))
     assert _synthetic_modules() == before
-
-
-@pytest.fixture(scope="module")
-def actual_final(tmp_path_factory):
-    # Run the published producer fixture from this exact tested package root,
-    # isolated from loader/cache monkeypatches. It uses tiny owned HTTP children
-    # and synthetic device facts; it never requests hardware/model authority.
-    research = Path(__file__).resolve().parents[4]
-    case_root = tmp_path_factory.mktemp("feed-final-source") / "pytest"
-    environment = dict(os.environ, PYTHONPATH=str(research / "scripts/kernel_rnd"))
-    completed = subprocess.run([sys.executable, "-m", "pytest", "-q",
-        str(Path(__file__).with_name("test_native_final_trial.py")),
-        "-k", "actual_child_http_original_issuer_final_pair_capture_and_restart",
-        "--basetemp", str(case_root)], cwd=research, env=environment,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180, check=False)
-    assert completed.returncode == 0, completed.stdout
-    controller = case_root / "test_actual_child_http_origina0/controller"
-    events = [json.loads(line) for line in (controller / "journal/events.jsonl").read_text().splitlines()]
-    native = [event for event in events if event["kind"] == "PLANNED_SERVING_ARM_CAPTURED"]
-    assert len(native) == 4
-    assert sum(event["payload"]["schema"].endswith(".v3") for event in native) == 2
-    return controller, events, native
 
 
 @pytest.mark.parametrize("paths", [F.ROOT_SOURCES_V2, F.ROOT_SOURCES_V3])

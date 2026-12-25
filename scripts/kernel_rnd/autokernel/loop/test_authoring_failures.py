@@ -28,8 +28,8 @@ from unittest import mock
 from autokernel.controller import experiments
 from autokernel.loop import (actor_metrics, actor_opencode_config as aoc, actors, ak_check,
                              bestof, loop, process_metrics, resume, serial_scheduling)
-from autokernel.loop import test_bestof as tb
-from autokernel.loop import test_pending_hypotheses as tp
+from ..loop_test_support import bestof_fixtures as tb
+from ..loop_test_support import pending_hypotheses_fixtures as tp
 from ..loop_test_support import resume_fixtures as base
 
 EPOCH, TARGET = base.EPOCH, base.TARGET

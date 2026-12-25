@@ -22,49 +22,16 @@ from . import validation_consumer as vc
 from . import validation_claim_receipt as cr
 from . import validation_projection_source as current
 from . import validation_semantic_adapter as sa
-from ..loop_test_support.evidence_feed_fixtures import _root_repo
-from .test_feed_root_projection import actual_final as actual_final
+from ..loop_test_support.evidence_feed_fixtures import actual_final as actual_final
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _state
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from ..loop_test_support.validation_consumer_fixtures import _candidate_chain, _row
-
-
-@pytest.fixture(scope="module")
-def real(actual_final, tmp_path_factory):
-    controller, _, native = actual_final
-    root = _root_repo()
-    source = mc.ArtifactStore(controller / "unified-native-artifacts")
-    receipts = mc.ArtifactStore(tmp_path_factory.mktemp("current-semantic-receipts"))
-    events = {event["payload"]["carrier"]["arm"]: event for event in native
-              if event["payload"]["schema"] == current.CAPTURE_SCHEMA}
-    assert set(events) == {"anchor", "candidate"}
-    instrument = events["anchor"]["payload"]["carrier"]["loaded_instrument"]["artifact"]
-    original = mc._plain(source.read(instrument["locator"], instrument["sha256"]))
-    expected = original["used_constants"]["producer_source_closure"]
-    # Final-receipt semantics own the seven-file v2 closure independently of
-    # the feed's current v3 profile projection closure.
-    pins = {path: hashlib.sha256((root / path).read_bytes()).hexdigest()
-            for path in feed.ROOT_SOURCES_V2}
-    closure = sa.ProjectionSourceClosure("80f4f60b5de46825b0e2488bced4a085bd8f58ad", pins, expected)
-    projection = sa.PinnedRootProjection(root, source_closure=closure)
-    refs, bodies = {}, {}
-    for arm, event in events.items():
-        artifact = source.write("original-semantic-source-event", event)
-        refs[arm] = projection.produce_receipt(source_store=source, source_locator=artifact.locator,
-            source_sha256=artifact.sha256, receipt_store=receipts)
-        bodies[arm] = projection.reopen_receipt(reference=refs[arm], source_store=source,
-                                              receipt_store=receipts)
-    view = events["anchor"]["payload"]["carrier"]["admissible_view"]
-    pair = cr.ClaimGradeReceiptPairReference(refs["anchor"], refs["candidate"],
-        events["anchor"]["record_id"], events["candidate"]["record_id"], view["view_digest"])
-    try:
-        yield {"root": root, "source": source, "receipts": receipts, "closure": closure,
-            "projection": projection, "pair": pair, "bodies": bodies, "events": events,
-            "controller": controller}
-    finally:
-        source.close()
-        receipts.close()
+from ..loop_test_support.validation_consumer_fixtures import (
+    real as real,
+    _shaped,
+    _qualified_service,
+)
 
 
 def test_actual_current_receipt_preserves_original_provenance_and_no_tuple(real):
@@ -347,14 +314,6 @@ def _complete(**overrides):
     plan = ep.ExperimentPlan.from_dict(plan_dict(**({"intended_use": "validate", "n": 1,
                                                      "calibration_ref": "cal-1"} | overrides)))
     return plan, ep.admissible_units(plan, complete_rows(plan))
-
-
-def _shaped(real, plan, view, warrant):
-    def measured(body):
-        return ob._freeze(ob._plain(body) | {"projection": {"status": "measurement",
-            "source_grade": "Witnessed", "trace_grade": "Attested"}})
-    return sa.ReopenedClaimReceiptPair(plan, view, measured(real["bodies"]["anchor"]),
-        measured(real["bodies"]["candidate"]), {}, {}, warrant)
 
 
 def test_actual_warranted_pair_reprojects_at_eligibility_and_stops_at_qualification(real):
@@ -667,30 +626,6 @@ def _fixture_serving_decision(plan, *, admitted=True, bound=True, rule=None, con
             () if admitted else ("FIXTURE degraded-work negative did not resolve",))
     return sa.RegisteredServingDecision("fixture-serving-decision/v1", {"median.v1": lambda r: r.value},
         "fixture-calibration/v1", rule or (lambda _receipt, _plan: True), control or reopen, fixture_only=True)
-
-
-@contextmanager
-def _qualified_service(real, tmp_path, monkeypatch, *, use="validate"):
-    """Planned-serving plan/view/calibration (hermetic) + actual receipt pair relabelled onto it."""
-    from ..loop_test_support.validation_consumer_fixtures import _calibration, _produce
-    producer = control.CampaignController(_resolved(), tmp_path / "producer-service")
-    producer.__enter__()
-    calibration = _calibration()
-    try:
-        plan, captures, _validator, capture_store, dsos = _produce(
-            producer, tmp_path, calibration, plan_updates={"intended_use": use})
-        capture_store.close()
-    finally:
-        producer.close()
-    value = vc.plan_view(captures["candidate"][1]["carrier"])
-    view = ep.AdmissibleUnitView(**{k: v for k, v in value.items() if k != "selected_rows"},
-        selected_rows=tuple(ep.RawUnit.from_dict(item) for item in value["selected_rows"]))
-    shaped = _shaped(real, plan, view, current.ProducerProvenance(True, ()))
-    monkeypatch.setattr(sa.RegisteredClaimGradeVerifier, "reopen_pair", lambda _self, _pair: shaped)
-    comparator, chain = _candidate_chain(plan, 1, dsos=dsos)
-    production, rows = _row(plan, chain[-1], comparator)
-    yield SimpleNamespace(plan=plan, calibration=calibration, comparator=comparator,
-                          candidate=chain[-1], production=production, rows=rows, git=FakeGitBackend())
 
 
 @contextmanager

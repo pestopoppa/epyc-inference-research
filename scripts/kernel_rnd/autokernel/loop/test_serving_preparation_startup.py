@@ -113,11 +113,13 @@ def factory_request(tmp_path, monkeypatch, *, neutral=False, synthetic_measure=T
     from ..loop_test_support.feed_runtime_fixtures import config as feed_config
     from ..loop_test_support.production_enrollment_fixtures import _seal_recipe_artifacts
     from ..loop_test_support.startup_factory_fixtures import pin, request_for
-    from .test_standalone_native_inputs import _budgets
+    from ..loop_test_support.standalone_inputs_fixtures import _budgets
     from ..loop_test_support.unified_planner_fixtures import profile
     from ..loop_test_support.unified_worker_fixtures import _prompt
     from ..loop_test_support.serving_preparation_fixtures import declaration
-    from .test_serving_preparation_execution import install_observation_fixture
+    from ..loop_test_support.serving_preparation_execution_fixtures import (
+        install_observation_fixture,
+    )
 
     request = request_for(tmp_path, include_candidate=False)
     pid_log = tmp_path / "owned-calibration-pids.txt"

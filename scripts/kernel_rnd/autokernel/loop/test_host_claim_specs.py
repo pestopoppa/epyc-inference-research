@@ -5,7 +5,10 @@ import pytest
 
 from . import host_claim_provider as hcp
 from . import worker_lifecycle as wl
-from .test_host_claim_provider import BOOT, Clock, FakeLockBackend, _request
+from ..loop_test_support.host_claim_provider_fixtures import BOOT
+from ..loop_test_support.host_claim_provider_fixtures import Clock
+from ..loop_test_support.host_claim_provider_fixtures import FakeLockBackend
+from ..loop_test_support.host_claim_provider_fixtures import _request
 from ..loop_test_support.worker_lifecycle_fixtures import MockOwnedContainer
 
 

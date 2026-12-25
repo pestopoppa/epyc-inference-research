@@ -12,6 +12,12 @@ from .. import journal as journal_module
 from ..loop import measurement_capture as capture
 from ..loop import scoped_evidence as evidence
 
+from ..loop import scoped_evidence as E
+from ..loop import validation_claim_receipt as cr
+from . import scoped_evidence_fixtures as _scoped_evidence
+import subprocess
+import sys
+
 
 def _root_repo() -> Path:
     configured = os.environ.get("EPYC_ROOT_REPO")
@@ -238,3 +244,43 @@ def _prospective_fixture_finding(dependency: str = "dep:a"):
             "authority_reference": "prospective-fixture-receipt", "frontier": frontier,
         })
     return project
+
+
+def _sha(label):
+    return hashlib.sha256(label.encode()).hexdigest()
+
+
+def _pair(candidate_measurement_id):
+    def ref(arm):  # labelled fixture claim-grade receipt references
+        return cr.ClaimGradeReceiptReference(f"fixture-{arm}", f"fixture-{arm}.json", _sha(arm))
+    return cr.ClaimGradeReceiptPairReference(ref("anchor"), ref("candidate"), _sha("anchor-m"),
+                                             candidate_measurement_id, _sha("view"))
+
+
+def _register(journal, candidate_measurement_id, claim=None):
+    return journal.register(claim_key=claim or E.ClaimKey.from_dict(_scoped_evidence.claim_dict()),
+                            pair=_pair(candidate_measurement_id), estimator_id="paired_median.v1",
+                            record_class="strict_search", intended_use="screen_out",
+                            fixture_only=True)
+
+
+@pytest.fixture(scope="module")
+def actual_final(tmp_path_factory):
+    # Run the published producer fixture from this exact tested package root,
+    # isolated from loader/cache monkeypatches. It uses tiny owned HTTP children
+    # and synthetic device facts; it never requests hardware/model authority.
+    research = Path(__file__).resolve().parents[4]
+    case_root = tmp_path_factory.mktemp("feed-final-source") / "pytest"
+    environment = dict(os.environ, PYTHONPATH=str(research / "scripts/kernel_rnd"))
+    completed = subprocess.run([sys.executable, "-m", "pytest", "-q",
+        str((Path(__file__).parent.parent / "loop" / "test_native_final_trial.py")),
+        "-k", "actual_child_http_original_issuer_final_pair_capture_and_restart",
+        "--basetemp", str(case_root)], cwd=research, env=environment,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180, check=False)
+    assert completed.returncode == 0, completed.stdout
+    controller = case_root / "test_actual_child_http_origina0/controller"
+    events = [json.loads(line) for line in (controller / "journal/events.jsonl").read_text().splitlines()]
+    native = [event for event in events if event["kind"] == "PLANNED_SERVING_ARM_CAPTURED"]
+    assert len(native) == 4
+    assert sum(event["payload"]["schema"].endswith(".v3") for event in native) == 2
+    return controller, events, native

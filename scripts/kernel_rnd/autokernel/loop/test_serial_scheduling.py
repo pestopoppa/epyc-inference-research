@@ -4,22 +4,7 @@ import pytest
 
 from . import scheduling, serial_scheduling as ss
 from .measurement_capture import ArtifactStore
-from ..loop_test_support.scheduling_fixtures import config, proposal, vector
-
-
-def manifest():
-    return ss.SerialSchedulerManifest.from_dict({
-        "schema": ss.MANIFEST_SCHEMA, "scheduler_id": "serial-fixture",
-        "config": config(noncoverage_slots=2,
-                         capacity=vector(gpus=("mi210_0",), memory=10000)),
-        "targets": {
-            "cpu": proposal("cpu", backend="cpu", target="cpu-revision",
-                            alias="cpu-workload"),
-            "gpu": proposal("gpu", backend="gpu", target="gpu-revision",
-                            alias="gpu-workload",
-                            claims=vector(fraction=0.5, gpus=("mi210_0",), memory=0)),
-        },
-    })
+from ..loop_test_support.scheduling_fixtures import manifest
 
 
 def bindings():

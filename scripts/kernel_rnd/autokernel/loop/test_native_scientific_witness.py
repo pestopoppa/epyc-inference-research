@@ -16,8 +16,11 @@ import pytest
 
 from ..evaluator import correctness
 from ..execution import t0_provider as t0
-from ..execution.test_t0_provider import (
-    FakeClaim, candidate_build, evaluation_request, execution_plan, t0_policy)
+from ..execution.t0_fixtures import FakeClaim
+from ..execution.t0_fixtures import candidate_build
+from ..execution.t0_fixtures import evaluation_request
+from ..execution.t0_fixtures import execution_plan
+from ..execution.t0_fixtures import t0_policy
 from . import native_parent_evidence as npe
 from . import lifecycle_observation as lo
 from . import measurement_capture as mc
@@ -27,6 +30,7 @@ from . import native_scientific_witness as scientific
 from . import observation_binding as ob
 from . import serving
 from ..loop_test_support.native_parent_evidence_fixtures import _case
+from ..loop_test_support.native_witness_fixtures import _link
 
 
 @pytest.fixture
@@ -80,16 +84,6 @@ def original(tmp_path, monkeypatch):
                 policy=t0_policy(), calls=calls, claim=claim)
     yield case
     case["store"].close()
-
-
-def _link(case):
-    context = case["context"]
-    reference = ob.LifecycleObservationReference.from_dict(case["native"]["lifecycle_observation"])
-    return ob.validate_reopened_observation(reference, store=case["store"], expected={
-        "unit_id": context.unit_id, "process_generation_id": context.unit.process_id,
-        "fence_id": context.fence.fence_id, "active_claim_ref": context.binding.active_claim_ref,
-        "container_id": context.binding.container_id,
-        "capture_context": ob._plain(context.binding.worker_binding)}, instrument=context.binding.instrument)
 
 
 def test_original_complete_owning_report_replays_after_claim_release(original):

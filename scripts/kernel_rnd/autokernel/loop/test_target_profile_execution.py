@@ -8,142 +8,21 @@ seeded; the profiler, provider and loaded identities are labelled fixtures.
 """
 from __future__ import annotations
 
-import hashlib
 import json
-import os
-from pathlib import Path
-import stat
-import time
-from types import SimpleNamespace
 
 import pytest
 
-from .. import journal
 from . import actor_preparation_state as state
-from . import campaign_control, scheduling, target_profile_execution as execution
-from . import unified_driver, worker_lifecycle
+from . import campaign_control, target_profile_execution as execution
 from ..loop_test_support.actor_preparation_fixtures import _resolved
 from ..loop_test_support.campaign_control_fixtures import _command
-from ..loop_test_support.unified_driver_fixtures import runtime_driver
-from ..loop_test_support.unified_planner_fixtures import scheduler as make_scheduler
-from ..loop_test_support.worker_lifecycle_fixtures import ReceiptProvider
-
-
-def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def profile_output(loaded, run_id="profile-run-1"):
-    return {
-        "schema": execution.PROFILE_OUTPUT_SCHEMA,
-        "profile_content": {"hotspots": [{"symbol": "kernel_x", "samples": 8}]},
-        "loaded_identity": loaded,
-        "artifact_identity": {"kind": "profile-json", "sha256": "5" * 64},
-        "measurement_carrier": {
-            "schema": "epyc.autokernel.profile_measurement_carrier.v1",
-            "profile_source_id": execution.PROFILE_SOURCE_ID,
-            "validation_source_id": execution.VALIDATION_SOURCE_ID,
-            "run_id": run_id,
-            "profile_claim_tuple": {"claim_id": "profile-claim-1"},
-            "validation_claim_tuple": {"claim_id": "validation-claim-1"},
-        },
-    }
-
-
-def selected_profile_owner(tmp_path: Path, *, return_code: int = 0, stdout: str | None = None,
-                           register: bool = True):
-    """One driver-issued selected profile transition on a real v3 controller."""
-    driver, _fixture_engine, enrolled, target, target_digest = runtime_driver()
-    base_config, _ = make_scheduler()
-    config = scheduling.SchedulerConfig.from_dict(
-        base_config.to_dict() | {"config_id": enrolled.campaign_id})
-    initial = scheduling.initial_state(config, enrolled.campaign_id)
-    engine = scheduling.SchedulerEngine(config, initial)
-    driver.scheduler = engine
-    cost = scheduling.ResourceVector(1.0, (), 0)
-    stage = scheduling.StageProposal(
-        proposal_id="profile:actual", submitted_at=1, backend="cpu",
-        target_revision=target_digest, alias_identity=target.workload_signature,
-        frontier_id=target_digest, production_frontier=True, seed_id=None,
-        stage_class="prerequisite", estimated_duration_seconds=10,
-        estimated_claims=cost, eligible=True, eligibility_ref="2" * 64,
-        reservation_kind=None, full_region=True,
-        compatibility_authority_refs=(), safe_chunking_declared=False)
-    driver.profiles = {}
-    driver.profile_requests = {target_digest: unified_driver.ProfilePreparationRequest.from_dict({
-        "schema": unified_driver.PROFILE_REQUEST_SCHEMA,
-        "target_revision_digest": target_digest, "stage_proposal": stage.to_dict(),
-        "profile_contract": {"schema": unified_driver.PROFILE_CONTRACT_SCHEMA,
-                             "adapter_id": "fixture-profile", "adapter_digest": "9" * 64}})}
-    containers = tmp_path / "containers"
-    containers.mkdir()
-    provider = ReceiptProvider(containers)
-    store = tmp_path / "store"
-    controller = campaign_control.CampaignController(
-        enrolled, store, snapshot_version=3, scheduler_engine=engine,
-        lifecycle_provider=provider, readiness_check=lambda: (True, None))
-    controller.__enter__()
-    controller.apply_command(_command(enrolled, "resume", "resume", 0))
-    driver.controller = controller
-    issued = driver.tick(now=1)
-    selected = driver.materialize_profile(issued)
-    loaded = {
-        "target_revision_digest": target_digest, "model_digest": "1" * 64,
-        "quantization": "fixture", "recipe_digest": "2" * 64,
-        "executable_digest": "3" * 64, "dso_digest": "4" * 64}
-    output = profile_output(loaded)
-    body = json.dumps(output) if stdout is None else stdout
-    profiler = tmp_path / "fake-profiler"
-    profiler.write_text(
-        "#!/usr/bin/env python3\nprint(" + repr(body) + ")\nraise SystemExit("
-        + str(return_code) + ")\n")
-    profiler.chmod(profiler.stat().st_mode | stat.S_IXUSR)
-    mechanism = execution.ProfileMechanism(
-        "fixture-profile", profiler, _sha(profiler), tmp_path,
-        {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, loaded, 1.0, 0.5, 4096)
-    producer = execution.TargetProfileExecution(controller=controller, mechanism=mechanism)
-    if register:
-        controller.register_target_profile_producer(producer)
-    return SimpleNamespace(
-        driver=driver, controller=controller, issued=issued, selected=selected,
-        producer=producer, mechanism=mechanism, loaded=loaded, output=output,
-        target=target_digest, store=store, provider=provider, enrolled=enrolled,
-        config=config, initial=initial, engine=engine)
-
-
-def prepare_selected(owner, producer=None, *, selected_work="selected"):
-    now = time.monotonic()
-    work = owner.selected
-    return (producer or owner.producer).prepare(
-        profile_request=work.profile_request.to_dict(), catalog_id=work.catalog_id,
-        transition_id=work.transition_id, stage_plan_digest=work.stage_plan_digest,
-        clock_domain=worker_lifecycle.monotonic_clock_domain(),
-        verified_at=now, valid_until=now + 30.0,
-        selected_work=work if selected_work == "selected" else selected_work)
-
-
-def _journal_rows(owner):
-    return journal.Journal(str(owner.store / "journal"),
-                           campaign_id=owner.enrolled.campaign_id).read_all()
-
-
-def _held_events(owner):
-    return [row.payload for row in _journal_rows(owner)
-            if row.kind == journal.KIND_WORKER_LIFECYCLE
-            and row.payload["event"] == "OWNED_HELD_RECEIPT_RETAINED"]
-
-
-def _assert_spent_without_profile(owner):
-    controller = owner.controller
-    assert not controller._actor_profile_execution_reservations
-    held, terminal = next(iter(controller._actor_profile_execution_settlements.values()))
-    [retained] = _held_events(owner)
-    assert retained["request_id"] == terminal.request_id
-    assert held.to_dict() == retained["data"]["receipt"]
-    assert held.ended_at - held.started_at > 0
-    assert held.proposal_id == owner.selected.selection.proposal.proposal_id
-    assert not any(row.kind == journal.KIND_ACTOR_PREPARATION
-                   and row.payload["event"] == "PROFILE_VERIFIED" for row in _journal_rows(owner))
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
+    selected_profile_owner,
+    prepare_selected,
+    _held_events,
+    _assert_spent_without_profile,
+    exercise_owned_profiler,
+)
 
 
 def test_absent_profile_mechanism_is_visible_unsupported(tmp_path):
@@ -154,39 +33,7 @@ def test_absent_profile_mechanism_is_visible_unsupported(tmp_path):
 
 @pytest.mark.parametrize("return_code", [0, 7])
 def test_selected_profile_requires_success_after_binding_held_cost(tmp_path, return_code):
-    owner = selected_profile_owner(tmp_path, return_code=return_code)
-    controller = owner.controller
-    if return_code:
-        with pytest.raises(execution.ProfileExecutionRefused,
-                           match="terminal was not successful"):
-            prepare_selected(owner)
-        _assert_spent_without_profile(owner)
-        controller.close()
-        return
-    receipt = prepare_selected(owner)
-    assert not controller._actor_profile_execution_reservations
-    assert len(_held_events(owner)) == 1
-    assert controller.verified_target_profile(
-        request={"unused": "actor request"}, request_digest="9" * 64,
-        stage_plan_digest="0" * 64, campaign_digest=controller.config_digest,
-        target_revision_digest=owner.target, now=time.monotonic(),
-        clock_domain=worker_lifecycle.monotonic_clock_domain()) == receipt
-    assert receipt.target_profile_digest == state.digest({
-        "profile_content": owner.output["profile_content"], "loaded_identity": owner.loaded,
-        "artifact_identity": owner.output["artifact_identity"]})
-    [published] = [row.payload for row in _journal_rows(owner)
-                   if row.kind == journal.KIND_ACTOR_PREPARATION]
-    assert published["event"] == "PROFILE_VERIFIED"
-    assert published["catalog_id"] == owner.selected.catalog_id
-    assert published["transition_id"] == owner.selected.transition_id
-    controller.close()
-    with campaign_control.CampaignController(
-            owner.enrolled, owner.store, snapshot_version=3,
-            scheduler_engine=scheduling.SchedulerEngine(owner.config, owner.initial),
-            readiness_check=lambda: (True, None)) as recovered:
-        replayed = recovered.current_actor_profile(owner.target)
-        assert replayed is not None
-        assert replayed.target_profile_digest == receipt.target_profile_digest
+    exercise_owned_profiler(tmp_path, return_code)
 
 
 def test_malformed_profile_output_settles_spent_cost_without_profile(tmp_path):

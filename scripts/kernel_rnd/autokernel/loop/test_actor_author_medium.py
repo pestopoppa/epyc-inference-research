@@ -289,7 +289,7 @@ class ActionRuleGitNexus(unittest.TestCase):
     """The GitNexus sentence: repo derived from the anchor worktree, allowed by the guard."""
 
     def setUp(self):
-        from autokernel.loop import test_actor_seat_trim_guard as guard
+        from ..loop_test_support import actor_seat_fixtures as guard
         self.guard = guard
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)

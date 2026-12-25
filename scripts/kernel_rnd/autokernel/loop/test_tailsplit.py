@@ -247,7 +247,8 @@ def test_candidate_with_its_own_shape_class_keeps_it(tmp_path):
 def _knob_tail(tmp_path, snapshot=None, recipe=True):
     import copy
     from autokernel.loop import seed, serving
-    from autokernel.loop.test_serving_knobs import MODEL, REGISTRY
+    from ..loop_test_support.serving_knob_measure_fixtures import MODEL
+    from ..loop_test_support.serving_knob_measure_fixtures import REGISTRY
     reg = copy.deepcopy(REGISTRY)
     reg["server_mode"]["architect_critic"] = reg["server_mode"].pop("srv")
     seed.install(tmp_path)   # the shipped *.serving-knob.json lands in <store>/inbox beside its planner-visible .md

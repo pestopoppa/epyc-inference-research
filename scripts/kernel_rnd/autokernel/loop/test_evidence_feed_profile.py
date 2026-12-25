@@ -35,9 +35,9 @@ def actual_profile(tmp_path_factory):
 import json
 from pathlib import Path
 import sys
-from autokernel.loop.test_cpu_profile_runtime import _start, fixture
-from ..loop_test_support.profile_preparation_runtime_fixtures import (
-    _fixture as profile_fixture, _start as profile_start)
+from autokernel.loop_test_support.cpu_profile_runtime_fixtures import fixture
+from autokernel.loop_test_support.profile_preparation_runtime_fixtures import (
+    _fixture as profile_fixture, _start)
 
 root, output = Path(sys.argv[1]), Path(sys.argv[2])
 materialized, registry, _target, config, _events, _request = fixture(root)
@@ -62,7 +62,7 @@ for index in range(2):
     failed_root.mkdir()
     materialized, registry, *_ = profile_fixture(
         failed_root, malformed=("schema", "invalid-profile-output"), selected_provider=True)
-    controller, runtime = profile_start(materialized, registry)
+    controller, runtime = _start(materialized, registry)
     try:
         result = runtime.tick()
         assert result.status == "settled" and result.execution_receipt["disposition"] == "failed"

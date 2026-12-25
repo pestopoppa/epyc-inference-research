@@ -12,31 +12,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from . import discovery_screen, experiment_plan as ep, standalone_inputs as inputs
+from . import experiment_plan as ep, standalone_inputs as inputs
 from . import unified_driver as driver, unified_planner as planner
 from ..loop_test_support.driver_execution_fixtures import _command
-from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from ..loop_test_support.feed_runtime_fixtures import binding as feed_binding
 from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider
-from .test_standalone_native_inputs import native_document
-from .test_unified_driver_plan_versions import _stack
-
-
-def _discovery(plan, marker="all"):
-    row = plan.to_dict()
-    if marker != "protocol_only":
-        declared = plan_dict(phase="discovery", record_class="discovery_screen",
-                             intended_use="nominate", n=3, paired=False)
-        row.update({key: declared[key] for key in (
-            "phase", "record_class", "intended_use", "stopping", "expected_units")})
-        units = [unit for arm in ("anchor", "candidate")
-                 for unit in row["expected_units"] if unit["arm"] == arm]
-        for index, unit in enumerate(units):
-            unit["order_index"] = index
-        row["expected_units"] = units
-    row["protocol_ref"] = ("fixture-other-discovery" if marker == "phase_only"
-                           else discovery_screen.A2_PROTOCOL)
-    return ep.ExperimentPlan.from_dict(row)
+from ..loop_test_support.standalone_inputs_fixtures import native_document
+from ..loop_test_support.unified_driver_fixtures import _stack
+from ..loop_test_support.discovery_plan_fixtures import _discovery, _reason
 
 
 def _clone(seed, *, plans, profiles=None, executable_work_kinds=None):
@@ -48,10 +31,6 @@ def _clone(seed, *, plans, profiles=None, executable_work_kinds=None):
         profile_requests=seed.profile_requests, actor_identities=seed.actor_identities,
         native_artifact_sink_ref=seed.sink_ref, execution_inputs=seed.execution_inputs,
         executable_work_kinds=executable_work_kinds)
-
-
-def _reason(plan):
-    return f"target:{plan.target_revision}:discovery_unit:executor_unavailable"
 
 
 @pytest.mark.parametrize("version", [1, 2])

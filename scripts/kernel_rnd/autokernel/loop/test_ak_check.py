@@ -30,8 +30,8 @@ import unittest
 from unittest import mock
 
 from autokernel.loop import ak_check, actor_opencode_config as aoc, actors, pipeline
-from autokernel.loop import test_actor_context as fx
-from autokernel.loop.test_actor_seat_trim_guard import _Opencode
+from ..loop_test_support import actor_context_fixtures as fx
+from ..loop_test_support.actor_seat_fixtures import _Opencode
 
 
 def _git(repo: Path, *args: str) -> str:

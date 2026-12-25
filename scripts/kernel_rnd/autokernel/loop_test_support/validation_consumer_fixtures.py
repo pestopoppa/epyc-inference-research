@@ -21,6 +21,17 @@ from . import measurement_capture_fixtures as _measurement_capture
 from . import native_capture_control_fixtures as _native_capture_control
 from . import planned_serving_fixtures as _planned_serving
 
+from contextlib import contextmanager
+import hashlib
+from types import SimpleNamespace
+import pytest
+from ..loop import feed_runtime as feed
+from ..loop import observation_binding as ob
+from ..loop import validation_claim_receipt as cr
+from ..loop import validation_projection_source as current
+from ..loop import validation_semantic_adapter as sa
+from . import evidence_feed_fixtures as _evidence_feed
+
 
 def _calibration() -> ep.CalibrationReceipt:
     value = _experiment_plan.receipt_dict(unit="process")
@@ -219,3 +230,71 @@ def _evidence(row, captures, calibration):
     candidate_id, candidate = captures["candidate"]
     return vc.NativeRowEvidence(row.row_id, anchor_id, anchor, candidate_id, candidate,
                                 calibration)
+
+
+@pytest.fixture(scope="module")
+def real(actual_final, tmp_path_factory):
+    controller, _, native = actual_final
+    root = _evidence_feed._root_repo()
+    source = mc.ArtifactStore(controller / "unified-native-artifacts")
+    receipts = mc.ArtifactStore(tmp_path_factory.mktemp("current-semantic-receipts"))
+    events = {event["payload"]["carrier"]["arm"]: event for event in native
+              if event["payload"]["schema"] == current.CAPTURE_SCHEMA}
+    assert set(events) == {"anchor", "candidate"}
+    instrument = events["anchor"]["payload"]["carrier"]["loaded_instrument"]["artifact"]
+    original = mc._plain(source.read(instrument["locator"], instrument["sha256"]))
+    expected = original["used_constants"]["producer_source_closure"]
+    # Final-receipt semantics own the seven-file v2 closure independently of
+    # the feed's current v3 profile projection closure.
+    pins = {path: hashlib.sha256((root / path).read_bytes()).hexdigest()
+            for path in feed.ROOT_SOURCES_V2}
+    closure = sa.ProjectionSourceClosure("80f4f60b5de46825b0e2488bced4a085bd8f58ad", pins, expected)
+    projection = sa.PinnedRootProjection(root, source_closure=closure)
+    refs, bodies = {}, {}
+    for arm, event in events.items():
+        artifact = source.write("original-semantic-source-event", event)
+        refs[arm] = projection.produce_receipt(source_store=source, source_locator=artifact.locator,
+            source_sha256=artifact.sha256, receipt_store=receipts)
+        bodies[arm] = projection.reopen_receipt(reference=refs[arm], source_store=source,
+                                              receipt_store=receipts)
+    view = events["anchor"]["payload"]["carrier"]["admissible_view"]
+    pair = cr.ClaimGradeReceiptPairReference(refs["anchor"], refs["candidate"],
+        events["anchor"]["record_id"], events["candidate"]["record_id"], view["view_digest"])
+    try:
+        yield {"root": root, "source": source, "receipts": receipts, "closure": closure,
+            "projection": projection, "pair": pair, "bodies": bodies, "events": events,
+            "controller": controller}
+    finally:
+        source.close()
+        receipts.close()
+
+
+def _shaped(real, plan, view, warrant):
+    def measured(body):
+        return ob._freeze(ob._plain(body) | {"projection": {"status": "measurement",
+            "source_grade": "Witnessed", "trace_grade": "Attested"}})
+    return sa.ReopenedClaimReceiptPair(plan, view, measured(real["bodies"]["anchor"]),
+        measured(real["bodies"]["candidate"]), {}, {}, warrant)
+
+
+@contextmanager
+def _qualified_service(real, tmp_path, monkeypatch, *, use="validate"):
+    """Planned-serving plan/view/calibration (hermetic) + actual receipt pair relabelled onto it."""
+    producer = control.CampaignController(_campaign_control._resolved(), tmp_path / "producer-service")
+    producer.__enter__()
+    calibration = _calibration()
+    try:
+        plan, captures, _validator, capture_store, dsos = _produce(
+            producer, tmp_path, calibration, plan_updates={"intended_use": use})
+        capture_store.close()
+    finally:
+        producer.close()
+    value = vc.plan_view(captures["candidate"][1]["carrier"])
+    view = ep.AdmissibleUnitView(**{k: v for k, v in value.items() if k != "selected_rows"},
+        selected_rows=tuple(ep.RawUnit.from_dict(item) for item in value["selected_rows"]))
+    shaped = _shaped(real, plan, view, current.ProducerProvenance(True, ()))
+    monkeypatch.setattr(sa.RegisteredClaimGradeVerifier, "reopen_pair", lambda _self, _pair: shaped)
+    comparator, chain = _candidate_chain(plan, 1, dsos=dsos)
+    production, rows = _row(plan, chain[-1], comparator)
+    yield SimpleNamespace(plan=plan, calibration=calibration, comparator=comparator,
+                          candidate=chain[-1], production=production, rows=rows, git=_candidate_transactions.FakeGitBackend())

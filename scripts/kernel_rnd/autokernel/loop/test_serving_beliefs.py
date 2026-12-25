@@ -151,28 +151,6 @@ def test_compact_export_still_refuses_a_true_over_budget_body(tmp_path, monkeypa
     assert not (tmp_path / "beliefs").exists()
 
 
-def _strict_reader(monkeypatch, *, required=True):
-    import importlib
-    import os
-    from pathlib import Path
-    root = os.environ.get("EPYC_ROOT_REPO") or os.environ.get("EPYC_ROOT")
-    if not root:
-        if not required:
-            return None
-        pytest.skip("named ROOT required for producer/strict-reader integration")
-    expected = Path(root).resolve() / "scripts/vidya/adapters/autokernel_legacy_serving.py"
-    monkeypatch.syspath_prepend(str(expected.parents[1]))
-    reader = importlib.import_module("adapters.autokernel_legacy_serving")
-    assert Path(reader.__file__).resolve() == expected
-    return reader
-
-
-def _read_final(reader, path):
-    raw = path.read_bytes()
-    return reader.native_rows_v2(json.loads(raw), receipt_locator=f"autokernel:{path}",
-                                 receipt_sha256=hashlib.sha256(raw).hexdigest())
-
-
 def test_tripwire_final_boundary_exports_and_ingests_original_values(tmp_path, monkeypatch):
     from . import run, same_code_tripwire
     reader = _strict_reader(monkeypatch)
@@ -338,6 +316,7 @@ def test_final_annotation_seal_fault_keeps_original_warrant_and_numeric_result(m
 # ---- SL-2: target_sample_steps_est block (estimated verifier steps/s, reporting only) ----
 import os
 from pathlib import Path
+from ..loop_test_support.serving_beliefs_fixtures import _strict_reader, _read_final
 
 _ROOT_READER = Path(os.environ.get("EPYC_ROOT", "/workspace")) / "scripts/vidya/adapters/autokernel_legacy_serving.py"
 _ROOT_READER_FALLBACK = Path("/mnt/raid0/llm/worktrees/vidya-vb-sl2-steps/scripts/vidya/adapters/autokernel_legacy_serving.py")

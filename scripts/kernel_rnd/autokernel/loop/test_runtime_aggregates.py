@@ -10,9 +10,13 @@ import pytest
 from . import campaign_control as cc, runtime_aggregates as A, serving_preparation as prep
 from . import standalone_runtime as sr
 from ..loop_test_support.standalone_runtime_fixtures import _runtime
-from ..loop_test_support.profile_preparation_runtime_fixtures import _fixture, _start, _unresolved_settlement
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
+    _fixture,
+    _start,
+    _unresolved_settlement,
+)
 from ..loop_test_support.feed_runtime_fixtures import opened_owner
-from . import test_serving_preparation_execution as calibration_cases
+from ..loop_test_support import serving_preparation_execution_fixtures as calibration_cases
 
 
 def _fail(*_args, **_kwargs):
@@ -163,8 +167,8 @@ def test_actual_calibration_caches_follow_settlement_not_orphan_artifacts(tmp_pa
     previous = sys.getprofile()
     sys.setprofile(observe)
     try:
-        case = (calibration_cases.test_actual_observed_placement_failure_uses_only_predeclared_pair_retry
-                if contamination else calibration_cases.test_actual_public_v3_child_collection_settlement_and_numeric_pool)
+        case = (calibration_cases.exercise_placement_retry
+                if contamination else calibration_cases.exercise_public_child_collection)
         case(tmp_path, monkeypatch)
     finally:
         sys.setprofile(previous)
@@ -249,7 +253,8 @@ def test_installed_codec_bounds_and_source_identity_exclude_cache_state(tmp_path
 def test_actual_actor_finish_is_not_scheduler_settlement_and_replays_without_relaunch(tmp_path):
     import os
     from . import actor_lifecycle, actor_preparation, scheduling, unified_driver as ud, worker_lifecycle as wl
-    from .test_source_build_execution import _profiled_build_runtime, _plan
+    from ..loop_test_support.source_build_execution_fixtures import _profiled_build_runtime
+    from ..loop_test_support.source_build_execution_fixtures import _plan
     from ..loop_test_support.actor_preparation_fixtures import _budgets
     work = tmp_path / "declared-work"
     work.mkdir()

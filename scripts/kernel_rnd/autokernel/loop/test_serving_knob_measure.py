@@ -8,41 +8,15 @@ import pytest
 
 from . import serving_knob_measure as m
 from .serving_knobs import KnobError, ScreeningInvalid
+from ..loop_test_support.serving_knob_measure_fixtures import GIB, burst_unit, cell, arm_run, runs
 
 HERE = Path(__file__).parent
 BURST_SAMPLE = HERE / "testdata" / "serving_knob_burst_sample.jsonl"       # first 3 REAL launches of the floor row
 BURST_REAL = Path("/mnt/raid0/llm/tmp/ak-27b-served-np4-floor-gpu-20261124/out/results.jsonl")
 BURST_RESULT = Path("/mnt/raid0/llm/tmp/ak-27b-served-np4-floor-gpu-20261124/out/RESULT.json")
-GIB = 1 << 30
-
-
 # --- builders in the rows' own shapes ---
-def burst_unit(agg=30.0, accepted=280, ms_per_tok=40.0, *, valid=True, why="ok", vram=50 * GIB, invalid_why=()):
-    reqs = [{"predicted_n": 384, "predicted_ms": 384 * ms_per_tok * (1 + 0.05 * k), "draft_n": 700,
-             "draft_n_accepted": accepted, "prompt_n": 3824} for k in range(4)]
-    return {"uid": "launch-1-a0", "arm": "A", "why": why, "reaped": True, "valid": valid, "invalid_why": list(invalid_why),
-            "rec": {"aggregate_tok_s": agg, "requests": reqs, "prompt_n": [3824] * 4, "predicted_n": [384] * 4},
-            "res": {"resident": True, "own_vram_b": vram}, "res_post": {"resident": True, "own_vram_b": vram}}
-
-
 def burst(n=3, **kw):
     return m.parse_burst_results([burst_unit(agg=kw.pop("agg", 30.0) + i * 0.1, **kw) for i in range(n)])
-
-
-def cell(agg, tps=3.0, itl=0.4):
-    return {"K": 4, "valid": True, "invalid_why": [], "aggregate_tok_s": agg, "per_request_decode_tok_s_p50": agg / 4,
-            "tokens_per_verify_step": tps, "ttft_p95_s": 20.0, "itl_p95_s": itl, "n_completed": 30}
-
-
-def arm_run(label, k1, k4, *, tps=3.0, valid=True, probe=None, ready=True, alive=True, oom=None, vram=50 * GIB):
-    return {"kind": "arm_run", "label": label, "arm": label, "valid": valid, "invalid_why": [] if valid else ["x"],
-            "cells": {"1": cell(k1, tps), "2": cell((k1 + k4) / 2, tps), "4": cell(k4, tps)}, "probe": {"garbage": probe},
-            "info": {"ready": ready, "alive": alive, "oom_line": oom, "residency": {"resident": True, "own_vram_b": vram}}}
-
-
-def runs(*a, n=3, **kw):
-    """n valid units of one label (min_steady_units defaults to 3)."""
-    return [arm_run(*a, **kw) for _ in range(n)]
 
 
 CAP = 64.0

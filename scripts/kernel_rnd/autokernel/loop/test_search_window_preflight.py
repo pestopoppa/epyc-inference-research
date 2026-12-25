@@ -8,10 +8,7 @@ from pathlib import Path
 import pytest
 
 from ..resource import preflight as pf
-
-
-def _stat(pid, parent):
-    return f"{pid} (fixture) " + " ".join(["S", str(parent)] + ["0"] * 17 + ["123"] + ["0"] * 12)
+from ..loop_test_support.search_window_fixtures import _stat
 
 
 def _fixture(tmp_path, holder):

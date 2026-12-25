@@ -285,7 +285,8 @@ def test_surface_compare_calibrates_the_target_floor_once_then_gates(tmp_path, m
     receipt = serving_beliefs.export(tmp_path / "exports", {"comparison": row},
         campaign_id="synthetic-longctx", epoch="fixture", recorded_at="2026-10-31T01:00:00Z")
     assert receipt.is_file()
-    from .test_serving_beliefs import _strict_reader, _read_final
+    from ..loop_test_support.serving_beliefs_fixtures import _strict_reader
+    from ..loop_test_support.serving_beliefs_fixtures import _read_final
     reader = _strict_reader(monkeypatch, required=False)
     if reader is not None:
         projected, = _read_final(reader, receipt)

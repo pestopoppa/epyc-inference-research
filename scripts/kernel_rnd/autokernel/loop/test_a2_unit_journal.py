@@ -14,8 +14,13 @@ from . import a2_execution_state as AX
 from . import a2_unit_permit as P
 from . import a2_unit_transport as T
 from . import campaign_control
-from .test_a2_execution_state import FRAME, PLAN, _transition
-from .test_a2_unit_permit import EXEC, PRODUCER, RESULT, _chain
+from ..loop_test_support.a2_state_fixtures import FRAME
+from ..loop_test_support.a2_state_fixtures import PLAN
+from ..loop_test_support.a2_state_fixtures import _transition
+from ..loop_test_support.a2_state_fixtures import EXEC
+from ..loop_test_support.a2_state_fixtures import PRODUCER
+from ..loop_test_support.a2_state_fixtures import RESULT
+from ..loop_test_support.a2_state_fixtures import _chain
 from ..loop_test_support.campaign_control_fixtures import _resolved
 
 K = J.KIND_A2_RUNTIME_EXECUTION

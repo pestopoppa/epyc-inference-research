@@ -9,7 +9,8 @@ import pytest
 from . import campaign_control as cc, standalone_runtime as sr
 from ..loop_test_support.driver_execution_fixtures import _owned_stack
 from ..loop_test_support.standalone_runtime_fixtures import _runtime, _reopen_runtime
-from .test_discovery_runtime_guard import _discovery, _reason
+from ..loop_test_support.discovery_plan_fixtures import _discovery
+from ..loop_test_support.discovery_plan_fixtures import _reason
 from ..loop_test_support.profile_preparation_runtime_fixtures import _fixture, _start
 
 

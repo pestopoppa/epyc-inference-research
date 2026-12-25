@@ -8,7 +8,7 @@ import pytest
 
 from . import evidence_feed, feed_runtime as F, installed_receipt_feed as I
 from . import scoped_evidence as E
-from .test_comparison_receipt_journal import _register
+from ..loop_test_support.evidence_feed_fixtures import _register
 from ..loop_test_support.evidence_feed_fixtures import _native_event, _root_repo
 from ..loop_test_support.feed_runtime_fixtures import binding, config
 from ..loop_test_support.scoped_evidence_fixtures import invalidation

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from ..loop import scheduling as S
 
+from ..loop import serial_scheduling as ss
+
 
 def vector(*, fraction=1.0, gpus=(), memory=1000):
     return {"schema": S.VECTOR_SCHEMA, "physical_region_fraction": fraction,
@@ -50,3 +52,18 @@ def receipt(prop, name="r", *, start=0.0, end=5.0, fraction=0.5, gpus=(),
             "gpu_device_ids": list(gpus), "memory_reservation_bytes": memory,
             "affinity_cores": list(affinity),
             "beneficiary_shares": shares or {prop["proposal_id"]: 1.0}}
+
+
+def manifest():
+    return ss.SerialSchedulerManifest.from_dict({
+        "schema": ss.MANIFEST_SCHEMA, "scheduler_id": "serial-fixture",
+        "config": config(noncoverage_slots=2,
+                         capacity=vector(gpus=("mi210_0",), memory=10000)),
+        "targets": {
+            "cpu": proposal("cpu", backend="cpu", target="cpu-revision",
+                            alias="cpu-workload"),
+            "gpu": proposal("gpu", backend="gpu", target="gpu-revision",
+                            alias="gpu-workload",
+                            claims=vector(fraction=0.5, gpus=("mi210_0",), memory=0)),
+        },
+    })

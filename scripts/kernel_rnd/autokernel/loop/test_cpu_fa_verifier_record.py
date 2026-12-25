@@ -14,7 +14,10 @@ import pytest
 
 from . import cpu_fa_reference as fa
 from .cpu_fa_verifier_record import canonical, digest
-from .test_cpu_fa_route import _builds, _fake_runner, _recipe, _write_capture_fixture
+from ..loop_test_support.cpu_fa_fixtures import _builds
+from ..loop_test_support.cpu_fa_fixtures import _fake_runner
+from ..loop_test_support.cpu_fa_fixtures import _recipe
+from ..loop_test_support.cpu_fa_fixtures import _write_capture_fixture
 
 
 @lru_cache(maxsize=1)
