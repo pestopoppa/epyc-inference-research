@@ -1,0 +1,436 @@
+diff --git a/src/llama-kv-compress.cpp b/src/llama-kv-compress.cpp
+index 02b6d4b49..f5c916fd3 100644
+--- a/src/llama-kv-compress.cpp
++++ b/src/llama-kv-compress.cpp
+@@ -25,10 +25,12 @@
+ // RoPE helpers (inverse + averaged forward)
+ // ---------------------------------------------------------------------------
+ 
+-static void rope_inverse(float * out, const float * x, int d_head, float theta_base, int pos) {
+-    const int half = d_head / 2;
++// d_rot <= d_head: only the first d_rot dims rotate (partial rotary, e.g. qwen35: 64 of 256); the rest pass through
++static void rope_inverse(float * out, const float * x, int d_head, int d_rot, float theta_base, int pos) {
++    const int half = d_rot / 2;
++    for (int i = d_rot; i < d_head; i++) out[i] = x[i];
+     for (int i = 0; i < half; i++) {
+-        float freq = 1.0f / powf(theta_base, (float)(2 * i) / (float)d_head);
++        float freq = 1.0f / powf(theta_base, (float)(2 * i) / (float)d_rot);
+         float angle = (float)pos * freq;
+         float cos_a = cosf(angle);
+         float sin_a = sinf(angle);
+@@ -37,12 +39,12 @@ static void rope_inverse(float * out, const float * x, int d_head, float theta_b
+     }
+ }
+ 
+-static void rope_avg_cos_sin(float * avg_cos, float * avg_sin, int d_head,
++static void rope_avg_cos_sin(float * avg_cos, float * avg_sin, int d_rot,
+                              float theta_base, int pos_start, int n_future) {
+-    const int half = d_head / 2;
++    const int half = d_rot / 2;
+     for (int i = 0; i < half; i++) {
+         float sum_cos = 0.0f, sum_sin = 0.0f;
+-        float freq = 1.0f / powf(theta_base, (float)(2 * i) / (float)d_head);
++        float freq = 1.0f / powf(theta_base, (float)(2 * i) / (float)d_rot);
+         for (int p = pos_start; p < pos_start + n_future; p++) {
+             float angle = (float)p * freq;
+             sum_cos += cosf(angle);
+@@ -54,8 +56,9 @@ static void rope_avg_cos_sin(float * avg_cos, float * avg_sin, int d_head,
+ }
+ 
+ static void rope_apply_avg(float * out, const float * x,
+-                           const float * avg_cos, const float * avg_sin, int d_head) {
+-    const int half = d_head / 2;
++                           const float * avg_cos, const float * avg_sin, int d_head, int d_rot) {
++    const int half = d_rot / 2;
++    for (int i = d_rot; i < d_head; i++) out[i] = x[i];
+     for (int i = 0; i < half; i++) {
+         out[i]        = x[i] * avg_cos[i] - x[i + half] * avg_sin[i];
+         out[i + half] = x[i] * avg_sin[i] + x[i + half] * avg_cos[i];
+@@ -85,6 +88,16 @@ static void extract_layer_kv_f32(
+     const size_t row_bytes_k = ggml_row_size(k_tensor->type, row_size);
+     const size_t row_bytes_v = ggml_row_size(v_tensor->type, row_size);
+ 
++    if (!rows && k_tensor->type == GGML_TYPE_F16 && v_tensor->type == GGML_TYPE_F16 &&
++            k_tensor->nb[1] == row_bytes_k && v_tensor->nb[1] == row_bytes_v) {
++        std::vector<ggml_fp16_t> buf(total);
++        ggml_backend_tensor_get(k_tensor, buf.data(), 0, total * sizeof(ggml_fp16_t));
++        ggml_fp16_to_fp32_row(buf.data(), k_out.data(), total);
++        ggml_backend_tensor_get(v_tensor, buf.data(), 0, total * sizeof(ggml_fp16_t));
++        ggml_fp16_to_fp32_row(buf.data(), v_out.data(), total);
++        return;
++    }
++
+     std::vector<uint8_t> row_buf(std::max(row_bytes_k, row_bytes_v));
+ 
+     for (int p = 0; p < n_kv; p++) {
+@@ -126,7 +139,7 @@ static void extract_layer_kv_f32(
+ 
+ static std::vector<float> score_layer(
+         const float * k_data, const float * v_data, const int * positions,
+-        int n_kv, int n_kv_heads, int d_head, float theta_base,
++        int n_kv, int n_kv_heads, int d_head, int d_rot, float theta_base,
+         int n_q_heads, const llama_kv_compress_params & cfg) {
+ 
+     const int n_active = n_kv - cfg.n_sink;
+@@ -144,7 +157,7 @@ static std::vector<float> score_layer(
+         for (int h = 0; h < n_kv_heads; h++) {
+             const float * k_pos = k_data + p * stride_pos + h * stride_head;
+             float * k_out = k_prerope.data() + idx * stride_pos + h * stride_head;
+-            rope_inverse(k_out, k_pos, d_head, theta_base, positions[p]);
++            rope_inverse(k_out, k_pos, d_head, d_rot, theta_base, positions[p]);
+             for (int d = 0; d < d_head; d++) {
+                 mu[h * d_head + d] += k_out[d];
+             }
+@@ -153,13 +166,13 @@ static std::vector<float> score_layer(
+     for (auto & v : mu) v /= (float)n_active;
+ 
+     // Step 2: Apply averaged forward RoPE to mean
+-    std::vector<float> avg_cos(d_head / 2), avg_sin(d_head / 2);
+-    rope_avg_cos_sin(avg_cos.data(), avg_sin.data(), d_head, theta_base, n_kv, cfg.n_future);
++    std::vector<float> avg_cos(d_rot / 2), avg_sin(d_rot / 2);
++    rope_avg_cos_sin(avg_cos.data(), avg_sin.data(), d_rot, theta_base, n_kv, cfg.n_future);
+ 
+     std::vector<float> mu_rotated(n_kv_heads * d_head);
+     for (int h = 0; h < n_kv_heads; h++) {
+         rope_apply_avg(mu_rotated.data() + h * d_head, mu.data() + h * d_head,
+-                       avg_cos.data(), avg_sin.data(), d_head);
++                       avg_cos.data(), avg_sin.data(), d_head, d_rot);
+     }
+ 
+     // Step 2b: Covariance (optional)
+@@ -280,10 +293,9 @@ std::vector<float> llama_kv_compress_score(
+ 
+     const llama_model * model = llama_get_model(ctx);
+     const int n_layers   = llama_model_n_layer(model);
+-    const int n_kv_heads = llama_model_n_head_kv(model);
+-    const int n_q_heads  = llama_model_n_head(model);
+-    const int d_head     = llama_model_n_embd(model) / n_q_heads;
+-    const float theta    = get_theta_base(model);
++    const llama_hparams & hp = model->hparams;
++    // theta: the model's own training base (the GGUF key list below only knew a few arch names; qwen35 fell back to 1e6)
++    const float theta    = hp.rope_freq_base_train > 0.0f ? hp.rope_freq_base_train : get_theta_base(model);
+ 
+     llama_pos pos_max = llama_memory_seq_pos_max(mem, seq_id);
+     if (pos_max < 0) return {};
+@@ -307,19 +319,41 @@ std::vector<float> llama_kv_compress_score(
+ 
+     std::vector<float> scores(n_kv, 0.0f);
+ 
++    // Bound parallel scoring to four resident layers. Read KV on the context thread
++    // and reduce layer scores in their original order.
++    std::vector<std::vector<float>> per_layer(attn_layers.size());
++    std::vector<std::thread> workers;
+     for (size_t li = 0; li < attn_layers.size(); li++) {
+         int il = attn_layers[li];
+         float w = has_weights ? params.layer_weights[std::min(li, params.layer_weights.size() - 1)] : 1.0f;
+-        weight_sum += w;
+ 
+         std::vector<float> k_data, v_data;
+-        extract_layer_kv_f32(kvc, il, n_kv, n_kv_heads, d_head, k_data, v_data);
++        // per-layer geometry from hparams: hybrid models (qwen35) have recurrent layers with n_head_kv = 0 and a head dim
++        // (key_length 256) that is NOT n_embd / n_head, and rotate only n_rot dims
++        const int n_kv_heads = (int) hp.n_head_kv(il);
++        const int n_q_heads  = (int) hp.n_head(il);
++        const int d_head     = (int) hp.n_embd_head_k(il);
++        const int d_rot      = std::min(d_head, (int) hp.n_rot(il)) & ~1;
++        if (n_kv_heads <= 0 || n_q_heads <= 0 || d_head <= 0 || d_rot <= 0 || (int) hp.n_embd_head_v(il) != d_head) continue;
++        weight_sum += w;
+ 
+-        auto layer_scores = score_layer(
+-            k_data.data(), v_data.data(), positions.data(),
+-            n_kv, n_kv_heads, d_head, theta, n_q_heads, params);
++        extract_layer_kv_f32(kvc, il, n_kv, n_kv_heads, d_head, k_data, v_data);
+ 
+-        for (int p = 0; p < n_kv; p++) scores[p] += layer_scores[p] * w;
++        workers.emplace_back([&, li, n_kv_heads, d_head, d_rot, n_q_heads, w,
++                              k = std::move(k_data), v = std::move(v_data)] {
++            auto values = score_layer(k.data(), v.data(), positions.data(), n_kv,
++                    n_kv_heads, d_head, d_rot, theta, n_q_heads, params);
++            for (float & value : values) value *= w;
++            per_layer[li] = std::move(values);
++        });
++        if (workers.size() == 4) {
++            for (auto & worker : workers) worker.join();
++            workers.clear();
++        }
++    }
++    for (auto & worker : workers) worker.join();
++    for (const auto & layer : per_layer) {
++        for (size_t p = 0; p < layer.size(); ++p) scores[p] += layer[p];
+     }
+ 
+     if (weight_sum > 0.0f) {
+@@ -398,27 +432,115 @@ int llama_kv_compress_evict(
+         return llama_kv_compress_evict_compact(ctx, seq_id, params, 1, nullptr);
+     }
+ 
+-    auto scores = llama_kv_compress_score(ctx, seq_id, params);
++    // EA-POOL-SCREEN: the random controls ignore the EA scores, so skip the (slow, host-side) scoring pass for them
++    std::vector<float> scores;
++    if (params.rand_mode != 0) {
++        const llama_pos pmax = llama_memory_seq_pos_max(llama_get_memory(ctx), seq_id);
++        if (pmax < 0) return -1;
++        scores.assign((size_t) pmax + 1, 0.0f);
++    } else if (!params.screen_prefix.empty()) {
++        // Single-slot experiment: reuse raw scores only for the same immutable prefix
++        // and fixed scoring settings. Pooling, grouping and thresholds run afresh.
++        if (params.n_sink != 8 || params.n_future != 128 || !params.use_covariance ||
++                !params.layer_weights.empty()) return -1;
++        static thread_local std::string previous;
++        static thread_local std::vector<float> raw;
++        if (previous != params.screen_prefix) {
++            raw = llama_kv_compress_score(ctx, seq_id, params);
++            previous = params.screen_prefix;
++        }
++        if ((int) raw.size() != llama_memory_seq_pos_max(llama_get_memory(ctx), seq_id) + 1) return -1;
++        scores = raw;
++    } else {
++        scores = llama_kv_compress_score(ctx, seq_id, params);
++    }
+     if (scores.empty()) return -1;
+ 
+     llama_memory_t mem = llama_get_memory(ctx);
+     const int n_kv = (int)scores.size();
+ 
+-    // Find eviction threshold
+-    std::vector<float> sorted(scores.begin() + params.n_sink, scores.end());
+-    std::sort(sorted.begin(), sorted.end());
+-    int n_evict_target = (int)(sorted.size() * params.compression_ratio);
+-    if (n_evict_target <= 0) return 0;
+-    float threshold = sorted[std::min(n_evict_target, (int)sorted.size() - 1)];
+-
+-    // Mark positions for eviction
++    // EA-POOL-SCREEN: post-process the scores (default off). Group modes evict whole groups, lowest score first.
++    std::vector<int> group_of;   // group id per position (empty = per-token threshold path)
++    int n_groups = 0;
++    {
++        const int s0 = params.n_sink;
++        if (params.pool_kernel > 1) {
++            std::vector<float> pooled(scores);
++            const int half = params.pool_kernel / 2;
++            for (int p = s0; p < n_kv; p++) {
++                float m = scores[p];
++                for (int q = std::max(s0, p - half); q <= std::min(n_kv - 1, p + half); q++) m = std::max(m, scores[q]);
++                pooled[p] = m;
++            }
++            scores.swap(pooled);
++        }
++        if (params.chunk_size > 0 || params.rand_mode == 2) {
++            const int g = params.chunk_size > 0 ? params.chunk_size : std::max(1, params.rand_span);
++            group_of.assign(n_kv, -1);
++            n_groups = 0;
++            for (int p = s0; p < n_kv; p += g) {
++                for (int q = p; q < std::min(n_kv, p + g); q++) group_of[q] = n_groups;
++                n_groups++;
++            }
++            std::vector<float> gscore(n_groups, 0.0f);
++            std::vector<int>   gcount(n_groups, 0);
++            for (int p = s0; p < n_kv; p++) { gscore[group_of[p]] += scores[p]; gcount[group_of[p]]++; }
++            for (int i = 0; i < n_groups; i++) gscore[i] /= (float) std::max(1, gcount[i]);
++            if (params.rand_mode == 2) {
++                uint64_t st = params.rand_seed;
++                for (int i = 0; i < n_groups; i++) {
++                    st = st * 6364136223846793005ULL + 1442695040888963407ULL;
++                    gscore[i] = (float) ((st >> 40) & 0xFFFFFF) / 16777216.0f;
++                }
++            }
++            for (int p = s0; p < n_kv; p++) scores[p] = gscore[group_of[p]];
++        } else if (params.rand_mode == 1) {
++            uint64_t st = params.rand_seed;
++            for (int p = s0; p < n_kv; p++) {
++                st = st * 6364136223846793005ULL + 1442695040888963407ULL;
++                scores[p] = (float) ((st >> 40) & 0xFFFFFF) / 16777216.0f;
++            }
++        }
++    }
+     std::vector<bool> evict(n_kv, false);
+-    for (int p = params.n_sink; p < n_kv; p++) {
+-        if (scores[p] < threshold) {
+-            evict[p] = true;
++    if (n_groups > 0) {
++        // whole-group eviction: lowest group score first until the per-token target is met; protected tail/sink untouched
++        const int n_protect_end_g = std::max(params.n_sink, n_kv - std::max(0, params.n_recent));
++        if (n_protect_end_g <= params.n_sink) return 0;
++        const int target = (int) ((n_protect_end_g - params.n_sink) * params.compression_ratio);
++        if (target <= 0) return 0;
++        std::vector<int> order(n_groups);
++        std::iota(order.begin(), order.end(), 0);
++        std::vector<float> gs(n_groups, 0.0f);
++        for (int p = params.n_sink; p < n_kv; p++) gs[group_of[p]] = scores[p];
++        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return gs[a] < gs[b]; });
++        std::vector<bool> g_evict(n_groups, false);
++        std::vector<int> g_cnt(n_groups, 0);
++        for (int p = params.n_sink; p < n_protect_end_g; p++) g_cnt[group_of[p]]++;
++        int got = 0;
++        for (int gi : order) { if (got >= target) break; if (g_cnt[gi] == 0) continue; g_evict[gi] = true; got += g_cnt[gi]; }
++        for (int p = params.n_sink; p < n_protect_end_g; ++p) evict[p] = g_evict[group_of[p]];
++    } else {
++        // Find eviction threshold
++        const int n_protect_end = std::max(params.n_sink, n_kv - std::max(0, params.n_recent)); // [n_protect_end, n_kv) is protected
++        if (n_protect_end <= params.n_sink) return 0;
++        std::vector<float> sorted(scores.begin() + params.n_sink, scores.begin() + n_protect_end);
++        std::sort(sorted.begin(), sorted.end());
++        int n_evict_target = (int)(sorted.size() * params.compression_ratio);
++        if (n_evict_target <= 0) return 0;
++        float threshold = sorted[std::min(n_evict_target, (int)sorted.size() - 1)];
++
++        // Mark positions for eviction
++        for (int p = params.n_sink; p < n_protect_end; p++) {
++            if (scores[p] < threshold) {
++                evict[p] = true;
++            }
+         }
++
+     }
+ 
++    if (params.mask_only && !llama_kv_am_beta_enabled()) return -1;
++    std::string excluded;
+     // Bulk eviction: merge consecutive positions into ranges to minimize seq_rm calls.
+     // At 50% eviction on 32K context, this reduces ~16K calls to ~8K (alternating keep/evict)
+     // and far fewer when eviction is spatially clustered (common — low-importance tokens
+@@ -432,12 +554,24 @@ int llama_kv_compress_evict(
+             range_start = p;
+         } else if (!should_evict && range_start >= 0) {
+             // Evict range [range_start, p)
+-            llama_memory_seq_rm(mem, seq_id, range_start, p);
++            if (params.mask_only) {
++                // Match the physical arm when the recurrent cache refused a tail rollback.
++                if (p == n_kv && range_start == params.refused_tail) break;
++                for (int q = range_start; q < p; ++q) {
++                    if (!llama_memory_set_beta(mem, seq_id, q, -INFINITY)) return -1;
++                }
++            } else if (!llama_memory_seq_rm(mem, seq_id, range_start, p)) {
++                fprintf(stderr, "EA_REFUSED %d %d\n", range_start, p);
++                range_start = -1;
++                continue;
++            }
++            excluded += std::to_string(range_start) + "-" + std::to_string(p) + ",";
+             evicted += (p - range_start);
+             range_start = -1;
+         }
+     }
+ 
++    fprintf(stderr, "EA_EXCLUDED %d %s\n", n_kv, excluded.c_str());
+     return evicted;
+ }
+ 
+@@ -542,7 +676,7 @@ int llama_kv_compress_evict_compact(
+         extract_layer_kv_f32(kvc, il, n, n_kv_heads, d_head, k_data, v_data, rows.data(), kvc->get_seq_stream(seq_id));
+ 
+         const auto layer_scores = score_layer(k_data.data(), v_data.data(), positions.data(),
+-                n, n_kv_heads, d_head, theta, n_q_heads, score_params);
++                n, n_kv_heads, d_head, d_head, theta, n_q_heads, score_params);
+ 
+         for (int p = 0; p < n; p++) {
+             scores[p] += layer_scores[p] * w;
+diff --git a/src/llama-kv-compress.h b/src/llama-kv-compress.h
+index 851554cdb..de2c0399e 100644
+--- a/src/llama-kv-compress.h
++++ b/src/llama-kv-compress.h
+@@ -20,8 +20,22 @@ struct llama_kv_compress_params {
+     float compression_ratio = 0.50f;  // fraction of KV entries to REMOVE
+     int   n_future          = 128;    // future positions for RoPE averaging
+     int   n_sink            = 4;      // sink tokens to protect (never evicted)
++    int   n_recent          = 0;      // trailing positions to protect (never evicted); 0 = legacy behaviour. Without it the
++                                      // last prompt position can be evicted and the next decode fails the "consecutive
++                                      // positions" check (seen with a 5x ratio on a 3K prompt).
+     bool  use_covariance    = true;   // include covariance term (more accurate, slower)
+ 
++    // EA-POOL-SCREEN (host-side score post-processing before the eviction threshold; all default off):
++    int      pool_kernel = 1;         // >1: max-pool the EA scores over a centred sequence window of this many positions
++    int      chunk_size  = 0;         // >0: ChunkEA, score = mean EA score of fixed chunks (from n_sink), evict whole chunks
++    int      rand_mode   = 0;         // 1: random per-token scores, 2: random per-span scores (control arms; ignores EA scores)
++    int      rand_span   = 64;        // span length for rand_mode 2
++    uint64_t rand_seed   = 20261121;  // fixed seed for the random controls
++
++    bool mask_only = false;
++    std::string screen_prefix; // opt-in replay key for identical restored slot snapshots
++    int refused_tail = -1;
++
+     // If true, shift remaining positions to close gaps after eviction via seq_add.
+     // The caller must remap its own position-indexed state (token list, checkpoints) using
+     // the kept positions from llama_kv_compress_evict_compact(). Default: false (leave gaps).
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index ae1a30e69..213894530 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -5144,13 +5144,14 @@ private:
+                     auto res = std::make_unique<server_task_result_slot_compact>();
+                     res->id            = task.id;
+                     res->id_slot       = id_slot;
+-                    res->n_evicted     = n_evicted;
++                    res->n_evicted     = ea_params.mask_only ? 0 : n_evicted;
++                    if (ea_params.mask_only) n_beta_set = n_evicted;
+                     res->keep_ratio    = task.slot_action.keep_ratio;
+                     res->pos_max_after = new_pos_max;
+                     res->compact_positions = ea_params.compact_positions;
+                     res->logical_context_reclaimed = ea_params.compact_positions && n_evicted > 0;
+                     res->kept_positions = std::move(kept);
+-                    res->scorer        = l4 ? "am_l4_uniform" : "expected_attention";
++                    res->scorer        = l4 ? "am_l4_uniform" : ea_params.mask_only ? "ea_mask_only" : "expected_attention";
+                     res->beta          = l4 ? task.slot_action.beta : 0.0f;
+                     res->n_beta_set    = n_beta_set;
+                     queue_results.send(std::move(res));
+@@ -9460,6 +9461,16 @@ static llama_kv_compress_params make_server_expected_attention_params(const serv
+     ea_params.use_covariance    = task.slot_action.use_covariance;
+     ea_params.layer_weights     = task.slot_action.layer_weights;
+ 
++    ea_params.n_recent          = task.slot_action.keep_last_set ? task.slot_action.keep_last : 0;
++    ea_params.pool_kernel       = task.slot_action.pool_kernel;
++    ea_params.chunk_size        = task.slot_action.chunk_size;
++    ea_params.rand_mode         = task.slot_action.rand_mode;
++    ea_params.rand_span         = task.slot_action.rand_span;
++    ea_params.rand_seed         = task.slot_action.rand_seed;
++    ea_params.mask_only = task.slot_action.mask_only;
++    ea_params.screen_prefix = task.slot_action.screen_prefix;
++    ea_params.refused_tail = task.slot_action.refused_tail;
++
+     // Opt-in: the SLOT_COMPACT handler then rewrites the slot prompt and drops its checkpoints.
+     // Default is gapped eviction.
+     ea_params.compact_positions = task.slot_action.compact_positions;
+@@ -9549,6 +9560,24 @@ std::unique_ptr<server_res_generator> server_routes::handle_slots_compact(const
+     task.slot_action.beta      = body.is_object() && body.contains("beta")      ? body["beta"].get<float>()    : 0.1f;
+     task.slot_action.keep_last = body.is_object() && body.contains("keep_last") ? body["keep_last"].get<int>() : 15;
+ 
++    task.slot_action.keep_last_set = body.is_object() && body.contains("keep_last");
++    // EA-POOL-SCREEN knobs (EA selector only): "pool_kernel", "chunk_size", "random" ("token"|"span"), "rand_span", "rand_seed"
++    if (body.is_object()) {
++        if (body.contains("pool_kernel")) task.slot_action.pool_kernel = std::max(1, body["pool_kernel"].get<int>());
++        if (body.contains("chunk_size"))  task.slot_action.chunk_size  = std::max(0, body["chunk_size"].get<int>());
++        if (body.contains("rand_span"))   task.slot_action.rand_span   = std::max(1, body["rand_span"].get<int>());
++        if (body.contains("rand_seed"))   task.slot_action.rand_seed   = body["rand_seed"].get<uint64_t>();
++        if (body.contains("random") && body["random"].is_string()) {
++            const std::string r = body["random"].get<std::string>();
++            task.slot_action.rand_mode = r == "token" ? 1 : r == "span" ? 2 : 0;
++        }
++    }
++    if (body.is_object()) {
++        task.slot_action.screen_prefix = body.value("screen_prefix", std::string());
++        task.slot_action.refused_tail = body.value("refused_tail", -1);
++    }
++    task.slot_action.mask_only = body.is_object() && body.value("mask_only", false);
++
+     task.slot_action.compact_positions = body.is_object() && body.contains("compact_positions") ? body["compact_positions"].get<bool>() : false;
+     task.slot_action.keep_recent       = body.is_object() && body.contains("keep_recent")       ? body["keep_recent"].get<int>()       : 1;
+ 
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index f538cbaaf..9e0b19eac 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -223,6 +223,16 @@ struct server_task {
+         std::string selector   = "expected_attention";
+         float beta             = 0.1f;  // constant beta set on every kept cell (needs LLAMA_KV_AM_BETA=1 to act)
+         int   keep_last        = 15;    // trailing positions always kept
++        bool  keep_last_set    = false; // EA only: protect the trailing keep_last positions when the request names it
++        // EA-POOL-SCREEN (EA only, default off)
++        int      pool_kernel = 1;
++        int      chunk_size  = 0;
++        int      rand_mode   = 0;       // 0 off, 1 token, 2 span
++        int      rand_span   = 64;
++        uint64_t rand_seed   = 20261121;
++        bool mask_only = false;
++        std::string screen_prefix; // opt-in replay key for identical restored slot snapshots
++        int refused_tail = -1;
+ 
+         // PHOTON/Lux chunk pooling (selector "photon_pool")
+         llama_kv_photon_params photon;

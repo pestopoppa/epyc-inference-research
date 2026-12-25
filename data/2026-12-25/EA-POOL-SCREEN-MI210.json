@@ -1,0 +1,1146 @@
+{
+  "task": "EA-POOL-SCREEN",
+  "model": "Qwen3.8-27B-Q8_0",
+  "base": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "reference_commits": [
+    "e8b02e451",
+    "c9f2e34ce",
+    "b636468e9",
+    "eebec26a0"
+  ],
+  "manifest_sha256": "b339748f0c4d21850f19103a8aaca8721f3c529ba5437855bdd803fdfcca24fd",
+  "answer_spans_sha256": "7474393f07a906825b7a352db837b4ee96b10b3ef429ca007344e3a14d9803dc",
+  "patch_sha256": "0765bc818a70bc66552cf1af7c6a0475d1c29908889762f5572979d9f504d0f9",
+  "results_sha256": "413f1bfdff5d85cbc80c3b85bb3deddd89f9eca1957b64e10757646bc36ac9ed",
+  "content_proof": {
+    "library": "libllama-server-impl.so",
+    "strings": [
+      "chunk_size",
+      "pool_kernel",
+      "rand_span",
+      "rand_seed",
+      "random",
+      "screen_prefix",
+      "refused_tail",
+      "ea_mask_only"
+    ],
+    "binaries": {
+      "llama-server": "8dc79900cfea7f0a4d4b8be7db28cea13cf589cc88effaafe961ef7be8309d22",
+      "libllama-server-impl.so": "efa00e7b86493a9fa039a6986ec1a78a32d3bbdf2d01ccdbb9b60dc0b5d94d10",
+      "libllama.so": "2bdb1bbce5761037b7a1203c4771cf2b5be2434bd6ba57555108c4e66cdc6575"
+    }
+  },
+  "protocol": {
+    "launch": "#!/bin/bash\nexport HSA_OVERRIDE_CPU_AFFINITY_DEBUG=0 HIP_VISIBLE_DEVICES=0 LLAMA_KV_AM_BETA=1\nmkdir -p slots\necho $$ > server.pid\nexec taskset -c 0-3 ../s1_builds/mmid_adaptive_hip/bin/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18315 -fa 1 -ctk f16 -ctv f16 -c 16384 -ngl 99 -np 1 --threads-http 2 -t 4 -tb 4 --reasoning off --slot-save-path \"$PWD/slots/\" --cache-ram 0 --no-warmup >>server.log 2>&1\n",
+    "temperature": 0,
+    "max_tokens": 32,
+    "seed": 42,
+    "corpus": "Local WikiText test prose, seeded 20261121, new three-probe cohort",
+    "prefix_tokens": [
+      4351,
+      4971
+    ],
+    "metric": "niah_scorer.score_strict, counts out of 60 (20 per probe). Lenient and format gap also in items.",
+    "keep_rule": "KEEP iff correct at 0.8 >= FULL - 3",
+    "threshold": 57,
+    "arms": {
+      "E1": {},
+      "P7": {
+        "pool_kernel": 7
+      },
+      "P15": {
+        "pool_kernel": 15
+      },
+      "P63": {
+        "pool_kernel": 63
+      },
+      "R32": {
+        "keep_last": 32
+      },
+      "CE10": {
+        "chunk_size": 10,
+        "keep_last": 32
+      },
+      "RT": {
+        "random": "token"
+      },
+      "RS": {
+        "random": "span",
+        "rand_span": 64
+      },
+      "NOEVICT_MASK": {
+        "mask_only": true
+      }
+    },
+    "method": "Save FULL prefix before question. Restore each arm independently, reuse raw EA scores by prefix SHA-256, then evaluate only the question and answer. Fractions apply after 8 sinks and protected tail. Whole groups may overshoot and pooled ties may undershoot.",
+    "mechanics": "Gapped seq_rm calls recurrent memory first. Refused tail ranges stay visible and are excluded from removal counts. Mask sets beta to negative infinity for the same successfully removed positions, without shifting or deleting any KV."
+  },
+  "table": {
+    "FULL": {
+      "1.0": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 60,
+            "n": 60
+          },
+          "partial": {
+            "correct": 0,
+            "n": 0
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 0
+          }
+        },
+        "correct": 60,
+        "lenient": 60,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 20,
+          "lookup": 20,
+          "binding": 20
+        },
+        "n_evicted": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 1,
+          "lookup-01": 1,
+          "binding-01": 1,
+          "niah-02": 1,
+          "lookup-02": 1,
+          "binding-02": 1,
+          "niah-03": 1,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 1,
+          "lookup-04": 1,
+          "binding-04": 1,
+          "niah-05": 1,
+          "lookup-05": 1,
+          "binding-05": 1,
+          "niah-06": 1,
+          "lookup-06": 1,
+          "binding-06": 1,
+          "niah-07": 1,
+          "lookup-07": 1,
+          "binding-07": 1,
+          "niah-08": 1,
+          "lookup-08": 1,
+          "binding-08": 1,
+          "niah-09": 1,
+          "lookup-09": 1,
+          "binding-09": 1,
+          "niah-10": 1,
+          "lookup-10": 1,
+          "binding-10": 1,
+          "niah-11": 1,
+          "lookup-11": 1,
+          "binding-11": 1,
+          "niah-12": 1,
+          "lookup-12": 1,
+          "binding-12": 1,
+          "niah-13": 1,
+          "lookup-13": 1,
+          "binding-13": 1,
+          "niah-14": 1,
+          "lookup-14": 1,
+          "binding-14": 1,
+          "niah-15": 1,
+          "lookup-15": 1,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 1,
+          "binding-16": 1,
+          "niah-17": 1,
+          "lookup-17": 1,
+          "binding-17": 1,
+          "niah-18": 1,
+          "lookup-18": 1,
+          "binding-18": 1,
+          "niah-19": 1,
+          "lookup-19": 1,
+          "binding-19": 1
+        }
+      },
+      "decision": "CONTROL"
+    },
+    "E1": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 6,
+            "n": 6
+          },
+          "partial": {
+            "correct": 4,
+            "n": 54
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 0
+          }
+        },
+        "correct": 10,
+        "lenient": 10,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 1,
+          "lookup": 7,
+          "binding": 2
+        },
+        "n_evicted": {
+          "min": 868,
+          "max": 992,
+          "total": 55588,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 1,
+        "refused_positions": 1,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 0,
+          "binding-00": 1,
+          "niah-01": 0,
+          "lookup-01": 1,
+          "binding-01": 0,
+          "niah-02": 0,
+          "lookup-02": 0,
+          "binding-02": 0,
+          "niah-03": 0,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 0,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 0,
+          "lookup-05": 1,
+          "binding-05": 0,
+          "niah-06": 0,
+          "lookup-06": 0,
+          "binding-06": 0,
+          "niah-07": 0,
+          "lookup-07": 0,
+          "binding-07": 0,
+          "niah-08": 0,
+          "lookup-08": 0,
+          "binding-08": 0,
+          "niah-09": 0,
+          "lookup-09": 0,
+          "binding-09": 0,
+          "niah-10": 0,
+          "lookup-10": 0,
+          "binding-10": 0,
+          "niah-11": 0,
+          "lookup-11": 0,
+          "binding-11": 0,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 0,
+          "niah-13": 0,
+          "lookup-13": 0,
+          "binding-13": 0,
+          "niah-14": 0,
+          "lookup-14": 0,
+          "binding-14": 0,
+          "niah-15": 0,
+          "lookup-15": 0,
+          "binding-15": 0,
+          "niah-16": 0,
+          "lookup-16": 1,
+          "binding-16": 0,
+          "niah-17": 0,
+          "lookup-17": 0,
+          "binding-17": 0,
+          "niah-18": 0,
+          "lookup-18": 1,
+          "binding-18": 0,
+          "niah-19": 0,
+          "lookup-19": 0,
+          "binding-19": 0
+        }
+      },
+      "decision": "DROP"
+    },
+    "P7": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 5,
+            "n": 5
+          },
+          "partial": {
+            "correct": 3,
+            "n": 52
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 3
+          }
+        },
+        "correct": 8,
+        "lenient": 8,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 0,
+          "lookup": 6,
+          "binding": 2
+        },
+        "n_evicted": {
+          "min": 868,
+          "max": 990,
+          "total": 55477,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 0,
+          "lookup-00": 1,
+          "binding-00": 0,
+          "niah-01": 0,
+          "lookup-01": 1,
+          "binding-01": 0,
+          "niah-02": 0,
+          "lookup-02": 0,
+          "binding-02": 0,
+          "niah-03": 0,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 0,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 0,
+          "lookup-05": 0,
+          "binding-05": 0,
+          "niah-06": 0,
+          "lookup-06": 0,
+          "binding-06": 0,
+          "niah-07": 0,
+          "lookup-07": 0,
+          "binding-07": 0,
+          "niah-08": 0,
+          "lookup-08": 0,
+          "binding-08": 0,
+          "niah-09": 0,
+          "lookup-09": 0,
+          "binding-09": 0,
+          "niah-10": 0,
+          "lookup-10": 0,
+          "binding-10": 0,
+          "niah-11": 0,
+          "lookup-11": 0,
+          "binding-11": 0,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 0,
+          "niah-13": 0,
+          "lookup-13": 1,
+          "binding-13": 0,
+          "niah-14": 0,
+          "lookup-14": 0,
+          "binding-14": 0,
+          "niah-15": 0,
+          "lookup-15": 0,
+          "binding-15": 0,
+          "niah-16": 0,
+          "lookup-16": 0,
+          "binding-16": 1,
+          "niah-17": 0,
+          "lookup-17": 0,
+          "binding-17": 0,
+          "niah-18": 0,
+          "lookup-18": 0,
+          "binding-18": 0,
+          "niah-19": 0,
+          "lookup-19": 0,
+          "binding-19": 0
+        }
+      },
+      "decision": "DROP"
+    },
+    "P15": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 45,
+            "n": 45
+          },
+          "partial": {
+            "correct": 3,
+            "n": 6
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 9
+          }
+        },
+        "correct": 48,
+        "lenient": 48,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 20,
+          "lookup": 8,
+          "binding": 20
+        },
+        "n_evicted": {
+          "min": 863,
+          "max": 990,
+          "total": 55315,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 1,
+          "lookup-01": 1,
+          "binding-01": 1,
+          "niah-02": 1,
+          "lookup-02": 1,
+          "binding-02": 1,
+          "niah-03": 1,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 1,
+          "lookup-04": 1,
+          "binding-04": 1,
+          "niah-05": 1,
+          "lookup-05": 0,
+          "binding-05": 1,
+          "niah-06": 1,
+          "lookup-06": 0,
+          "binding-06": 1,
+          "niah-07": 1,
+          "lookup-07": 0,
+          "binding-07": 1,
+          "niah-08": 1,
+          "lookup-08": 0,
+          "binding-08": 1,
+          "niah-09": 1,
+          "lookup-09": 0,
+          "binding-09": 1,
+          "niah-10": 1,
+          "lookup-10": 1,
+          "binding-10": 1,
+          "niah-11": 1,
+          "lookup-11": 1,
+          "binding-11": 1,
+          "niah-12": 1,
+          "lookup-12": 0,
+          "binding-12": 1,
+          "niah-13": 1,
+          "lookup-13": 1,
+          "binding-13": 1,
+          "niah-14": 1,
+          "lookup-14": 0,
+          "binding-14": 1,
+          "niah-15": 1,
+          "lookup-15": 0,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 0,
+          "binding-16": 1,
+          "niah-17": 1,
+          "lookup-17": 0,
+          "binding-17": 1,
+          "niah-18": 1,
+          "lookup-18": 0,
+          "binding-18": 1,
+          "niah-19": 1,
+          "lookup-19": 0,
+          "binding-19": 1
+        }
+      },
+      "decision": "DROP"
+    },
+    "P63": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 48,
+            "n": 50
+          },
+          "partial": {
+            "correct": 0,
+            "n": 2
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 8
+          }
+        },
+        "correct": 48,
+        "lenient": 48,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 20,
+          "lookup": 8,
+          "binding": 20
+        },
+        "n_evicted": {
+          "min": 766,
+          "max": 984,
+          "total": 54408,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 5,
+        "refused_positions": 212,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 1,
+          "lookup-01": 1,
+          "binding-01": 1,
+          "niah-02": 1,
+          "lookup-02": 0,
+          "binding-02": 1,
+          "niah-03": 1,
+          "lookup-03": 0,
+          "binding-03": 1,
+          "niah-04": 1,
+          "lookup-04": 1,
+          "binding-04": 1,
+          "niah-05": 1,
+          "lookup-05": 0,
+          "binding-05": 1,
+          "niah-06": 1,
+          "lookup-06": 1,
+          "binding-06": 1,
+          "niah-07": 1,
+          "lookup-07": 0,
+          "binding-07": 1,
+          "niah-08": 1,
+          "lookup-08": 1,
+          "binding-08": 1,
+          "niah-09": 1,
+          "lookup-09": 0,
+          "binding-09": 1,
+          "niah-10": 1,
+          "lookup-10": 1,
+          "binding-10": 1,
+          "niah-11": 1,
+          "lookup-11": 1,
+          "binding-11": 1,
+          "niah-12": 1,
+          "lookup-12": 0,
+          "binding-12": 1,
+          "niah-13": 1,
+          "lookup-13": 1,
+          "binding-13": 1,
+          "niah-14": 1,
+          "lookup-14": 0,
+          "binding-14": 1,
+          "niah-15": 1,
+          "lookup-15": 0,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 0,
+          "binding-16": 1,
+          "niah-17": 1,
+          "lookup-17": 0,
+          "binding-17": 1,
+          "niah-18": 1,
+          "lookup-18": 0,
+          "binding-18": 1,
+          "niah-19": 1,
+          "lookup-19": 0,
+          "binding-19": 1
+        }
+      },
+      "decision": "DROP"
+    },
+    "R32": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 6,
+            "n": 6
+          },
+          "partial": {
+            "correct": 4,
+            "n": 54
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 0
+          }
+        },
+        "correct": 10,
+        "lenient": 10,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 1,
+          "lookup": 7,
+          "binding": 2
+        },
+        "n_evicted": {
+          "min": 862,
+          "max": 986,
+          "total": 55203,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 0,
+          "binding-00": 1,
+          "niah-01": 0,
+          "lookup-01": 1,
+          "binding-01": 0,
+          "niah-02": 0,
+          "lookup-02": 0,
+          "binding-02": 0,
+          "niah-03": 0,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 0,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 0,
+          "lookup-05": 1,
+          "binding-05": 0,
+          "niah-06": 0,
+          "lookup-06": 0,
+          "binding-06": 0,
+          "niah-07": 0,
+          "lookup-07": 0,
+          "binding-07": 0,
+          "niah-08": 0,
+          "lookup-08": 0,
+          "binding-08": 0,
+          "niah-09": 0,
+          "lookup-09": 0,
+          "binding-09": 0,
+          "niah-10": 0,
+          "lookup-10": 0,
+          "binding-10": 0,
+          "niah-11": 0,
+          "lookup-11": 0,
+          "binding-11": 0,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 0,
+          "niah-13": 0,
+          "lookup-13": 0,
+          "binding-13": 0,
+          "niah-14": 0,
+          "lookup-14": 0,
+          "binding-14": 0,
+          "niah-15": 0,
+          "lookup-15": 0,
+          "binding-15": 0,
+          "niah-16": 0,
+          "lookup-16": 1,
+          "binding-16": 0,
+          "niah-17": 0,
+          "lookup-17": 0,
+          "binding-17": 0,
+          "niah-18": 0,
+          "lookup-18": 1,
+          "binding-18": 0,
+          "niah-19": 0,
+          "lookup-19": 0,
+          "binding-19": 0
+        }
+      },
+      "decision": "DROP"
+    },
+    "CE10": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 36,
+            "n": 36
+          },
+          "partial": {
+            "correct": 0,
+            "n": 11
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 13
+          }
+        },
+        "correct": 36,
+        "lenient": 36,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 13,
+          "lookup": 7,
+          "binding": 16
+        },
+        "n_evicted": {
+          "min": 870,
+          "max": 990,
+          "total": 55498,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 1,
+          "lookup-01": 1,
+          "binding-01": 1,
+          "niah-02": 0,
+          "lookup-02": 0,
+          "binding-02": 1,
+          "niah-03": 0,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 1,
+          "lookup-04": 0,
+          "binding-04": 0,
+          "niah-05": 1,
+          "lookup-05": 1,
+          "binding-05": 1,
+          "niah-06": 0,
+          "lookup-06": 1,
+          "binding-06": 1,
+          "niah-07": 1,
+          "lookup-07": 0,
+          "binding-07": 1,
+          "niah-08": 0,
+          "lookup-08": 0,
+          "binding-08": 1,
+          "niah-09": 1,
+          "lookup-09": 1,
+          "binding-09": 0,
+          "niah-10": 1,
+          "lookup-10": 0,
+          "binding-10": 1,
+          "niah-11": 0,
+          "lookup-11": 0,
+          "binding-11": 1,
+          "niah-12": 1,
+          "lookup-12": 1,
+          "binding-12": 1,
+          "niah-13": 1,
+          "lookup-13": 0,
+          "binding-13": 1,
+          "niah-14": 1,
+          "lookup-14": 0,
+          "binding-14": 1,
+          "niah-15": 0,
+          "lookup-15": 0,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 0,
+          "binding-16": 0,
+          "niah-17": 0,
+          "lookup-17": 0,
+          "binding-17": 1,
+          "niah-18": 1,
+          "lookup-18": 0,
+          "binding-18": 0,
+          "niah-19": 1,
+          "lookup-19": 0,
+          "binding-19": 1
+        }
+      },
+      "decision": "DROP"
+    },
+    "RT": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 15,
+            "n": 15
+          },
+          "partial": {
+            "correct": 21,
+            "n": 45
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 0
+          }
+        },
+        "correct": 36,
+        "lenient": 36,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 11,
+          "lookup": 13,
+          "binding": 12
+        },
+        "n_evicted": {
+          "min": 868,
+          "max": 992,
+          "total": 55582,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 7,
+        "refused_positions": 7,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 0,
+          "lookup-01": 0,
+          "binding-01": 0,
+          "niah-02": 1,
+          "lookup-02": 0,
+          "binding-02": 0,
+          "niah-03": 0,
+          "lookup-03": 0,
+          "binding-03": 1,
+          "niah-04": 0,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 1,
+          "lookup-05": 0,
+          "binding-05": 1,
+          "niah-06": 0,
+          "lookup-06": 1,
+          "binding-06": 1,
+          "niah-07": 0,
+          "lookup-07": 1,
+          "binding-07": 0,
+          "niah-08": 1,
+          "lookup-08": 1,
+          "binding-08": 1,
+          "niah-09": 1,
+          "lookup-09": 1,
+          "binding-09": 1,
+          "niah-10": 1,
+          "lookup-10": 1,
+          "binding-10": 0,
+          "niah-11": 0,
+          "lookup-11": 1,
+          "binding-11": 0,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 1,
+          "niah-13": 0,
+          "lookup-13": 1,
+          "binding-13": 1,
+          "niah-14": 1,
+          "lookup-14": 1,
+          "binding-14": 1,
+          "niah-15": 1,
+          "lookup-15": 0,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 1,
+          "binding-16": 0,
+          "niah-17": 1,
+          "lookup-17": 1,
+          "binding-17": 1,
+          "niah-18": 0,
+          "lookup-18": 0,
+          "binding-18": 0,
+          "niah-19": 1,
+          "lookup-19": 0,
+          "binding-19": 1
+        }
+      },
+      "decision": "DROP"
+    },
+    "RS": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 46,
+            "n": 47
+          },
+          "partial": {
+            "correct": 1,
+            "n": 1
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 12
+          }
+        },
+        "correct": 47,
+        "lenient": 47,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 15,
+          "lookup": 15,
+          "binding": 17
+        },
+        "n_evicted": {
+          "min": 896,
+          "max": 1024,
+          "total": 57344,
+          "positive": 60
+        },
+        "n_masked": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "refused_ranges": 12,
+        "refused_positions": 430,
+        "items": {
+          "niah-00": 0,
+          "lookup-00": 1,
+          "binding-00": 1,
+          "niah-01": 0,
+          "lookup-01": 1,
+          "binding-01": 0,
+          "niah-02": 1,
+          "lookup-02": 1,
+          "binding-02": 0,
+          "niah-03": 1,
+          "lookup-03": 0,
+          "binding-03": 1,
+          "niah-04": 1,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 1,
+          "lookup-05": 1,
+          "binding-05": 1,
+          "niah-06": 1,
+          "lookup-06": 1,
+          "binding-06": 1,
+          "niah-07": 1,
+          "lookup-07": 1,
+          "binding-07": 1,
+          "niah-08": 1,
+          "lookup-08": 1,
+          "binding-08": 1,
+          "niah-09": 0,
+          "lookup-09": 1,
+          "binding-09": 1,
+          "niah-10": 1,
+          "lookup-10": 0,
+          "binding-10": 1,
+          "niah-11": 1,
+          "lookup-11": 1,
+          "binding-11": 1,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 1,
+          "niah-13": 1,
+          "lookup-13": 1,
+          "binding-13": 1,
+          "niah-14": 0,
+          "lookup-14": 0,
+          "binding-14": 1,
+          "niah-15": 1,
+          "lookup-15": 0,
+          "binding-15": 1,
+          "niah-16": 1,
+          "lookup-16": 1,
+          "binding-16": 1,
+          "niah-17": 1,
+          "lookup-17": 0,
+          "binding-17": 1,
+          "niah-18": 1,
+          "lookup-18": 1,
+          "binding-18": 1,
+          "niah-19": 1,
+          "lookup-19": 1,
+          "binding-19": 1
+        }
+      },
+      "decision": "DROP"
+    },
+    "NOEVICT_MASK": {
+      "0.8": {
+        "n": 60,
+        "answer_digit_visibility": {
+          "intact": {
+            "correct": 6,
+            "n": 6
+          },
+          "partial": {
+            "correct": 4,
+            "n": 54
+          },
+          "all_hidden": {
+            "correct": 0,
+            "n": 0
+          }
+        },
+        "correct": 10,
+        "lenient": 10,
+        "format_gap": 0,
+        "by_probe": {
+          "niah": 1,
+          "lookup": 7,
+          "binding": 2
+        },
+        "n_evicted": {
+          "min": 0,
+          "max": 0,
+          "total": 0,
+          "positive": 0
+        },
+        "n_masked": {
+          "min": 868,
+          "max": 992,
+          "total": 55588,
+          "positive": 60
+        },
+        "refused_ranges": 0,
+        "refused_positions": 0,
+        "items": {
+          "niah-00": 1,
+          "lookup-00": 0,
+          "binding-00": 1,
+          "niah-01": 0,
+          "lookup-01": 1,
+          "binding-01": 0,
+          "niah-02": 0,
+          "lookup-02": 0,
+          "binding-02": 0,
+          "niah-03": 0,
+          "lookup-03": 1,
+          "binding-03": 1,
+          "niah-04": 0,
+          "lookup-04": 1,
+          "binding-04": 0,
+          "niah-05": 0,
+          "lookup-05": 1,
+          "binding-05": 0,
+          "niah-06": 0,
+          "lookup-06": 0,
+          "binding-06": 0,
+          "niah-07": 0,
+          "lookup-07": 0,
+          "binding-07": 0,
+          "niah-08": 0,
+          "lookup-08": 0,
+          "binding-08": 0,
+          "niah-09": 0,
+          "lookup-09": 0,
+          "binding-09": 0,
+          "niah-10": 0,
+          "lookup-10": 0,
+          "binding-10": 0,
+          "niah-11": 0,
+          "lookup-11": 0,
+          "binding-11": 0,
+          "niah-12": 0,
+          "lookup-12": 1,
+          "binding-12": 0,
+          "niah-13": 0,
+          "lookup-13": 0,
+          "binding-13": 0,
+          "niah-14": 0,
+          "lookup-14": 0,
+          "binding-14": 0,
+          "niah-15": 0,
+          "lookup-15": 0,
+          "binding-15": 0,
+          "niah-16": 0,
+          "lookup-16": 1,
+          "binding-16": 0,
+          "niah-17": 0,
+          "lookup-17": 0,
+          "binding-17": 0,
+          "niah-18": 0,
+          "lookup-18": 1,
+          "binding-18": 0,
+          "niah-19": 0,
+          "lookup-19": 0,
+          "binding-19": 0
+        }
+      },
+      "decision": "DROP"
+    }
+  },
+  "m3": {
+    "triggered": false,
+    "passing": []
+  },
+  "matching_sets": 60,
+  "matching_strict": 60,
+  "raw_disagreements": [
+    "niah-17"
+  ],
+  "interpretation": "P15 gains 38 items over E1 and 1 over random spans. E1 partially hides the answer on 54 items. The paired mask comparison isolates the effect of physical removal for E1. A one-item margin over random spans is weak evidence of a pooling advantage.",
+  "physical_items": 480,
+  "mask_items": 60,
+  "silent_no_ops": 0,
+  "matching_responses": 59,
+  "verdict": "scoring",
+  "one_line": "scoring \u2014 E1 10/60 and same-set masking 10/60 matched on 59/60 raw responses. P15 48/60 vs random spans 47/60 and FULL 60/60.",
+  "follow_up_0.5": [],
+  "operational_notes": [
+    "The pilot reached 86 C HBM between readings. Paused and reduced monitoring interval to every prefill. The final run waits for <=66 C before FULL prefill and samples HBM for each group of arms with intervening memory-temperature checks.",
+    "One pilot ROCm helper widened CPU affinity. Re-pinned it and restarted with HSA_OVERRIDE_CPU_AFFINITY_DEBUG=0, verified all server threads on 0-3. Re-scored all controls after correcting one overlapping distractor. First 30 cached control answers exactly matched fresh prefill.",
+    "The mask is static EA top-k via AM beta, not query-adaptive H12. This is a new cohort and cannot establish historical failure rates."
+  ],
+  "dispositions": {
+    "EA-HYBRID-FOLD-GUARD": "Retain. This screen does not certify a safe served EA ladder or release caller protections.",
+    "KVC-GDN-SCORER-REPLAY-1": "Start with saved-prefix GateSight overlap and teacher-forced KL."
+  }
+}
