@@ -1,0 +1,101 @@
+{
+  "schema": "epyc.evalperf.mi210.v1",
+  "row": "EVL-EVALPERF",
+  "date_utc": "2026-12-25T10:07:03.004732+00:00",
+  "instrument": {
+    "evalplus_commit": "26d6d00bb1fd0fa37f39c99d5290da67891d1c5e",
+    "cirron_version": "0.4",
+    "task_manifest_count": 118,
+    "task_manifest_sha256": "fdbd07dd24f1e998b7d19025579e49ca75dc8a77427e8d0d384f22dd4f06647c",
+    "validator": "scripts/experiments/evalperf_endpoint.py::summarize() + compare_profiles()",
+    "evalperf_type": "perf-instruct",
+    "n_samples": 1,
+    "min_correct": 1,
+    "max_profile": 1,
+    "temperature": 1.0,
+    "max_new_tokens": 4096,
+    "reasoning_mode": "off"
+  },
+  "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin/llama-server (v14@3be46ad2a)",
+  "hardware": "AMD Instinct MI210 gfx90a (1x GPU per arm) + EPYC 9655 pinned single-core Cirron hardware instruction counter",
+  "arms": {
+    "qwen38_27b_q8": {
+      "tasks": 118,
+      "samples": 118,
+      "correct_samples": 107,
+      "correctness_rate": 0.9067796610169492,
+      "solved_tasks": 107,
+      "profiled_tasks": 107,
+      "unknown_efficiency_tasks": 11,
+      "conditional_harmonic_dps_norm": 68.83048922130467,
+      "claim_scope": "descriptive generated-code efficiency only",
+      "native_sha256": "40626cc2ddbd994f005c932b822180351830df6d4fd168dd03c0ab1352474c39",
+      "arm": "qwen38_27b_q8",
+      "role_label": "coder_incumbent",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "hip_device": 0,
+      "vram_mib": 28522.3,
+      "kfd_procs": 3,
+      "wall_s": 904.34,
+      "timestamp_utc": "2026-12-25T09:36:58.937364+00:00",
+      "profiled_dps_norm_count": 107
+    },
+    "qwen4_35b_a3b_q8": {
+      "tasks": 118,
+      "samples": 118,
+      "correct_samples": 103,
+      "correctness_rate": 0.8728813559322034,
+      "solved_tasks": 103,
+      "profiled_tasks": 103,
+      "unknown_efficiency_tasks": 15,
+      "conditional_harmonic_dps_norm": 75.94284205013436,
+      "claim_scope": "descriptive generated-code efficiency only",
+      "native_sha256": "c126f9f6fd315840d531196c10e18bb49a2d0aed36cd97cd2c176850421ab431",
+      "arm": "qwen4_35b_a3b_q8",
+      "role_label": "architect_nextgen",
+      "model_path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+      "hip_device": 1,
+      "vram_mib": 47668.2,
+      "kfd_procs": 3,
+      "wall_s": 348.12,
+      "timestamp_utc": "2026-12-25T09:36:43.382714+00:00",
+      "profiled_dps_norm_count": 103
+    }
+  },
+  "pairwise_comparisons": {
+    "qwen38_27b_q8__vs__qwen4_35b_a3b_q8": {
+      "arm_a": "qwen38_27b_q8",
+      "arm_b": "qwen4_35b_a3b_q8",
+      "status": "DESCRIPTIVE",
+      "common_profiled_tasks": 98,
+      "minimum_common_tasks": 30,
+      "conditional_harmonic_dps_norm": {
+        "qwen38_27b_q8": 70.0952,
+        "qwen4_35b_a3b_q8": 75.6671
+      },
+      "delta_b_minus_a": 5.5719,
+      "direction": "higher is better",
+      "claim_scope": "conditional on common correct/profiled tasks; no statistical separation"
+    }
+  },
+  "all_arms_common_intersection": {
+    "common_profiled_tasks": 98,
+    "conditional_harmonic_dps_norm": {
+      "qwen38_27b_q8": 70.0952,
+      "qwen4_35b_a3b_q8": 75.6671
+    },
+    "direction": "higher is better",
+    "claim_scope": "conditional on common correct/profiled tasks across all arms; descriptive only"
+  },
+  "verdict": "descriptive only; no automatic instrument adoption or role change",
+  "diagnostic_glimmer15_30b_q8_truncation_audit": {
+    "arm": "glimmer15_30b_q8",
+    "solved_tasks": 24,
+    "profiled_tasks": 24,
+    "empty_raw_outputs": 80,
+    "vram_mib": 32325.2,
+    "wall_s": 1269.14,
+    "root_cause": "evalplus/provider/base.py:13 defaults max_new_tokens=768 (ignoring --max-new-tokens 4096) and muse-glimmer.jinja still opens to=self reasoning channel at reasoning_strength=low, exhausting 768 tokens before emitting to=user code on 80/118 tasks. Confounded diagnostic only; clean non-thinking to=user rerun queued for 4-way Specialist Showdown.",
+    "spec_decode": "draft-dflash n=15 dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf"
+  }
+}

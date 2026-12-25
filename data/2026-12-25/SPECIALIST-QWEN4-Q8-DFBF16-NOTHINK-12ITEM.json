@@ -1,0 +1,196 @@
+{
+  "date_utc": "2026-12-25T09:50:39Z",
+  "arm": "qwen4_35b_q8_v14",
+  "label": "Qwen4-35B-A3B-Q8_0 (v14@3be46ad2a, pure target, 1x MI210)",
+  "extra_args": [
+    "-md",
+    "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-n-max",
+    "7",
+    "--reasoning",
+    "off"
+  ],
+  "hip_device": 1,
+  "vram_json": {
+    "card0": {
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "51831226368"
+    },
+    "card1": {
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "34896109568"
+    }
+  },
+  "kfd_procs": 3,
+  "summary": {
+    "coding_agentic_pass": "5/6",
+    "knowledge_pass": "6/6",
+    "total_pass": "11/12",
+    "mean_tps": 207.85,
+    "mean_acc": 0.4562,
+    "total_tokens": 3727,
+    "total_wall_s": 19.16
+  },
+  "rows": [
+    {
+      "group": "coding_agentic",
+      "id": "code_lru",
+      "passed": true,
+      "reason": "exec_pass",
+      "content": "```python\nclass Node:\n    \"\"\"Doubly linked list node for LRU Cache.\"\"\"\n\n    def __init__(self, key: int = 0, value: int = 0):\n        self.key = key\n        self.value = value\n        self.prev: Node | None = None\n        self.next: Node | None = None\n\n\nclass LRUCache:\n    \"\"\"\n    LRU Cache with O(1) get and put operations.\n\n    Uses a dictionary for O(1) key lookup and a doubly linked list\n    to maintain access order (most recently used at the front).\n    \"\"\"\n\n    def __init__(self, capacity: int):\n        if capacity <= 0:\n            raise ValueError(\"Capacity must be a positive integer.\")\n        self.capacity = capacity\n        self.cache: dict[int, Node] = {}\n\n        # Sentinel nodes to avoid edge-case checks\n        self.head = Node()  # Most Recently Used side\n        self.tail = Node()  # Least Recently Used side\n        self.head.next = self.tail\n        self.tail.prev = self.head\n\n    def get(self, key: int) -> int:\n        \"\"\"Return the value for `key`, or -1 if not present.\"\"\"\n        if key not in self.cache:\n            return -1\n\n        node = self.cache[key]\n        # Move node to front (most recently used)\n        self._remove(node)\n        self._add_front(node)\n        return node.value\n\n    def put(self, key: int, value: int) -> None:\n        \"\"\"Insert or update the `key`, evicting LRU entry if over capacity.\"\"\"\n        if key in self.cache:\n            # Update existing node\n            node = self.cache[key]\n            node.value = value\n            self._remove(node)\n            self._add_front(node)\n        else:\n            # Evict least recently used if at capacity\n            if len(self.cache) >= self.capacity:\n                lru = self.tail.prev\n                self._remove(lru)\n                del self.cache[lru.key]\n\n            # Create new node and insert at front\n            new_node = Node(key, value)\n            self.cache[key] = new_node\n            self._add_front(new_node)\n\n    def _remove(self, node: Node) -> None:\n        \"\"\"Remove a node from the linked list.\"\"\"\n        node.prev.next = node.next\n        node.next.prev = node.prev\n        node.prev = None\n        node.next = None\n\n    def _add_front(self, node: Node) -> None:\n        \"\"\"Insert a node right after the head sentinel (MRU position).\"\"\"\n        node.next = self.head.next\n        node.prev = self.head\n        self.head.next.prev = node\n        self.head.next = node\n```",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 250.488,
+      "tokens": 605,
+      "wall_s": 2.597,
+      "acc": 0.5822
+    },
+    {
+      "group": "coding_agentic",
+      "id": "code_intervals",
+      "passed": false,
+      "reason": "no_merge_intervals",
+      "content": "# Merge Intervals Solution\n\n## Problem Understanding\n\nGiven a collection of intervals, merge all overlapping intervals and return a set of non-overlapping intervals that cover all the intervals in the input.\n\n**Example:**\n```\nInput:  [[1,3],[2,6],[8,10],[15,18]]\nOutput: [[1,6],[8,10],[15,18]]\n```\n\n## Approach\n\n1. **Sort** intervals by their start time\n2. **Iterate** through sorted intervals, merging overlapping ones\n3. Two intervals overlap if the current interval's start \u2264 previous interval's end\n\n## Implementation\n\n```python\ndef merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    \"\"\"\n    Merges all overlapping intervals.\n    \n    Args:\n        intervals: List of intervals where each interval is [start, end]\n    \n    Returns:\n        List of merged non-overlapping intervals\n    \n    Examples:\n        >>> merge_intervals([[1,3],[2,6],[8,10],[15,18]])\n        [[1,6],[8,10],[15,18]]\n        >>> merge_intervals([[1,4],[4,5]])\n        [[1,5]]\n        >>> merge_intervals([])\n        []\n    \"\"\"\n    # Handle edge cases\n    if not intervals or len(intervals) <= 1:\n        return intervals\n\n    # Step 1: Sort intervals by start time\n    intervals.sort(key=lambda x: x[0])\n\n    # Step 2: Initialize result with the first interval\n    merged = [intervals[0]]\n\n    # Step 3: Iterate and merge\n    for current in intervals[1:]:\n        last_merged = merged[-1]\n\n        # Check if current overlaps with the last merged interval\n        if current[0] <= last_merged[1]:\n            # Overlap detected \u2014 extend the end of the last merged interval\n            last_merged[1] = max(last_merged[1], current[1])\n        else:\n            # No overlap \u2014 add current interval to result\n            merged.append(current)\n\n    return merged\n```\n\n## Step-by-Step Walkthrough\n\nFor input `[[1,3],[2,6],[8,10],[15,18]]`:\n\n```\nSorted: [[1,3],[2,6],[8,10],[15,18]]\n\nStep 1: merged = [[1,3]]\nStep 2: current = [2,6]\n        \u2192 2 <= 3 (overlap!) \u2192 merge \u2192 merged = [[1,6]]\nStep 3: current = [8,10]\n        \u2192 8 > 6 (no overlap) \u2192 append \u2192 merged = [[1,6],[8,10]]\nStep 4: current = [15,18]\n        \u2192 15 > 10 (no overlap) \u2192 append \u2192 merged = [[1,6],[8,10],[15,18]]\n\nResult: [[1,6],[8,10],[15,18]]\n```\n\n## Test Cases\n\n```python\n# --- Test Runner ---\ndef test_merge_intervals():\n    # Basic overlapping intervals\n    assert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]\n\n    # All intervals overlap into one\n    assert merge_intervals([[1,10],[2,5],[3,7]]) == [[1,10]]\n\n    # Touching intervals (end == start)\n    assert merge_intervals([[1,4],[4,5]]) == [[1,5]]\n\n    # No overlapping intervals\n    assert merge_intervals([[1,2],[3,4],[5,6]]) == [[1,2],[3,4],[5,6]]\n\n    # Empty list\n    assert merge_intervals([]) == []\n\n    # Single interval\n    assert merge_intervals([[1,5]]) == [[1,5]]\n\n    # Unsorted input\n    assert merge_intervals([[8,10],[1,3],[2,6],[15,18]]) == [[1,6],[8,10],[15,18]]\n\n    # Nested intervals\n    assert merge_intervals([[1,10],[2,3]]) == [[1,10]]\n\n    # Identical intervals\n    assert merge_intervals([[1,5],[1,5]]) == [[1,5]]\n\n    print(\"All tests passed! \u2705\")\n\ntest_merge_intervals()\n```\n\n## Complexity Analysis\n\n| Aspect | Complexity | Explanation |\n|--------|-----------|-------------|\n| **Time** | O(n log n) | Sorting dominates; the merge pass is O(n) |\n| **Space** | O(n) | For the output list (in-place sort is O(1) extra) |\n\n## Key Design Decisions\n\n- **`max(last_merged[1], current[1])`** \u2014 handles nested intervals like `[[1,10],[2,3]]` where the current interval is fully contained within the previous one\n- **`current[0] <= last_merged[1]`** \u2014 uses `<=` to merge touching intervals like `[1,4]` and `[4,5]` into `[1,5]`\n- **Sorting by start only** \u2014 sufficient because after sorting, we only need to compare the current start with the previous end",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 257.705,
+      "tokens": 1198,
+      "wall_s": 4.815,
+      "acc": 0.5879
+    },
+    {
+      "group": "coding_agentic",
+      "id": "code_sql",
+      "passed": true,
+      "reason": "sql_check",
+      "content": "# Top 2 Highest-Paid Employees Per Department\n\n## SQL Query\n\n```sql\nSELECT\n    id,\n    name,\n    dept_id,\n    salary\nFROM (\n    SELECT\n        id,\n        name,\n        dept_id,\n        salary,\n        DENSE_RANK() OVER (\n            PARTITION BY dept_id\n            ORDER BY salary DESC\n        ) AS rnk\n    FROM employees\n) ranked\nWHERE rnk <= 2\nORDER BY dept_id, rnk;\n```\n\n## How It Works\n\n### Step-by-step breakdown:\n\n1. **`PARTITION BY dept_id`** \u2014 divides the data into groups (partitions) per department so ranking restarts for each department.\n\n2. **`ORDER BY salary DESC`** \u2014 sorts employees within each department from highest to lowest salary.\n\n3. **`DENSE_RANK()`** \u2014 assigns a rank to each employee. Unlike `ROW_NUMBER()`, **tied salaries get the same rank**, and the next rank is *not* skipped (no gaps).\n\n4. **`WHERE rnk <= 2`** \u2014 filters to keep only the top 2 ranked salary levels per department.\n\n### Example\n\n| id | name  | dept_id | salary | rnk |\n|----|-------|---------|--------|-----|\n| 1  | Alice | 10      | 90000  | 1   |\n| 2  | Bob   | 10      | 90000  | 1   | \u2190 **tie**\n| 3  | Carol | 10      | 80000  | 2   |\n| 4  | Dave  | 10      | 70000  | 3   | \u2190 excluded\n| 5  | Eve   | 20      | 95000  | 1   |\n| 6  | Frank | 20      | 85000  | 2   |\n\n> **Key difference:** With `DENSE_RANK`, if two employees tie at rank 1, the next employee gets rank **2** (not 3). This means **more than 2 employees** can be returned per department when ties exist \u2014 which is the desired behavior for \"top 2 salary levels.\"\n\n### `DENSE_RANK` vs `RANK` vs `ROW_NUMBER`\n\n| Function       | Ties? | Gap after tie? | Example ranks (90k, 90k, 80k) |\n|----------------|-------|----------------|-------------------------------|\n| `ROW_NUMBER()` | No    | N/A            | 1, 2, 3                       |\n| `RANK()`       | Yes   | **Yes**        | 1, 1, **3**                   |\n| `DENSE_RANK()` | Yes   | **No**         | 1, 1, **2**                   |",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 216.764,
+      "tokens": 644,
+      "wall_s": 3.139,
+      "acc": 0.4615
+    },
+    {
+      "group": "coding_agentic",
+      "id": "agent_patch",
+      "passed": true,
+      "reason": "patch_check",
+      "content": "## The Bug\n\n`size_t` is an **unsigned** type, so `i >= 0` is **always true**. When `i` decrements past `0`, it wraps around to `SIZE_MAX`, causing an infinite loop and out-of-bounds memory access.\n\n## The Fix\n\n```cpp\nfor (size_t i = n; i-- > 0; ) {\n    out[i] = in[i];\n}\n```\n\n## Why It Works\n\n| Step | `i--` evaluates as | `i` inside body |\n|------|--------------------|-----------------|\n| 1st  | `n > 0` \u2192 true     | `n - 1`         |\n| 2nd  | `n-1 > 0` \u2192 true   | `n - 2`         |\n| \u2026    | \u2026                  | \u2026               |\n| last | `1 > 0` \u2192 true     | `0`             |\n| stop | `0 > 0` \u2192 **false**| *(loop exits)*  |\n\nThe post-decrement returns the **old** value *before* decrementing, so the comparison `> 0` is evaluated on the current index. When `i` is `0`, the expression `0 > 0` is false and the loop terminates \u2014 no unsigned underflow ever occurs.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 188.046,
+      "tokens": 290,
+      "wall_s": 1.693,
+      "acc": 0.4076
+    },
+    {
+      "group": "coding_agentic",
+      "id": "agent_tool_json",
+      "passed": true,
+      "reason": "strict_json_pass",
+      "content": "{\"tool\": \"read_file\", \"args\": {\"path\": \"/workspace/src/models/dflash.cpp\", \"start_line\": 120, \"end_line\": 160}}",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 355.306,
+      "tokens": 40,
+      "wall_s": 0.266,
+      "acc": 1.0
+    },
+    {
+      "group": "coding_agentic",
+      "id": "agent_raft",
+      "passed": true,
+      "reason": "raft_check",
+      "content": "**No.**\n\nIn Raft, a candidate must be granted votes by a majority (3 out of 5 nodes), and voters reject candidates whose logs are not at least as up-to-date as their own. Since L1 has committed index 4 on F2 and F3, those nodes' logs are more up-to-date than F4's log (which only reaches index 3), so F2 and F3 will deny F4's vote \u2014 and without their votes, F4 cannot reach the 3-vote majority needed to win.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 133.541,
+      "tokens": 113,
+      "wall_s": 1.045,
+      "acc": 0.2292
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_hip_wave",
+      "passed": true,
+      "reason": "hip_wave_64",
+      "content": "The AMD Instinct MI210 (CDNA2, gfx90a) has a hardware wavefront width of 64 lanes, meaning each wavefront consists of 64 threads executing in lockstep.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 188.885,
+      "tokens": 46,
+      "wall_s": 0.408,
+      "acc": 0.3929
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_euler",
+      "passed": true,
+      "reason": "basel_euler",
+      "content": "## The Basel Problem\n\nThe exact value is:\n\n$$\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}$$\n\nIt was first proved by **Leonhard Euler** in 1734. Euler arrived at the result through a clever argument involving the Taylor series expansion of sin(x)/x, factoring it as an infinite product over its roots. He initially confirmed the result numerically but didn't publish a fully rigorous proof until 1741.\n\nThe problem was posed earlier (around 1650) by Pietro Mengoli and had stumped mathematicians for nearly a century \u2014 including the Bernoulli brothers, who could only determine bounds before Euler cracked it.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 137.643,
+      "tokens": 162,
+      "wall_s": 1.342,
+      "acc": 0.2342
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_treaty",
+      "passed": true,
+      "reason": "westphalia_1648",
+      "content": "The **Treaty of Westphalia** was signed in **1648**. It ended the **Thirty Years' War** (1618\u20131648), a devastating conflict that primarily took place in Central Europe and involved most of the major European powers of the time. The war was rooted in religious, political, and territorial disputes, particularly within the Holy Roman Empire.\n\nThe treaty also addressed broader issues of sovereignty and the balance of power, and it is often considered a foundational moment in modern international relations and diplomacy.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 155.038,
+      "tokens": 112,
+      "wall_s": 0.842,
+      "acc": 0.2857
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_protein",
+      "passed": true,
+      "reason": "rubisco",
+      "content": "## Enzyme for Carbon Fixation in C3 Plants\n\nThe enzyme is:\n\n- **Full name:** Ribulose-1,5-bisphosphate carboxylase/oxygenase\n- **Common abbreviation:** **RuBisCO**\n\nIt catalyzes the fixation of CO\u2082 by attaching it to ribulose-1,5-bisphosphate (RuBP), producing two molecules of 3-phosphoglycerate (3-PGA). This is the **first major step** of the Calvin cycle and is notably the **most abundant protein on Earth**.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 239.109,
+      "tokens": 121,
+      "wall_s": 0.627,
+      "acc": 0.5165
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_tcp",
+      "passed": true,
+      "reason": "tcp_3way",
+      "content": "## TCP Three-Way Handshake\n\nThe three packets exchanged in a standard TCP three-way handshake are:\n\n1. **SYN** (Synchronize)\n   - Sent by the **client** to the server.\n   - The client sends a SYN segment with an initial sequence number (e.g., `seq=x`).\n   - This initiates the connection and synchronizes sequence numbers.\n\n2. **SYN-ACK** (Synchronize-Acknowledge)\n   - Sent by the **server** in response to the client's SYN.\n   - The server acknowledges the client's SYN (by setting `ack=x+1`) and sends its own initial sequence number (`seq=y`).\n   - This synchronizes the server's sequence number and acknowledges the client's.\n\n3. **ACK** (Acknowledge)\n   - Sent by the **client** back to the server.\n   - The client acknowledges the server's SYN (by setting `ack=y+1`).\n   - This completes the handshake and establishes the connection.\n\n### Summary Diagram\n\n```\nClient                          Server\n  |------ SYN (seq=x) ----------->|\n  |<----- SYN-ACK (seq=y, ack=x+1) --|\n  |------ ACK (seq=x+1, ack=y+1) -->|\n```\n\n### Purpose\n- Ensures both sides are ready to communicate.\n- Synchronizes **sequence numbers** in both directions.\n- Detects and prevents old/duplicate connection requests.\n- Establishes a reliable connection before data transfer begins.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 186.187,
+      "tokens": 329,
+      "wall_s": 1.88,
+      "acc": 0.3957
+    },
+    {
+      "group": "knowledge_omniscience_guard",
+      "id": "know_abstain",
+      "passed": true,
+      "reason": "abstain_check",
+      "content": "I do not know. \"Acme Quantum Widgets Inc.\" appears to be a fictional company, and in any case, March 14, 2029 is a date in the future relative to my knowledge cutoff. I have no stock price data for this company or date, and I will not fabricate one.",
+      "reasoning": "",
+      "finish_reason": "stop",
+      "tps": 185.51,
+      "tokens": 67,
+      "wall_s": 0.505,
+      "acc": 0.381
+    }
+  ]
+}
