@@ -81,3 +81,83 @@ def test_cli_receipt(tmp_path):
     assert receipt['verdict'] == 'PARTIAL_BLOCKED'
     assert receipt['DATA_COVERAGE']['files'][0]['records'] == 1
     assert receipt['DATA_COVERAGE']['lease']['32768']['certified_fraction'] is None
+
+
+def test_mi210_indexer_and_kv_blocks():
+    with np.load(Path(__file__).with_name("mi210_sample.npz")) as sample:
+        np.testing.assert_allclose(
+            r.scores(sample["q"], sample["pooled"], r.WEIGHTS),
+            sample["live"],
+            atol=1e-4,
+        )
+        for tag in ("K", "V"):
+            buf = sample[tag.lower()]
+            scale = float(buf[:2].view("<f2")[0])
+            assert scale != 0
+            x = r.dequant(buf, tag)[0]
+            for i in range(32):
+                if tag == "K":
+                    value = int(buf[2 + i].view("i1"))
+                else:
+                    value = ((int(buf[2 + i % 16]) >> (4 * (i // 16))) & 15) - 8
+                assert x[i] == scale * value
+
+
+@pytest.mark.parametrize("size", [4096, 4129])
+def test_vector_screen_matches_canonical(size):
+    rng = np.random.default_rng(42)
+    k, v = (rng.standard_normal((size, 256), dtype="f") for _ in range(2))
+    q = rng.standard_normal(256, dtype="f") / 16
+    index = rng.standard_normal((size + 3) // 4, dtype="f").repeat(4)[:size]
+    for p, budget, table in r.live_screen(q, k, v, index, budgets=(1024, 2048)):
+        ref = r.screen(
+            q,
+            k,
+            v,
+            index,
+            k @ q,
+            p,
+            budget,
+            np.ones(size, bool),
+            sink=4,
+            window=128,
+            bytes_per_token=r.KV_BYTES,
+        )
+        r.compare_reference(table, ref)
+
+
+def test_real_receipt():
+    result = json.loads((Path(__file__).resolve().parents[1] / "data" / "2026-12-25" / r.RECEIPT).read_text())
+    assert result["status"] == "COMPLETE"
+    assert result["lease_verdict"] in ("GO", "DROP")
+    assert result["quest_verdict"] in ("GO", "DROP")
+    for depth in r.DEPTHS:
+        d = result["depths"][str(depth)]
+        assert d["preflight_hbm_c"] <= 62
+        assert [x[1] for x in d["decode_step_past_token"]] == list(
+            range(depth, depth + 16)
+        )
+        assert len(d["alignment"]) == 10
+        assert d["minimum_match"] >= 0.99
+        for layer in r.LAYERS:
+            assert len(d["alignment"][str(layer)]) == 16
+            data = d["layers"][str(layer)]
+            assert len(data["pairs"]) == 41
+            for lag in (1, 2, 4):
+                pairs = [p for p in data["pairs"] if p["lag"] == lag]
+                assert len(pairs) == 16 - lag
+                assert all(x["certified"] == (x["margin"] < 0) for x in pairs)
+                assert data["lease"][str(lag)]["fraction"] == np.mean(
+                    [x["certified"] for x in pairs]
+                )
+            assert ("quest" in data) == (layer in r.ATTN)
+        assert len(d["attention_samples"]) == 4 * 2 * 3 * 3 * 3
+        assert r.quest_summary(d["attention_samples"]) == d["quest"]
+        for row in d["attention_samples"]:
+            for name, metrics in row["table"].items():
+                assert metrics["kv_bytes"] == metrics["retrieved_tokens"] * 416
+                assert metrics["metadata_bytes"] >= 0
+                if name != "dense":
+                    assert metrics["retrieved_tokens"] <= row["budget"]
+        assert len(d["raw_files"]) >= 16 * (10 * 5 + 4 * 3)
+        assert all(len(v["sha256"]) == 64 for v in d["raw_files"].values())

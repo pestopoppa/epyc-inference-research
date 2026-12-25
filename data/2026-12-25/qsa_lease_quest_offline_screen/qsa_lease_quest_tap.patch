@@ -1,0 +1,95 @@
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 501fc2aa3..b24ddc449 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1355,6 +1355,12 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+     ggml_tensor * k = mctx_cur->get_k(ctx0, il);
+     ggml_tensor * v = mctx_cur->get_v(ctx0, il);
+ 
++    static const bool lease_dump = std::getenv("LLAMA_QSA_LEASE_QUEST_DUMP") != nullptr;
++    if (lease_dump && n_tokens == 1 && (il == 3 || il == 15 || il == 27 || il == 39)) {
++        cb(q, "lease_Q", il);
++        cb(k, "lease_K", il);
++        cb(v, "lease_V", il);
++    }
+     ggml_tensor * cur = build_attn_mha(q, k, v, nullptr, kq_mask_top_k, nullptr, nullptr, kq_scale, il);
+ 
+     // AK-ASM-H12: hand the top-k indices and the base mask to the FLASH_ATTN_EXT node as extra sources
+diff --git a/examples/qsa-lease-capture.cpp b/examples/qsa-lease-capture.cpp
+new file mode 100644
+index 0000000..bad836c
+--- /dev/null
++++ b/examples/qsa-lease-capture.cpp
+@@ -0,0 +1,72 @@
++#include "llama.h"
++#include "ggml-backend.h"
++#include <fstream>
++#include <vector>
++#include <algorithm>
++#include <string>
++#include <cstdio>
++#include <cstdlib>
++using namespace std;
++static int step=-1,depth;
++static string dir;
++static bool tap(ggml_tensor *t,bool ask,void*) {
++    if(step<0) return false;
++    string name=t->name, tag=name.substr(0,name.find('-'));
++    if(name.find(" ")!=string::npos) return false;
++    if(tag!="indexer_q" && tag!="indexer_k" && tag!="indexer_score" && tag!="indexer_score_tokens" && tag!="indexer_top_k" && tag!="lease_Q" && tag!="lease_K" && tag!="lease_V") return false;
++    if(ask) return true;
++    size_t off=0, len=ggml_nbytes(t);
++    int n=depth+step+1;
++    if(tag=="lease_K" || tag=="lease_V") {
++        off=step?(n-1)*t->nb[2]:0;
++        len=n*t->nb[2]-off;
++    }
++    if(tag=="indexer_k") {
++        int ratio=atoi(getenv("RATIO"));
++        off=step?((n-1)/ratio)*t->nb[1]:0;
++        len=((n+ratio-1)/ratio)*t->nb[1]-off;
++    }
++    fprintf(stderr,"tap %d %s %s %ld %ld %ld %ld %zu %zu %zu %zu %zu %zu\n",step,t->name,ggml_type_name(t->type),t->ne[0],t->ne[1],t->ne[2],t->ne[3],t->nb[0],t->nb[1],t->nb[2],t->nb[3],off,len);
++    GGML_ASSERT(off+len<=ggml_nbytes(t));
++    ofstream out(dir+"/"+to_string(step)+"_"+name+".bin",ios::binary);
++    vector<char> buf(min(len,size_t(8<<20)));
++    while(len) {
++        size_t size=min(len,buf.size());
++        ggml_backend_tensor_get(t,buf.data(),off,size);
++        out.write(buf.data(),size);
++        off+=size; len-=size;
++    }
++    out.close(); GGML_ASSERT(out.good());
++    return true;
++}
++int main(int,char **argv){
++    depth=atoi(argv[2]);
++    llama_backend_init();
++    auto mp=llama_model_default_params(); mp.n_gpu_layers=999;
++    auto model=llama_model_load_from_file(argv[1],mp); GGML_ASSERT(model);
++    auto vocab=llama_model_get_vocab(model);
++    auto cp=llama_context_default_params();
++    cp.n_ctx=depth+256; cp.n_batch=cp.n_ubatch=atoi(argv[3]);
++    cp.n_threads=cp.n_threads_batch=4; cp.flash_attn_type=LLAMA_FLASH_ATTN_TYPE_ENABLED;
++    cp.type_k=GGML_TYPE_Q8_0; cp.type_v=GGML_TYPE_Q4_0;
++    if(auto d=getenv("LLAMA_QSA_LEASE_QUEST_DUMP")) {dir=d;cp.cb_eval=tap;}
++    auto ctx=llama_init_from_model(model,cp); GGML_ASSERT(ctx);
++    ifstream in("prompt.txt"); string str((istreambuf_iterator<char>(in)),{});
++    vector<llama_token> ids(str.size()+1);
++    int count=llama_tokenize(vocab,str.data(),str.size(),ids.data(),ids.size(),true,false);
++    GGML_ASSERT(count>=depth);
++    for(int i=0;i<depth;i+=cp.n_batch){
++        int len=min(int(cp.n_batch),depth-i);
++        GGML_ASSERT(!llama_decode(ctx,llama_batch_get_one(ids.data()+i,len)));
++        if((i+len)%8192==0) fprintf(stderr,"prefill %d\n",i+len);
++    }
++    for(step=0;step<16;step++){
++        auto logits=llama_get_logits_ith(ctx,-1);
++        llama_token id=max_element(logits,logits+llama_vocab_n_tokens(vocab))-logits;
++        int past=llama_memory_seq_pos_max(llama_get_memory(ctx),0)+1;
++        fprintf(stderr,"decode %d n_past %d token %d\n",step,past,id);
++        GGML_ASSERT(past==depth+step);
++        GGML_ASSERT(!llama_decode(ctx,llama_batch_get_one(&id,1)));
++    }
++    llama_synchronize(ctx); llama_perf_context_print(ctx); llama_free(ctx); llama_model_free(model); llama_backend_free();
++}
