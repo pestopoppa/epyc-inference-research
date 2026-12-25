@@ -1,0 +1,161 @@
+{
+  "task_id": "SOLOSPEC-LOCAL-PROTO-27B-1",
+  "date_utc": "2026-12-25T02:03:01Z",
+  "commit": "63bd5aa2e",
+  "device": "HIP_VISIBLE_DEVICES=1 (MI210 gfx90a GPU[0], cores 16-17, port 18320)",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "lora": "/mnt/raid0/llm/tmp/solospec_27b/solospec_lora.gguf",
+  "dflash2_incumbent": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "mi210_twograph_parity": {
+    "worst_max_abs_err": 0.0,
+    "draft_logit0_diff": 0.8621,
+    "reserves_total": 10,
+    "extra_reserves": 4,
+    "cache_hits": -1,
+    "opt146_gpu_ignored": true,
+    "opt146_root_cause": "src/llama-context.cpp:835 disables LLAMA_GRAPH_CACHE_SLOTS>1 whenever backend_ptrs.size()!=1 (ROCm0+CPU)"
+  },
+  "prior_un_cached_toggle_ms": {
+    "K4": 108.39,
+    "K8": 121.2,
+    "K12": 117.25,
+    "K16": 116.82,
+    "K20": 142.63,
+    "K32": 149.57
+  },
+  "mi210_steady_hip_graph_timings": {
+    "1": {
+      "draft_warm_ms": 0.0,
+      "verify_warm_ms": 25.071,
+      "two_pass_lower_bound_ms": 25.071
+    },
+    "4": {
+      "draft_warm_ms": 41.464,
+      "verify_warm_ms": 29.648,
+      "two_pass_lower_bound_ms": 71.111
+    },
+    "8": {
+      "draft_warm_ms": 43.836,
+      "verify_warm_ms": 31.436,
+      "two_pass_lower_bound_ms": 75.272
+    },
+    "12": {
+      "draft_warm_ms": 46.038,
+      "verify_warm_ms": 33.442,
+      "two_pass_lower_bound_ms": 79.481
+    },
+    "16": {
+      "draft_warm_ms": 47.187,
+      "verify_warm_ms": 41.713,
+      "two_pass_lower_bound_ms": 88.9
+    },
+    "20": {
+      "draft_warm_ms": 61.007,
+      "verify_warm_ms": 46.943,
+      "two_pass_lower_bound_ms": 107.95
+    },
+    "32": {
+      "draft_warm_ms": 66.564,
+      "verify_warm_ms": 52.312,
+      "two_pass_lower_bound_ms": 118.876
+    }
+  },
+  "baseline_ar": {
+    "mean_tps": 39.239,
+    "ms_per_tok": 25.485
+  },
+  "baseline_dflash2_q8_0": {
+    "mean_tps": 104.712,
+    "tot_draft_n": 1329,
+    "tot_draft_n_accepted": 571,
+    "acc_rate": 0.4296,
+    "rows": [
+      {
+        "tps": 84.732,
+        "ms_per_tok": 11.802,
+        "draft_n": 387,
+        "draft_n_accepted": 135,
+        "acc_rate": 0.3488
+      },
+      {
+        "tps": 94.275,
+        "ms_per_tok": 10.607,
+        "draft_n": 360,
+        "draft_n_accepted": 139,
+        "acc_rate": 0.3861
+      },
+      {
+        "tps": 149.56,
+        "ms_per_tok": 6.686,
+        "draft_n": 217,
+        "draft_n_accepted": 160,
+        "acc_rate": 0.7373
+      },
+      {
+        "tps": 90.28,
+        "ms_per_tok": 11.077,
+        "draft_n": 365,
+        "draft_n_accepted": 137,
+        "acc_rate": 0.3753
+      }
+    ]
+  },
+  "dflash2_speedup_vs_ar": 2.669,
+  "roofline_vs_dflash2_optimistic_lower_bound": {
+    "4": {
+      "two_pass_lower_bound_ms": 71.111,
+      "al_required_for_1_00x_dflash2": 7.45,
+      "al_required_for_1_15x_dflash2_go_gate": 8.56,
+      "solospec_ceiling_tps_at_paper_al_7_0": 98.44,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 132.33,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.94,
+      "ratio_vs_dflash2_at_paper_al_9_41": 1.264
+    },
+    "8": {
+      "two_pass_lower_bound_ms": 75.272,
+      "al_required_for_1_00x_dflash2": 7.88,
+      "al_required_for_1_15x_dflash2_go_gate": 9.06,
+      "solospec_ceiling_tps_at_paper_al_7_0": 93.0,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 125.01,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.888,
+      "ratio_vs_dflash2_at_paper_al_9_41": 1.194
+    },
+    "12": {
+      "two_pass_lower_bound_ms": 79.481,
+      "al_required_for_1_00x_dflash2": 8.32,
+      "al_required_for_1_15x_dflash2_go_gate": 9.57,
+      "solospec_ceiling_tps_at_paper_al_7_0": 88.07,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 118.39,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.841,
+      "ratio_vs_dflash2_at_paper_al_9_41": 1.131
+    },
+    "16": {
+      "two_pass_lower_bound_ms": 88.9,
+      "al_required_for_1_00x_dflash2": 9.31,
+      "al_required_for_1_15x_dflash2_go_gate": 10.71,
+      "solospec_ceiling_tps_at_paper_al_7_0": 78.74,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 105.85,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.752,
+      "ratio_vs_dflash2_at_paper_al_9_41": 1.011
+    },
+    "20": {
+      "two_pass_lower_bound_ms": 107.95,
+      "al_required_for_1_00x_dflash2": 11.3,
+      "al_required_for_1_15x_dflash2_go_gate": 13.0,
+      "solospec_ceiling_tps_at_paper_al_7_0": 64.84,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 87.17,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.619,
+      "ratio_vs_dflash2_at_paper_al_9_41": 0.832
+    },
+    "32": {
+      "two_pass_lower_bound_ms": 118.876,
+      "al_required_for_1_00x_dflash2": 12.45,
+      "al_required_for_1_15x_dflash2_go_gate": 14.31,
+      "solospec_ceiling_tps_at_paper_al_7_0": 58.88,
+      "solospec_ceiling_tps_at_paper_coding_peak_al_9_41": 79.16,
+      "ratio_vs_dflash2_at_paper_al_7_0": 0.562,
+      "ratio_vs_dflash2_at_paper_al_9_41": 0.756
+    }
+  },
+  "verdict": "DROP_SOLOSPEC_TWO_PASS_ON_MI210 (bit-exact 0.0 parity PASS, but optimistic zero-rollback zero-LiteTree two-pass lower bound 75.3-108.0 ms/round cannot reach 1.15x incumbent DFlash2 even at NVIDIA paper AL=7.0..9.41; keep COLAB-SOLOSPEC-QWEN4-ADAPTER-1 BLOCKED at 0 G4-h)"
+}
