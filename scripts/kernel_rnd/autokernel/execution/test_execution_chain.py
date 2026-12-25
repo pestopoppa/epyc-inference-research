@@ -87,7 +87,7 @@ from autokernel.evaluator import controls as controls_module            # noqa: 
 # only kind `integrity.extract_elf_symbols` accepts, since it raises
 # `ElfFormatError` rather than returning an empty table for anything else — and a
 # second copy here would be a second thing to keep in step with the reader.
-from autokernel.evaluator.test_integrity import build_elf64, fn as elf_fn        # noqa: E402
+from autokernel.evaluator._integrity_fixtures import build_elf64, fn as elf_fn        # noqa: E402
 from autokernel.execution import control_runner as CR                   # noqa: E402
 from autokernel.execution import chain                                  # noqa: E402
 from autokernel.execution import cpu_region_claim as CRC                # noqa: E402

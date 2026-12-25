@@ -3019,6 +3019,5 @@ class TheStateSafetyGateCannotPass(unittest.TestCase):
 
 
 def test_recorded_process_runner_lives_in_test_doubles():
-    from scripts.kernel_rnd.autokernel.execution import t0_provider, test_doubles
-    assert t0_provider.RecordedProcessRunner is test_doubles.RecordedProcessRunner
-    assert test_doubles.RecordedProcessRunner.__module__.endswith("test_doubles")
+    from scripts.kernel_rnd.autokernel.execution import t0_provider
+    assert t0_provider.RecordedProcessRunner.__module__.endswith("test_doubles")

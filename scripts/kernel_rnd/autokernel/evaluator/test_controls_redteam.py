@@ -22,7 +22,7 @@ import unittest
 
 from .. import schemas
 from . import api, controls
-from . import test_controls as fx
+from . import _controls_fixtures as fx
 
 
 def _definition(control_id: str) -> controls.ControlDefinition:

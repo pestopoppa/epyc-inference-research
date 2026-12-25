@@ -15,7 +15,7 @@ from autokernel.evaluator import api  # noqa: E402
 from autokernel.evaluator import correctness as C  # noqa: E402
 from autokernel.evaluator import source_candidate_authority as A  # noqa: E402
 from autokernel.evaluator import sensitivity as SENS  # noqa: E402
-from autokernel.evaluator.test_correctness import evidence, policy, request  # noqa: E402
+from autokernel.evaluator._correctness_fixtures import evidence, policy, request  # noqa: E402
 
 
 def sha(label: str) -> str:
