@@ -1,0 +1,79 @@
+{
+  "decoder_payload_bytes": 12881244192,
+  "decoder_weights": 33986969600,
+  "effective_bpw": 3.0320430079179523,
+  "manifest_sha256": "6bdb66c76c9069ed71c569fd30aeca51da7354f97dbb959938ef2fb3311ddbb5",
+  "nominal_decoder_bpw": 2.99999614346317,
+  "sample_reconstruction_mse": {
+    "model.language_model.layers.0.linear_attn.in_proj_qkv.weight": 2.573242682046839e-06,
+    "model.language_model.layers.11.self_attn.q_proj.weight": 5.478178763951291e-07,
+    "model.language_model.layers.7.self_attn.q_proj.weight": 1.0478602234798018e-06,
+    "model.language_model.layers.9.linear_attn.in_proj_qkv.weight": 2.284469246660592e-06
+  },
+  "shards": [
+    {
+      "bytes": 576159744,
+      "data_offset": 62976,
+      "file": "model-00001-of-00009.safetensors",
+      "group": "native",
+      "sha256": "ba32ac6b2257a09a3f70ac3148c2914f589c1df43cf0f0d4f9a253a33a82759b"
+    },
+    {
+      "bytes": 1592836096,
+      "data_offset": 219392,
+      "file": "model-00002-of-00009.safetensors",
+      "group": "core",
+      "sha256": "b3270b80b43ecee7f6988046d5f687e232ff73b0f2dbabf546ee6ac9770ccf34"
+    },
+    {
+      "bytes": 4298293248,
+      "data_offset": 3665152,
+      "file": "model-00003-of-00009.safetensors",
+      "group": "experts",
+      "sha256": "3249bf5da96b83520705ef9c0b97aeb673dead90f16d7d10259faa9d5703d3dc"
+    },
+    {
+      "bytes": 4297965568,
+      "data_offset": 3194112,
+      "file": "model-00004-of-00009.safetensors",
+      "group": "experts",
+      "sha256": "27a1f61cacd8bc05d31c20d389c8c582d09ce785d8d2a5ca2b7e84ebc47f71e9"
+    },
+    {
+      "bytes": 3020505088,
+      "data_offset": 2394880,
+      "file": "model-00005-of-00009.safetensors",
+      "group": "experts",
+      "sha256": "8a0f05d7b30454c3f3b74329be7413f1e8349d9621672333b473bdb83d344573"
+    },
+    {
+      "bytes": 653656064,
+      "data_offset": 211968,
+      "file": "model-00006-of-00009.safetensors",
+      "group": "mtp",
+      "sha256": "c66fef89d1aae5505d5c184b22bc425ed211ff02b6cb8dea0fe40c7d90172e83"
+    },
+    {
+      "bytes": 338886656,
+      "data_offset": 70912,
+      "file": "model-00007-of-00009.safetensors",
+      "group": "vision",
+      "sha256": "d9e7a949e1592d9c95c4d6ab6f2c8bebb48d79cd6a0e8d3ade179595e5eb4bd7"
+    },
+    {
+      "bytes": 4250157056,
+      "data_offset": 34048,
+      "file": "model-00008-of-00009.safetensors",
+      "group": "tables",
+      "sha256": "bd3e433e3525d02713bdfcab256438ae42fac9cc08e41b1c59863ec2c4dabe62"
+    },
+    {
+      "bytes": 3750133760,
+      "data_offset": 29952,
+      "file": "model-00009-of-00009.safetensors",
+      "group": "tables",
+      "sha256": "cae1830db8df90c27acbeaee263c71d4761d595000fda935099ff3456d24fb42"
+    }
+  ],
+  "weights_sha256": "fff88b72cc02d11a21b85c4b9bea5abf5f2a34eacdd29a80565373831f4b62aa"
+}
