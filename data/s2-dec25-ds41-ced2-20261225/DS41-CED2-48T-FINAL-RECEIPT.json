@@ -1,0 +1,347 @@
+{
+  "schema": "epyc.ds41_ced2.quality_gate.v1",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "binary": {
+    "branch": "fork/experimental/v14-super-candidate-20261225",
+    "commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+    "server_sha256": "59bff010fb5152450254d4ef2e435347c4202b743a2bf8766cf94f22cc389fff"
+  },
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4 (10 shards, -ngl 0)",
+  "recipe": "numactl --physcpubind=48-95 --interleave=2,3 -t 48 -c 40960 -b 36864 -ub 512 -np 1 -ctk q8_0 -ctv q8_0 --no-jinja --chat-template chatml --cache-ram 4096",
+  "critical_batch_requirement": "-b >= max_prompt_tokens (e.g. -b 36864 -ub 512) is REQUIRED so 16K/32K prompts run in a single llama_decode call and params.n_tokens_after in deepseek41.cpp:1728 is exact across the full prompt.",
+  "manifests": {
+    "dev_items": 38,
+    "dev_sha256": "613b76bf74f477799ce9f98f49c1d05028d250cd5e4764a0bcd43bd6a9b0b038",
+    "dev_file_sha256": "c14df63dd7e1e0398a361845e8aa01b6164419fb644a972b59e41e7db28d4556",
+    "holdout_items": 38,
+    "holdout_sha256": "861b97d3b57af2b3937b8dad9180106c2eebc28574aa820ac78449a862161231",
+    "holdout_file_sha256": "5407013b1d57228454d4abc5968c4ec25d837628d40c422426aca492cccb7a74",
+    "disjoint_splits": true,
+    "local_datasets": [
+      "wiki.test.raw",
+      "hellaswag-validation.arrow",
+      "ai2_arc-validation.arrow"
+    ]
+  },
+  "total_observations": {
+    "ok": 2352,
+    "invalid": 0,
+    "timeout": 0
+  },
+  "dev_arms": {
+    "full_A0": {
+      "wall_seconds": 1127.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.0,
+        "kl_max_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "22/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "full_A1": {
+      "wall_seconds": 1122.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.0,
+        "kl_max_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "22/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "134": {
+      "wall_seconds": 617.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.001491,
+        "kl_max_nats": 0.067331,
+        "top1_mismatches": 2
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.005663,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": false,
+      "short_delta_ci95": {
+        "hellaswag": [
+          -0.083333,
+          -0.25,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "21/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "256": {
+      "wall_seconds": 651.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.000783,
+        "kl_max_nats": 0.016246,
+        "top1_mismatches": 1
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.002848,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          -0.083333,
+          -0.25,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "21/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "512": {
+      "wall_seconds": 671.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.000143,
+        "kl_max_nats": 0.004899,
+        "top1_mismatches": 1
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 6.5e-05,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": false,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "22/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "2688": {
+      "wall_seconds": 766.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.0,
+        "kl_max_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "22/24",
+        "passkey": "2/4",
+        "vt": "1/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    }
+  },
+  "dev_speedups_vs_full_A0": {
+    "134": 1.82658,
+    "256": 1.731183,
+    "512": 1.679583,
+    "2688": 1.471279
+  },
+  "holdout_arms": {
+    "full_A0": {
+      "wall_seconds": 1125.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.0,
+        "kl_max_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "19/24",
+        "passkey": "3/4",
+        "vt": "2/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    },
+    "2688": {
+      "wall_seconds": 747.0,
+      "observations": {
+        "ok": 294,
+        "invalid": 0,
+        "timeout": 0
+      },
+      "teacher_final_256": {
+        "kl_mean_nats": 0.0,
+        "kl_max_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "cache_resume_4k_to_6k": {
+        "kl_nats": 0.0,
+        "top1_mismatches": 0
+      },
+      "coherence_8k_greedy_exact": true,
+      "short_delta_ci95": {
+        "hellaswag": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arc_challenge": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "accuracy_by_kind": {
+        "short": "19/24",
+        "passkey": "3/4",
+        "vt": "2/4",
+        "mhqa": "4/4"
+      },
+      "long_ctx_item_exact_vs_full_A0": true
+    }
+  },
+  "holdout_speedup_2688_vs_full_A0": 1.506024,
+  "coherence_gate_audit_note": {
+    "holdout_31_tokens": 30,
+    "holdout_31_preview": " The text discusses the Olmec colossal heads, their characteristics, dating, and known monuments, including those from San Lorenzo and La Venta.",
+    "holdout_31_preview_bit_exact_2688": true,
+    "note": "DS41F-1214 produced a fluent, accurate 30-token summary ending cleanly at EOS; the harness strict len(tokens)>=48 heuristic flagged coherent=False on full_A0/full_A1/2688 identically while greedy_sha256 matched bit-for-bit on full_A1 and k=2688 (and diverged on k=134 and k=512)."
+  },
+  "predeclared_rule_verdict": "SHIP_ARM_A_EXACT_2688_ONLY / REJECT_APPROX_LT_2688_AS_DEFAULT",
+  "summary": "All three approximate arms (k=134/256/512) exhibit measurable non-zero drift exceeding the exact 0.000000 A/A noise floor (final-256 KL 1.43e-4..1.49e-3 nats, 1-2 top-1 flips, resume KL 6.55e-5..5.66e-3 nats, HellaSwag -8.33pp at k=134/256, 8K coherence greedy mismatch at k=134/512). Exact arm (a) k=2688 is 100.000000% bit-exact (0 nanonats KL, 0 flips, 100% item-exact across all 76 dev+holdout items / 2,352 observations) at 1.47x-1.51x full-suite wall speedup (requires -b >= max_prompt_tokens)."
+}
