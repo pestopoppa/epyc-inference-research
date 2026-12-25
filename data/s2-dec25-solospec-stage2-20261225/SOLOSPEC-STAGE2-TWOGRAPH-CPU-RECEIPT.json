@@ -1,0 +1,27 @@
+{
+  "task_id": "SOLOSPEC-LOCAL-PROTO-27B-1",
+  "stage": "stage2_twograph_cpu_parity",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-solospec-proto-20261225@63bd5aa2e",
+  "base_commit": "b50185a54",
+  "diff_summary": "3 files (+39/-3 LOC: src/llama-context.{h,cpp}, tests/CMakeLists.txt) + tests/test-solospec-twograph-cpu.cpp",
+  "model": "Qwen3.8-27B-Q8_0.gguf",
+  "lora_adapter": "solospec_lora.gguf (r=128 F16 from nvidia/Qwen3.8-27B-SoloSpec, 184.6 MB)",
+  "litetree_head": "litetree_head.gguf (33.1 MB, converted in Stage 1 EIR@37716b8cb)",
+  "cpu_test_command": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 36-39 ./build-solospec/bin/test-solospec-twograph-cpu Qwen3.8-27B-Q8_0.gguf solospec_lora.gguf",
+  "results": {
+    "cycle_0_verify_max_abs_err": 0.0,
+    "cycle_0_draft_logit0_abs_diff": 3.39,
+    "cycle_1_verify_max_abs_err": 0.0,
+    "cycle_1_draft_logit0_abs_diff": 1.76,
+    "worst_verify_max_abs_err": 0.0,
+    "sched_reserves_total": 2,
+    "sched_reserves_after_cycle0": 0,
+    "graph_cache_slots": 2,
+    "graph_cache_hits": 2,
+    "graph_cache_misses": 3,
+    "status": "PASS"
+  },
+  "next_gate": "S1 MI210 27B SoloSpec (LoRA + LiteTree head) vs incumbent DFlash2 acceptance/speed ABBA to close [x] SOLOSPEC-LOCAL-PROTO-27B-1"
+}

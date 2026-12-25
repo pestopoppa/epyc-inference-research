@@ -1,0 +1,268 @@
+From 63bd5aa2e9e3d5940c63df7a6d1f001b39ac5eb3 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 00:18:59 +0000
+Subject: [PATCH] solospec: add two-graph LoRA toggle cache key + CPU parity
+ test (SOLOSPEC-LOCAL-PROTO-27B-1)
+
+---
+ src/llama-context.cpp                |  37 ++++++-
+ src/llama-context.h                  |   3 +
+ tests/CMakeLists.txt                 |   2 +
+ tests/test-solospec-twograph-cpu.cpp | 151 +++++++++++++++++++++++++++
+ 4 files changed, 190 insertions(+), 3 deletions(-)
+ create mode 100644 tests/test-solospec-twograph-cpu.cpp
+
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index b357f1845..ee5b1624f 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -667,6 +667,12 @@ llama_context::llama_context(
+ }
+ 
+ static bool llama_device_accept_enabled(); // AK-GAP-1-SAMPLE, defined below
++
++// SOLOSPEC-LOCAL-PROTO-27B-1: LoRA/causal toggles without sched re-reserve (needs LLAMA_GRAPH_CACHE_SLOTS>1 to skip it)
++static bool llama_lora_hotswap_enabled() {
++    static const bool v = [] { const char * e = getenv("LLAMA_LORA_HOTSWAP"); return e && atoi(e) != 0; }();
++    return v;
++}
+ static bool llama_lazy_verify_argmax_enabled(); // OPT-195, defined below
+ 
+ llama_context::~llama_context() {
+@@ -1875,6 +1881,10 @@ void llama_context::set_causal_attn(bool value) {
+ 
+     cparams.causal_attn = value;
+ 
++    if (llama_lora_hotswap_enabled() && graph_cache_slots > 1) {
++        return; // causal_attn is part of the graph-reuse key: the cache holds one graph per mask mode
++    }
++
+     sched_need_reserve = true;
+ }
+ 
+@@ -1960,14 +1970,35 @@ void llama_context::set_adapters_lora(llama_adapter_lora ** adapters, size_t n_a
+         return;
+     }
+ 
+-    loras.reset(new llama_adapter_loras());
+-
++    llama_adapter_loras want;
+     for (size_t i = 0; i < n_adapters; i ++) {
+         if (scales[i] != 0.0f) {
+-            loras->insert({adapters[i], scales[i]});
++            want.insert({adapters[i], scales[i]});
+         }
+     }
+ 
++    if (llama_lora_hotswap_enabled()) {
++        // intern the set: equal sets share one live object, so the graph-reuse pointer check is a content check
++        lora_set_pool.push_back(std::move(loras));
++        for (size_t i = 0; i < lora_set_pool.size(); ++i) {
++            if (*lora_set_pool[i] == want) {
++                loras = std::move(lora_set_pool[i]);
++                lora_set_pool.erase(lora_set_pool.begin() + i);
++                break;
++            }
++        }
++        if (!loras) {
++            loras.reset(new llama_adapter_loras(std::move(want)));
++        }
++        if (graph_cache_slots > 1) {
++            return; // no re-reserve: cached graphs stay valid (keyed on loras), sched allocators grow on demand
++        }
++        sched_need_reserve = true;
++        return;
++    }
++
++    loras.reset(new llama_adapter_loras(std::move(want)));
++
+     sched_need_reserve = true;
+ }
+ 
+diff --git a/src/llama-context.h b/src/llama-context.h
+index 0f65d4368..5d95bab4e 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -342,6 +342,9 @@ private:
+ 
+     llama_adapter_cvec_ptr  cvec;
+     llama_adapter_loras_ptr loras;
++    // SOLOSPEC-LOCAL-PROTO-27B-1: with LLAMA_LORA_HOTSWAP=1, previously used adapter sets are parked here so a
++    // set keeps a stable address (graph reuse keys on the loras pointer) and toggling LoRA ON/OFF can hit OPT-146
++    std::vector<llama_adapter_loras_ptr> lora_set_pool;
+ 
+     llama_cross cross; // TODO: tmp for handling cross-attention - need something better probably
+ 
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..9cb8bbee6 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -227,6 +227,8 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     set_property(TEST test-gdn-conv-l2-fuse PROPERTY LABELS main)
+     # LSA-CPU-SPARSE-REHAB: selection == brute-force top-k, all-keys == dense FA bitwise (CPU only;
+     # pass the released map as argv[1] / LLAMA_LSA_CPU_TEST_MAP to also check the loader on it)
++    add_executable(test-solospec-twograph-cpu test-solospec-twograph-cpu.cpp)
++    target_link_libraries(test-solospec-twograph-cpu PRIVATE llama ggml)
+     add_executable(test-lsa-cpu test-lsa-cpu.cpp)
+     target_include_directories(test-lsa-cpu PRIVATE ${PROJECT_SOURCE_DIR}/src)
+     target_link_libraries(test-lsa-cpu PRIVATE llama ggml)
+diff --git a/tests/test-solospec-twograph-cpu.cpp b/tests/test-solospec-twograph-cpu.cpp
+new file mode 100644
+index 000000000..4cdb82555
+--- /dev/null
++++ b/tests/test-solospec-twograph-cpu.cpp
+@@ -0,0 +1,151 @@
++// SOLOSPEC-LOCAL-PROTO-27B-1: two-graph OPT-146 cache smoke + lossless-verify parity test (CPU).
++//
++//   test-solospec-twograph-cpu <model.gguf> <lora.gguf> [n_threads]
++//
++// Ref ctx : prompt -> verify block (causal, no LoRA)                                  -> logits R
++// Test ctx: prompt -> [snapshot seq] -> draft block (LoRA ON, non-causal) -> [restore seq]
++//                  -> verify block (LoRA OFF, causal)                                 -> logits V
++// PASS iff max|V-R| <= 1e-5 for 2 draft/verify cycles, the 2nd cycle hits the graph cache for both the draft
++// and the verify graph, and no sched re-reserve happens after the first draft/verify pair was built.
++// The test sets LLAMA_GRAPH_CACHE_SLOTS=2 and LLAMA_LORA_HOTSWAP=1 itself.
++
++#include "llama.h"
++
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <string>
++#include <vector>
++
++static int g_reserves = 0;
++static std::string g_cache_line;
++
++static void log_cb(ggml_log_level level, const char * text, void *) {
++    if (strstr(text, "sched_reserve: reserving")) { g_reserves++; }
++    if (strstr(text, "graph cache [OPT-146]"))    { g_cache_line = text; }
++    if (level >= GGML_LOG_LEVEL_WARN) { fputs(text, stderr); }
++}
++
++static bool decode_block(llama_context * ctx, const std::vector<llama_token> & toks, int pos0, bool all_logits) {
++    llama_batch b = llama_batch_init((int) toks.size(), 0, 1);
++    for (size_t i = 0; i < toks.size(); ++i) {
++        b.token[i] = toks[i]; b.pos[i] = pos0 + (int) i; b.n_seq_id[i] = 1; b.seq_id[i][0] = 0;
++        b.logits[i] = all_logits || i + 1 == toks.size();
++    }
++    b.n_tokens = (int) toks.size();
++    const int rc = llama_decode(ctx, b);
++    llama_batch_free(b);
++    return rc == 0;
++}
++
++static std::vector<float> get_logits(llama_context * ctx, int n, int n_vocab) {
++    std::vector<float> out((size_t) n * n_vocab);
++    for (int i = 0; i < n; ++i) {
++        memcpy(out.data() + (size_t) i * n_vocab, llama_get_logits_ith(ctx, i), sizeof(float) * n_vocab);
++    }
++    return out;
++}
++
++int main(int argc, char ** argv) {
++    if (argc < 3) { fprintf(stderr, "usage: %s model.gguf lora.gguf [n_threads]\n", argv[0]); return 0; }
++    const int n_threads = argc > 3 ? atoi(argv[3]) : 4;
++    setenv("LLAMA_GRAPH_CACHE_SLOTS", "2", 1);
++    setenv("LLAMA_LORA_HOTSWAP", "1", 1);
++    llama_log_set(log_cb, nullptr);
++    llama_backend_init();
++
++    llama_model_params mp = llama_model_default_params();
++    mp.n_gpu_layers = 0;
++    llama_model * model = llama_model_load_from_file(argv[1], mp);
++    if (!model) { fprintf(stderr, "FAIL: model load\n"); return 1; }
++    llama_adapter_lora * lora = llama_adapter_lora_init(model, argv[2]);
++    if (!lora) { fprintf(stderr, "FAIL: lora load\n"); return 1; }
++    const llama_vocab * vocab = llama_model_get_vocab(model);
++    const int n_vocab = llama_vocab_n_tokens(vocab);
++
++    const char * text = "The quick brown fox jumps over the lazy dog because";
++    std::vector<llama_token> prompt(64);
++    prompt.resize(llama_tokenize(vocab, text, (int) strlen(text), prompt.data(), 64, true, false));
++    const int K = 4; // draft/verify block size (same n_tokens -> only LoRA/causal distinguish the two graphs)
++    const std::vector<std::vector<llama_token>> draft  = {{11, 12, 13, 14}, {21, 22, 23, 24}};
++    const std::vector<std::vector<llama_token>> verify = {{279, 6440, 13, 576}, {1045, 374, 264, 1273}};
++    const int n_cycles = 2;
++
++    auto make_ctx = [&]() {
++        llama_context_params cp = llama_context_default_params();
++        cp.n_ctx = 256; cp.n_batch = 64; cp.n_ubatch = 64; cp.n_seq_max = 1;
++        cp.n_threads = cp.n_threads_batch = n_threads;
++        return llama_init_from_model(model, cp);
++    };
++
++    // ---- reference: clean causal no-LoRA forward, verify blocks accepted in sequence
++    std::vector<std::vector<float>> ref;
++    {
++        llama_context * ctx = make_ctx();
++        int pos = (int) prompt.size();
++        if (!decode_block(ctx, prompt, 0, false)) { fprintf(stderr, "FAIL: ref prompt\n"); return 1; }
++        for (int c = 0; c < n_cycles; ++c) {
++            if (!decode_block(ctx, verify[c], pos, true)) { fprintf(stderr, "FAIL: ref verify\n"); return 1; }
++            ref.push_back(get_logits(ctx, K, n_vocab));
++            pos += K;
++        }
++        llama_free(ctx);
++    }
++
++    // ---- test: draft (LoRA ON, non-causal) -> rollback -> verify (LoRA OFF, causal)
++    llama_adapter_lora * ad[1] = { lora };
++    float on[1] = { 1.0f };
++    bool ok = true;
++    int reserves_after_warm = -1;
++    double worst = 0.0;
++    float draft_vs_ref_diff = 0.0f;
++    {
++        g_reserves = 0;
++        llama_context * ctx = make_ctx();
++        int pos = (int) prompt.size();
++        if (!decode_block(ctx, prompt, 0, false)) { fprintf(stderr, "FAIL: prompt\n"); return 1; }
++        std::vector<uint8_t> snap;
++        for (int c = 0; c < n_cycles; ++c) {
++            snap.resize(llama_state_seq_get_size(ctx, 0));
++            llama_state_seq_get_data(ctx, snap.data(), snap.size(), 0);
++
++            llama_set_adapters_lora(ctx, ad, 1, on);
++            llama_set_causal_attn(ctx, false);
++            if (!decode_block(ctx, draft[c], pos, true)) { fprintf(stderr, "FAIL: draft\n"); return 1; }
++            draft_vs_ref_diff = fabsf(llama_get_logits_ith(ctx, 0)[0] - ref[c][0]);
++
++            // rollback: drop everything the draft wrote (KV cells + GDN recurrent state) and restore the snapshot
++            llama_memory_seq_rm(llama_get_memory(ctx), 0, -1, -1);
++            if (llama_state_seq_set_data(ctx, snap.data(), snap.size(), 0) == 0) { fprintf(stderr, "FAIL: restore\n"); return 1; }
++
++            llama_set_adapters_lora(ctx, nullptr, 0, nullptr);
++            llama_set_causal_attn(ctx, true);
++            if (!decode_block(ctx, verify[c], pos, true)) { fprintf(stderr, "FAIL: verify\n"); return 1; }
++            const std::vector<float> v = get_logits(ctx, K, n_vocab);
++            double mx = 0.0;
++            for (size_t i = 0; i < v.size(); ++i) { mx = std::fmax(mx, std::fabs((double) v[i] - ref[c][i])); }
++            worst = std::fmax(worst, mx);
++            printf("cycle %d: verify max_abs_err = %.3g  (draft logit[0] |d-ref| = %.3g)\n", c, mx, draft_vs_ref_diff);
++            pos += K;
++            if (c == 0) { reserves_after_warm = g_reserves; }
++        }
++        const int extra_reserves = g_reserves - reserves_after_warm;
++        llama_free(ctx); // prints the OPT-146 counters
++        printf("sched reserves: total %d, during cycle >= 1: %d\n", g_reserves, extra_reserves);
++        printf("%s", g_cache_line.c_str());
++        ok &= worst <= 1e-5;
++        ok &= extra_reserves == 0;
++        ok &= draft_vs_ref_diff > 0.0f; // the draft graph must really differ (LoRA + mask applied)
++        int hits = -1;
++        const char * h = strstr(g_cache_line.c_str(), "cache hits = ");
++        if (h) { hits = atoi(h + strlen("cache hits = ")); }
++        ok &= hits >= 2; // cycle 1: both draft and verify graphs come from the cache
++    }
++
++    llama_adapter_lora_free(lora);
++    llama_model_free(model);
++    llama_backend_free();
++    printf("%s (worst max_abs_err = %.3g)\n", ok ? "PASS" : "FAIL", worst);
++    return ok ? 0 : 1;
++}
+-- 
+2.56.0
+
