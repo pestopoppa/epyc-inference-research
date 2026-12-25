@@ -1,0 +1,5 @@
+0042b96763120a0f9c1ec7afaf21a796c42abb8a6acd4477c88ad30db385b1df  ./COLAB-OPENFRONTIER-10K-SFT-PILOT-1.json
+c978d49dade604ed1ecacdcbb75bd6c03413466cca48c2ec75ccf6eae2114d1e  ./adapter/adapter_config.json
+d2c3783a31f36b6dfb8880da38a121bcf35e44b007b89b2ad2856499d2404866  ./adapter/adapter_model.safetensors
+40bdf59123f46b8852b90639edd03e40bf40005f9181ef2c88b0fabbfcb6cba6  ./holdout_manifest.json
+7febc20a8c2355afa898cc926f0b37e16160acf5bc37d9bbe14f3130419fb43e  ./train_manifest.json
