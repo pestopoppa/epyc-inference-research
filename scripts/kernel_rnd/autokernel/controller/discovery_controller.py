@@ -4241,6 +4241,48 @@ def _seed_champion_if_absent(config: ControllerConfig, store: DurableState,
     store.save(state, "champion_seeded")
 
 
+def _waiting_pending(row: Any, candidate: Any, authorization: Any, confirmation: bool, parent_authorization: Any, retry_epoch: Any) -> dict[str, Any]:
+    """Durable pending payload for a candidate waiting on a resource lease."""
+    return {
+        "row": row, "candidate": candidate,
+        "authorization": authorization,
+        "confirmation": confirmation,
+        "parent_authorization": parent_authorization,
+        "infrastructure_retry_epoch": retry_epoch}
+
+
+def _critic_phase_pending(phase: str, row: Any, candidate: Any, context: Any) -> dict[str, Any]:
+    """Durable pending payload checkpointing the planner/critic phase."""
+    return {
+        "phase": phase, "row": row, "candidate": candidate,
+        "context": dict(context), "context_sha256": _sha(context),
+        "confirmation": False, "parent_authorization": None}
+
+
+_SEALED_PRE_SEED_FIELDS = (
+    ("planner_context_sha256", "planner_context_sha256", "planner context"),
+)
+_SEALED_POST_SEED_FIELDS = (
+    ("experiment_template_registry_sha256", "experiment_template_registry_sha256",
+     "experiment-template registry"),
+    ("admission_corpus_sha256", "admission_corpus_sha256", "admission corpus"),
+    ("admission_corpus_version", "admission_corpus_version", "admission corpus version"),
+    ("hypothesis_portfolio_sha256", "hypothesis_portfolio_sha256", "hypothesis portfolio"),
+)
+
+
+def _verify_sealed_resume_invariants(config: ControllerConfig, state: dict[str, Any], fields: Any) -> None:
+    """Refuse resume if a sealed value changed; seal values not yet recorded."""
+    for state_key, config_attr, label in fields:
+        existing = state.get(state_key)
+        configured = getattr(config, config_attr)
+        if existing is not None and existing != configured:
+            raise DiscoveryControllerError(
+                f"sealed {label} changed; durable discovery cannot resume")
+        if existing is None and configured is not None:
+            state[state_key] = configured
+
+
 def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic: Critic, screener: Screener, lease: Lease, store: DurableState) -> dict[str, Any]:
     state=store.load()
     configured_c6 = _c6_admission_config(config)
@@ -4262,34 +4304,10 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
         raise DiscoveryControllerError("sealed deployment identity changed; durable discovery cannot resume")
     if existing_deployment is None and config.deployment_identity_sha256 is not None:
         state["deployment_identity_sha256"] = config.deployment_identity_sha256
-    existing_context = state.get("planner_context_sha256")
-    if existing_context is not None and existing_context != config.planner_context_sha256:
-        raise DiscoveryControllerError("sealed planner context changed; durable discovery cannot resume")
-    if existing_context is None and config.planner_context_sha256 is not None:
-        state["planner_context_sha256"] = config.planner_context_sha256
+    _verify_sealed_resume_invariants(config, state, _SEALED_PRE_SEED_FIELDS)
     # CH-2: before any iteration runs, guarantee the aggregate champion exists.
     _seed_champion_if_absent(config, store, state)
-    existing_templates = state.get("experiment_template_registry_sha256")
-    if existing_templates is not None and existing_templates != config.experiment_template_registry_sha256:
-        raise DiscoveryControllerError("sealed experiment-template registry changed; durable discovery cannot resume")
-    if existing_templates is None and config.experiment_template_registry_sha256 is not None:
-        state["experiment_template_registry_sha256"] = config.experiment_template_registry_sha256
-    existing_corpus = state.get("admission_corpus_sha256")
-    if existing_corpus is not None and existing_corpus != config.admission_corpus_sha256:
-        raise DiscoveryControllerError("sealed admission corpus changed; durable discovery cannot resume")
-    if existing_corpus is None and config.admission_corpus_sha256 is not None:
-        state["admission_corpus_sha256"] = config.admission_corpus_sha256
-    existing_corpus_version = state.get("admission_corpus_version")
-    if existing_corpus_version is not None and existing_corpus_version != config.admission_corpus_version:
-        raise DiscoveryControllerError("sealed admission corpus version changed; durable discovery cannot resume")
-    if existing_corpus_version is None and config.admission_corpus_version is not None:
-        state["admission_corpus_version"] = config.admission_corpus_version
-    existing_portfolio = state.get("hypothesis_portfolio_sha256")
-    if existing_portfolio is not None and existing_portfolio != config.hypothesis_portfolio_sha256:
-        raise DiscoveryControllerError(
-            "sealed hypothesis portfolio changed; durable discovery cannot resume")
-    if existing_portfolio is None and config.hypothesis_portfolio_sha256 is not None:
-        state["hypothesis_portfolio_sha256"] = config.hypothesis_portfolio_sha256
+    _verify_sealed_resume_invariants(config, state, _SEALED_POST_SEED_FIELDS)
     _validate_attempted_candidate_identities(state)
     _validate_infrastructure_ambiguities(state)
     # A completed state is an acknowledged terminal checkpoint.  Re-entering it
@@ -4373,13 +4391,11 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     row.update(
                         status="waiting_resource",lease=dict(fresh_permit))
                     state.pop("inflight",None)
-                    state["pending"]={
-                        "row":row,"candidate":inflight["candidate"],
-                        "authorization":inflight["authorization"],
-                        "confirmation":bool(inflight.get("confirmation")),
-                        "parent_authorization":inflight.get("parent_authorization"),
-                        "infrastructure_retry_epoch":inflight.get(
-                            "infrastructure_retry_epoch", 0)}
+                    state["pending"]=_waiting_pending(
+                        row, inflight["candidate"], inflight["authorization"],
+                        bool(inflight.get("confirmation")),
+                        inflight.get("parent_authorization"),
+                        inflight.get("infrastructure_retry_epoch", 0))
                     store.save(state,"waiting_resource")
                     return state
                 fresh_permit={**dict(fresh_permit),
@@ -4404,13 +4420,11 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     row.update(
                         status="waiting_resource",lease=wait_receipt)
                     state.pop("inflight",None)
-                    state["pending"]={
-                        "row":row,"candidate":inflight["candidate"],
-                        "authorization":inflight["authorization"],
-                        "confirmation":bool(inflight.get("confirmation")),
-                        "parent_authorization":inflight.get("parent_authorization"),
-                        "infrastructure_retry_epoch":inflight.get(
-                            "infrastructure_retry_epoch", 0)}
+                    state["pending"]=_waiting_pending(
+                        row, inflight["candidate"], inflight["authorization"],
+                        bool(inflight.get("confirmation")),
+                        inflight.get("parent_authorization"),
+                        inflight.get("infrastructure_retry_epoch", 0))
                     store.save(state,"waiting_resource")
                     return state
                 except ScreenInfrastructureAmbiguity as exc:
@@ -4538,11 +4552,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     state["next"]+=1
                     store.save(state,"critic_refused")
                     continue
-                state["pending"]={
-                    "phase":"critic_complete", "row":row,
-                    "candidate":pending["candidate"],
-                    "context":dict(context), "context_sha256":_sha(context),
-                    "confirmation":False, "parent_authorization":None}
+                state["pending"]=_critic_phase_pending(
+                    "critic_complete", row, pending["candidate"], context)
                 store.save(state,"critic_checkpointed")
                 continue
             if pending is not None:
@@ -4717,11 +4728,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                         store.save(state, "candidate_semantic_repeat_refused")
                         continue
                 state.pop("planning", None)
-                state["pending"]={
-                    "phase":"critic_pending", "row":row,
-                    "candidate":_pending_item(item),
-                    "context":dict(context), "context_sha256":_sha(context),
-                    "confirmation":False, "parent_authorization":None}
+                state["pending"]=_critic_phase_pending(
+                    "critic_pending", row, _pending_item(item), context)
                 store.save(state,"planner_checkpointed")
                 continue
             if review.decision != "accept":
@@ -4807,7 +4815,11 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 # iteration budget.  Planning/critique may continue elsewhere;
                 # this exact candidate is retried only after a new lease admits it.
                 row.update(status="waiting_resource",lease=dict(permit))
-                state["pending"]={"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
+                state["pending"]=_waiting_pending(
+                    row, _pending_item(item), authorization.to_dict(),
+                    bool(pending and pending.get("confirmation")),
+                    pending.get("parent_authorization") if pending else None,
+                    retry_epoch)
                 store.save(state,"waiting_resource")
                 break
             # The governed GPU adapter owns an operation-key-bound receipt
@@ -4833,7 +4845,11 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 _require_safe_resource_wait_recovery(screener,state["inflight"])
                 state.pop("inflight",None)
                 row.update(status="waiting_resource",lease=wait_receipt)
-                state["pending"]={"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
+                state["pending"]=_waiting_pending(
+                    row, _pending_item(item), authorization.to_dict(),
+                    bool(pending and pending.get("confirmation")),
+                    pending.get("parent_authorization") if pending else None,
+                    retry_epoch)
                 store.save(state,"waiting_resource")
                 break
             except ScreenInfrastructureAmbiguity as exc:
