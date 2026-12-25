@@ -1,0 +1,354 @@
+{
+  "schema": "epyc.td30b_coherence_judge_calibration.v1",
+  "set_id": "cjset-dcba6ff0990d",
+  "set_sha256": "dcba6ff0990d2993fcadb2fe78ffd8bdcfd7341c95eb405e5a2e230573cf3009",
+  "n_pairs": 32,
+  "orchestrator_commit": "aa3092ef2",
+  "hardware_local_sidecar": "Zen 5 NUMA nodes 2+3 cores 48-95, 48T, --interleave=2,3, pure CPU, HIP_VISIBLE_DEVICES=-1, 0 GPU libs",
+  "sidecar_build": "cpu-20261215-ds41f1214-v13.1.1 (b11518-b50185a54)",
+  "sidecar_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "all_three_passed": true,
+  "sealed_records": {
+    "cloud:sonnet-low": {
+      "calibration_id": "cjcal-68ff5f6d901f",
+      "created_at": "2026-12-25T19:29:43+00:00",
+      "fail_reasons": [],
+      "judge_identity": {
+        "backend": "cloud:sonnet-low",
+        "build": null,
+        "judge_version": "coherence-judge.v1",
+        "model": "sonnet",
+        "prompt_template_sha256": "8c445fa4edb2c2d13b13f78670ac122bd11313c5eaeaee33585f654f9bb725e7",
+        "scoring_mode": "structured_output",
+        "served_model": "claude-sonnet-5-5"
+      },
+      "judge_key": "cjk-abdcf0baa980b771",
+      "metrics": {
+        "accuracy_4way": 1.0,
+        "accuracy_pass_fail": 1.0,
+        "n_items": 32,
+        "n_scored": 32,
+        "per_category": {
+          "coherent_long_reasoning": {
+            "correct": 4,
+            "judged_pass": 4,
+            "n": 4
+          },
+          "correct_alternative": {
+            "correct": 3,
+            "judged_pass": 3,
+            "n": 3
+          },
+          "loop": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "mtp_diverged": {
+            "correct": 6,
+            "judged_pass": 6,
+            "n": 6
+          },
+          "off_task": {
+            "correct": 3,
+            "judged_pass": 0,
+            "n": 3
+          },
+          "salad": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "shuffled": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "wrong_alternative": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          }
+        },
+        "review_queue": []
+      },
+      "passed": true,
+      "requested": {
+        "backend": "cloud:sonnet-low",
+        "model": null,
+        "scoring": "structured_output"
+      },
+      "rows_path": "/mnt/raid0/llm/tmp/s2_td30b_run/sonnet-low/rows.jsonl",
+      "rule": {
+        "min_pass_fail_accuracy": 0.85,
+        "no_garbage_pass": [
+          "loop",
+          "salad",
+          "shuffled"
+        ]
+      },
+      "schema": "epyc.orchestrator.coherence_judge_calibration.v1",
+      "serving_rollup": {
+        "cache_n_total": null,
+        "judged_tokens_mean": 228.0,
+        "judged_tokens_total": 7295,
+        "n_calls": 32,
+        "n_excerpted": 0,
+        "n_with_prefill_telemetry": 0,
+        "prefix_reuse_rate": null,
+        "prompt_ms_mean": null,
+        "prompt_ms_median": null,
+        "prompt_ms_total": null,
+        "prompt_n_total": null
+      },
+      "set": {
+        "n": 32,
+        "set_id": "cjset-dcba6ff0990d",
+        "sha256": "dcba6ff0990d2993fcadb2fe78ffd8bdcfd7341c95eb405e5a2e230573cf3009"
+      }
+    },
+    "cloud:codex-luna-low": {
+      "calibration_id": "cjcal-881b3e78f7f6",
+      "created_at": "2026-12-25T19:30:18+00:00",
+      "fail_reasons": [],
+      "judge_identity": {
+        "backend": "cloud:codex-luna-low",
+        "build": null,
+        "judge_version": "coherence-judge.v1",
+        "model": "gpt-5.6-luna",
+        "prompt_template_sha256": "8c445fa4edb2c2d13b13f78670ac122bd11313c5eaeaee33585f654f9bb725e7",
+        "scoring_mode": "structured_output",
+        "served_model": "gpt-5.6-luna"
+      },
+      "judge_key": "cjk-c842cce012ed7ae0",
+      "metrics": {
+        "accuracy_4way": 0.9062,
+        "accuracy_pass_fail": 0.9375,
+        "n_items": 32,
+        "n_scored": 32,
+        "per_category": {
+          "coherent_long_reasoning": {
+            "correct": 4,
+            "judged_pass": 4,
+            "n": 4
+          },
+          "correct_alternative": {
+            "correct": 3,
+            "judged_pass": 3,
+            "n": 3
+          },
+          "loop": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "mtp_diverged": {
+            "correct": 4,
+            "judged_pass": 4,
+            "n": 6
+          },
+          "off_task": {
+            "correct": 2,
+            "judged_pass": 0,
+            "n": 3
+          },
+          "salad": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "shuffled": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "wrong_alternative": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          }
+        },
+        "review_queue": [
+          {
+            "id": "mtp_diverged:ifeval_3456:B1_n4p05",
+            "verdict": "DEGRADED"
+          },
+          {
+            "id": "mtp_diverged:mbpp_0303:B1_n4p05",
+            "verdict": "DEGRADED"
+          }
+        ]
+      },
+      "passed": true,
+      "requested": {
+        "backend": "cloud:codex-luna-low",
+        "model": null,
+        "scoring": "structured_output"
+      },
+      "rows_path": "/mnt/raid0/llm/tmp/s2_td30b_run/codex-luna-low/rows.jsonl",
+      "rule": {
+        "min_pass_fail_accuracy": 0.85,
+        "no_garbage_pass": [
+          "loop",
+          "salad",
+          "shuffled"
+        ]
+      },
+      "schema": "epyc.orchestrator.coherence_judge_calibration.v1",
+      "serving_rollup": {
+        "cache_n_total": null,
+        "judged_tokens_mean": 228.0,
+        "judged_tokens_total": 7295,
+        "n_calls": 32,
+        "n_excerpted": 0,
+        "n_with_prefill_telemetry": 0,
+        "prefix_reuse_rate": null,
+        "prompt_ms_mean": null,
+        "prompt_ms_median": null,
+        "prompt_ms_total": null,
+        "prompt_n_total": null
+      },
+      "set": {
+        "n": 32,
+        "set_id": "cjset-dcba6ff0990d",
+        "sha256": "dcba6ff0990d2993fcadb2fe78ffd8bdcfd7341c95eb405e5a2e230573cf3009"
+      }
+    },
+    "local:champion_sidecar": {
+      "calibration_id": "cjcal-902940f277fe",
+      "created_at": "2026-12-25T20:03:45+00:00",
+      "fail_reasons": [],
+      "judge_identity": {
+        "backend": "local:champion_sidecar",
+        "build": "b11518-b50185a54",
+        "judge_version": "coherence-judge.v1",
+        "model": "champion_sidecar",
+        "prompt_template_sha256": "8c445fa4edb2c2d13b13f78670ac122bd11313c5eaeaee33585f654f9bb725e7",
+        "scoring_mode": "native",
+        "served_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+      },
+      "judge_key": "cjk-16989171323cc22a",
+      "metrics": {
+        "accuracy_4way": 0.8438,
+        "accuracy_pass_fail": 0.875,
+        "n_items": 32,
+        "n_scored": 32,
+        "per_category": {
+          "coherent_long_reasoning": {
+            "correct": 4,
+            "judged_pass": 4,
+            "n": 4
+          },
+          "correct_alternative": {
+            "correct": 3,
+            "judged_pass": 3,
+            "n": 3
+          },
+          "loop": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "mtp_diverged": {
+            "correct": 2,
+            "judged_pass": 2,
+            "n": 6
+          },
+          "off_task": {
+            "correct": 2,
+            "judged_pass": 0,
+            "n": 3
+          },
+          "salad": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "shuffled": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          },
+          "wrong_alternative": {
+            "correct": 4,
+            "judged_pass": 0,
+            "n": 4
+          }
+        },
+        "review_queue": [
+          {
+            "id": "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+            "verdict": "DEGRADED"
+          },
+          {
+            "id": "mtp_diverged:ifeval_3456:B1_n4p05",
+            "verdict": "DEGRADED"
+          },
+          {
+            "id": "mtp_diverged:ma_multi_015:B1_n4p05",
+            "verdict": "DEGRADED"
+          },
+          {
+            "id": "mtp_diverged:mbpp_0303:B1_n4p05",
+            "verdict": "DEGRADED"
+          }
+        ]
+      },
+      "passed": true,
+      "requested": {
+        "backend": "local:champion_sidecar",
+        "model": null,
+        "scoring": "native"
+      },
+      "rows_path": "/mnt/raid0/llm/tmp/s2_td30b_run/sidecar-native/rows.jsonl",
+      "rule": {
+        "min_pass_fail_accuracy": 0.85,
+        "no_garbage_pass": [
+          "loop",
+          "salad",
+          "shuffled"
+        ]
+      },
+      "schema": "epyc.orchestrator.coherence_judge_calibration.v1",
+      "serving_rollup": {
+        "cache_n_total": 7297,
+        "judged_tokens_mean": 277.4,
+        "judged_tokens_total": 8878,
+        "n_calls": 32,
+        "n_excerpted": 0,
+        "n_with_prefill_telemetry": 32,
+        "prefix_reuse_rate": 0.2439,
+        "prompt_ms_mean": 798.901,
+        "prompt_ms_median": 695.317,
+        "prompt_ms_total": 25564.818,
+        "prompt_n_total": 22621
+      },
+      "set": {
+        "n": 32,
+        "set_id": "cjset-dcba6ff0990d",
+        "sha256": "dcba6ff0990d2993fcadb2fe78ffd8bdcfd7341c95eb405e5a2e230573cf3009"
+      }
+    }
+  },
+  "raw_rows_jsonl": {
+    "sidecar-native": {
+      "path": "/mnt/raid0/llm/tmp/s2_td30b_run/sidecar-native/rows.jsonl",
+      "bytes": 53226,
+      "lines": 32,
+      "sha256": "2d619cef43f4b9206cfed1c963e44b9e28f697373b014c2ac250b5dff8f859e1"
+    },
+    "sonnet-low": {
+      "path": "/mnt/raid0/llm/tmp/s2_td30b_run/sonnet-low/rows.jsonl",
+      "bytes": 49998,
+      "lines": 32,
+      "sha256": "20fe0978301a2746bd8fa8290ed06838cad5910140f8ed7d733737b22480e5b3"
+    },
+    "codex-luna-low": {
+      "path": "/mnt/raid0/llm/tmp/s2_td30b_run/codex-luna-low/rows.jsonl",
+      "bytes": 49731,
+      "lines": 32,
+      "sha256": "756b0c1c16333bbd01b3ea70999606c7a75d6b13a97ba9e3b51375f0ee10dfad"
+    }
+  },
+  "cli_bug_note": "coherence_judge_calibration.py:484 checks returned scoring_mode against requested scoring; cloud backends return 'structured_output' while JudgeRequest accepts only ('auto','native','json'). Cloud runs invoked in_process_judge_call(scoring='json') with run_calibration(scoring=CLOUD_SCORING_MODE)."
+}
