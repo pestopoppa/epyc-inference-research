@@ -1,0 +1,197 @@
+{
+  "task_id": "QUANT-LOYAL-TQ1-FWHT-PORT-1",
+  "date_utc": "2026-12-25T01:24:21Z",
+  "commit": "d26351eff",
+  "device": "HIP_VISIBLE_DEVICES=1 (MI210 gfx90a GPU[0], cores 16-17)",
+  "model": "/mnt/raid0/llm/models/LoyalAI/loyal-6gb/loyal-6gb.gguf",
+  "corpus": "/mnt/raid0/llm/tmp/s4_wave2_loyal_stage/heldout_kld_corpus.txt",
+  "s4_cuda_a100_reference": {
+    "commit": "d26351eff",
+    "eir_sha": "2826863a2",
+    "cuda_16chunk_ppl": 3.8677,
+    "cuda_4chunk_ppl": 7.131298,
+    "cpu_4chunk_ppl": 7.144688,
+    "cuda_vs_cpu_4chunk_kld_nats": 0.000448,
+    "cuda_vs_cpu_same_top_p_pct": 98.824,
+    "ifeval_strict_prompt_compliance": 0.84
+  },
+  "model_sha256": "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079",
+  "model_sha256_verified": true,
+  "test_tq1_fwht_parity": {
+    "rc": 0,
+    "tail": "64\ngraph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1\ngraph_reserve: reserving a graph for ubatch with n_tokens =   64, n_seqs =  1, n_outputs =   64\nsched_reserve:      ROCm0 compute buffer size =     0.56 MiB\nsched_reserve:  ROCm_Host compute buffer size =     0.16 MiB\nsched_reserve: graph nodes  = 56\nsched_reserve: graph splits = 34 (with bs=64), 1 (with bs=1)\nsched_reserve: reserve took 226.63 ms, sched copies = 1\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=0 flushed=0\n~llama_context:      ROCm0 compute buffer size is   0.5625 MiB, matches expectation of   0.5625 MiB\n~llama_context:  ROCm_Host compute buffer size is   0.1580 MiB, matches expectation of   0.1580 MiB\n[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)\n"
+  },
+  "tbo_rocm0_mul_mat_f32_fwht": {
+    "rc": 0,
+    "summary_lines": [
+      "  218/218 tests passed",
+      "2/2 backends passed"
+    ],
+    "tail": "pute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\n"
+  },
+  "perplexity_mi210_16chunk": {
+    "ppl": 3.8673,
+    "tokens_per_second": 673.68,
+    "rc": 0,
+    "tail": "ds = 2 (n_threads_batch = 2) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.01.838.428 I perplexity: tokenizing the input ..\n0.01.853.757 I perplexity: tokenization took 15.322 ms\n0.01.853.789 I perplexity: calculating perplexity over 16 chunks, n_ctx=512, batch_size=512, n_seq=1\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)\n0.01.981.742 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n0.02.614.707 I perplexity: 0.76 seconds per pass - ETA 0.12.591.489 I Final estimate: PPL = 3.8673 +/- 0.13455\nllama_device_accept: lazy_skipped=17 flushed=16\n"
+  },
+  "perplexity_cpu_4chunk": {
+    "ppl": 7.1447,
+    "tokens_per_second": 3.79,
+    "rc": 0,
+    "tail": "799.387 I \n0.02.799.509 I system_info: n_threads = 2 (n_threads_batch = 2) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.02.799.601 I perplexity: saving all logits to /mnt/raid0/llm/tmp/s1_loyal_tq1_run/loyal_cpu_4chunk.logits\n0.02.799.607 I perplexity: tokenizing the input ..\n0.02.815.547 I perplexity: tokenization took 15.934 ms\n0.02.815.581 I perplexity: calculating perplexity over 4 chunks, n_ctx=512, batch_size=512, n_seq=1\n2.17.828.800 I perplexity: 135.00 seconds per pass - ETA 9.12.306.202 I Final estimate: PPL = 7.1447 +/- 0.57587\nllama_device_accept: lazy_skipped=5 flushed=4\n"
+  },
+  "kld_mi210_vs_cpu_4chunk": {
+    "mean_ppl_gpu": 7.125334,
+    "mean_ppl_cpu_base": 7.144688,
+    "kld_nats": 0.000387,
+    "median_kld": 0.000245,
+    "p99_kld": 0.002254,
+    "same_top_p_pct": 98.529,
+    "ear_full_vocab_pct": 99.174517,
+    "tokens_per_second": 682.67,
+    "rc": 0,
+    "tail": "UBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=1, K_conv=1, ctas=4, ops_fused=18, state=f32)\n0.02.770.445 W ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)\n0.02.770.449 W ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)\n0.02.815.552 I \n0.02.815.716 I system_info: n_threads = 2 (n_threads_batch = 2) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.02.824.770 I kl_divergence: computing over 4 chunks, n_ctx=512, batch_size=512, n_seq=1\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)\n0.03.074.711 W ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)\n0.03.570.728 I kl_divergence: 0.75 seconds per pass - ETA llama_device_accept: lazy_skipped=5 flushed=4\n"
+  },
+  "greedy_mi210_vs_cpu": [
+    {
+      "prompt": "The capital of France is",
+      "mi210": {
+        "rc": 0,
+        "text": "Paris.\nThe capital of France is Paris.\nThe capital of France is Paris.\nThe capital of France is Paris.\nThe capital of France is"
+      },
+      "cpu": {
+        "rc": 0,
+        "text": "Paris.\nThe capital of France is Paris.\nThe capital of France is Paris.\nThe capital of France is Paris.\nThe capital of France is"
+      },
+      "exact_match": true
+    },
+    {
+      "prompt": "In computer architecture, a Fast Walsh-Hadamard Transform",
+      "mi210": {
+        "rc": 0,
+        "text": "(FWHT) is a fast algorithm for computing the Discrete Fourier Transform (DFT) of a signal. The DFT is a fundamental operation in digital"
+      },
+      "cpu": {
+        "rc": 0,
+        "text": "(FWHT) is a specialized algorithm for computing the Discrete Fourier Transform (DFT) of a signal. It is a fast algorithm for computing the D"
+      },
+      "exact_match": false
+    },
+    {
+      "prompt": "Write a Python function to compute the factorial of n:\n```python\ndef factorial(n):",
+      "mi210": {
+        "rc": 0,
+        "text": "if n == 0:\n        return 1\n    return n * factorial(n - 1)\n``` [end of text]"
+      },
+      "cpu": {
+        "rc": 0,
+        "text": "if n == 0:\n        return 1\n    return n * factorial(n - 1)\n``` [end of text]"
+      },
+      "exact_match": true
+    }
+  ],
+  "mi210_llama_bench": {
+    "rc": 0,
+    "pp4_ts": 12.321,
+    "pp512_ts": 1060.882,
+    "tg128_ts": 30.812
+  },
+  "rocprof_gfx90a": {
+    "rc": 0,
+    "top_kernels": [
+      {
+        "name": "void mul_mat_vec_tq1_0<1, 1>(char const*, float const*, float*, int, int, long, long, long)",
+        "calls": 26000,
+        "avg_ns": 63872.6,
+        "pct": 57.35
+      },
+      {
+        "name": "void dequantize_block_tq1_0<__half>(void const*, __half*)",
+        "calls": 1200,
+        "avg_ns": 333797.0,
+        "pct": 13.83
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT",
+        "calls": 720,
+        "avg_ns": 202295.3,
+        "pct": 5.03
+      },
+      {
+        "name": "void mul_mat_vec_q<(ggml_type)11, 1, false, false, 0, false, false, false>(void const*, void const*,",
+        "calls": 68,
+        "avg_ns": 1498507.9,
+        "pct": 3.52
+      },
+      {
+        "name": "void fwht_cuda<1024>(float const*, float*, long, float)",
+        "calls": 17408,
+        "avg_ns": 5517.2,
+        "pct": 3.32
+      },
+      {
+        "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 0>(HIP_vector_type<float, 4u> const*, float const*, H",
+        "calls": 16640,
+        "avg_ns": 4592.5,
+        "pct": 2.64
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_",
+        "calls": 192,
+        "avg_ns": 390168.7,
+        "pct": 2.59
+      },
+      {
+        "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, ",
+        "calls": 8636,
+        "avg_ns": 8166.1,
+        "pct": 2.44
+      },
+      {
+        "name": "void gdn_sublayer_cuda<128, false, float, 1, false, true, true>(gdn_sublayer_params<float>)",
+        "calls": 3120,
+        "avg_ns": 13560.5,
+        "pct": 1.46
+      },
+      {
+        "name": "void mul_mat_vec_f16_cdna_m1<4>(__half const*, float const*, float*, int, long, long, long, long, lo",
+        "calls": 6240,
+        "avg_ns": 4720.8,
+        "pct": 1.02
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT",
+        "calls": 144,
+        "avg_ns": 186269.4,
+        "pct": 0.9263
+      },
+      {
+        "name": "void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*, float*, long, long,",
+        "calls": 4352,
+        "avg_ns": 5146.8,
+        "pct": 0.7736
+      }
+    ],
+    "tq1_and_fwht_kernels": [
+      {
+        "name": "void mul_mat_vec_tq1_0<1, 1>(char const*, float const*, float*, int, int, long, long, long)",
+        "calls": 26000,
+        "avg_ns": 63872.6,
+        "pct": 57.35
+      },
+      {
+        "name": "void dequantize_block_tq1_0<__half>(void const*, __half*)",
+        "calls": 1200,
+        "avg_ns": 333797.0,
+        "pct": 13.83
+      },
+      {
+        "name": "void fwht_cuda<1024>(float const*, float*, long, float)",
+        "calls": 17408,
+        "avg_ns": 5517.2,
+        "pct": 3.32
+      }
+    ]
+  }
+}
