@@ -1810,23 +1810,8 @@ def _resume_amendment(
     return amendment
 
 
-def _validate_resume_existing(
-        output_root: Path, *, identity: LiveCampaignIdentity,
-) -> dict[str, Any]:
-    """Validate an interrupted calibration before any resumed inference.
-
-    A completed raw leg and a hash-chained per-block prefix are both legal
-    boundaries.  All immutable source/frame inputs and every historical claim
-    lineage are checked here; the individual prefix is re-derived against its
-    plan by ``_BlockCheckpoint`` before ``MicrobenchRunner`` can skip a block.
-    """
-    if not output_root.is_dir() or output_root.is_symlink():
-        raise ValueError("--resume-existing requires an existing non-symlink directory")
-    forbidden = (
-        "summary.json", "control_sweep.json", "host.json", "claim_receipt.json")
-    present = [name for name in forbidden if (output_root / name).exists()]
-    if present:
-        raise ValueError(f"resume refuses terminal/post-calibration material: {present}")
+def _resume_raw_and_checkpoints(output_root: Path) -> tuple[list[str], dict, list[str]]:
+    """Return (raw_files, completion states, checkpoint labels) after prefix checks."""
     raw_files = sorted(path.name for path in (output_root / "raw").glob("*.json"))
     raw_by_name = {
         name: _load_json(output_root / "raw" / name) for name in raw_files}
@@ -1857,11 +1842,12 @@ def _validate_resume_existing(
     if "neutral_calibration" in checkpoint_labels \
             and "aa_calibration.json" not in raw_files:
         raise ValueError("neutral checkpoint exists before a completed AA raw vector")
+    return raw_files, states, checkpoint_labels
 
-    # ``calibration.json`` is deterministic derived material written after both
-    # calibration legs and before anchor motion.  An expiry or crash at that
-    # exact boundary must be resumable, but only when the file is reproduced by
-    # the two immutable raw vectors byte-for-value.  Never accept a typed solve.
+
+def _resume_check_derived_calibration(
+        output_root: Path, *, identity: LiveCampaignIdentity, states: dict) -> None:
+    """Accept a boundary ``calibration.json`` only if re-derived from raw vectors."""
     calibration_path = output_root / "calibration.json"
     if calibration_path.exists():
         if states.get("aa_calibration.json") is not True \
@@ -1882,23 +1868,9 @@ def _validate_resume_existing(
                 "resume calibration.json differs from the deterministic solve "
                 "recomputed from the immutable AA and neutral raw vectors")
 
-    declaration = _load_json(output_root / "campaign_declaration.json")
-    runtime = _load_json(output_root / "runtime-source-label.json")
-    runtime_body = {key: value for key, value in runtime.items()
-                    if key != "source_sha256"}
-    source_sha = runtime.get("source_sha256")
-    if source_sha != schemas.content_hash(runtime_body) \
-            or declaration.get("source_sha256") != source_sha:
-        raise ValueError("resume runtime source label does not verify")
-    amendment = _resume_amendment(
-        output_root, identity=identity, declaration=declaration)
-    _check_declaration(declaration, identity=identity, source_sha=source_sha,
-                       resume_amendment=amendment)
 
-    if runtime.get("production_source_commit") != PRODUCTION_COMMIT \
-            or runtime.get("measurement_instrument_commit") != INSTRUMENT_COMMIT \
-            or runtime.get("binary_copy_exact") is not True:
-        raise ValueError("resume runtime identities differ from the live instrument")
+def _resume_check_binary_evidence(output_root: Path, runtime: dict) -> tuple:
+    """Verify copied/instrument binary, linkage and toolchain against ``runtime``."""
     copied_binary = output_root / "anchor_binary_copy" / "llama-bench"
     if _sha256_file(copied_binary) != runtime.get("copied_binary_sha256") \
             or _sha256_file(INSTRUMENT_BINARY) != runtime.get("measurement_binary_sha256"):
@@ -1920,14 +1892,22 @@ def _validate_resume_existing(
     if _build_toolchain_manifest(output_root) \
             != runtime.get("measurement_toolchain_manifest_sha256"):
         raise ValueError("resume toolchain identity differs from the recorded runtime")
+    return copied_binary, copy_linkage, instrument_linkage
+
+
+def _require_preflight_all_pass(output_root: Path, message: str) -> None:
     preflight = _load_json(output_root / "preflight.json")
     preflight_checks = preflight.get("checks")
     if not isinstance(preflight_checks, Mapping) or not preflight_checks \
             or any(not isinstance(check, Mapping)
                    or check.get("outcome") != schemas.PASS
                    for check in preflight_checks.values()):
-        raise ValueError("resume preflight is absent or not all-PASS")
+        raise ValueError(message)
 
+
+def _resume_claim_lineage(output_root: Path, *, identity: LiveCampaignIdentity,
+                          raw_files: list[str], checkpoint_labels: list[str]) -> tuple:
+    """Check dead-claimant lineage and evidence-claim containment."""
     journal = cpu_region_claim.RegionClaimJournal(output_root / "region_claim.jsonl")
     records = journal.read_all()
     acquired_rows = [record for record in records
@@ -1983,6 +1963,111 @@ def _validate_resume_existing(
         raise ValueError(
             "checkpoint/raw evidence names claims outside the durable claim lineage: "
             f"{sorted(evidence_claims - known_claims)}")
+    return previous_claims, previous_liveness
+
+
+_EXPECTED_LEG_LABELS = frozenset({
+    "aa_calibration", "neutral_calibration", "positive",
+    "historical_win_replay", "negative_committed_cell", "negative_wrong_cell",
+})
+
+
+def _check_host_receipt(output_root: Path, claim_payload: dict) -> None:
+    """Host receipt must bind the claim receipt and exactly the six complete legs."""
+    host = _load_json(output_root / "host.json")
+    legs = host.get("legs")
+    if host.get("claim_receipt") != claim_payload or not isinstance(legs, list):
+        raise ValueError("host receipt does not bind the terminal claim receipt")
+    by_label = {leg.get("label"): leg for leg in legs if isinstance(leg, Mapping)}
+    if set(by_label) != _EXPECTED_LEG_LABELS:
+        raise ValueError("host receipt does not cover exactly the six declared legs")
+    for label, leg in by_label.items():
+        expected_ref = str(output_root / "raw" / f"{label}.json")
+        if leg.get("complete") is not True or leg.get("refusals") != [] \
+                or leg.get("raw_ref") != expected_ref:
+            raise ValueError(f"host receipt leg {label!r} is incomplete or misbound")
+
+
+def _CONTROL_LEG_CONFIGS() -> tuple:
+    return (
+        ("positive", PROMPT_TOKENS, *CONTROL_ARM_IQK["positive"]),
+        ("historical_win_replay", PROMPT_TOKENS,
+         *CONTROL_ARM_IQK["historical_win_replay"]),
+        ("negative_committed_cell", PROMPT_TOKENS,
+         *CONTROL_ARM_IQK["negative_committed_cell"]),
+        ("negative_wrong_cell", WRONG_PROMPT_TOKENS,
+         *CONTROL_ARM_IQK["negative_wrong_cell"]),
+    )
+
+
+def _shared_anchor_identity(raw_by_label: dict, runtime: dict) -> "api.AnchorIdentity":
+    anchor_payload = raw_by_label["positive"].get("anchor_identity")
+    if not isinstance(anchor_payload, Mapping):
+        raise ValueError("positive raw vector carries no anchor identity")
+    if any(raw.get("anchor_identity") != anchor_payload
+           for raw in raw_by_label.values()):
+        raise ValueError("raw vectors do not share one anchor identity")
+    anchor = api.AnchorIdentity(
+        source_commit=anchor_payload["source_commit"],
+        binary_sha256=anchor_payload["binary_sha256"],
+        linkage_sha256=anchor_payload["linkage_sha256"],
+        measurement_event_ids=tuple(anchor_payload["measurement_event_ids"]),
+        tool=anchor_payload.get("tool"))
+    if anchor.source_commit != INSTRUMENT_COMMIT \
+            or anchor.binary_sha256 != runtime.get("measurement_binary_sha256"):
+        raise ValueError("raw-vector anchor is not the declared hardened instrument")
+    return anchor
+
+
+def _validate_resume_existing(
+        output_root: Path, *, identity: LiveCampaignIdentity,
+) -> dict[str, Any]:
+    """Validate an interrupted calibration before any resumed inference.
+
+    A completed raw leg and a hash-chained per-block prefix are both legal
+    boundaries.  All immutable source/frame inputs and every historical claim
+    lineage are checked here; the individual prefix is re-derived against its
+    plan by ``_BlockCheckpoint`` before ``MicrobenchRunner`` can skip a block.
+    """
+    if not output_root.is_dir() or output_root.is_symlink():
+        raise ValueError("--resume-existing requires an existing non-symlink directory")
+    forbidden = (
+        "summary.json", "control_sweep.json", "host.json", "claim_receipt.json")
+    present = [name for name in forbidden if (output_root / name).exists()]
+    if present:
+        raise ValueError(f"resume refuses terminal/post-calibration material: {present}")
+    raw_files, states, checkpoint_labels = _resume_raw_and_checkpoints(output_root)
+
+    # ``calibration.json`` is deterministic derived material written after both
+    # calibration legs and before anchor motion.  An expiry or crash at that
+    # exact boundary must be resumable, but only when the file is reproduced by
+    # the two immutable raw vectors byte-for-value.  Never accept a typed solve.
+    _resume_check_derived_calibration(output_root, identity=identity, states=states)
+
+    declaration = _load_json(output_root / "campaign_declaration.json")
+    runtime = _load_json(output_root / "runtime-source-label.json")
+    runtime_body = {key: value for key, value in runtime.items()
+                    if key != "source_sha256"}
+    source_sha = runtime.get("source_sha256")
+    if source_sha != schemas.content_hash(runtime_body) \
+            or declaration.get("source_sha256") != source_sha:
+        raise ValueError("resume runtime source label does not verify")
+    amendment = _resume_amendment(
+        output_root, identity=identity, declaration=declaration)
+    _check_declaration(declaration, identity=identity, source_sha=source_sha,
+                       resume_amendment=amendment)
+
+    if runtime.get("production_source_commit") != PRODUCTION_COMMIT \
+            or runtime.get("measurement_instrument_commit") != INSTRUMENT_COMMIT \
+            or runtime.get("binary_copy_exact") is not True:
+        raise ValueError("resume runtime identities differ from the live instrument")
+    copied_binary, copy_linkage, instrument_linkage = _resume_check_binary_evidence(
+        output_root, runtime)
+    _require_preflight_all_pass(output_root, "resume preflight is absent or not all-PASS")
+
+    previous_claims, previous_liveness = _resume_claim_lineage(
+        output_root, identity=identity, raw_files=raw_files,
+        checkpoint_labels=checkpoint_labels)
 
     candidate_binding = recipes.ToolBinding(
         binary=str(copied_binary), source_root=str(output_root),
@@ -2279,36 +2364,14 @@ def evaluate_existing(output_root: Path, *, campaign_id: str) -> dict:
     if runtime.get("aa_sealed_binding") != expected_aa_binding:
         raise ValueError("runtime source label does not declare the sealed A/A path")
 
-    preflight = _load_json(output_root / "preflight.json")
-    preflight_checks = preflight.get("checks")
-    if not isinstance(preflight_checks, Mapping) or not preflight_checks \
-            or any(not isinstance(check, Mapping)
-                   or check.get("outcome") != schemas.PASS
-                   for check in preflight_checks.values()):
-        raise ValueError("recorded live-control preflight is not all-PASS")
+    _require_preflight_all_pass(output_root, "recorded live-control preflight is not all-PASS")
     claim_payload = _load_json(output_root / "claim_receipt.json")
     claim_receipt = cpu_region_claim.RegionClaimReceipt.from_dict(claim_payload)
     if claim_receipt.campaign_id != identity.campaign_id \
             or claim_receipt.cpu_list != CPU_LIST or not claim_receipt.released_at:
         raise ValueError("recorded CPU claim is not released and bound to this campaign")
 
-    host = _load_json(output_root / "host.json")
-    legs = host.get("legs")
-    if host.get("claim_receipt") != claim_payload or not isinstance(legs, list):
-        raise ValueError("host receipt does not bind the terminal claim receipt")
-    expected_labels = {
-        "aa_calibration", "neutral_calibration", "positive",
-        "historical_win_replay", "negative_committed_cell", "negative_wrong_cell",
-    }
-    by_label = {leg.get("label"): leg for leg in legs if isinstance(leg, Mapping)}
-    if set(by_label) != expected_labels:
-        raise ValueError("host receipt does not cover exactly the six declared legs")
-    for label, leg in by_label.items():
-        expected_ref = str(output_root / "raw" / f"{label}.json")
-        if leg.get("complete") is not True or leg.get("refusals") != [] \
-                or leg.get("raw_ref") != expected_ref:
-            raise ValueError(f"host receipt leg {label!r} is incomplete or misbound")
-
+    _check_host_receipt(output_root, claim_payload)
     aa, aa_raw = _load_recorded_material(
         output_root, identity=identity, label="aa_calibration",
         expected_blocks=CALIBRATION_BLOCKS, prompt=PROMPT_TOKENS,
@@ -2332,15 +2395,7 @@ def evaluate_existing(output_root: Path, *, campaign_id: str) -> dict:
     if schemas.content_hash(stored_calibration) != schemas.content_hash(solve.to_dict()):
         raise ValueError("stored calibration does not re-derive from the raw A/A pools")
     control_blocks = rule.max_total_blocks(solve.require_accepted().b_min_blocks)
-    configs = (
-        ("positive", PROMPT_TOKENS, *CONTROL_ARM_IQK["positive"]),
-        ("historical_win_replay", PROMPT_TOKENS,
-         *CONTROL_ARM_IQK["historical_win_replay"]),
-        ("negative_committed_cell", PROMPT_TOKENS,
-         *CONTROL_ARM_IQK["negative_committed_cell"]),
-        ("negative_wrong_cell", WRONG_PROMPT_TOKENS,
-         *CONTROL_ARM_IQK["negative_wrong_cell"]),
-    )
+    configs = _CONTROL_LEG_CONFIGS()
     materials = {aa.label: aa, neutral.label: neutral}
     raw_by_label = {aa.label: aa_raw, neutral.label: neutral_raw}
     for label, prompt, candidate_iqk, anchor_iqk in configs:
@@ -2351,21 +2406,7 @@ def evaluate_existing(output_root: Path, *, campaign_id: str) -> dict:
         materials[label] = material
         raw_by_label[label] = raw
 
-    anchor_payload = raw_by_label["positive"].get("anchor_identity")
-    if not isinstance(anchor_payload, Mapping):
-        raise ValueError("positive raw vector carries no anchor identity")
-    if any(raw.get("anchor_identity") != anchor_payload
-           for raw in raw_by_label.values()):
-        raise ValueError("raw vectors do not share one anchor identity")
-    anchor = api.AnchorIdentity(
-        source_commit=anchor_payload["source_commit"],
-        binary_sha256=anchor_payload["binary_sha256"],
-        linkage_sha256=anchor_payload["linkage_sha256"],
-        measurement_event_ids=tuple(anchor_payload["measurement_event_ids"]),
-        tool=anchor_payload.get("tool"))
-    if anchor.source_commit != INSTRUMENT_COMMIT \
-            or anchor.binary_sha256 != runtime.get("measurement_binary_sha256"):
-        raise ValueError("raw-vector anchor is not the declared hardened instrument")
+    anchor = _shared_anchor_identity(raw_by_label, runtime)
     candidate_receipt = raw_by_label["positive"].get("candidate_receipt")
     if not isinstance(candidate_receipt, Mapping):
         raise ValueError("positive raw vector carries no candidate recipe receipt")
@@ -2385,7 +2426,7 @@ def evaluate_existing(output_root: Path, *, campaign_id: str) -> dict:
     input_paths = (
         "campaign_declaration.json", "runtime-source-label.json", "preflight.json",
         "claim_receipt.json", "host.json", "calibration.json",
-        *(f"raw/{label}.json" for label in sorted(expected_labels)),
+        *(f"raw/{label}.json" for label in sorted(_EXPECTED_LEG_LABELS)),
     )
     evaluator_commit = subprocess.run(
         ("git", "-C", str(Path(__file__).resolve().parents[4]), "rev-parse", "HEAD"),
