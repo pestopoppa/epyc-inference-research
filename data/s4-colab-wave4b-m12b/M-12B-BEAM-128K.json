@@ -1,0 +1,289 @@
+{
+  "id": "M-12b",
+  "title": "BEAM 128K 3-arm (full / rag / trace) on Qwen4-35B-A3B-Q4_K_M with separate-family gemma-3-12b-it judge",
+  "manifest": {
+    "candidate": {
+      "endpoint": "http://127.0.0.1:8000/v1",
+      "family": "qwen",
+      "model": "Qwen4-35B-A3B"
+    },
+    "closed_book_by_arm": {
+      "full": false,
+      "rag": false,
+      "trace": false
+    },
+    "closed_book_symmetric": true,
+    "core_abilities": [
+      "information_extraction",
+      "multi_session_reasoning",
+      "knowledge_update",
+      "temporal_reasoning",
+      "summarization"
+    ],
+    "dataset_files_sha256": {
+      "data/100K-00000-of-00001.parquet": "c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace"
+    },
+    "dataset_sha256": "c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace",
+    "excluded_abilities": [
+      "abstention"
+    ],
+    "ingest_filter": {
+      "full": "full_history_prompt_no_retriever_lookup",
+      "rag": "all_flattened_role_content_messages_in_source_order",
+      "trace": "all_flattened_role_content_messages_in_source_order"
+    },
+    "judge": {
+      "endpoint": "http://127.0.0.1:8001/v1",
+      "family": "gemma",
+      "model": "gemma-3-12b-it",
+      "prompt_version": "beam-mempalace-475d3fbd24/v2"
+    },
+    "judge_max_tokens": 512,
+    "prepared_cohort_sha256": "ad3829c6e7ce591602f6ea682a0f10a70a3ed044338b711e34e28e1a8edd71ec",
+    "prompt_sha256": "3d8005a12388c874323f8e4117b73b9fa01ba31e9d4c43ffb1644b14ebe210fa",
+    "questions_per_arm": 360,
+    "reader_max_tokens": 2048,
+    "retrieval_top_k": 10,
+    "runner_sha256": "6147d6123de95f2e9cc5d6fecaed910520f53f4a4025554573139899e87b5c6e",
+    "scale": "128K",
+    "schema": "wave4b.beam.v1",
+    "scorer_sha256": "276b9e2962f45900e5a03dd0866ad3dc596990264e88b5af7ae0a5c06d1513f2",
+    "separate_abilities": [
+      "instruction_following",
+      "preference_following",
+      "event_ordering",
+      "contradiction_resolution"
+    ],
+    "split": "100K",
+    "system_prompt": "Answer the question using the conversation history when relevant."
+  },
+  "raw_records_path": "/mnt/raid0/llm/tmp/colab_results/wave4b_m12b_beam_v6_20261225/beam.jsonl",
+  "raw_records_sha256": "64fd935abbff5646807b7fe235fdefd8b42a1361312d8237660603fb9cb503f5",
+  "raw_records_count": 1080,
+  "arms": {
+    "full": {
+      "core_macro": 0.8381071428571429,
+      "core": {
+        "information_extraction": {
+          "questions": 40,
+          "score": 0.9708333333333334
+        },
+        "multi_session_reasoning": {
+          "questions": 40,
+          "score": 0.8026190476190477
+        },
+        "knowledge_update": {
+          "questions": 40,
+          "score": 0.71875
+        },
+        "temporal_reasoning": {
+          "questions": 40,
+          "score": 0.7125
+        },
+        "summarization": {
+          "questions": 40,
+          "score": 0.9858333333333332
+        }
+      },
+      "separate": {
+        "instruction_following": {
+          "questions": 40,
+          "score": 0.98125
+        },
+        "preference_following": {
+          "questions": 40,
+          "score": 0.975
+        },
+        "event_ordering": {
+          "questions": 40,
+          "score": 0.9325396825396826
+        },
+        "contradiction_resolution": {
+          "questions": 40,
+          "score": 0.99375
+        }
+      },
+      "event_ordering_basis": "nugget_mean_fallback"
+    },
+    "rag": {
+      "core_macro": 0.7634613095238095,
+      "core": {
+        "information_extraction": {
+          "questions": 40,
+          "score": 0.9166666666666666
+        },
+        "multi_session_reasoning": {
+          "questions": 40,
+          "score": 0.7613690476190477
+        },
+        "knowledge_update": {
+          "questions": 40,
+          "score": 0.725
+        },
+        "temporal_reasoning": {
+          "questions": 40,
+          "score": 0.53125
+        },
+        "summarization": {
+          "questions": 40,
+          "score": 0.8830208333333334
+        }
+      },
+      "separate": {
+        "instruction_following": {
+          "questions": 40,
+          "score": 0.88125
+        },
+        "preference_following": {
+          "questions": 40,
+          "score": 0.96875
+        },
+        "event_ordering": {
+          "questions": 40,
+          "score": 0.921329365079365
+        },
+        "contradiction_resolution": {
+          "questions": 40,
+          "score": 0.98125
+        }
+      },
+      "event_ordering_basis": "nugget_mean_fallback"
+    },
+    "trace": {
+      "core_macro": 0.7850982142857144,
+      "core": {
+        "information_extraction": {
+          "questions": 40,
+          "score": 0.9291666666666666
+        },
+        "multi_session_reasoning": {
+          "questions": 40,
+          "score": 0.7455952380952381
+        },
+        "knowledge_update": {
+          "questions": 40,
+          "score": 0.7875
+        },
+        "temporal_reasoning": {
+          "questions": 40,
+          "score": 0.58125
+        },
+        "summarization": {
+          "questions": 40,
+          "score": 0.8819791666666668
+        }
+      },
+      "separate": {
+        "instruction_following": {
+          "questions": 40,
+          "score": 0.925
+        },
+        "preference_following": {
+          "questions": 40,
+          "score": 0.93125
+        },
+        "event_ordering": {
+          "questions": 40,
+          "score": 0.9221230158730158
+        },
+        "contradiction_resolution": {
+          "questions": 40,
+          "score": 0.99375
+        }
+      },
+      "event_ordering_basis": "nugget_mean_fallback"
+    }
+  },
+  "paired_comparisons": {
+    "trace-full": {
+      "n_paired": 200,
+      "paired_mean_delta": -0.05300892857142857,
+      "bootstrap_ci95": [
+        -0.09939285714285714,
+        -0.007101190476190478
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.09897916666666666,
+        -0.006750000000000001
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 24,
+        "losses": 40,
+        "ties": 136,
+        "p_two_sided": 0.05994118956699923
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 8,
+        "only_second_passes": 19,
+        "p_two_sided": 0.052238985896110535
+      }
+    },
+    "trace-rag": {
+      "n_paired": 200,
+      "paired_mean_delta": 0.021636904761904763,
+      "bootstrap_ci95": [
+        -0.01698809523809524,
+        0.058690476190476196
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.011208333333333334,
+        0.0564702380952381
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 28,
+        "losses": 20,
+        "ties": 152,
+        "p_two_sided": 0.31232680747326924
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 10,
+        "only_second_passes": 6,
+        "p_two_sided": 0.454498291015625
+      }
+    },
+    "rag-full": {
+      "n_paired": 200,
+      "paired_mean_delta": -0.07464583333333333,
+      "bootstrap_ci95": [
+        -0.119,
+        -0.029187499999999998
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.12852083333333333,
+        -0.026249999999999996
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 16,
+        "losses": 44,
+        "ties": 140,
+        "p_two_sided": 0.00039404324272610154
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 6,
+        "only_second_passes": 21,
+        "p_two_sided": 0.005924612283706665
+      }
+    }
+  }
+}
