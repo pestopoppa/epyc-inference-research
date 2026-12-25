@@ -41,8 +41,14 @@ from . import admissibility_policy
 # controller must not shadow the local name `deployment` used for iteration payloads.
 from . import champion, champion_seed
 from . import discovery_deployment as deployment_module
-from scripts.benchmark import autokernel_progression
-from scripts.benchmark import run_autokernel_gpu_discovery as gpu_discovery
+
+from . import _benchmark_bridge
+
+_LAZY_BENCHMARK = ('autokernel_progression', 'gpu_discovery')
+
+
+def __getattr__(name: str):
+    return _benchmark_bridge.resolve(globals(), name, _LAZY_BENCHMARK)
 
 SCHEMA = "epyc.autokernel.discovery_controller.v5"
 ROSTER_SCHEMA = "epyc.autokernel.discovery_roster.v3"
@@ -1930,6 +1936,7 @@ class GpuSourceScreener:
                     result_path,
                     schema="epyc.autokernel.gpu_candidate_only_screen.v2")["body"]
             else:
+                gpu_discovery = _benchmark_bridge.resolve(globals(), 'gpu_discovery', _LAZY_BENCHMARK)
                 try:
                     raw = gpu_discovery.run(current)
                 except gpu_discovery.TimedOutputInfrastructureAmbiguity as exc:
@@ -1994,7 +2001,7 @@ class GpuSourceScreener:
 
         graphs_off_path, _graphs_off = run_stage(args, graph_mode="off")
         result_path, raw = run_stage(target_args, graph_mode="on")
-        projection = autokernel_progression._gpu_screen(result_path, raw)
+        projection = _benchmark_bridge.resolve(globals(), 'autokernel_progression', _LAZY_BENCHMARK)._gpu_screen(result_path, raw)
         if projection is None:
             raise DiscoveryControllerError("GPU result failed canonical progression validation")
         target_effect = float(raw["median_relative"])
@@ -2770,7 +2777,7 @@ def _append_nomination(root: Path, item: PlannedCandidate, result: SealedScreen,
 
 def _write_projection(root: Path) -> None:
     # Canonical projection is derived from receipts, not planner text.
-    autokernel_progression.export_progression(root=root, output=root / "surface" / "kernel_progression.json")
+    _benchmark_bridge.resolve(globals(), 'autokernel_progression', _LAZY_BENCHMARK).export_progression(root=root, output=root / "surface" / "kernel_progression.json")
 
 
 def classify_screen_series(effects: Sequence[float], *,

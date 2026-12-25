@@ -24,7 +24,14 @@ from ..resource import device_claim
 from . import discovery_controller as controller
 from . import gpu_source_evidence as evidence
 from . import gpu_source_proofs
-from scripts.benchmark import autokernel_progression
+
+from . import _benchmark_bridge
+
+_LAZY_BENCHMARK = ('autokernel_progression',)
+
+
+def __getattr__(name: str):
+    return _benchmark_bridge.resolve(globals(), name, _LAZY_BENCHMARK)
 
 OPERATION_SCHEMA = "epyc.autokernel.gpu_source_operation.v1"
 RESULT_SCHEMA = "epyc.autokernel.gpu_source_operation_result.v1"
@@ -1319,7 +1326,7 @@ class GovernedGpuSourceAdapter:
                     gpu_source_proofs.load_receipt(
                         durable_path,
                         schema="epyc.autokernel.gpu_candidate_only_screen.v2")["body"])["body"]
-                projection = autokernel_progression._gpu_screen(durable_path, loaded)
+                projection = _benchmark_bridge.resolve(globals(), 'autokernel_progression', _LAZY_BENCHMARK)._gpu_screen(durable_path, loaded)
                 if projection is None or loaded.get("hip_residency_proved") is not True:
                     raise GpuSourceAdapterError("durable GPU result failed canonical validation")
                 _series_key, bundle = _source_frame(root, controller.SealedScreen(

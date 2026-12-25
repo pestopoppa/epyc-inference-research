@@ -43,7 +43,14 @@ from . import discovery_supervisor
 from . import discovery_supervisor_secure
 from . import gpu_source_proofs
 from . import admissibility_policy
-from scripts.benchmark import autokernel_gpu_discovery_beliefs
+from . import _benchmark_bridge
+
+_LAZY_BENCHMARK = ('autokernel_gpu_discovery_beliefs',)
+
+
+def __getattr__(name: str):
+    return _benchmark_bridge.resolve(globals(), name, _LAZY_BENCHMARK)
+
 from ._site_pins import (
     _CORRECTNESS_SUITE_SEED as _CORRECTNESS_SUITE_SEED,
     _CROSS_PROFILER_PROJECTION_SHA256 as _CROSS_PROFILER_PROJECTION_SHA256,
@@ -411,7 +418,7 @@ def _execution_module_sources() -> dict[str, tuple[str, Path]]:
         "hawkeye_measurement": Path(controller.hawkeye_measurement.__file__),
         "gpu_source_evidence": Path(evidence.__file__),
         "gpu_source_proofs": Path(gpu_source_proofs.__file__),
-        "gpu_discovery_beliefs": Path(autokernel_gpu_discovery_beliefs.__file__),
+        "gpu_discovery_beliefs": Path(_benchmark_bridge.resolve(globals(), 'autokernel_gpu_discovery_beliefs', _LAZY_BENCHMARK).__file__),
         "device_claim": Path(device_claim.__file__),
         "device_sampler": Path(device_sampler.__file__),
         "gpu_residency_sampler": Path(gpu_residency_sampler.__file__),
