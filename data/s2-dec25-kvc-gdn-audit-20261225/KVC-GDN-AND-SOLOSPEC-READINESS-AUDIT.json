@@ -1,0 +1,43 @@
+{
+ "box_kvc": {
+  "id": "KVC-GDN-SCORER-REPLAY-1",
+  "verdict": "BLOCKED",
+  "reasons": [
+   "GateSight weights not on disk; HF API nvidia/Qwen3.8-27B-GateSight=401 (not public/nonexistent), HF search 'gatesight' returns []",
+   "no saved Expected-Attention score tensors or BF16 prefix captures found (only eval_expected_attention.py harness, k31_ea_reclaim_20261208 dir)",
+   "gate EA-POOL-SCREEN still unchecked [ ] in handoff",
+   "no overlap/Spearman/KL run: fabricating would be invalid"
+  ],
+  "local_present": [
+   "models/Qwen3.8-27B-Q8_0.gguf (29.0 GB)",
+   "eval_expected_attention.py",
+   "am_port2/am_port3 scripts"
+  ],
+  "runnable_now": "none (needs GateSight checkpoint)",
+  "unblock": "obtain GateSight release or train equivalent; capture 3 BF16 prefixes 8k-32k; finish EA-POOL-SCREEN"
+ },
+ "box_solospec": {
+  "id": "SOLOSPEC-LOCAL-PROTO-27B-1",
+  "verdict": "PARTIAL - public asset available, not yet downloaded",
+  "hf": {
+   "repo": "nvidia/Qwen3.8-27B-SoloSpec",
+   "http": 200,
+   "gated": false,
+   "adapter_model.safetensors_bytes": 369116744,
+   "litetree/head.safetensors_bytes": 33121060,
+   "base_model": "nvidia/Qwen3.8-27B-NVFP4",
+   "last_modified": "2026-12-14"
+  },
+  "local": {
+   "base_gguf": "Qwen3.8-27B-Q8_0.gguf present",
+   "dflash2_baseline": "Qwen3.8-27B-DFlash2-Q8_0.gguf present",
+   "adapter": "not downloaded (~0.40 GB, cheap)"
+  },
+  "risks": [
+   "adapter trained on NVFP4 base; LoRA-on-Q8_0 bit-exact causal verify needs checking",
+   "two-graph llama.cpp prototype (gf_res_cache) is code work, not a script run",
+   "LoRA GGUF conversion needs HF base config/tensor names"
+  ],
+  "qwen4": "Qwen3.8-27B NOT retired locally (GGUF+DFlash2 present, handoffs still gate on it); no Qwen4 SoloSpec release found in nvidia HF search; COLAB-SOLOSPEC-QWEN4-ADAPTER-1 remains downstream"
+ }
+}
