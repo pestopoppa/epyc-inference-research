@@ -1282,7 +1282,7 @@ class TestTheVerdictMustDescribeTheSubmission(unittest.TestCase):
     """
 
     class _SwapsTheVerdict:
-        """Evaluates every submission against the FIRST one's blocks."""
+        """Replay the first valid outcome after evaluation of the next submission."""
 
         def __init__(self, inner):
             self._inner = inner
@@ -1290,16 +1290,18 @@ class TestTheVerdictMustDescribeTheSubmission(unittest.TestCase):
             self._first = None
 
         def evaluate(self, submission):
+            outcome = self._inner.evaluate(submission)
             if self._first is None:
-                self._first = submission
-                return self._inner.evaluate(submission)
-            return self._inner.evaluate(
-                dataclasses.replace(submission, blocks=self._first.blocks))
+                self._first = outcome
+                return outcome
+            # Both reductions succeed under their own order schedules. The runner
+            # now receives an outcome whose samples came from the other submission.
+            return self._first
 
     def test_a_verdict_reduced_from_other_material_is_refused(self):
         h = Harness()
         h.runner._pipeline = self._SwapsTheVerdict(h.pipeline)
-        with self.assertRaises(CR.PipelineNotWired):      # THE BITE
+        with self.assertRaisesRegex(CR.PipelineNotWired, "verdict returned.*was reduced from"):
             h.run()
 
     def test_a_verdict_reduced_from_the_submitted_material_is_projected(self):

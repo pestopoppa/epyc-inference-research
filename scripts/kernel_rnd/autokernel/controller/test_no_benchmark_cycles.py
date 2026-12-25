@@ -74,6 +74,3 @@ class NoBenchmarkCycles(unittest.TestCase):
         with mock.patch.object(A, "autokernel_progression", sentinel):
             self.assertIs(A.autokernel_progression, sentinel)
 
-
-if __name__ == "__main__":
-    unittest.main()

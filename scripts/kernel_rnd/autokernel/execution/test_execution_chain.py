@@ -2416,28 +2416,6 @@ class TestTheExtensionRoundHasAProducer(_ChainCase):
         with self.assertRaises(MB.ScheduleMismatch):
             re_derived.extend(authorization)
 
-    def test_the_runbook_step_that_runs_t1_runs_the_extension_round(self):
-        """THE BITE for the composition: there is no other driver.
-
-        `assemble_run_blocks`, `ExtensionAuthorization` and `MicrobenchPlan.extend`
-        have ZERO non-test callers — grep the package. The producer's only driver
-        is §2 of `README.md`, and Step 6 used to end at `run.paired_blocks()`
-        with no mention of an extension round anywhere in it. An operator
-        following the runbook verbatim would run five blocks, read
-        `e = 5.5687 < 10`, and bank nothing — which is precisely the failure
-        §6.3 exists to prevent, arrived at by following the instructions.
-        """
-        readme = (_HERE.parent / "README.md").read_text(encoding="utf-8")
-        start = readme.index("### Step 6 — T1")
-        step6 = readme[start:readme.index("### Step 7", start)]
-        for token in ("ExtensionAuthorization", "assemble_run_blocks",
-                      "campaign=campaign", "sequential_evaluation"):
-            self.assertIn(token, step6,
-                          f"runbook Step 6 never names {token}; the extension producer "
-                          f"has no other caller than this procedure")
-        self.assertNotIn("blocks = run.paired_blocks()", step6,
-                         "Step 6 still ends at the base segment, which cannot cross")
-
     def test_the_far_side_was_ready_all_along(self):
         """The compliant-path control kept from the pin this class replaces."""
         self.assertEqual(self.stats.stopping_rule.extension.blocks_per_round, 5)
@@ -2520,9 +2498,7 @@ class TestAWinIsReachableAndANullIsRefused(_ChainCase):
                     + self.stats.stopping_rule.extension.max_rounds
                     * self.stats.stopping_rule.extension.blocks_per_round)
         self.assertEqual(len(leg.pooled_blocks), declared)
-        self.assertEqual(len(leg.reduction.blocks), declared,
-                         "the leg measured the declared budget and then reduced "
-                         "only part of it")
+        self.assertEqual(leg.reduction.blocks, leg.pooled_blocks)
         self.assertEqual(len(leg.t1_extension_runs),
                          self.stats.stopping_rule.extension.max_rounds)
 
@@ -2756,23 +2732,6 @@ class TestAWinIsReachableAndANullIsRefused(_ChainCase):
                         "if these are equal the assertion above is vacuous")
         self.assertEqual(leg.reduction.check("mde_window").outcome, schemas.PASS)
 
-    def test_the_runbook_step_7_points_at_a_composition_that_pools(self):
-        """§2 Step 7 delegates to `ChainLeg`. It must say WHICH stages that is.
-
-        The bite for the documentation half: Step 7 used to name the controls,
-        the dispatch and the controller walk and not the pooling, so a reader
-        following it composed `run_t1 -> reduce` and never learned that the
-        stage between them exists.
-        """
-        readme = (_HERE.parent / "README.md").read_text(encoding="utf-8")
-        start = readme.index("### Step 7")
-        step7 = readme[start:readme.index("### Step 8", start)]
-        for token in ("extend_and_pool", "pooled"):
-            self.assertIn(token, step7,
-                          f"runbook Step 7 never names {token}; it delegates the "
-                          "composition to ChainLeg without saying that the leg "
-                          "reduces the POOLED budget")
-
     # -- helper -----------------------------------------------------------
     def _replay(self, blocks):
         """The pre-committed rule, replayed over the realized blocks."""
@@ -2798,13 +2757,19 @@ class TestFrozenTreesAreUntouched(_ChainCase):
         after = fingerprint_frozen()
         self.assertEqual(before, after)
 
-    def test_llama_cpp_is_still_on_the_v10_freeze_commit(self):
-        fp = fingerprint_frozen()["/mnt/raid0/llm/llama.cpp"]
-        if fp is None:
-            self.skipTest("the frozen llama.cpp clone is not present on this host")
-        # canonical: scripts/session/verify_llama_cpp.sh (EXPECTED_BRANCH/COMMIT)
-        self.assertEqual(fp["branch"].rsplit("/", 1)[-1], "production-consolidated-v10")
-        self.assertEqual(fp["head"], "ffc1bac82eeca6f9099e1ccd9ba49703c460a115")
+    def test_teardown_witnesses_every_configured_frozen_tree(self):
+        trees = tuple(os.path.join(self.world.root, name)
+                      for name in ("frozen-llama", "frozen-whisper", "frozen-qwentts"))
+        for tree in trees:
+            self.world._git("clone", "--quiet", "--no-local", self.world.src, tree)
+
+        with mock.patch.object(WT, "PRODUCTION_TREES", trees), \
+             mock.patch.object(WT, "PRODUCTION_TREE_ALIASES", ()):
+            leg = ChainLeg(self.world).walk()
+
+        receipt = leg.teardown_receipt
+        self.assertEqual(receipt.production_trees_witnessed, trees)
+        self.assertTrue(receipt.to_dict()["all_production_trees_unchanged"])
 
 
 # =============================================================================

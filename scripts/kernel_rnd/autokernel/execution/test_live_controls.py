@@ -40,22 +40,28 @@ class InstrumentSelection(unittest.TestCase):
     def tearDown(self):
         importlib.reload(live_controls)
 
-    def test_clean_instrument_worktree_can_be_selected_explicitly(self):
-        with mock.patch.dict(os.environ, {
-                "AUTOKERNEL_INSTRUMENT_ROOT": "/tmp/ak-clean-instrument"}, clear=False):
-            module = importlib.reload(live_controls)
-        self.assertEqual(str(module.INSTRUMENT_ROOT), "/tmp/ak-clean-instrument")
-        self.assertEqual(
-            str(module.INSTRUMENT_BINARY),
-            "/tmp/ak-clean-instrument/build-ak-t0-cpu-f744cc220/bin/llama-bench")
+    def test_source_override_keeps_the_default_binary_in_the_measurement_build_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "instrument-source"
+            build = Path(tmp) / "measurement-build"
+            with mock.patch.dict(os.environ, {
+                    "AUTOKERNEL_INSTRUMENT_ROOT": str(source)}, clear=True), \
+                 mock.patch.object(live_controls.production_pins, "MEASUREMENT_BUILD_ROOT", build):
+                module = importlib.reload(live_controls)
+            self.assertEqual(module.INSTRUMENT_ROOT, source)
+            self.assertEqual(module.INSTRUMENT_BINARY, build / "bin" / "llama-bench")
 
     def test_binary_override_is_separate_and_explicit(self):
-        with mock.patch.dict(os.environ, {
-                "AUTOKERNEL_INSTRUMENT_ROOT": "/tmp/ak-clean-instrument",
-                "AUTOKERNEL_INSTRUMENT_BINARY": "/tmp/ak-build/bin/llama-bench",
-        }, clear=False):
-            module = importlib.reload(live_controls)
-        self.assertEqual(str(module.INSTRUMENT_BINARY), "/tmp/ak-build/bin/llama-bench")
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "instrument-source"
+            binary = Path(tmp) / "custom-build" / "bin" / "llama-bench"
+            with mock.patch.dict(os.environ, {
+                    "AUTOKERNEL_INSTRUMENT_ROOT": str(source),
+                    "AUTOKERNEL_INSTRUMENT_BINARY": str(binary),
+            }, clear=True):
+                module = importlib.reload(live_controls)
+            self.assertEqual(module.INSTRUMENT_ROOT, source)
+            self.assertEqual(module.INSTRUMENT_BINARY, binary)
 
 
 class InstrumentCapability(unittest.TestCase):
