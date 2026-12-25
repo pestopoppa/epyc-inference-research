@@ -1,0 +1,39 @@
+{
+  "task_id": "QSA-GVR-SELF-SAMPLE-TOPK-1-LITEDSA-CPU-ABBA",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "s2-v14-litedsa-fa-cpu-20261224@6ca0659fc",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95)",
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "engagement_confirmed": "[GGML_CPU_FA_LITEDSA_UNION] engaged (union_q=16, rows=64, GH<=8)",
+  "arms": {
+    "A": "GGML_CPU_FA_LITEDSA_UNION=0 (incumbent tiled sparse FA)",
+    "B": "GGML_CPU_FA_LITEDSA_UNION=1 (16-query KV union)"
+  },
+  "results": {
+    "pp512_d16384": {
+      "off_ts": 756.1416,
+      "on_ts": 494.7661,
+      "delta_pct": -34.57,
+      "arms": {
+        "A1": 754.9476,
+        "B1": 482.5836,
+        "B2": 506.9485,
+        "A2": 757.3356
+      }
+    },
+    "pp512_d32768": {
+      "off_ts": 636.5437,
+      "on_ts": 442.7428,
+      "delta_pct": -30.45,
+      "arms": {
+        "A1": 636.5525,
+        "B1": 435.4419,
+        "B2": 450.0437,
+        "A2": 636.5349
+      }
+    }
+  },
+  "verdict": "DECISIVE_DROP_DO_NOT_FOLD_INTO_V14",
+  "summary": "LiteDSA 16-query KV-union regresses Qwen4-35B-A3B-Q8_0 48T prefill by -34.57% at d=16384 (756.14 -> 494.77 t/s) and -30.45% at d=32768 (636.54 -> 442.74 t/s) due to expanded union KV row count per query tile vs exact per-query top-2051 scan. Decisive DROP for CPU / v14."
+}
