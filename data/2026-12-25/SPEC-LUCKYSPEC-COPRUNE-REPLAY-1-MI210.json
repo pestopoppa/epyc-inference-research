@@ -1,0 +1,198 @@
+{
+  "task_id": "SPEC-LUCKYSPEC-COPRUNE-REPLAY-1",
+  "date_utc": "2026-12-25T02:39:45Z",
+  "device": "HIP_VISIBLE_DEVICES=0 (MI210 gfx90a GPU[1])",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "protocol": "Optimistic per-token lowest-weight expert pruning bound (--override-kv qwen4exp.expert_used_count=int:{8,7,6,5}) matching CoPrune-Cost (-14.9..-17.9% inv) & CoPrune (-27.7..-29.5% inv) drop fractions; DriftGuard strictly OFF.",
+  "kld_vs_k8": {
+    "k8_base": {
+      "rc": 0,
+      "k_used": 8,
+      "dropped_invocations_pct": 0.0,
+      "ppl": 5.7849
+    },
+    "k7": {
+      "rc": 0,
+      "k_used": 7,
+      "dropped_invocations_pct": 12.5,
+      "mean_kld": 0.094121,
+      "max_kld": 7.800033,
+      "same_top_p_pct": 90.0,
+      "ear_full_vocab_pct": 90.964394
+    },
+    "k6": {
+      "rc": 0,
+      "k_used": 6,
+      "dropped_invocations_pct": 25.0,
+      "mean_kld": 0.193678,
+      "max_kld": 9.299142,
+      "same_top_p_pct": 85.098,
+      "ear_full_vocab_pct": 85.835012
+    },
+    "k5": {
+      "rc": 0,
+      "k_used": 5,
+      "dropped_invocations_pct": 37.5,
+      "mean_kld": 0.31134,
+      "max_kld": 7.761429,
+      "same_top_p_pct": 79.314,
+      "ear_full_vocab_pct": 80.688983
+    }
+  },
+  "greedy_task_changes": {
+    "k7": {
+      "exact_matches": 0,
+      "total": 6,
+      "changed_strata": [
+        "code",
+        "prose",
+        "math",
+        "reasoning",
+        "json",
+        "tool_span"
+      ],
+      "per_stratum": {
+        "code": {
+          "exact_match": false,
+          "first_diff_char": 176,
+          "base_len": 349,
+          "cand_len": 366
+        },
+        "prose": {
+          "exact_match": false,
+          "first_diff_char": 30,
+          "base_len": 505,
+          "cand_len": 517
+        },
+        "math": {
+          "exact_match": false,
+          "first_diff_char": 15,
+          "base_len": 258,
+          "cand_len": 240
+        },
+        "reasoning": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 187,
+          "cand_len": 418
+        },
+        "json": {
+          "exact_match": false,
+          "first_diff_char": 58,
+          "base_len": 322,
+          "cand_len": 295
+        },
+        "tool_span": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 291,
+          "cand_len": 236
+        }
+      },
+      "task_change_rate_pct": 100.0
+    },
+    "k6": {
+      "exact_matches": 0,
+      "total": 6,
+      "changed_strata": [
+        "code",
+        "prose",
+        "math",
+        "reasoning",
+        "json",
+        "tool_span"
+      ],
+      "per_stratum": {
+        "code": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 349,
+          "cand_len": 403
+        },
+        "prose": {
+          "exact_match": false,
+          "first_diff_char": 30,
+          "base_len": 505,
+          "cand_len": 522
+        },
+        "math": {
+          "exact_match": false,
+          "first_diff_char": 15,
+          "base_len": 258,
+          "cand_len": 243
+        },
+        "reasoning": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 187,
+          "cand_len": 412
+        },
+        "json": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 322,
+          "cand_len": 298
+        },
+        "tool_span": {
+          "exact_match": false,
+          "first_diff_char": 1,
+          "base_len": 291,
+          "cand_len": 277
+        }
+      },
+      "task_change_rate_pct": 100.0
+    },
+    "k5": {
+      "exact_matches": 0,
+      "total": 6,
+      "changed_strata": [
+        "code",
+        "prose",
+        "math",
+        "reasoning",
+        "json",
+        "tool_span"
+      ],
+      "per_stratum": {
+        "code": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 349,
+          "cand_len": 356
+        },
+        "prose": {
+          "exact_match": false,
+          "first_diff_char": 30,
+          "base_len": 505,
+          "cand_len": 508
+        },
+        "math": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 258,
+          "cand_len": 203
+        },
+        "reasoning": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 187,
+          "cand_len": 404
+        },
+        "json": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 322,
+          "cand_len": 229
+        },
+        "tool_span": {
+          "exact_match": false,
+          "first_diff_char": 0,
+          "base_len": 291,
+          "cand_len": 242
+        }
+      },
+      "task_change_rate_pct": 100.0
+    }
+  },
+  "verdict": "DROP_APPROX_PRUNED_VERIFIER__KEEP_EXACT_K8_VERIFICATION"
+}
