@@ -1,0 +1,138 @@
+From 6952ec3d9089f8f4b33879821946c14b0208ce61 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 00:33:50 +0000
+Subject: [PATCH] moe-cache: backport PR #34973 ggml_build_forward_order for
+ gate/up/SwiGLU fusion (MOE-CACHE-HOST-SWIGLU-KLD-FIX-1)
+
+---
+ ggml/include/ggml.h                   |  5 +++
+ ggml/src/ggml.c                       |  4 ++
+ src/llama-moe-cache.cpp               |  6 +++
+ tests/CMakeLists.txt                  |  2 +
+ tests/test-moe-cache-swiglu-order.cpp | 53 +++++++++++++++++++++++++++
+ 5 files changed, 70 insertions(+)
+ create mode 100644 tests/test-moe-cache-swiglu-order.cpp
+
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index ce502eba6..552ed54c8 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -3029,6 +3029,11 @@ extern "C" {
+             struct ggml_cgraph * cgraph,
+             struct ggml_tensor * tensor);
+ 
++    // add the tensor's parents to the graph in order, without marking the tensor itself as computed
++    GGML_API void ggml_build_forward_order(
++            struct ggml_cgraph * cgraph,
++            struct ggml_tensor * tensor);
++
+     GGML_API void ggml_build_backward_expand(
+         struct ggml_context *  ctx,        // context for gradient computation
+         struct ggml_cgraph  *  cgraph,
+diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c
+index d229e351d..5a9b9a08f 100644
+--- a/ggml/src/ggml.c
++++ b/ggml/src/ggml.c
+@@ -7787,6 +7787,10 @@ void ggml_build_forward_expand(struct ggml_cgraph * cgraph, struct ggml_tensor *
+     ggml_build_forward_impl(cgraph, tensor, true, true);
+ }
+ 
++void ggml_build_forward_order(struct ggml_cgraph * cgraph, struct ggml_tensor * tensor) {
++    ggml_build_forward_impl(cgraph, tensor, true, false);
++}
++
+ void ggml_build_backward_expand(
+         struct ggml_context *  ctx,
+         struct ggml_cgraph  *  cgraph,
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index bbcd19110..8a3476f85 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1285,6 +1285,12 @@ llama_moe_cache_lookup llama_moe_cache::build_lookup(const llm_graph_context & g
+     // add the lookup now: the transform of a Hadamard-folded expert reads host weights and would start its split first
+     ggml_build_forward_expand(g.gf, slots);
+ 
++    // keep gate and up matmuls adjacent (views visited before either MUL_MAT_ID) so gate/up/GLU can fuse
++    if (layer.gate_exps && layer.up_exps) {
++        ggml_build_forward_order(g.gf, pimpl->get_experts(layer.gate_exps));
++        ggml_build_forward_order(g.gf, pimpl->get_experts(layer.up_exps));
++    }
++
+     // the misses computed from the host experts, read after the lookup has picked them
+     ggml_tensor * cpu_ids = nullptr;
+     if (cpu_map != nullptr) {
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c683c85f3..67696a877 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -558,6 +558,8 @@ endif()
+ if (GGML_CPU)
+     llama_build_and_test(test-shexp-sig-mul-add.cpp)
+ endif()
++llama_build_and_test(test-moe-cache-swiglu-order.cpp)
++target_include_directories(test-moe-cache-swiglu-order PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src)
+ llama_build_and_test(test-backend-ops.cpp)
+ if (GGML_HIP)
+     llama_build_and_test(test-ssm-conv-fusion-hip.cpp)
+diff --git a/tests/test-moe-cache-swiglu-order.cpp b/tests/test-moe-cache-swiglu-order.cpp
+new file mode 100644
+index 000000000..57b7626d3
+--- /dev/null
++++ b/tests/test-moe-cache-swiglu-order.cpp
+@@ -0,0 +1,53 @@
++// graph-order test: ggml_build_forward_order keeps {MUL_MAT_ID(gate), MUL_MAT_ID(up), GLU} consecutive
++#include <algorithm>
++#include <cstdlib>
++#include "ggml.h"
++#include "ggml-impl.h"
++
++#include <cstdio>
++#include <vector>
++
++static int find(const ggml_cgraph * g, const ggml_tensor * t) {
++    for (int i = 0; i < g->n_nodes; i++) if (g->nodes[i] == t) return i;
++    return -1;
++}
++
++static bool run(bool ordered) {
++    ggml_init_params ip = { 16*1024*1024, nullptr, true };
++    ggml_context * ctx = ggml_init(ip);
++    ggml_tensor * bank = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 16, 8, 8);
++    ggml_tensor * vg   = ggml_view_3d(ctx, bank, 16, 8, 8, bank->nb[1], bank->nb[2], 0);
++    ggml_tensor * vu   = ggml_view_3d(ctx, bank, 16, 8, 8, bank->nb[1], bank->nb[2], 0);
++    ggml_tensor * b    = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 16, 1, 4);
++    ggml_tensor * ids  = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 2, 4);
++    ggml_tensor * up   = ggml_mul_mat_id(ctx, vu, b, ids);
++    ggml_tensor * gate = ggml_mul_mat_id(ctx, vg, b, ids);
++    ggml_tensor * glu  = ggml_swiglu_split(ctx, gate, up);
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    if (ordered) {
++        ggml_build_forward_order(gf, vg);
++        ggml_build_forward_order(gf, vu);
++    }
++    ggml_build_forward_expand(gf, glu);
++
++    int ig = find(gf, gate), iu = find(gf, up), il = find(gf, glu);
++    bool consec = ig >= 0 && iu >= 0 && il >= 0 && std::abs(ig - iu) == 1 && il == std::max(ig, iu) + 1;
++    bool fuse = false;
++    if (consec) {
++        const ggml_op ops[2] = { GGML_OP_MUL_MAT_ID, GGML_OP_GLU };
++        const int a[2] = { ig, il }, c[2] = { iu, il };
++        fuse = ggml_can_fuse_ext(gf, a, ops, 2) && ggml_can_fuse_ext(gf, c, ops, 2);
++    }
++    printf("ordered=%d gate=%d up=%d glu=%d consecutive=%d fusable=%d\n", ordered, ig, iu, il, consec, fuse);
++    ggml_free(ctx);
++    return consec && fuse;
++}
++
++int main() {
++    bool old_ok = run(false);
++    bool new_ok = run(true);
++    if (old_ok) { printf("FAIL: old order unexpectedly fusable\n"); return 1; }
++    if (!new_ok) { printf("FAIL: ordered graph not fusable\n"); return 1; }
++    printf("PASS\n");
++    return 0;
++}
+-- 
+2.56.0
+

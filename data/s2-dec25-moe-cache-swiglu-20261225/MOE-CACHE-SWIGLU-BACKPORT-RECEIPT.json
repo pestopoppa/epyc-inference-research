@@ -1,0 +1,16 @@
+{
+  "task_id": "MOE-CACHE-HOST-SWIGLU-KLD-FIX-1",
+  "stage": "cpp_backport_and_graph_order_unit_test",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-moe-cache-swiglu-fix-20261225@6952ec3d9",
+  "base_commit": "eb237a79b",
+  "diff_summary": "+17 LOC across ggml/include/ggml.h (+5), ggml/src/ggml.c (+4), src/llama-moe-cache.cpp (+6), tests/CMakeLists.txt (+2) + tests/test-moe-cache-swiglu-order.cpp",
+  "unit_tests": {
+    "test_moe_cache_swiglu_order": "PASS (old interleaved: gate=1, up=3, glu=4 non-fusable; fixed with ggml_build_forward_order: gate=2, up=3, glu=4 consecutive, ggml_can_fuse_ext PASS)",
+    "s1_python_suite_test_moe_cache_swiglu_kld": "15/15 PASS"
+  },
+  "standalone_gpu_moe_untouched": true,
+  "cpu_ids_chain_untouched": true,
+  "next_gate": "S1 MI210 paired host-lookup vs GPU-resident KLD gate (target mean KLD <= 1e-4, 100% top-token parity) to close [x] MOE-CACHE-HOST-SWIGLU-KLD-FIX-1"
+}
