@@ -3016,3 +3016,9 @@ class TheStateSafetyGateCannotPass(unittest.TestCase):
     def test_the_constant_says_why_and_names_the_one_real_observation(self):
         self.assertIn("rollback probe", t0.STATE_SAFETY_CANNOT_PASS)
         self.assertIn("orphan_processes", t0.STATE_SAFETY_CANNOT_PASS)
+
+
+def test_recorded_process_runner_lives_in_test_doubles():
+    from scripts.kernel_rnd.autokernel.execution import t0_provider, test_doubles
+    assert t0_provider.RecordedProcessRunner is test_doubles.RecordedProcessRunner
+    assert test_doubles.RecordedProcessRunner.__module__.endswith("test_doubles")

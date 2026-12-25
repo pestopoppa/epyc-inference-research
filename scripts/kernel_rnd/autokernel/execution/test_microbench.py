@@ -3905,3 +3905,9 @@ class TestALicenceIsThisCampaignsOrItIsNothing(unittest.TestCase):
                          self.campaign.stopping_rule_commitment.rule_content_hash)
         self.assertEqual(payload["committed_at"],
                          self.campaign.stopping_rule_commitment.committed_at)
+
+
+def test_recorded_spawner_lives_in_test_doubles():
+    from scripts.kernel_rnd.autokernel.execution import microbench, test_doubles
+    assert microbench.RecordedSpawner is test_doubles.RecordedSpawner
+    assert test_doubles.RecordedSpawner.__module__.endswith("test_doubles")

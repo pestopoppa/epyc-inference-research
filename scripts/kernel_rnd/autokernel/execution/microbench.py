@@ -2760,56 +2760,6 @@ class SubprocessSpawner:
             ) from exc
 
 
-class RecordedSpawner:
-    """Replays recorded tool output instead of launching anything.
-
-    Ships in the module rather than in the test file on purpose: it is how the
-    whole pipeline — argv, env, pairing, parsing, reduction — is exercised on a
-    contended host, and how the operator dry-runs a campaign before spending an
-    hour of a claim on it.
-
-    `responses` is keyed by `(arm, invocation_index)` or by `arm` alone. Every
-    call records the argv and env it was handed, so a test can assert on what
-    WOULD have been executed.
-    """
-
-    spawner_id = "recorded/v1"
-
-    def __init__(self, responses: Mapping, *, default: Optional[SpawnResult] = None) -> None:
-        self._responses = dict(responses)
-        self._default = default
-        self.calls: list = []
-
-    def run(self, argv: Sequence[str], env: Mapping, *, timeout_s: float,
-            cwd: Optional[str] = None) -> SpawnResult:
-        argv = tuple(str(t) for t in argv)
-        index = len(self.calls)
-        arm = ARM_ANCHOR if self._looks_like(argv, ARM_ANCHOR) else ARM_CANDIDATE
-        self.calls.append({"argv": argv, "env": dict(env), "timeout_s": timeout_s,
-                           "cwd": cwd, "index": index, "arm": arm})
-        for key in ((arm, index), index, arm):
-            if key in self._responses:
-                return self._materialise(self._responses[key], argv)
-        if self._default is not None:
-            return self._materialise(self._default, argv)
-        raise SpawnFailure(f"RecordedSpawner has no recorded response for {key!r} "
-                           f"(call {index}, arm {arm})")
-
-    @staticmethod
-    def _looks_like(argv: Sequence[str], arm: str) -> bool:
-        return any(f"/{arm}/" in token or token.endswith(f"/{arm}") for token in argv)
-
-    @staticmethod
-    def _materialise(response: Any, argv: Sequence[str]) -> SpawnResult:
-        if isinstance(response, SpawnResult):
-            return response
-        if isinstance(response, str):
-            return SpawnResult(argv=tuple(argv), returncode=0, stdout=response,
-                               stderr_tail="", pid=None, duration_s=0.0)
-        raise TypeError(f"recorded response must be a SpawnResult or stdout string, "
-                        f"got {type(response).__name__}")
-
-
 # =============================================================================
 # Pairing — the part that must be impossible to mislabel
 # =============================================================================
@@ -5040,3 +4990,6 @@ def audit_no_name_pattern_process_paths(source: Optional[str] = None) -> schemas
         "no name-pattern process lookup, no os.kill/killpg, no signal module, no psutil; "
         "the only termination path is Popen.terminate()/kill() on a handle this module "
         "created itself",))
+
+
+from .test_doubles import RecordedSpawner  # noqa: E402,F401  (re-export, LOOP-91 C4-12)

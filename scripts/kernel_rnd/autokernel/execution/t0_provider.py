@@ -661,49 +661,6 @@ class SubprocessRunner:
                     pass
 
 
-class RecordedProcessRunner:
-    """Replays captures recorded from real runs. RAISES on an argv it has never seen.
-
-    Two uses, one shape. Invariant 11 makes *"deterministic replay before
-    regeneration"* the normal path for re-scoring saved material, and the tests
-    drive the whole provider from real recorded tool output without a host.
-
-    It never synthesises. An unmatched argv is `CaptureUnavailable`, because a
-    blank `CompletedProcess` reads to every parser here as "the tool ran and
-    found nothing", which is a fabricated measurement.
-    """
-
-    def __init__(self, captures: Sequence[CompletedProcess]) -> None:
-        self._by_key: dict = {}
-        self._calls: list = []
-        for capture in captures:
-            if not isinstance(capture, CompletedProcess):
-                raise TypeError("captures must be CompletedProcess instances")
-            self._by_key.setdefault(self._key(capture.argv), []).append(capture)
-
-    @staticmethod
-    def _key(argv: Sequence[str]) -> tuple:
-        return tuple(str(token) for token in argv)
-
-    @property
-    def calls(self) -> tuple:
-        """Every argv this runner was asked for, in order. The argv assertion seam."""
-        return tuple(self._calls)
-
-    def run(self, argv: Sequence[str], *, env: Mapping[str, str], cwd: str,
-            timeout_s: float) -> CompletedProcess:
-        key = self._key(argv)
-        self._calls.append((key, tuple(sorted((str(k), str(v)) for k, v in env.items()))))
-        queue = self._by_key.get(key)
-        if not queue:
-            raise CaptureUnavailable(
-                f"no recorded capture for argv {list(key)}. This runner replays real "
-                f"captures and never synthesises one: an empty stdout reads to every parser "
-                f"as 'the tool ran and found nothing'. Recorded argvs are "
-                f"{[list(k) for k in sorted(self._by_key)]}")
-        return queue.pop(0) if len(queue) > 1 else queue[0]
-
-
 # =============================================================================
 # Claims — denial 8's "no inference run OUTSIDE A HELD CLAIM"
 # =============================================================================
@@ -4069,3 +4026,6 @@ def audit_process_discipline(source: Optional[str] = None) -> schemas.Check:
         "no name-pattern process call, no shell=True, no pty/commands import",
         f"signal call sites (each must target a pid this module captured): {signal_sites}",
     ))
+
+
+from .test_doubles import RecordedProcessRunner  # noqa: E402,F401  (re-export, LOOP-91 C4-12)
