@@ -65,14 +65,32 @@ This module performs NO I/O, launches NO process, and runs NO inference.
 from __future__ import annotations
 
 import hashlib
-import json
+import json as json
 import math
 import posixpath
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from fnmatch import fnmatchcase
-from typing import Any, Callable, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable as Iterable, Mapping, Optional
+
+from .schemas_core import (
+    BACKENDS, COMMIT_RE, COULD_NOT_CHECK, EMPTY_CHECK_VECTOR_REASON,
+    EVIDENCE_PRODUCERS, FAIL, OUTCOME_SEVERITY, PASS, SHA256_RE, Check,
+    canonical_bytes, canonical_json, content_hash, is_placeholder_digest, require,
+    _COMMIT_RE as _COMMIT_RE,
+    _EMPTY_INPUT_SHA256 as _EMPTY_INPUT_SHA256,
+    _SHA256_RE as _SHA256_RE,
+    _assert_canonicalizable as _assert_canonicalizable,
+    _require_abs_path as _require_abs_path,
+    _require_bool as _require_bool,
+    _require_commit as _require_commit,
+    _require_int as _require_int,
+    _require_producer as _require_producer,
+    _require_sha256 as _require_sha256,
+    _require_str as _require_str,
+    _require_tuple as _require_tuple,
+)
 
 # =============================================================================
 # Schema identity — the version is part of the name, never metadata beside it
@@ -130,9 +148,6 @@ SCHEMA_OPERATOR_WAIVER = "epyc.autokernel.operator_waiver.v1"
 # Controlled vocabularies (§1.5, §7, §9.5, §10.4)
 # =============================================================================
 
-BACKENDS = frozenset({
-    "llama_cpu", "llama_gpu", "whisper_stt", "qwentts_tts", "serving_runtime",
-})
 
 # Four production binaries, three source trees (§1.5). `serving_runtime` is
 # deliberately absent: its worktree ownership is a mapping, not a fixed tree
@@ -304,8 +319,6 @@ NON_RETRIEVABLE_FIELDS = {
     SCHEMA_OPERATOR_WAIVER: frozenset(),
 }
 
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 # An evaluator id without a version suffix is a MUTABLE id: the bundle behind it
 # can change while the id stays the same, so a resume cannot fail closed on
 # drift (AK1, §12 "resume drift fails closed").
@@ -315,231 +328,6 @@ _CO_RESIDENCY_RE = re.compile(r"^(single|co_resident:[A-Za-z0-9._:-]+)$")
 # names one is a category error, not a naming preference: invariant 3 says no
 # actor builds in or modifies a production tree.
 _PRODUCTION_BRANCH_RE = re.compile(r"^production-(consolidated|speech)-v\d+$")
-
-#: SHA-256 of no bytes at all. It is well-formed hex and it is what a caller that
-#: hashed nothing gets, so it names an artifact that was never read.
-_EMPTY_INPUT_SHA256 = hashlib.sha256(b"").hexdigest()
-
-
-def is_placeholder_digest(value: Any) -> bool:
-    """True when `value` is a well-formed hex digest that no measurement produced.
-
-    A regex over `[0-9a-f]{40,64}` cannot tell a hash from a hand-typed filler,
-    and the filler is the dangerous one: `0` * 64 in an anchor is a *claim* that
-    an anchor was resolved, and every downstream reader — the champion view, the
-    readiness reducer, a human reading the journal — takes it for one. An ABSENT
-    anchor is loud; a fabricated anchor is silent and wrong.
-
-    Deliberately narrow, so it never falsely accuses a real digest:
-      * a string of ONE repeated hex character (`0`*64, `f`*64, `a`*40 …), which
-        no hash function has ever emitted for a real input; and
-      * the SHA-256 of the empty input.
-
-    It is NOT a general "does this look random" heuristic — a digest is either a
-    known filler or it is treated as measured.
-    """
-    if not isinstance(value, str):
-        return False
-    if not (_SHA256_RE.match(value) or _COMMIT_RE.match(value)):
-        return False
-    return len(set(value)) <= 1 or value == _EMPTY_INPUT_SHA256
-
-
-# =============================================================================
-# `require` — validation is a FIELD TYPE, not a per-module helper
-# =============================================================================
-#
-# WHY THIS IS HERE AND NOT COPIED INTO EACH MODULE
-# ------------------------------------------------
-# `_req_sha256` existed in three modules. Two of them matched `^[0-9a-f]{64}$`
-# and stopped there, so `BuildProvenance.output_binary_sha256` — the identity of
-# the built candidate — accepted sixty-four zeros; the third rejected it. The
-# three bodies were otherwise byte-identical. That is not a coding-style problem:
-# a fabricated identity reads as a resolved one to every downstream reader, and
-# the copy that knew this could not tell the copies that did not.
-#
-# The fix is not "fix the two copies" — that was done, and the next module would
-# have made a fourth. The fix is that a digest field has ONE type, it lives in
-# the module every other module already imports, and the two ingredients a
-# re-derivation needs are BOTH here:
-#
-#   * the predicate (`is_placeholder_digest`), and
-#   * the shape (`SHA256_RE` / `COMMIT_RE`, public for exactly this reason).
-#
-# A module that wants its own digest validator must therefore either import them
-# — an import a reviewer sees on the diff — or compile `^[0-9a-f]{64}$` locally,
-# which `test_schemas_require.TestNoKeepSetModuleReDerivesAScalarValidator`
-# refuses by name. There is no third route, and neither of the two is quiet.
-#
-# CONVENTIONS
-# -----------
-# * `error=` is the exception TYPE to raise. Modules that speak their own seam
-#   language (`RecipeParameterError`, `ChainSeamError`) keep raising it; only the
-#   predicate is shared, never the module's vocabulary.
-# * `label` is the caller's field path and is always the first thing in the
-#   message, because these fire inside `__post_init__` where the traceback names
-#   the dataclass and not the field.
-# * Every validator RETURNS the value, so a `__post_init__` can validate and
-#   normalise in one expression.
-
-#: Who produced a piece of evidence. `evaluator` is the only trusted producer;
-#: `candidate` is a self-report and §8.5.1 refuses it as a gate result. Lives
-#: here rather than in `evaluator/correctness.py` because `require.producer` is
-#: the type of that field and this module may not import the evaluator.
-EVIDENCE_PRODUCERS = ("evaluator", "candidate", "actor", "unknown")
-
-#: PUBLIC on purpose. Every keep-set module used to compile its own copy of
-#: these; that local `re.compile` is the first line of a re-derived validator and
-#: it costs nothing to write, which is why nine modules wrote it. Naming them
-#: here makes the copy a lint failure and the reuse an import.
-SHA256_RE = _SHA256_RE
-COMMIT_RE = _COMMIT_RE
-
-
-def _require_str(value: Any, label: str, *, error=ValueError) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise error(f"{label}: expected a non-empty string, got {value!r}")
-    return value
-
-
-def _require_sha256(value: Any, label: str, *, error=ValueError) -> str:
-    """A MEASURED sha256 digest. Well-formed hex is necessary and not sufficient."""
-    if not isinstance(value, str) or not SHA256_RE.match(value):
-        raise error(f"{label}: expected a lowercase sha256 hex digest, got {value!r}")
-    if is_placeholder_digest(value):
-        raise error(
-            f"{label}: {value!r} is a placeholder digest, not a measured identity. A "
-            "fabricated identity reads as a resolved one to every downstream reader, which "
-            "is strictly worse than an absent one (correctness._validate_anchor_triple).")
-    return value
-
-
-def _require_commit(value: Any, label: str, *, error=ValueError) -> str:
-    if not isinstance(value, str) or not COMMIT_RE.match(value):
-        raise error(
-            f"{label}: expected a full 40-hex git commit, got {value!r}. A short commit is "
-            "ambiguous across a growing object store; the anchor must resolve to one tree")
-    return value
-
-
-def _require_abs_path(value: Any, label: str, *, error=ValueError) -> str:
-    _require_str(value, label, error=error)
-    if not value.startswith("/"):
-        raise error(f"{label}: expected an absolute path, got {value!r}")
-    return value
-
-
-def _require_int(value: Any, label: str, *, minimum: int = 0, error=ValueError) -> int:
-    """`bool` is not an int here: `True` as a token count is a type confusion."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise error(f"{label}: expected an int, got {value!r}")
-    if value < minimum:
-        raise error(f"{label}: must be >= {minimum}, got {value!r}")
-    return value
-
-
-def _require_bool(value: Any, label: str, *, error=TypeError) -> bool:
-    if not isinstance(value, bool):
-        raise error(f"{label}: expected a bool, got {type(value).__name__}")
-    return value
-
-
-def _require_tuple(value: Any, label: str, *, error=TypeError) -> tuple:
-    """A list is refused, not converted: a mutable field on a frozen record is a lie."""
-    if not isinstance(value, tuple):
-        raise error(f"{label}: expected a tuple, got {type(value).__name__}")
-    return value
-
-
-def _require_producer(value: Any, label: str, *, error=ValueError) -> str:
-    if value not in EVIDENCE_PRODUCERS:
-        raise error(f"{label}: {value!r} is not one of {list(EVIDENCE_PRODUCERS)}")
-    return value
-
-
-class require:
-    """The field types. `require.sha256(v, "artifact.binary_sha256")`.
-
-    A namespace, not a class — there is nothing to instantiate and nothing to
-    subclass. It is spelled as a class so that `require.sha256` is one dotted
-    name an AST audit can look for, and so the eight names cannot be imported
-    individually into a module's own namespace where the origin stops showing.
-    """
-
-    __slots__ = ()
-
-    def __new__(cls, *args, **kwargs):
-        raise TypeError(
-            "`require` is a namespace of field types, not a class to instantiate")
-
-    sha256 = staticmethod(_require_sha256)
-    commit = staticmethod(_require_commit)
-    str = staticmethod(_require_str)
-    int = staticmethod(_require_int)
-    abs_path = staticmethod(_require_abs_path)
-    producer = staticmethod(_require_producer)
-    bool = staticmethod(_require_bool)
-    tuple = staticmethod(_require_tuple)
-
-
-# =============================================================================
-# Canonical serialisation — other modules content-hash these records
-# =============================================================================
-
-def canonical_json(obj: Any) -> str:
-    """Serialise `obj` with deterministic key ordering, for content hashing.
-
-    Raises rather than degrading, because every failure mode here silently
-    produces a WRONG hash rather than no hash:
-      * non-string dict keys — `{1: "a"}` and `{"1": "a"}` would otherwise
-        serialise identically, so two distinct records would collide;
-      * NaN/Infinity — not JSON, and `float("nan") != float("nan")` makes any
-        record containing one unequal to its own round-trip;
-      * non-JSON types — `json.dumps` default coercion is where a datetime or a
-        set turns into an unstable repr.
-    """
-    _assert_canonicalizable(obj, "$")
-    return json.dumps(
-        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-        allow_nan=False,
-    )
-
-
-def canonical_bytes(obj: Any) -> bytes:
-    """UTF-8 encoding of `canonical_json` — the exact bytes that get hashed."""
-    return canonical_json(obj).encode("utf-8")
-
-
-def content_hash(obj: Any) -> str:
-    """SHA-256 (hex) over the canonical encoding of `obj`."""
-    return hashlib.sha256(canonical_bytes(obj)).hexdigest()
-
-
-def _assert_canonicalizable(obj: Any, path: str) -> None:
-    if obj is None or isinstance(obj, (bool, int, str)):
-        return
-    if isinstance(obj, float):
-        if not math.isfinite(obj):
-            raise ValueError(f"{path}: non-finite float is not canonicalizable: {obj!r}")
-        return
-    if isinstance(obj, Mapping):
-        for key, value in obj.items():
-            if not isinstance(key, str):
-                raise TypeError(
-                    f"{path}: dict keys must be strings for a stable content hash, "
-                    f"got {type(key).__name__} {key!r}"
-                )
-            _assert_canonicalizable(value, f"{path}.{key}")
-        return
-    if isinstance(obj, (list, tuple)):
-        # tuple is rejected below on purpose: it round-trips to a list, so a
-        # record built with tuples would not equal its own reload.
-        if isinstance(obj, tuple):
-            raise TypeError(f"{path}: tuple is not canonicalizable (use a list)")
-        for i, value in enumerate(obj):
-            _assert_canonicalizable(value, f"{path}[{i}]")
-        return
-    raise TypeError(f"{path}: {type(obj).__name__} is not canonicalizable")
 
 
 def retrievable_view(obj: Mapping[str, Any]) -> dict:
@@ -559,87 +347,6 @@ def retrievable_view(obj: Mapping[str, Any]) -> dict:
         )
     drop = NON_RETRIEVABLE_FIELDS[schema]
     return {k: v for k, v in obj.items() if k not in drop}
-
-
-# =============================================================================
-# Three-outcome checkers (PASS / FAIL / COULD_NOT_CHECK)
-# =============================================================================
-
-PASS = "PASS"
-FAIL = "FAIL"
-COULD_NOT_CHECK = "COULD_NOT_CHECK"
-
-#: The lattice, as data. Higher dominates. This is an ORDER, not an enum: the
-#: reducer picks a maximum over it, which is why `COULD_NOT_CHECK` sitting
-#: strictly between `PASS` and `FAIL` is the whole design and not an accident.
-OUTCOME_SEVERITY = {PASS: 0, COULD_NOT_CHECK: 1, FAIL: 2}
-
-#: Emitted by `Check.worst_of` when it is handed nothing. Stated as a reason, not
-#: as a bare outcome, because a record that says COULD_NOT_CHECK has to say why.
-EMPTY_CHECK_VECTOR_REASON = (
-    "no checks were supplied: an empty check vector is COULD_NOT_CHECK, never PASS "
-    "— a verdict derived from zero evidence is a fail-open, not a clean result"
-)
-
-
-@dataclass(frozen=True)
-class Check:
-    """A checker verdict. `COULD_NOT_CHECK` is a third outcome, not a soft pass."""
-
-    outcome: str
-    reasons: tuple = ()
-
-    def __post_init__(self) -> None:
-        if self.outcome not in (PASS, FAIL, COULD_NOT_CHECK):
-            raise ValueError(f"invalid check outcome: {self.outcome!r}")
-
-    @property
-    def passed(self) -> bool:
-        """True only for PASS. COULD_NOT_CHECK is deliberately falsy here."""
-        return self.outcome == PASS
-
-    @classmethod
-    def worst_of(cls, checks: Iterable["Check"]) -> "Check":
-        """FAIL > COULD_NOT_CHECK > PASS. An EMPTY vector is COULD_NOT_CHECK, never PASS.
-
-        The empty case is the reason this exists. Nine of the eleven hand-written
-        reducers in this package returned PASS from zero sub-checks, and
-        `evaluator/api.py` names that failure in its own prose — *"an empty gate
-        list derives to PASS and that is a fail-open verdict"* — in a module whose
-        own reducer did exactly that. Zero evidence is not agreement; it is the
-        third outcome.
-
-        FAIL dominating COULD_NOT_CHECK is deliberate and is NOT a conflation:
-        every non-PASS sub-reason is carried through PREFIXED WITH ITS OWN
-        OUTCOME, so the combined record still says which sub-check failed and
-        which merely could not be evaluated. Reasons attached to a PASS sub-check
-        are dropped — a PASS carries no finding, and letting its prose ride along
-        would make the reason list unattributable.
-
-        A non-`Check` element RAISES rather than being coerced or skipped: a
-        reducer that silently ignored a foreign object would report PASS for a
-        vector it never actually reduced.
-
-        `checks` is consumed exactly once, so a generator is fine — emptiness is
-        detected by iteration, never by `len()` or truthiness.
-        """
-        outcome = PASS
-        reasons: list = []
-        saw_one = False
-        for chk in checks:
-            if not isinstance(chk, Check):
-                raise TypeError(
-                    f"worst_of takes schemas.Check values, got {type(chk).__name__}"
-                )
-            saw_one = True
-            if chk.outcome == PASS:
-                continue
-            if OUTCOME_SEVERITY[chk.outcome] > OUTCOME_SEVERITY[outcome]:
-                outcome = chk.outcome
-            reasons.extend(f"[{chk.outcome}] {r}" for r in chk.reasons)
-        if not saw_one:
-            return cls(COULD_NOT_CHECK, (EMPTY_CHECK_VECTOR_REASON,))
-        return cls(outcome, tuple(reasons))
 
 
 def check_scope_denominator_admits_gate(

@@ -24,9 +24,52 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from . import schemas as S
+from . import schemas_core
+
+
+class TestSchemasCore(unittest.TestCase):
+    def test_import_loads_only_core_and_stdlib(self):
+        package_root = Path(__file__).resolve().parents[S.__package__.count(".") + 1]
+        subprocess.run(
+            [
+                sys.executable, "-I", "-S", "-c",
+                """
+import sys
+
+sys.path.insert(0, sys.argv[1])
+package = sys.argv[2]
+before = set(sys.modules)
+__import__(package + ".schemas_core")
+package_names = {".".join(package.split(".")[:i])
+                 for i in range(1, len(package.split(".")) + 1)}
+unexpected = {
+    name for name in set(sys.modules) - before
+    if name.partition(".")[0] not in sys.stdlib_module_names
+    and name not in package_names
+    and name != package + ".schemas_core"
+}
+assert not unexpected, sorted(unexpected)
+""",
+                str(package_root), S.__package__,
+            ],
+            check=True,
+        )
+
+    def test_legacy_re_exports_preserve_identity(self):
+        for name in (
+            "Check", "PASS", "FAIL", "COULD_NOT_CHECK", "content_hash",
+            "canonical_json", "require", "BACKENDS", "canonical_bytes",
+            "OUTCOME_SEVERITY", "EMPTY_CHECK_VECTOR_REASON", "EVIDENCE_PRODUCERS",
+            "SHA256_RE", "COMMIT_RE", "is_placeholder_digest",
+        ):
+            with self.subTest(name=name):
+                self.assertIs(getattr(S, name), getattr(schemas_core, name))
 
 
 V8_COMMIT = "67a433bf45a8a091d83b4ea0b32ff0735fd51800"

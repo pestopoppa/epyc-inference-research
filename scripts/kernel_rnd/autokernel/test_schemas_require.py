@@ -335,26 +335,41 @@ class TestSchemasStaysTheBottomLayer(unittest.TestCase):
 
     def test_the_module_level_imports_are_stdlib_only(self):
         """What every other module gets when it does `from .. import schemas`."""
+        core_tree = _parse("schemas_core.py")
+        core_unexpected = sorted(
+            root for root in self._imports(core_tree, top_level_only=False)
+            if root not in self.STDLIB_ONLY
+        )
+        self.assertEqual(core_unexpected, [],
+                         f"schemas_core.py imported something outside the stdlib: "
+                         f"{core_unexpected}")
         tree = _parse(HOME)
+        allowed = self.STDLIB_ONLY | {".schemas_core"}
         unexpected = sorted(root for root in self._imports(tree, top_level_only=True)
-                            if root not in self.STDLIB_ONLY)
+                            if root not in allowed)
         self.assertEqual(unexpected, [],
-                         f"schemas.py imported something outside the stdlib at module "
+                         f"schemas.py imported something outside stdlib/schemas_core at module "
                          f"level: {unexpected}")
 
     def test_schemas_imports_no_sibling_at_any_depth(self):
         """The property that makes it the bottom layer, and it is not about stdlib.
 
         A relative import — or an `autokernel.…` one — inside a function is still
-        a cycle; it just fails later. This is the assertion that keeps `require`
-        hoistable INTO here, which is the whole reason the copies existed.
+        a cycle; it just fails later. `schemas_core.py` imports no sibling at all,
+        and `schemas.py` may import only its extracted `.schemas_core` sub-layer.
         """
+        core_offenders = sorted(
+            f"{root} (line {lineno})"
+            for root, lineno in self._imports(_parse("schemas_core.py"), top_level_only=False).items()
+            if root.startswith(".") or root in ("autokernel", "scripts"))
+        self.assertEqual(core_offenders, [],
+                         f"schemas_core.py reached for a sibling module: {core_offenders}")
         offenders = sorted(
             f"{root} (line {lineno})"
             for root, lineno in self._imports(_parse(HOME), top_level_only=False).items()
-            if root.startswith(".") or root in ("autokernel", "scripts"))
+            if (root.startswith(".") and root != ".schemas_core") or root in ("autokernel", "scripts"))
         self.assertEqual(offenders, [],
-                         f"schemas.py reached for a sibling module: {offenders}")
+                         f"schemas.py reached for a sibling module beyond .schemas_core: {offenders}")
 
     def test_the_one_deferred_third_party_import_is_the_one_on_the_list(self):
         """`yaml`, function-level and optional — enumerated so a second is a failure.
