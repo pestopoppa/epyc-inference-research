@@ -16,8 +16,12 @@ Stage 1 must capture exactly this tensor, not the final-norm output. `tap[k]` pa
 
 ## Drafter (dense `LLM_ARCH_DFLASH`, non-DFlash2: no conv/selector keys, no SWA)
 n_embd 5120, 5 layers, 32 heads / 8 KV, head_dim 128, n_ff 12288, block_size 8 (16 allowed), rms_eps 1e-6,
-rope base 1e6. Trainable 1,336,997,120 params; frozen embd+head 1,323,827,200. Q8_0 GGUF **2.633 GiB**
-(body Q8_0 + norms F32 + byte-exact Q8_0 embd/output); F16-body variant 3.800 GiB. Q8_0 mode is <= 3.0 GiB.
+rope base 1e6. Trainable 1,336,997,120 params; frozen `token_embd.weight` 661,913,600 (exported in GGUF) +
+frozen `output.weight` 661,913,600 (used ONLY during Colab CE training; NOT written to GGUF because dense
+`LLM_ARCH_DFLASH` at `dflash.cpp:620-700, 1541-1548` borrows the target's byte-identical `output.weight` via
+`ctx_other`, and including `output.weight` causes `llama-model-loader.cpp:2251` `"wrong number of tensors"`).
+Q8_0 GGUF **~1.978 GiB** (body Q8_0 + norms F32 + byte-exact Q8_0 `token_embd.weight`); F16-body variant
+**~3.145 GiB**. Q8_0 mode is <= 2.0 GiB.
 (Not measured against GPU 1 headroom or np=4 KV here; KV at 5 layers x 8 kv x 128 is small.)
 
 ## Stage-1 output directory
@@ -36,9 +40,11 @@ Keys: `dflash.{context_length,embedding_length,block_count,feed_forward_length,b
 target_hidden_size,noise_token_id}`, `dflash.attention.{head_count,head_count_kv,key_length,value_length,
 layer_norm_rms_epsilon}`, `dflash.rope.freq_base`, full `tokenizer.ggml.*` incl. `mask_token_id`.
 Must NOT contain `dflash.selector_top_k`, conv keys or sliding_window (would select DFlash2/SWA paths).
-Tensors: `token_embd.weight`, `output.weight`, `fc.weight` [25600->5120], `enc.output_norm.weight`,
-`output_norm.weight`, per block `attn_norm, attn_q, attn_k, attn_v, attn_output, attn_q_norm, attn_k_norm,
-ffn_norm, ffn_gate, ffn_up, ffn_down`. Enforced by `verify_ds41f_dflash_gguf()`.
+Tensors: `token_embd.weight` (NO `output.weight` — borrowed from target via `ctx_other`), `fc.weight`
+[25600->5120], `enc.output_norm.weight`, `output_norm.weight`, per block `attn_norm, attn_q, attn_k, attn_v,
+attn_output, attn_q_norm, attn_k_norm, ffn_norm, ffn_gate, ffn_up, ffn_down`. Enforced by `verify_ds41f_dflash_gguf()`.
+Attention context mask in training strictly obeys `cpos < anchor` (matching runtime where `id_last` at `anchor`
+has not yet been decoded through the target).
 
 ## Not yet verified
 No llama.cpp load or logit-parity run (no torch/numpy here, and no GPU/CPU model load was attempted). The

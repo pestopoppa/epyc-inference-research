@@ -82,10 +82,10 @@ def param_budget(c: Cfg) -> dict:
     head = c.n_vocab * c.n_embd
     q8 = lambda p: p // QK8_0 * Q8_BLOCK_BYTES
     gib = 1024 ** 3
-    q8_total = q8(body_mat) + 4 * body_vec + 2 * q8(head)
-    f16_body_total = 2 * body_mat + 4 * body_vec + 2 * q8(head)
-    return {"trainable_params": body_mat + body_vec, "frozen_params": 2 * head,
-            "total_params": body_mat + body_vec + 2 * head,
+    q8_total = q8(body_mat) + 4 * body_vec + q8(head)
+    f16_body_total = 2 * body_mat + 4 * body_vec + q8(head)
+    return {"trainable_params": body_mat + body_vec, "frozen_exported_params": head,
+            "frozen_train_head_params": head, "total_exported_params": body_mat + body_vec + head,
             "q8_0_gib": q8_total / gib, "f16_body_gib": f16_body_total / gib,
             "q8_0_bytes_tensors": q8_total}
 
@@ -271,9 +271,14 @@ def read_gguf_header(path):
 
 
 def expected_tensor_set(c: Cfg) -> dict:
-    """name -> (ne list, allowed ggml types) -- exactly what src/models/dflash.cpp (dense, non-DFlash2) creates."""
-    exp = {"token_embd.weight": ([c.n_embd, c.n_vocab], {T_Q8_0, T_F16}),
-           "output.weight": ([c.n_embd, c.n_vocab], {T_Q8_0, T_F16})}
+    """name -> (ne list, allowed ggml types) -- exactly what src/models/dflash.cpp (dense, non-DFlash2) creates.
+
+    NOTE: Dense LLM_ARCH_DFLASH (dflash.cpp:620-700, 1541-1548) does NOT create LLM_TENSOR_OUTPUT;
+    it borrows the target's byte-identical output.weight via ctx_other. Shipping output.weight in the
+    drafter GGUF fails llama-model-loader.cpp:2251 with 'wrong number of tensors'. Keep output.weight
+    only in frozen_head_and_embd.safetensors for Colab CE loss.
+    """
+    exp = {"token_embd.weight": ([c.n_embd, c.n_vocab], {T_Q8_0, T_F16})}
     for n, s, k in layer_shapes(c):
         exp[n] = (list(reversed(s)), {T_F32} if k == "vec" else {T_F16, T_Q8_0})
     return exp
@@ -299,6 +304,14 @@ def verify_ds41f_dflash_gguf(path, cfg: Cfg | None = None, check_vocab: bool = T
     for k in ("dflash.attention.layer_norm_rms_epsilon", "dflash.rope.freq_base", "dflash.context_length"):
         if k not in meta:
             errs.append(f"missing {k}")
+    if "dflash.attention.layer_norm_rms_epsilon" in meta and not math.isclose(
+        meta["dflash.attention.layer_norm_rms_epsilon"], c.rms_eps, rel_tol=1e-5
+    ):
+        errs.append(f"rms_eps {meta['dflash.attention.layer_norm_rms_epsilon']!r} != {c.rms_eps!r}")
+    if "dflash.rope.freq_base" in meta and not math.isclose(
+        meta["dflash.rope.freq_base"], c.rope_base, rel_tol=1e-5
+    ):
+        errs.append(f"rope.freq_base {meta['dflash.rope.freq_base']!r} != {c.rope_base!r}")
     if meta.get("__version__") != GGUF_VERSION:
         errs.append(f"gguf version {meta.get('__version__')}")
     if len(meta.get("dflash.target_layers", [])) != c.n_taps:
@@ -438,10 +451,10 @@ def export_gguf(out: Path, c: Cfg, weights: dict, root: Path, body_type: str = "
     frozen = st_read(root / "frozen_head_and_embd.safetensors")
     meta = build_meta(c, bundle, "ds41f-1214-dflash-dense-drafter")
     tl = []
-    for nm in ("token_embd.weight", "output.weight"):  # byte-exact Q8_0 passthrough of the target tensors
-        dt, shp, raw = frozen[nm]
-        assert dt == "U8" and shp == [c.n_vocab, c.n_embd // QK8_0 * Q8_BLOCK_BYTES], (nm, dt, shp)
-        tl.append((nm, (c.n_vocab, c.n_embd), T_Q8_0, len(raw), lambda r=raw: r))
+    # Dense LLM_ARCH_DFLASH borrows target output.weight via ctx_other; export token_embd.weight only.
+    dt, shp, raw = frozen["token_embd.weight"]
+    assert dt == "U8" and shp == [c.n_vocab, c.n_embd // QK8_0 * Q8_BLOCK_BYTES], ("token_embd.weight", dt, shp)
+    tl.append(("token_embd.weight", (c.n_vocab, c.n_embd), T_Q8_0, len(raw), lambda r=raw: r))
     for n, s, kind in layer_shapes(c):
         gt = T_F32 if kind == "vec" else (T_Q8_0 if body_type == "q8_0" else T_F16)
         rows, ne0 = math.prod(s[:-1]) if len(s) > 1 else 1, s[-1]
@@ -472,6 +485,15 @@ def _encode(w, gt) -> bytes:
     if gt == T_F16:
         return f32_to_f16_bytes(w)
     return q8_0_quant_py(w)
+
+
+def context_visible_positions(T: int, anchor: int) -> list[bool]:
+    """Strict causal visibility for injected target taps: only positions strictly before anchor (< anchor).
+
+    At inference time, id_last at position `anchor` (= n_past) has been sampled but not yet run through
+    the target, so injected target features only exist for positions `< anchor` (speculative.cpp:2524).
+    """
+    return [pos < anchor for pos in range(T)]
 
 
 # ------------------------------------------------------------------ torch training
@@ -566,7 +588,7 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
             xpos = (anchors[:, None] + torch.arange(B, device=ids.device)[None]).reshape(-1)
             cpos = torch.arange(T, device=ids.device)
             bid = torch.arange(N, device=ids.device).repeat_interleave(B)
-            m_ctx = cpos[None, :] <= anchors[bid][:, None]            # ctx up to and incl. anchor
+            m_ctx = cpos[None, :] < anchors[bid][:, None]             # strict < anchor: id_last not yet in target ctx
             m_blk = bid[:, None] == bid[None, :]                      # non-causal inside own block
             mask = torch.cat([m_ctx, m_blk], 1)
             for ly in s.layers:
@@ -603,7 +625,8 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
 
     def sample(sh, si, n_anchor, g=None):
         T, B = sh["ids"].shape[1], c.block_size
-        a = torch.tensor(sorted(rnd.sample(range(T - B), min(n_anchor, T - B))) if g is None else g)
+        pool = range(1, T - B)  # anchor >= 1 ensures non-empty strict `< anchor` target context
+        a = torch.tensor(sorted(rnd.sample(pool, min(n_anchor, len(pool)))) if g is None else g)
         idx = a[:, None] + torch.arange(B - 1)[None]          # target slot j predicts tgt[a+j]
         return a, sh["tgt"][si][idx], sh["msk"][si][idx]
 
@@ -640,7 +663,7 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
             for sh in va:
                 for si in range(sh["ids"].shape[0]):
                     T, B = sh["ids"].shape[1], c.block_size
-                    anchors = list(range(0, T - B, max(1, (T - B) // 4)))[:8]
+                    anchors = list(range(1, T - B, max(1, (T - B - 1) // 4)))[:8]
                     a, lab, val = sample(sh, si, 0, g=anchors)
                     h = model(sh["tap"][si].to(dev), sh["ids"][si].to(dev), a.to(dev))
                     _, nll_m, _nll = block_loss(model, h, lab.to(dev), val.to(dev), 1e9)

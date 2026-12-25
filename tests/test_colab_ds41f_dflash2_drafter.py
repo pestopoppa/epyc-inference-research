@@ -13,7 +13,9 @@ import run_colab_ds41f_dflash2_drafter as m
 def test_budget_fits_gpu1():
     b = m.param_budget(m.Cfg())
     assert b["trainable_params"] == 1336997120
-    assert b["q8_0_gib"] <= 3.0
+    assert b["q8_0_gib"] <= 2.1  # ~1.978 GiB without output.weight (borrowed from target via ctx_other)
+    assert m.Cfg().rms_eps == 1e-6
+    assert m.Cfg().rope_base == 1e6
 
 
 def test_taps_proportional_and_in_range():
@@ -55,14 +57,27 @@ def test_verifier_catches_defects(tmp_path):
     assert any("truncated" in e for e in m.verify_ds41f_dflash_gguf(trunc, m.tiny_cfg()))
 
 
-def test_frozen_head_passthrough_byte_exact(tmp_path):
+def test_frozen_embd_passthrough_byte_exact_and_no_output_weight(tmp_path):
     m.main(["--dry-run", "--out-dir", str(tmp_path)])
     c = m.tiny_cfg()
-    _meta, ts, start, _ = m.read_gguf_header(next(tmp_path.glob("*.gguf")))
-    raw = m.st_read(tmp_path / "synthetic_dump/frozen_head_and_embd.safetensors")["output.weight"][2]
-    ne, ty, off = ts["output.weight"]
+    g = next(tmp_path.glob("*.gguf"))
+    meta, ts, start, _ = m.read_gguf_header(g)
+    assert "output.weight" not in ts, "dense LLM_ARCH_DFLASH borrows output.weight from target"
+    assert abs(meta["dflash.attention.layer_norm_rms_epsilon"] - c.rms_eps) < 1e-11
+    assert abs(meta["dflash.rope.freq_base"] - c.rope_base) < 1.0
+    raw = m.st_read(tmp_path / "synthetic_dump/frozen_head_and_embd.safetensors")["token_embd.weight"][2]
+    ne, ty, off = ts["token_embd.weight"]
     assert ty == m.T_Q8_0 and ne == [c.n_embd, c.n_vocab]
-    assert next(tmp_path.glob("*.gguf")).read_bytes()[start + off:start + off + len(raw)] == raw
+    assert g.read_bytes()[start + off:start + off + len(raw)] == raw
+
+
+def test_strict_context_mask_no_anchor_leak():
+    # Positions strictly < anchor are visible; anchor itself and beyond must be masked out.
+    assert m.context_visible_positions(6, 3) == [True, True, True, False, False, False]
+    assert m.context_visible_positions(4, 1) == [True, False, False, False]
+    src = Path(m.__file__).read_text()
+    assert "m_ctx = cpos[None, :] < anchors[bid][:, None]" in src
+    assert "m_ctx = cpos[None, :] <=" not in src
 
 
 def test_sha_mismatch_detected(tmp_path):
