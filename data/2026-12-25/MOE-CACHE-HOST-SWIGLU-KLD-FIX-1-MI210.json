@@ -1,0 +1,210 @@
+{
+  "task_id": "MOE-CACHE-HOST-SWIGLU-KLD-FIX-1",
+  "date_utc": "2026-12-25T02:30:05Z",
+  "commit": "6952ec3d9 (s2-v14-moe-cache-swiglu-fix-20261225)",
+  "device": "MI210 gfx90a (HIP:0 / HIP:1)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "verdict": "CLEAN_GO_FOR_V14",
+  "rocprofv3_4g_cache": {
+    "v13_1_q4w40_gu_calls": 0,
+    "patched_6952ec3d9_q4w40_gu_calls": 602,
+    "patched_6952ec3d9_q4w40_dn_calls": 602,
+    "v13_1_standalone_unary_gated_calls": 758,
+    "v13_1_standalone_unary_gated_pct": 2.12,
+    "patched_6952ec3d9_standalone_unary_gated_calls": 78,
+    "patched_6952ec3d9_standalone_unary_gated_pct": 0.22,
+    "unary_gated_reduction_pct": -89.7
+  },
+  "greedy_128tok_parity_vs_gpu_resident": {
+    "v13_1_4g_exact": false,
+    "v13_1_24g_exact": false,
+    "v13_1_chars": 568,
+    "gpu_resident_chars": 555,
+    "patched_6952ec3d9_4g_exact": true,
+    "patched_6952ec3d9_24g_exact": true,
+    "patched_6952ec3d9_chars": 555
+  },
+  "prefill_kld_c512_4chunk_4g_vs_gpu_resident": {
+    "gpu_resident_ppl": 5.7849,
+    "patched_6952ec3d9": {
+      "mean_kld": 0.018907,
+      "max_kld": 1.451355,
+      "same_top_p_pct": 95.98,
+      "ear_full_vocab_pct": 95.739111
+    },
+    "v13_1": {
+      "mean_kld": 0.018907,
+      "max_kld": 1.451355,
+      "same_top_p_pct": 95.98,
+      "ear_full_vocab_pct": 95.739111
+    },
+    "bit_identical_to_v13_1": true
+  },
+  "decode_b1_matched_dispatch_w40_2_w39_0_hcfuse_0": {
+    "gpu_resident_ppl": 6.7717,
+    "patched_6952ec3d9_24g": {
+      "mean_kld": 0.014463,
+      "max_kld": 0.378572,
+      "same_top_p_pct": 96.774,
+      "ear_full_vocab_pct": 95.624366
+    },
+    "patched_6952ec3d9_4g": {
+      "mean_kld": 0.014463,
+      "max_kld": 0.378572,
+      "same_top_p_pct": 96.774,
+      "ear_full_vocab_pct": 95.624366
+    },
+    "v13_1_24g": {
+      "mean_kld": 0.010883,
+      "max_kld": 0.10532,
+      "same_top_p_pct": 93.548,
+      "ear_full_vocab_pct": 95.903295
+    },
+    "same_top_p_gain_pp": 3.226,
+    "cache_4g_vs_24g_bit_identical": true
+  },
+  "root_cause_audit_gpt_6_3_astra": {
+    "slot_addressing_or_upload_defect": false,
+    "residual_kld_cause": "Pre-existing v13.1 kernel-dispatch & graph-split rounding between gpu_resident and moe_cache views (ggml-cuda.cu:5037-5038 rejects VIEW weights from combined W40=3 shared-expert fusion; mmvq.cu:83 rejects W39 when cache ne[2]>512; confirmed via GGML_CUDA_DISABLE_FUSION=1 where v13.1==6952ec3d9 bit-identically at mean_kld=0.006827).",
+    "followup_polish_candidates": [
+      "ggml-cuda.cu:5037-5038: accept contiguous zero-offset moe_cache bank views backed by leaf weights for combined W40=3",
+      "mmvq.cu:83: apply W39 512-expert cap only when dst->ne[2] > 1"
+    ]
+  },
+  "moe_cache_swiglu_mi210_diag_v5": {
+    "date_utc": "2026-12-25T02:12:25Z",
+    "runs": {
+      "base_gpu_res_default": {
+        "rc": 0,
+        "ppl": 6.6599,
+        "moe_stats": []
+      },
+      "gpu_res_w40_0": {
+        "rc": 0,
+        "mean_kld": 0.009579,
+        "max_kld": 0.077398,
+        "same_top_p": 96.774,
+        "moe_stats": []
+      },
+      "gpu_res_nographs": {
+        "rc": 0,
+        "mean_kld": -0.0,
+        "max_kld": 5.1e-05,
+        "same_top_p": 100.0,
+        "moe_stats": []
+      },
+      "patched_cmoe_24g_default": {
+        "rc": 0,
+        "mean_kld": 0.016545,
+        "max_kld": 0.645148,
+        "same_top_p": 95.161,
+        "moe_stats": []
+      },
+      "patched_cmoe_24g_nographs": {
+        "rc": 0,
+        "mean_kld": 0.016545,
+        "max_kld": 0.645148,
+        "same_top_p": 95.161,
+        "moe_stats": []
+      },
+      "patched_cmoe_4g_w40_0": {
+        "rc": 0,
+        "mean_kld": 0.018627,
+        "max_kld": 0.68861,
+        "same_top_p": 94.355,
+        "moe_stats": []
+      },
+      "v13_1_cmoe_24g_default": {
+        "rc": 0,
+        "mean_kld": 0.011184,
+        "max_kld": 0.13981,
+        "same_top_p": 95.161,
+        "moe_stats": []
+      },
+      "v13_1_cmoe_4g_w40_0": {
+        "rc": 0,
+        "mean_kld": 0.012596,
+        "max_kld": 0.139781,
+        "same_top_p": 94.355,
+        "moe_stats": []
+      },
+      "base2_gpu_res_w40_0": {
+        "rc": 0,
+        "ppl": 6.5854,
+        "moe_stats": []
+      },
+      "vs_w40_0__v13_1_cmoe_24g_w40_0": {
+        "rc": 0,
+        "mean_kld": 0.010613,
+        "max_kld": 0.110443,
+        "same_top_p": 94.355,
+        "moe_stats": []
+      },
+      "vs_w40_0__patched_cmoe_24g_w40_0": {
+        "rc": 0,
+        "mean_kld": 0.012659,
+        "max_kld": 0.462412,
+        "same_top_p": 95.968,
+        "moe_stats": []
+      }
+    }
+  },
+  "moe_cache_swiglu_mi210_diag_v6": {
+    "date_utc": "2026-12-25T02:17:21Z",
+    "runs": {
+      "base_gpu_res_nofuse": {
+        "rc": 0,
+        "ppl": 6.5701,
+        "moe_lines": [
+          "0.08.936.823 I perplexity: saving all logits to /mnt/raid0/llm/tmp/s1_moe_cache_swiglu_run/diag_v6_base_nofuse.logits"
+        ]
+      },
+      "gpu_res_default_vs_nofuse": {
+        "rc": 0,
+        "mean_kld": 0.010077,
+        "max_kld": 0.070799,
+        "same_top_p": 94.355,
+        "moe_lines": []
+      },
+      "patched_cmoe_24g_nofuse": {
+        "rc": 0,
+        "mean_kld": 0.006827,
+        "max_kld": 0.073111,
+        "same_top_p": 95.968,
+        "moe_lines": []
+      },
+      "v13_1_cmoe_24g_nofuse": {
+        "rc": 0,
+        "mean_kld": 0.006827,
+        "max_kld": 0.073111,
+        "same_top_p": 95.968,
+        "moe_lines": []
+      },
+      "patched_cmoe_24g_default_vs_nofuse": {
+        "rc": 0,
+        "mean_kld": 0.014537,
+        "max_kld": 0.472487,
+        "same_top_p": 95.161,
+        "moe_lines": []
+      },
+      "patched_cmoe_24g_w40_0_vs_nofuse": {
+        "rc": 0,
+        "mean_kld": 0.015064,
+        "max_kld": 0.509851,
+        "same_top_p": 94.355,
+        "moe_lines": []
+      },
+      "patched_cmoe_24g_verbose": {
+        "rc": 0,
+        "mean_kld": 0.014537,
+        "max_kld": 0.472487,
+        "same_top_p": 95.161,
+        "moe_lines": [
+          "0.00.591.403 I impl:      ROCm0 MoE cache size = 17281.69 MiB for 17280.00 MiB of host experts, 0% of the misses on the CPU",
+          "0.18.161.585 I impl:      ROCm0 MoE cache size = 17281.69 MiB for 17280.00 MiB of host experts, 0% of the misses on the CPU",
+          "0.21.769.958 I llama_moe_cache: ubatch <= 8: hits = 75950, misses = 5266 (0 on the CPU), hit rate = 93.52%, uploaded = 8886.38 MiB, evictions = 0"
+        ]
+      }
+    }
+  }
+}
