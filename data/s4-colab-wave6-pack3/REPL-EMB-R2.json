@@ -1,0 +1,120 @@
+{
+  "box": "REPL-EMB-R2",
+  "classifier": {
+    "bge_1024": {
+      "C": 10.0,
+      "acc_at_conf_0.8": 0.9629629629629629,
+      "accuracy": 0.9215686274509803,
+      "calibrated_conf_threshold_p90": 0.4211471507379762,
+      "coverage_at_conf_0.8": 0.7941176470588235,
+      "majority_baseline": 0.803921568627451,
+      "n_classes_train": 5,
+      "n_test": 102
+    },
+    "eg2_256": {
+      "C": 10.0,
+      "acc_at_conf_0.8": 1.0,
+      "accuracy": 0.8921568627450981,
+      "calibrated_conf_threshold_p90": 0.46752285979003094,
+      "coverage_at_conf_0.8": 0.7058823529411765,
+      "majority_baseline": 0.803921568627451,
+      "n_classes_train": 5,
+      "n_test": 102
+    }
+  },
+  "classifier_passed": false,
+  "disposition": "offline retrain only; no live weights written (flags default OFF)",
+  "embed_info": {
+    "bge_available": true,
+    "bge_error": null,
+    "eg2_available": true,
+    "eg2_error": null,
+    "eg2_source": "gguf_llama_server",
+    "fake": false,
+    "n_items": 510
+  },
+  "layout": "[256 EG2 | 5 task_type | 1 norm_ctx_len | 1 has_images] = 263 vs BGE [1024|7] = 1031",
+  "note": "task_type is a suite-keyword proxy; frozen eval = seeded 20% item holdout shared by both arms",
+  "roles": [
+    "frontdoor",
+    "coder_escalation",
+    "worker_general",
+    "architect_general",
+    "ingest_long_context",
+    "worker_vision"
+  ],
+  "schema": "wave6.pack3.r2.v1",
+  "status": "ok",
+  "targets": {
+    "classifier_confidence_threshold": 0.8,
+    "precision": 0.9,
+    "verifier": 0.5
+  },
+  "verifiers": {
+    "with_expansion": {
+      "bge_orig": {
+        "acc_at_0.5": 0.6276595744680851,
+        "auc": 0.6697336561743341
+      },
+      "eg2_256": {
+        "acc_at_0.5": 0.5851063829787234,
+        "auc": 0.6276029055690073
+      },
+      "joined": 311,
+      "rows": 524,
+      "tail_dim": 17
+    },
+    "with_expansion_response_telemetry": {
+      "bge_orig": {
+        "acc_at_0.5": 0.6170212765957447,
+        "auc": 0.6830508474576271
+      },
+      "eg2_256": {
+        "acc_at_0.5": 0.574468085106383,
+        "auc": 0.6520581113801452
+      },
+      "joined": 311,
+      "rows": 524,
+      "tail_dim": 21
+    },
+    "with_expansion_response_telemetry_conflict_dropped": {
+      "bge_orig": {
+        "acc_at_0.5": 0.5614035087719298,
+        "auc": 0.7068965517241379
+      },
+      "eg2_256": {
+        "acc_at_0.5": 0.5087719298245614,
+        "auc": 0.6921182266009852
+      },
+      "joined": 203,
+      "rows": 336,
+      "tail_dim": 21
+    },
+    "with_source_family_expansion_source_action_response_telemetry_conflict_dropped": {
+      "bge_orig": {
+        "acc_at_0.5": 0.6627906976744186,
+        "auc": 0.8099999999999999
+      },
+      "eg2_256": {
+        "acc_at_0.5": 0.5697674418604651,
+        "auc": 0.8
+      },
+      "joined": 280,
+      "rows": 418,
+      "tail_dim": 65
+    },
+    "with_source_family_expansion_source_family_response_telemetry_conflict_dropped": {
+      "bge_orig": {
+        "acc_at_0.5": 0.6511627906976745,
+        "auc": 0.8138888888888889
+      },
+      "eg2_256": {
+        "acc_at_0.5": 0.5697674418604651,
+        "auc": 0.8011111111111111
+      },
+      "joined": 280,
+      "rows": 418,
+      "tail_dim": 25
+    }
+  }
+}

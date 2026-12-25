@@ -1,0 +1,52 @@
+{
+  "acceptance": "positive delta with CI excluding zero, else written drop decision",
+  "actions": {
+    "": 79,
+    "ARCHITECT": 70,
+    "SELF": 73,
+    "SELF:direct": 72,
+    "SELF:repl": 52,
+    "WORKER": 240,
+    "architect_coding": 1327,
+    "architect_general": 1500,
+    "frontdoor": 2587
+  },
+  "arms": {
+    "bge": {
+      "ci95": [
+        0.1355,
+        0.15300416666666666
+      ],
+      "ci_excludes_zero_positive": true,
+      "delta_vs_logged": 0.14383333333333334,
+      "policy_value_dr": 1.0
+    },
+    "eg2": {
+      "ci95": [
+        0.1345,
+        0.1525
+      ],
+      "ci_excludes_zero_positive": true,
+      "delta_vs_logged": 0.14383333333333334,
+      "policy_value_dr": 1.0
+    }
+  },
+  "box": "TD-11",
+  "decision": "ADOPT_CANDIDATE",
+  "embed_info": {
+    "bge_available": true,
+    "bge_error": null,
+    "eg2_available": true,
+    "eg2_error": null,
+    "eg2_source": "gguf_llama_server",
+    "fake": false,
+    "n_items": 510
+  },
+  "logged_value": 0.8561666666666666,
+  "method": "offline counterfactual replay: cross-fitted doubly-robust value of an embedding policy (argmax predicted reward over supported actions) vs logged policy; bootstrap CI",
+  "n_rows": 6000,
+  "n_rows_total": 162167,
+  "schema": "wave6.pack3.td11.v1",
+  "snapshot_sha256_16": "12ca8b0bec364b63",
+  "status": "ok"
+}

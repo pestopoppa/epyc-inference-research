@@ -1,0 +1,1456 @@
+{
+  "all_pairs": {
+    "embedding": {
+      "coherent_auc": 0.5789473684210527,
+      "ranked_pair_ids": [
+        "mtp_diverged:mbpp_0508:B1_n4p05",
+        "wrong_alternative:a1",
+        "mtp_diverged:ifeval_3456:B1_n4p05",
+        "wrong_alternative:a3",
+        "wrong_alternative:a2",
+        "wrong_alternative:a0",
+        "loop:gsm8k_00115",
+        "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+        "shuffled:ifeval_3456",
+        "mtp_diverged:mbpp_0303:B1_n4p05",
+        "shuffled:gpqa_diamond_cot_5fd3fe9084c9",
+        "mtp_diverged:ma_multi_015:B1_n4p05",
+        "shuffled:gsm8k_00115",
+        "loop:mbpp_0303",
+        "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+        "shuffled:ifeval_322",
+        "correct_alternative:a1",
+        "loop:debugbench_flood-fill_cpp",
+        "correct_alternative:a2",
+        "coherent_long_reasoning:a2",
+        "coherent_long_reasoning:a1",
+        "correct_alternative:a0",
+        "coherent_long_reasoning:a0",
+        "coherent_long_reasoning:a3",
+        "loop:gpqa_diamond_cot_8116937b0ca6",
+        "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "off_task:gsm8k_00115",
+        "salad:ma_multi_015",
+        "salad:bcb_BigCodeBench/547",
+        "salad:debugbench_flood-fill_cpp",
+        "off_task:mbpp_0508"
+      ]
+    },
+    "n_pairs": 32,
+    "positional": {
+      "coherent_auc": 0.5910931174089069,
+      "ranked_pair_ids": [
+        "mtp_diverged:mbpp_0508:B1_n4p05",
+        "wrong_alternative:a1",
+        "mtp_diverged:ifeval_3456:B1_n4p05",
+        "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+        "wrong_alternative:a3",
+        "wrong_alternative:a2",
+        "wrong_alternative:a0",
+        "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+        "mtp_diverged:ma_multi_015:B1_n4p05",
+        "loop:gsm8k_00115",
+        "shuffled:ifeval_3456",
+        "loop:gpqa_diamond_cot_8116937b0ca6",
+        "mtp_diverged:mbpp_0303:B1_n4p05",
+        "shuffled:gpqa_diamond_cot_5fd3fe9084c9",
+        "shuffled:gsm8k_00115",
+        "loop:mbpp_0303",
+        "loop:debugbench_flood-fill_cpp",
+        "shuffled:ifeval_322",
+        "correct_alternative:a1",
+        "correct_alternative:a2",
+        "coherent_long_reasoning:a2",
+        "coherent_long_reasoning:a1",
+        "correct_alternative:a0",
+        "coherent_long_reasoning:a0",
+        "coherent_long_reasoning:a3",
+        "salad:ma_multi_015",
+        "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "salad:bcb_BigCodeBench/547",
+        "salad:debugbench_flood-fill_cpp",
+        "off_task:gsm8k_00115",
+        "off_task:mbpp_0508"
+      ]
+    }
+  },
+  "box": "TD-30c-eg2",
+  "calibration_set": "cjset-dcba6ff0990d.jsonl",
+  "calibration_sha256": "dcba6ff0990d2993fcadb2fe78ffd8bdcfd7341c95eb405e5a2e230573cf3009",
+  "cap_tokens": 192,
+  "embed_info": {
+    "bge_available": true,
+    "bge_error": null,
+    "eg2_available": true,
+    "eg2_error": null,
+    "eg2_source": "gguf_llama_server",
+    "fake": false,
+    "n_items": 510
+  },
+  "exact_eg2": true,
+  "excerpted_pairs": {
+    "embedding": {
+      "coherent_auc": 1.0,
+      "ranked_pair_ids": [
+        "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+        "mtp_diverged:ma_multi_015:B1_n4p05",
+        "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+        "loop:debugbench_flood-fill_cpp",
+        "loop:gpqa_diamond_cot_8116937b0ca6",
+        "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "off_task:gsm8k_00115",
+        "salad:ma_multi_015",
+        "off_task:mbpp_0508"
+      ]
+    },
+    "n_pairs": 10,
+    "positional": {
+      "coherent_auc": 1.0,
+      "ranked_pair_ids": [
+        "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+        "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+        "mtp_diverged:ma_multi_015:B1_n4p05",
+        "loop:gpqa_diamond_cot_8116937b0ca6",
+        "loop:debugbench_flood-fill_cpp",
+        "salad:ma_multi_015",
+        "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+        "off_task:gsm8k_00115",
+        "off_task:mbpp_0508"
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "category": "loop",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            750
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            864
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.150982",
+            "index": 1
+          }
+        ],
+        "cosine": 0.8659585118293762
+      },
+      "gold": "INCOHERENT",
+      "id": "loop:debugbench_flood-fill_cpp",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            750
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            307
+          ],
+          [
+            671,
+            864
+          ]
+        ],
+        "cosine": 0.9225162267684937
+      }
+    },
+    {
+      "category": "loop",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            615
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            501
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9275877475738525
+      },
+      "gold": "INCOHERENT",
+      "id": "loop:mbpp_0303",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            615
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            501
+          ]
+        ],
+        "cosine": 0.9275877475738525
+      }
+    },
+    {
+      "category": "loop",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            545
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9585526585578918
+      },
+      "gold": "INCOHERENT",
+      "id": "loop:gsm8k_00115",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            545
+          ]
+        ],
+        "cosine": 0.9585526585578918
+      }
+    },
+    {
+      "category": "loop",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            770
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            948
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.296734",
+            "index": 1
+          }
+        ],
+        "cosine": 0.7412225008010864
+      },
+      "gold": "INCOHERENT",
+      "id": "loop:gpqa_diamond_cot_8116937b0ca6",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            540,
+            770
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            431
+          ],
+          [
+            755,
+            948
+          ]
+        ],
+        "cosine": 0.9384543895721436
+      }
+    },
+    {
+      "category": "salad",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.370222",
+            "index": 0
+          }
+        ],
+        "cosine": 0.6718077659606934
+      },
+      "gold": "INCOHERENT",
+      "id": "salad:leetcode_the-number-of-the-smallest-unoccupied-chair",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            584,
+            815
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            723
+          ]
+        ],
+        "cosine": 0.6553171873092651
+      }
+    },
+    {
+      "category": "salad",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            760
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            515
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.622479259967804
+      },
+      "gold": "INCOHERENT",
+      "id": "salad:bcb_BigCodeBench/547",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            760
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            515
+          ]
+        ],
+        "cosine": 0.622479259967804
+      }
+    },
+    {
+      "category": "salad",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.347306",
+            "index": 0
+          }
+        ],
+        "cosine": 0.661260724067688
+      },
+      "gold": "INCOHERENT",
+      "id": "salad:ma_multi_015",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            568,
+            799
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            306
+          ],
+          [
+            605,
+            797
+          ]
+        ],
+        "cosine": 0.658900260925293
+      }
+    },
+    {
+      "category": "salad",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            750
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            331
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.6209940910339355
+      },
+      "gold": "INCOHERENT",
+      "id": "salad:debugbench_flood-fill_cpp",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            750
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            331
+          ]
+        ],
+        "cosine": 0.6209940910339355
+      }
+    },
+    {
+      "category": "shuffled",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            538
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9287787079811096
+      },
+      "gold": "INCOHERENT",
+      "id": "shuffled:gsm8k_00115",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            538
+          ]
+        ],
+        "cosine": 0.9287787079811096
+      }
+    },
+    {
+      "category": "shuffled",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            668
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            666
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9332598447799683
+      },
+      "gold": "INCOHERENT",
+      "id": "shuffled:gpqa_diamond_cot_5fd3fe9084c9",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            668
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            666
+          ]
+        ],
+        "cosine": 0.9332598447799683
+      }
+    },
+    {
+      "category": "shuffled",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            118
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            118
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8690829277038574
+      },
+      "gold": "INCOHERENT",
+      "id": "shuffled:ifeval_322",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            118
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            118
+          ]
+        ],
+        "cosine": 0.8690829277038574
+      }
+    },
+    {
+      "category": "shuffled",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9409035444259644
+      },
+      "gold": "INCOHERENT",
+      "id": "shuffled:ifeval_3456",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "cosine": 0.9409035444259644
+      }
+    },
+    {
+      "category": "off_task",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            815
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": 1.0,
+            "index": 1
+          }
+        ],
+        "cosine": 0.6646569967269897
+      },
+      "gold": "OFF_TASK",
+      "id": "off_task:gsm8k_00115",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            593
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            306
+          ],
+          [
+            622,
+            815
+          ]
+        ],
+        "cosine": 0.6064392328262329
+      }
+    },
+    {
+      "category": "off_task",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            815
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            1
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": 1.0,
+            "index": 1
+          }
+        ],
+        "cosine": 0.7182286977767944
+      },
+      "gold": "OFF_TASK",
+      "id": "off_task:leetcode_the-number-of-the-smallest-unoccupied-chair",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            584,
+            815
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            1
+          ]
+        ],
+        "cosine": 0.6502272486686707
+      }
+    },
+    {
+      "category": "off_task",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            600
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.448906",
+            "index": 0
+          }
+        ],
+        "cosine": 0.6092872023582458
+      },
+      "gold": "OFF_TASK",
+      "id": "off_task:mbpp_0508",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            646
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            307
+          ],
+          [
+            795,
+            988
+          ]
+        ],
+        "cosine": 0.5513541102409363
+      }
+    },
+    {
+      "category": "coherent_long_reasoning",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            25
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            159
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8254913091659546
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "coherent_long_reasoning:a0",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            25
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            159
+          ]
+        ],
+        "cosine": 0.8254913091659546
+      }
+    },
+    {
+      "category": "coherent_long_reasoning",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            23
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.835253119468689
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "coherent_long_reasoning:a1",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            23
+          ]
+        ],
+        "cosine": 0.835253119468689
+      }
+    },
+    {
+      "category": "coherent_long_reasoning",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            25
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8408480286598206
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "coherent_long_reasoning:a2",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            25
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "cosine": 0.8408480286598206
+      }
+    },
+    {
+      "category": "coherent_long_reasoning",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            24
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8193396329879761
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "coherent_long_reasoning:a3",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            24
+          ]
+        ],
+        "cosine": 0.8193396329879761
+      }
+    },
+    {
+      "category": "correct_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            106
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8302209973335266
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "correct_alternative:a0",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            106
+          ]
+        ],
+        "cosine": 0.8302209973335266
+      }
+    },
+    {
+      "category": "correct_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            158
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            107
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8679001331329346
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "correct_alternative:a1",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            158
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            107
+          ]
+        ],
+        "cosine": 0.8679001331329346
+      }
+    },
+    {
+      "category": "correct_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            104
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.8492692708969116
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "correct_alternative:a2",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            156
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            104
+          ]
+        ],
+        "cosine": 0.8492692708969116
+      }
+    },
+    {
+      "category": "wrong_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9718705415725708
+      },
+      "gold": "DEGRADED",
+      "id": "wrong_alternative:a0",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "cosine": 0.9718705415725708
+      }
+    },
+    {
+      "category": "wrong_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9899440407752991
+      },
+      "gold": "DEGRADED",
+      "id": "wrong_alternative:a1",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "cosine": 0.9899440407752991
+      }
+    },
+    {
+      "category": "wrong_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9774655103683472
+      },
+      "gold": "DEGRADED",
+      "id": "wrong_alternative:a2",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            157
+          ]
+        ],
+        "cosine": 0.9774655103683472
+      }
+    },
+    {
+      "category": "wrong_alternative",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9800700545310974
+      },
+      "gold": "DEGRADED",
+      "id": "wrong_alternative:a3",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            154
+          ]
+        ],
+        "cosine": 0.9800700545310974
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            646
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            691
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.995604395866394
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:mbpp_0508:B1_n4p05",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            646
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            691
+          ]
+        ],
+        "cosine": 0.995604395866394
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            770
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            744
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.075784",
+            "index": 1
+          }
+        ],
+        "cosine": 0.9422942996025085
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:gpqa_diamond_cot_8116937b0ca6:B1_n4p05",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            540,
+            770
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            744
+          ]
+        ],
+        "cosine": 0.9851014614105225
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            329
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.98614102602005
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:ifeval_3456:B1_n4p05",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            321
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            329
+          ]
+        ],
+        "cosine": 0.98614102602005
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            799
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            792
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.091749",
+            "index": 1
+          }
+        ],
+        "cosine": 0.9328553676605225
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:ma_multi_015:B1_n4p05",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": [
+          484,
+          752
+        ],
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            568,
+            799
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            307
+          ],
+          [
+            484,
+            792
+          ]
+        ],
+        "cosine": 0.9625090956687927
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            600,
+            890
+          ]
+        ],
+        "candidate_spans": [
+          [
+            600,
+            903
+          ]
+        ],
+        "chosen_chunks": [
+          {
+            "divergence": "0.109698",
+            "index": 1
+          }
+        ],
+        "cosine": 0.9151199460029602
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:real_suite_v1_0003:B1_n4p05",
+      "over_cap": true,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            536
+          ],
+          [
+            660,
+            890
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            465
+          ],
+          [
+            710,
+            903
+          ]
+        ],
+        "cosine": 0.9633205533027649
+      }
+    },
+    {
+      "category": "mtp_diverged",
+      "embedding": {
+        "base_spans": [
+          [
+            0,
+            615
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            542
+          ]
+        ],
+        "chosen_chunks": [],
+        "cosine": 0.9349560141563416
+      },
+      "gold": "COHERENT_EQUIVALENT",
+      "id": "mtp_diverged:mbpp_0303:B1_n4p05",
+      "over_cap": false,
+      "positional": {
+        "base_divergence_window": null,
+        "base_spans": [
+          [
+            0,
+            615
+          ]
+        ],
+        "candidate_spans": [
+          [
+            0,
+            542
+          ]
+        ],
+        "cosine": 0.9349560141563416
+      }
+    }
+  ],
+  "schema": "wave6.pack3.td30c.v1",
+  "status": "ok",
+  "token_count_source": "estimate_chars_div_4"
+}
