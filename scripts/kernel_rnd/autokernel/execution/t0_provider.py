@@ -94,7 +94,6 @@ without that receipt the exact-reference gate remains uncovered.
 """
 from __future__ import annotations
 
-import ast
 import codecs
 import io
 import hashlib
@@ -112,6 +111,7 @@ from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from .. import schemas
 from ..loop.tool_output import strip_ansi
 from ..evaluator import api, correctness, recipes
+from . import audits
 from . import reward_hack_scan
 from . import worktree as owned_worktree
 from . import sandbox as process_sandbox
@@ -3944,87 +3944,9 @@ def capture_anchor(*, plan: T0ExecutionPlan, runner: Any, claim: Any = None,
     )
 
 
-# =============================================================================
-# Self-audit
-# =============================================================================
-
-#: Name-pattern process tools. Every one of them takes a NAME and matches
-#: whatever else on this shared host happens to carry it — including a guard
-#: process whose argv necessarily contains the names it guards
-#: (INC-20260731-broad-process-pattern-kills: `earlyoom` died because its own
-#: command line reads `--ignore ^(llama-server|sd-server)$`).
-_FORBIDDEN_PROCESS_NAMES = frozenset({
-    "pkill", "pgrep", "killall", "system", "popen", "spawnl", "spawnlp", "spawnv",
-    "spawnvp", "getoutput", "getstatusoutput", "check_output", "call", "check_call",
-})
-
-_FORBIDDEN_IMPORTS = frozenset({"pty", "commands"})
-
-
 def audit_process_discipline(source: Optional[str] = None) -> schemas.Check:
-    """Prove from this module's own AST that it cannot make a name-pattern kill.
-
-    Three things are checked, and each one is a rule this module could otherwise
-    break silently:
-
-    1. **No name-pattern process call.** `pkill`, `pgrep`, `killall`,
-       `os.system`, `subprocess.call/check_output/...` — every one of them can
-       either take a name or hand a command line to a shell.
-    2. **No `shell=True`.** A shell turns argv into a string, and a string can
-       carry a pipeline.
-    3. **Signals go to a captured pid.** Report direct signal calls and the
-       owned communication and cleanup calls that can escalate through the
-       shared group helper.
-
-    COULD_NOT_CHECK when the source cannot be read: an unreadable module is not
-    an audited one.
-    """
-    if source is None:
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK, (f"could not parse module source: {exc}",))
-
-    findings: list = []
-    signal_sites: list = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            name = None
-            if isinstance(node.func, ast.Name):
-                name = node.func.id
-            elif isinstance(node.func, ast.Attribute):
-                name = node.func.attr
-            if name in _FORBIDDEN_PROCESS_NAMES:
-                findings.append(
-                    f"line {node.lineno}: call to {name!r} — a name-pattern or shell-bearing "
-                    "process call. Capture the pid you spawned and signal only that "
-                    "(INC-20260731).")
-            if name in ("kill", "killpg", "_communicate_owned", "abort_known"):
-                signal_sites.append(f"line {node.lineno}: {name}")
-            for keyword in node.keywords:
-                if keyword.arg == "shell" and isinstance(keyword.value, ast.Constant) \
-                        and keyword.value.value is True:
-                    findings.append(
-                        f"line {node.lineno}: shell=True. A shell renders argv as a string, "
-                        "and a string can carry a pipeline; llama binaries must never be "
-                        "piped (feedback_pipe_hazards).")
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = ([alias.name for alias in node.names] if isinstance(node, ast.Import)
-                     else [node.module or ""])
-            for module_name in names:
-                if module_name.split(".")[0] in _FORBIDDEN_IMPORTS:
-                    findings.append(f"line {node.lineno}: imports {module_name!r}")
-    if findings:
-        return schemas.Check(schemas.FAIL, tuple(findings))
-    return schemas.Check(schemas.PASS, (
-        "no name-pattern process call, no shell=True, no pty/commands import",
-        f"signal call sites (each must target a pid this module captured): {signal_sites}",
-    ))
+    """Check the provider's process discipline."""
+    return audits.audit_process_discipline(Path(__file__) if source is None else source)
 
 
 from .test_doubles import RecordedProcessRunner  # noqa: E402,F401  (re-export, LOOP-91 C4-12)

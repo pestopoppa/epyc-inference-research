@@ -72,9 +72,8 @@ from __future__ import annotations
 
 MODULE_ID = "autokernel.execution.control_runner/v1"
 
-import ast
 import json
-from dataclasses import dataclass, fields as dataclass_fields, replace
+from dataclasses import dataclass, replace
 from math import isclose, isfinite
 from pathlib import Path
 from statistics import median
@@ -83,6 +82,7 @@ from typing import Any, Mapping, Optional, Protocol, Sequence
 from .. import schemas
 from ..evaluator import api, controls, recipes
 from ..evaluator import statistics as ak_statistics
+from . import audits
 
 __all__ = [
     "CONTROL_RUNNER_ID", "SUBMISSION_KIND",
@@ -1728,140 +1728,12 @@ def build_calibration_inputs(*, runner: ExecutedControlRunner,
     )
 
 
-# =============================================================================
-# Self-audit — "one code path", proved from the AST rather than promised
-# =============================================================================
-
-#: Evaluator entry points that would constitute a SECOND way to obtain a verdict.
-#: `ExecutedControlRunner` must reach the gate only through
-#: `CandidatePipeline.evaluate`, so none of these may appear inside its body.
-_SECOND_PATH_CALLS = frozenset({
-    "dispatch", "compute_verdict", "run_gates", "reduce_blocks", "reduce",
-    "check_void_conditions", "check_preconditions", "evaluate_search_grade",
-    "build_evaluation_event", "rank_candidates", "_derive",
-})
-
-#: The one call. Exactly one call site, because two call sites are two code paths
-#: even when both call the same method — the second one is where a special case
-#: for controls would go.
-_SINGLE_PATH_CALL = "evaluate"
-
-
 def audit_single_evaluation_path(source: Optional[str] = None) -> schemas.Check:
-    """Prove from this module's AST that a control has ONE way to be evaluated.
-
-    Structural rather than documented. The class that runs controls may not call
-    the dispatcher, the reducer, the verdict computer or the search-grade
-    evaluator; it may call `.evaluate(...)` and it may do so exactly once. If a
-    later edit adds `if definition.control_id == ...: <other path>`, the second
-    call site is what this catches — the branch itself is invisible to any test
-    that only checks the observations came out right.
-
-    COULD_NOT_CHECK when the source cannot be read or parsed: an unaudited module
-    is not an audited one.
-    """
-    if source is None:
-        try:
-            source = Path(__file__).read_text(encoding="utf-8")
-        except OSError as exc:
-            return schemas.Check(schemas.COULD_NOT_CHECK,
-                                 (f"could not read {__file__}: {exc}",))
-    try:
-        tree = ast.parse(source)
-    except SyntaxError as exc:
-        return schemas.Check(schemas.COULD_NOT_CHECK,
-                             (f"could not parse the module source: {exc}",))
-
-    target = None
-    module_functions = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef) and node.name == "ExecutedControlRunner":
-            target = node
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            module_functions.setdefault(node.name, node)
-    if target is None:
-        return schemas.Check(
-            schemas.COULD_NOT_CHECK,
-            ("ExecutedControlRunner was not found in the parsed source; an audit that "
-             "cannot find its subject has not audited it",))
-
-    # The class body is not the whole reachable surface. A second route to a
-    # verdict placed in a module-level helper and called from `run_control` is
-    # invisible to an audit that walks only the ClassDef — which is precisely
-    # where someone avoiding this check would put it. So the audit follows the
-    # module-level functions the class calls, transitively, and says so when it
-    # cannot resolve one.
-    reasons = []
-    evaluate_calls = 0
-    scanned: set = set()
-    frontier = [("ExecutedControlRunner", target)]
-    while frontier:
-        owner, node_root = frontier.pop()
-        if owner in scanned:
-            continue
-        scanned.add(owner)
-        for node in ast.walk(node_root):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            name = (func.attr if isinstance(func, ast.Attribute)
-                    else func.id if isinstance(func, ast.Name) else None)
-            if name in _SECOND_PATH_CALLS:
-                reasons.append(
-                    f"{owner} calls {name!r} on line {node.lineno}: that is a second route "
-                    "to a verdict, and a control that runs down a different code path "
-                    "proves nothing about the path that matters")
-            if name == _SINGLE_PATH_CALL:
-                evaluate_calls += 1
-            # A bare `helper(...)` naming a module-level def is reachable code.
-            if isinstance(func, ast.Name) and func.id in module_functions \
-                    and func.id not in scanned:
-                frontier.append((func.id, module_functions[func.id]))
-    if evaluate_calls != 1:
-        reasons.append(
-            f"ExecutedControlRunner contains {evaluate_calls} call(s) to "
-            f"{_SINGLE_PATH_CALL!r}; there must be exactly one, because a second call site "
-            "is where a special case for controls would live even when both sites call the "
-            "same method")
-    if reasons:
-        return schemas.Check(schemas.FAIL, tuple(reasons))
-    return schemas.Check(schemas.PASS)
-
-
-#: Field-name tokens that would let a submission tell the pipeline what it is, or
-#: hand it the number it is supposed to compute.
-_SUBMISSION_BANNED_TOKENS = ("control", "kind", "fixture", "effect", "estimate",
-                             "synthetic", "replay")
+    """Check that controls reach evaluation through one call site."""
+    return audits.audit_single_evaluation_path(Path(__file__) if source is None else source)
 
 
 def audit_submission_carries_no_control_marker(
         submission_type: Any = CandidateSubmission) -> schemas.Check:
-    """Prove a submission type cannot tell the pipeline it is a control.
-
-    Read off the dataclass's own fields rather than asserted in prose, so adding
-    `is_control: bool = False` — the natural, well-meant next edit — fails this
-    instead of quietly reintroducing the branch the whole design forbids.
-
-    `submission_type` is a parameter so the guard has a failing case to be tested
-    against: a checker with no reachable FAIL branch is a checker nobody has
-    shown to work.
-    """
-    try:
-        declared = dataclass_fields(submission_type)
-    except TypeError:
-        return schemas.Check(
-            schemas.COULD_NOT_CHECK,
-            (f"{submission_type!r} is not a dataclass, so its fields cannot be read; an "
-             "unreadable submission type is not an audited one",))
-    offending = [
-        f.name for f in declared
-        if any(token in f.name.lower() for token in _SUBMISSION_BANNED_TOKENS)
-    ]
-    if offending:
-        return schemas.Check(
-            schemas.FAIL,
-            (f"{getattr(submission_type, '__name__', submission_type)!r} carries "
-             f"{offending}; the pipeline must not be able to tell a control from a "
-             "candidate, and must not be handed an effect estimate it is supposed to "
-             "compute",))
-    return schemas.Check(schemas.PASS)
+    """Check that the submission fields carry no control marker."""
+    return audits.audit_submission_carries_no_control_marker(submission_type)

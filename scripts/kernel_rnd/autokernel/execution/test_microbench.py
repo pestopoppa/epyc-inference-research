@@ -29,6 +29,7 @@ from pathlib import Path
 from .. import journal as J
 from .. import schemas
 from ..evaluator import api, recipes, statistics
+from . import audits
 from . import microbench as M
 from . import physical_bounds as P
 
@@ -2082,7 +2083,7 @@ class TestProcessDisciplineIsStructural(unittest.TestCase):
         source = Path(M.__file__).read_text(encoding="utf-8")
         tree = ast.parse(source)
         popens = [n for n in ast.walk(tree)
-                  if isinstance(n, ast.Call) and M._callee_name(n) == "Popen"]
+                  if isinstance(n, ast.Call) and audits._callee_name(n) == "Popen"]
         self.assertTrue(popens)
         for call in popens:
             self.assertIn("env", [kw.arg for kw in call.keywords],

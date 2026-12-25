@@ -183,7 +183,6 @@ and no name pattern — which is the whole point, given INC-20260731.
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import math
@@ -203,6 +202,7 @@ from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from .. import journal as journal_module
 from .. import schemas, storage
 from ..evaluator import api, correctness, devices, integrity, recipes, statistics
+from . import audits
 from . import device_sampler as gpu_device_sampler
 from . import instrument_integrity
 from . import physical_bounds
@@ -4840,156 +4840,10 @@ def assemble_run_blocks(base_run: MicrobenchRun,
     return tuple(blocks)
 
 
-# =============================================================================
-# Structural self-audit
-# =============================================================================
-
-#: Every spelling of "find a process by what it is called and signal it". The
-#: origin is INC-20260731-broad-process-pattern-kills: a `pkill`-style name match
-#: killed another agent's `llama-server` twice, and killed `earlyoom`, because a
-#: guard process's argv necessarily contains the names of the things it guards.
-_FORBIDDEN_PROCESS_NAMES = frozenset({
-    "pkill", "pgrep", "killall", "kill", "system", "popen", "spawnl", "spawnv",
-    "spawnlp", "spawnvp", "execv", "execvp", "process_iter", "pidof",
-})
-
-#: `os.kill` and `signal.*` reach any pid, including pids this loop never
-#: launched. Termination here goes through `Popen.terminate` / `Popen.kill`,
-#: which can only reach the handle this module itself created.
-_FORBIDDEN_ATTRIBUTES = frozenset({"kill", "killpg", "system", "popen", "psutil"})
-
-
-#: Callables that START something. A string is dangerous only when it reaches
-#: one of these — everywhere else it is prose.
-_LAUNCHER_CALLEES = frozenset({
-    "Popen", "run", "call", "check_call", "check_output", "getoutput", "getstatusoutput",
-    "system", "spawnl", "spawnv", "spawnlp", "spawnvp", "execv", "execvp", "execl",
-})
-
-
-def _callee_name(node: ast.Call) -> str:
-    func = node.func
-    if isinstance(func, ast.Attribute):
-        return func.attr
-    if isinstance(func, ast.Name):
-        return func.id
-    return ""
-
-
-def _launcher_string_arguments(tree: ast.AST) -> list:
-    """Every string literal handed to something that starts a process.
-
-    Scoping the scan to LAUNCHER CALLS is the difference between a guard and a
-    guard that forbids its own idiom. This module must be able to NAME `pkill` —
-    in `_FORBIDDEN_PROCESS_NAMES`, in its docstrings, in the incident reference —
-    while being unable to RUN it. Scanning every string constant would flag the
-    constant that defines the ban, and a guard that fails on its own vocabulary
-    gets deleted within the week. So: a string matters when it reaches a
-    launcher, and nowhere else.
-
-    WITHIN a launcher call the scan is TOTAL — every string constant anywhere in
-    the call's subtree, `f"..."` segments included. The narrower version walked
-    only the call's direct arguments plus one level of list/tuple and looked only
-    at `ast.Constant`, so `Popen([f"pkill", "-f", name])` audited clean:
-    CPython parses `f"pkill"` as a `JoinedStr` wrapping the constant, not as a
-    constant, and `Popen(["sh"] + [cmd])` hides the elements behind a `BinOp`. A
-    guard that any spelling of its own target walks past is not a guard.
-    """
-    found: list = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or _callee_name(node) not in _LAUNCHER_CALLEES:
-            continue
-        for operand in list(node.args) + [kw.value for kw in node.keywords]:
-            for inner in ast.walk(operand):
-                if isinstance(inner, ast.Constant) and isinstance(inner.value, str):
-                    found.append(inner.value)
-    return found
-
-
-def _shell_true_launchers(tree: ast.AST) -> list:
-    """Launcher calls with `shell=True` — a shell turns any string into a pattern."""
-    found: list = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or _callee_name(node) not in _LAUNCHER_CALLEES:
-            continue
-        for kw in node.keywords:
-            if kw.arg == "shell" and isinstance(kw.value, ast.Constant) \
-                    and kw.value.value is True:
-                found.append(_callee_name(node))
-    return found
-
-
 def audit_no_name_pattern_process_paths(source: Optional[str] = None) -> schemas.Check:
-    """Prove from the AST that this module cannot find a process by name.
-
-    A comment promising process discipline is worth nothing; this walks the
-    module's own syntax tree. It permits `Popen.terminate()` and `Popen.kill()`
-    on the handle this module created, and refuses `os.kill`, `os.killpg`,
-    `os.system`, the `signal` module, `psutil`, and any process-matching utility
-    named in a string that is handed to a call.
-    """
-    if source is None:
-        source = Path(__file__).read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    reasons: list = []
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] in ("psutil", "signal"):
-                    reasons.append(f"imports {alias.name!r}: it can signal a pid this "
-                                   f"module never launched")
-        elif isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".")[0]
-            if root in ("psutil", "signal"):
-                reasons.append(f"imports from {node.module!r}")
-            elif root == "os":
-                # `from os import kill` unbinds the name from its module, and the
-                # `os.kill` attribute check below then never sees it. The bare
-                # call `kill(pid, 9)` reaches any pid on the host.
-                for alias in node.names:
-                    if alias.name in _FORBIDDEN_ATTRIBUTES or \
-                            alias.name in _FORBIDDEN_PROCESS_NAMES:
-                        reasons.append(
-                            f"imports {alias.name!r} from os, which unbinds it from the "
-                            f"module and puts a call that can reach ANY pid one bare name "
-                            f"away; termination must go through the Popen handle this "
-                            f"module created")
-        elif isinstance(node, ast.Attribute):
-            if isinstance(node.value, ast.Name) and node.value.id in ("os", "signal") \
-                    and node.attr in _FORBIDDEN_ATTRIBUTES:
-                reasons.append(
-                    f"uses {node.value.id}.{node.attr}, which can reach any pid; "
-                    f"termination must go through the Popen handle this module created")
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                and node.func.id in ("kill", "killpg", "system"):
-            # A BARE name only. `proc.kill()` is an ast.Attribute and stays
-            # permitted — it is the one termination path this module is allowed,
-            # and a guard that forbids its own compliant idiom gets deleted.
-            reasons.append(
-                f"calls {node.func.id}() as a bare name; that is a module-level function "
-                f"reaching an arbitrary pid, not Popen.{node.func.id}() on a handle this "
-                f"module created")
-
-    for literal in _launcher_string_arguments(tree):
-        for token in re.split(r"[\s;|&]+", literal.strip().lower()):
-            base = token.rsplit("/", 1)[-1].strip("'\"`")
-            if base in _FORBIDDEN_PROCESS_NAMES:
-                reasons.append(
-                    f"hands {base!r} to a process launcher; INC-20260731 is exactly this, "
-                    f"and a name pattern on a shared host is a wildcard over other "
-                    f"sessions' processes — including guard processes whose own argv "
-                    f"contains the names they guard")
-    for callee in _shell_true_launchers(tree):
-        reasons.append(f"calls {callee} with shell=True; a shell turns any argument into a "
-                       f"pattern and makes the argv un-auditable")
-
-    if reasons:
-        return schemas.Check(schemas.FAIL, tuple(sorted(set(reasons))))
-    return schemas.Check(schemas.PASS, (
-        "no name-pattern process lookup, no os.kill/killpg, no signal module, no psutil; "
-        "the only termination path is Popen.terminate()/kill() on a handle this module "
-        "created itself",))
+    """Check the benchmark runner's process paths."""
+    return audits.audit_no_name_pattern_process_paths(
+        Path(__file__) if source is None else source)
 
 
 from .test_doubles import RecordedSpawner  # noqa: E402,F401  (re-export, LOOP-91 C4-12)

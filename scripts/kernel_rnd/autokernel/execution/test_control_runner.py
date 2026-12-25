@@ -1498,7 +1498,7 @@ class TestNoProcessOrWritePaths(unittest.TestCase):
 
     def test_the_auditor_would_notice_a_process_call(self):
         source = Path(CR.__file__).read_text(encoding="utf-8")
-        tampered = source.replace("import ast", "import ast\nimport subprocess")
+        tampered = source.replace("import json", "import json\nimport subprocess")
         self.assertNotEqual(tampered, source)
         self.assertEqual(
             api.audit_no_write_or_process_paths(

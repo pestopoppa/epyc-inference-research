@@ -136,7 +136,6 @@ Governing design: `handoffs/active/autokernel-research-loop.md` §5.3, §8.5,
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import os
@@ -156,6 +155,7 @@ from typing import Any, ClassVar, Iterable, Mapping, Optional, Sequence
 
 from .. import schemas, storage
 from ..evaluator import integrity
+from . import audits
 from . import _process_group
 from . import sandbox as process_sandbox
 
@@ -3342,125 +3342,12 @@ def build_identity(result: BuildResult, *, candidate_id: str, campaign_id: str,
         duration_s=sum(durations), created_at=_utc_now_iso(), notes=tuple(extra))
 
 
-# =============================================================================
-# Self-audit — the process-discipline property, proven from this module's AST
-#
-# `evaluator/integrity.py` proves it CANNOT spawn. This module must spawn, so it
-# proves the weaker but load-bearing property instead: it only ever signals a
-# process group it created, it never invokes a name-pattern process tool, and it
-# never asks a shell to re-interpret an argv it validated.
-# =============================================================================
-
-#: The local used to pass the reserved session leader's PID to group signalling.
-_OWNED_PGID_NAMES = ("pgid",)
-
-
-def _module_source() -> str:
-    with open(os.path.abspath(__file__), "r", encoding="utf-8") as handle:
-        return handle.read()
-
-
-def _dotted(node: ast.AST) -> str:
-    parts: list = []
-    while isinstance(node, ast.Attribute):
-        parts.append(node.attr)
-        node = node.value
-    if isinstance(node, ast.Name):
-        parts.append(node.id)
-    return ".".join(reversed(parts))
-
-
 def audit_no_name_pattern_process_ops(source: Optional[str] = None, *,
                                       denylist: Sequence[str] = _NAME_PATTERN_BINARIES
                                       ) -> schemas.Check:
-    """Prove from the AST that this module cannot do a name-pattern process op.
-
-    Four findings, each with a test that fails without it:
-
-    * `NAME_PATTERN_BINARY_IN_ARGV` — a `pkill`/`pgrep`/`killall`/… literal used
-      as a command. INC-20260731 in one rule.
-    * `UNOWNED_SIGNAL` — `os.kill(...)` at all, or group signalling (directly
-      or through the shared helper) without the owned-pgid local.
-    * `SHELL_TRUE` — `shell=True` anywhere; it hands a validated argv back to a
-      word-splitter.
-    * `SUBPROCESS_OUTSIDE_RUN_OWNED` — a `subprocess.*` call outside
-      `_run_owned` or the closed `_run_guarded_patch_input` route.
-
-    The denylist is a PARAMETER so a test can pass a shorter one and watch a
-    finding disappear; `test_worktree.py` separately asserts the module default
-    still contains every entry, because an audit whose denylist can be emptied is
-    an audit you pass by deleting what it inspects.
-    """
-    text = _module_source() if source is None else source
-    try:
-        tree = ast.parse(text)
-    except SyntaxError as exc:  # pragma: no cover - the module imported
-        return schemas.Check(COULD_NOT_CHECK, reasons=(f"AST_PARSE_FAILED: {exc}",))
-
-    forbidden = {name for name in denylist}
-    findings: list = []
-
-    # The module-level denylist assignment is the one place these names may
-    # appear as literals. It is exempted by NODE, not by value, so a literal
-    # smuggled in anywhere else is still caught.
-    exempt_nodes = set()
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id.startswith("_NAME_PATTERN"):
-                    for sub in ast.walk(node.value):
-                        exempt_nodes.add(id(sub))
-
-    # `_validate_argv` refuses these at runtime and names them in its message;
-    # that guard's own comparison must not read as a violation of itself.
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "_validate_argv":
-            for sub in ast.walk(node):
-                exempt_nodes.add(id(sub))
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if id(node) in exempt_nodes:
-                continue
-            if node.value in forbidden:
-                findings.append(
-                    f"NAME_PATTERN_BINARY_IN_ARGV: string literal {node.value!r} at line "
-                    f"{node.lineno}")
-        if isinstance(node, ast.Call):
-            name = _dotted(node.func)
-            if name == "os.kill":
-                findings.append(
-                    f"UNOWNED_SIGNAL: os.kill at line {node.lineno}; signal the process "
-                    "GROUP this module created, never a bare pid")
-            if name in {"os.killpg", "_process_group.terminate_process_group"}:
-                first = node.args[0] if node.args else None
-                if not (isinstance(first, ast.Name) and first.id in _OWNED_PGID_NAMES):
-                    findings.append(
-                        f"UNOWNED_SIGNAL: {name} at line {node.lineno} whose first "
-                        f"argument is not one of {list(_OWNED_PGID_NAMES)}")
-            for kw in node.keywords:
-                if kw.arg == "shell" and isinstance(kw.value, ast.Constant) \
-                        and kw.value.value is True:
-                    findings.append(f"SHELL_TRUE: shell=True at line {node.lineno}")
-
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.FunctionDef) or node.name in {
-                "_run_owned", "_run_guarded_patch_input"}:
-            continue
-        for sub in ast.walk(node):
-            if isinstance(sub, ast.Call) and _dotted(sub.func).startswith("subprocess."):
-                if _dotted(sub.func) in ("subprocess.TimeoutExpired",):
-                    continue
-                findings.append(
-                    f"SUBPROCESS_OUTSIDE_RUN_OWNED: {_dotted(sub.func)} in {node.name} at "
-                    f"line {sub.lineno}")
-
-    if findings:
-        return schemas.Check(FAIL, reasons=tuple(sorted(set(findings))))
-    return schemas.Check(PASS, reasons=(
-        "no name-pattern process tool in any argv; every signal targets the process group "
-        "this module created; no shell=True; subprocess is reached only through "
-        "_run_owned or the immutable guarded patch-input route",))
+    """Check the worktree runner's process operations."""
+    return audits.audit_no_name_pattern_process_ops(
+        Path(__file__) if source is None else source, denylist=denylist)
 
 
 def with_parallelism(plan: BuildPlan, parallelism: BuildParallelism) -> BuildPlan:
