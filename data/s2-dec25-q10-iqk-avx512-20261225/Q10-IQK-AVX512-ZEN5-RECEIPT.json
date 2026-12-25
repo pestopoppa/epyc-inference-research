@@ -1,0 +1,54 @@
+{
+  "task_id": "AK-IQ1M-GFX90A-MMQ-AND-Q10-IQK-1",
+  "leg": "S2_Zen5_AVX512_Q1_0_IQK_GEMM",
+  "verdict": "GO",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-q10-iqk-avx512-20261225@0aaef5e2d",
+  "base_commit": "eb237a79b",
+  "env_toggle": "GGML_IQK_Q1_0=1 (default ON; =0 reverts to stock ggml_vec_dot_q1_0_q8_0)",
+  "hardware": "AMD EPYC 9655 Zen 5 (4T pinned CPUs 36-39)",
+  "parity": {
+    "test_q10_iqk_bench": "26/26 PASS (worst NMSE 7.917e-14)",
+    "exhaustive_dense_ny_1_to_512": "1024/1024 PASS (worst NMSE 7.338e-14)",
+    "tbo_mul_mat_cpu": "2044/2044 PASS (45/45 supported q1_0 PASS; 33 F16-act unsupported)",
+    "tbo_mul_mat_id_cpu": "1087/1087 PASS (75/75 q1_0 PASS)"
+  },
+  "speedups_vs_stock_ggml_vec_dot_q1_0_q8_0": {
+    "dense_2048x1536": {
+      "ny1": 1.56,
+      "ny2": 2.17,
+      "ny4": 2.61,
+      "ny7": 3.16,
+      "ny8": 2.73,
+      "ny16": 2.87,
+      "ny32": 2.71,
+      "ny64": 2.83,
+      "ny128": 2.87,
+      "ny512": 2.93
+    },
+    "dense_7168x2048": {
+      "ny1": 1.94,
+      "ny2": 2.58,
+      "ny4": 2.91,
+      "ny7": 3.13,
+      "ny8": 2.3,
+      "ny16": 2.26,
+      "ny32": 2.35,
+      "ny64": 2.18,
+      "ny128": 2.24,
+      "ny512": 2.31
+    },
+    "mmid_ds41f_2048x1536": {
+      "ny1": 1.98,
+      "ny4": 2.46,
+      "ny32": 3.22
+    },
+    "mmid_ds41f_7168x2048": {
+      "ny1": 2.05,
+      "ny4": 2.24,
+      "ny32": 2.79
+    }
+  },
+  "next_gate": "S1 MI210 gfx90a HIP MMQ kernel for GGML_TYPE_IQ1_M to close [x] AK-IQ1M-GFX90A-MMQ-AND-Q10-IQK-1"
+}

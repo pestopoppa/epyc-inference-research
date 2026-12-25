@@ -1,0 +1,578 @@
+From 0aaef5e2d60d1cb34ca5510f643f5212fd3ca872 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 00:46:58 +0000
+Subject: [PATCH] cpu(iqk): add Zen 5 AVX-512 VNNI ZMM tiled GEMM/GEMV for
+ GGML_TYPE_Q1_0 behind GGML_IQK_Q1_0 (AK-IQ1M-GFX90A-MMQ-AND-Q10-IQK-1)
+
+---
+ ggml/src/ggml-cpu/CMakeLists.txt        |   1 +
+ ggml/src/ggml-cpu/ggml-cpu.c            |  28 +++
+ ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp  |  36 +++-
+ ggml/src/ggml-cpu/iqk/iqk_gemm_q1_0.cpp | 108 +++++++++++
+ ggml/src/ggml-cpu/iqk/iqk_mul_mat.h     |   1 +
+ ggml/src/ggml-cpu/iqk/iqk_stubs.cpp     |   1 -
+ tests/CMakeLists.txt                    |   1 +
+ tests/test-q10-iqk-bench.cpp            | 232 ++++++++++++++++++++++++
+ 8 files changed, 400 insertions(+), 8 deletions(-)
+ create mode 100644 ggml/src/ggml-cpu/iqk/iqk_gemm_q1_0.cpp
+ create mode 100644 tests/test-q10-iqk-bench.cpp
+
+diff --git a/ggml/src/ggml-cpu/CMakeLists.txt b/ggml/src/ggml-cpu/CMakeLists.txt
+index a7f6ea977..6c46c748c 100644
+--- a/ggml/src/ggml-cpu/CMakeLists.txt
++++ b/ggml/src/ggml-cpu/CMakeLists.txt
+@@ -62,6 +62,7 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
+         ggml-cpu/iqk/iqk_gemm_kquants.cpp
+         ggml-cpu/iqk/iqk_gemm_iquants.cpp
+         ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp
++        ggml-cpu/iqk/iqk_gemm_q1_0.cpp
+         ggml-cpu/iqk/iqk_quantize_min.cpp
+         ggml-cpu/iqk/iqk_stubs.cpp
+         ggml-cpu/iqk/iqk_dispatch.cpp
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index a7ce0c7a8..54d93aca2 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -6054,6 +6054,22 @@ struct ggml_cplan ggml_graph_plan_impl(
+                                 cur = MAX(cur, iqk_act);
+                             }
+                         }
++                        // AK-IQ1M-...-Q10-IQK-1: GGML_IQK_Q1_0 (default ON) quantizes src1 to Q8_2_X4_H (36 B / 32).
++                        if (node->src[0]->type == GGML_TYPE_Q1_0 && node->src[1]->type == GGML_TYPE_F32 &&
++                                node->src[1]->ne[0] % QK1_0 == 0) {
++                            const char * e = getenv("GGML_IQK_Q1_0");
++                            if (e == NULL || e[0] == '\0' || atoi(e) != 0) {
++                                size_t iqk_act = (size_t) (node->src[1]->ne[0]/32) * 36 *
++                                    (size_t) (node->src[1]->ne[1]*node->src[1]->ne[2]*node->src[1]->ne[3]);
++                                if (node->src[1]->ne[1]*node->src[1]->ne[2]*node->src[1]->ne[3] == 1 ||
++                                        (node->src[1]->ne[2] == 1 && node->src[1]->ne[3] == 1 &&
++                                         node->src[1]->ne[1] <= 4 &&
++                                         node->src[1]->ne[0] * node->src[1]->ne[1] <= 32768)) {
++                                    iqk_act *= (size_t) n_tasks;
++                                }
++                                cur = MAX(cur, iqk_act);
++                            }
++                        }
+                         if (node->src[0]->type == GGML_TYPE_IQ4_NL && node->src[1]->type == GGML_TYPE_F32 &&
+                                 node->src[1]->ne[0] % 32 == 0) {
+                             const char * e = getenv("GGML_IQK_IQ4_NL");
+@@ -6136,6 +6152,18 @@ struct ggml_cplan ggml_graph_plan_impl(
+                                 cur = MAX(cur, iqk_carve);
+                             }
+                         }
++                        if (src0->type == GGML_TYPE_Q1_0 && src1->type == GGML_TYPE_F32 && src1->ne[0] % QK1_0 == 0) {
++                            const char * e = getenv("GGML_IQK_Q1_0");
++                            if (e == NULL || e[0] == '\0' || atoi(e) != 0) {
++                                const size_t q8k_act = ggml_type_size(GGML_TYPE_Q8_K) * (size_t) ggml_nelements(src1) /
++                                                       (size_t) ggml_blck_size(GGML_TYPE_Q8_K);
++                                const size_t n_act = ids->ne[1] == 1 ? (size_t) n_tasks : 1;
++                                const size_t iqk_carve = n_act * GGML_PAD(q8k_act, sizeof(int64_t)) +
++                                    GGML_PAD((size_t) n_as * sizeof(int64_t), sizeof(int64_t)) +
++                                    (size_t) n_as * ids->ne[0] * ids->ne[1] * sizeof(struct mmid_row_mapping);
++                                cur = MAX(cur, iqk_carve);
++                            }
++                        }
+                         if (src0->type == GGML_TYPE_NVFP4 && src1->type == GGML_TYPE_F32 && src1->ne[0] % 64 == 0) {
+                             const char * e = getenv("GGML_IQK_NVFP4");
+                             if (e == NULL || e[0] == '\0' || atoi(e) != 0) {
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp b/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
+index a1ce78aea..fd43aa53c 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
++++ b/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
+@@ -359,6 +359,22 @@ extern "C" IQK_API bool iqk_nvfp4_enabled(void) {
+     return false;
+ #endif
+ }
++// AK-IQ1M-GFX90A-MMQ-AND-Q10-IQK-1 (S2 Zen 5 leg): AVX-512 VNNI ZMM iqk GEMV/GEMM for GGML_TYPE_Q1_0
++// (Q8_2_X4_H activations = quantize_row_q8_0 codes + fp16 d). Default ON under HAVE_FANCY_SIMD;
++// GGML_IQK_Q1_0=0 falls back to the stock row-wise ggml_vec_dot_q1_0_q8_0.
++extern "C" IQK_API bool iqk_q1_0_enabled(void) {
++#ifdef HAVE_FANCY_SIMD
++    static const bool enabled = []() {
++        const char * s = getenv("GGML_IQK_Q1_0");
++        const bool on = (s == nullptr || s[0] == '\0') ? true : (atoi(s) != 0);
++        fprintf(stderr, "[iqk] INFO: GGML_IQK_Q1_0=%d (Zen 5 AVX-512 VNNI ZMM Q1_0 GEMV/GEMM)\n", on ? 1 : 0);
++        return on;
++    }();
++    return enabled;
++#else
++    return false;
++#endif
++}
+ // DS41F-C26 #35g: Fused flat-slab MoE up+gate+clamp+SwiGLU (lockstep AVX-512 ZMM for MXFP4,
+ // plus direct IQK flat-slab fusion for IQ4_NL/IQ3_S/IQ4_XS). Default ON; set =0 to opt out.
+ inline bool iqk_mxfp4_fuse_upgate_enabled() {
+@@ -448,7 +464,8 @@ inline bool iqk_typeA_supported_rt(int t) {
+     return iqk_typeA_supported(t) ||
+         (t == GGML_TYPE_IQ4_NL && iqk_iq4_nl_enabled()) ||
+         (t == GGML_TYPE_MXFP4  && iqk_mxfp4_enabled())  ||
+-        (t == GGML_TYPE_NVFP4  && iqk_nvfp4_enabled());
++        (t == GGML_TYPE_NVFP4  && iqk_nvfp4_enabled())  ||
++        (t == GGML_TYPE_Q1_0   && iqk_q1_0_enabled());
+ }
+ 
+ // Keep rejected types out of both dense and MoE hooks: eligibility is checked
+@@ -526,6 +543,7 @@ inline int iqk_activation_type(int weight_type) {
+     if (weight_type == GGML_TYPE_IQ4_NL) return GGML_TYPE_Q8_2_X4_H;
+     if (weight_type == GGML_TYPE_MXFP4)  return GGML_TYPE_Q8_2_X4_H;
+     if (weight_type == GGML_TYPE_NVFP4)  return GGML_TYPE_Q8_2_X4_H;
++    if (weight_type == GGML_TYPE_Q1_0)   return GGML_TYPE_Q8_2_X4_H; // Q1_0 x Q8_0 numerics (fp16 d, q8_0 codes)
+ #endif
+     return iqk_weight_uses_q8_k(weight_type) ? GGML_TYPE_Q8_K : GGML_TYPE_Q8_2_X4;
+ }
+@@ -645,7 +663,7 @@ extern "C" bool ggml_iqk_try_mul_mat(const struct ggml_compute_params * params,
+     }
+     const int activation_type = iqk_activation_type((int) src0->type);
+     if (activation_type == GGML_TYPE_Q8_K ? ne00 % QK_K != 0 :
+-            (src0->type == GGML_TYPE_NVFP4 ? ne00 % QK_NVFP4 != 0 : ne00 % 32 != 0)) return false;
++            (src0->type == GGML_TYPE_NVFP4 ? ne00 % QK_NVFP4 != 0 : ne00 % (src0->type == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0)) return false;
+ 
+     // ggml guarantees ne0==ne01, ne1==ne11, ne2==ne12, ne3==ne13 and unpermuted src0/src1
+     const size_t nb01 = src0->nb[1], nb02 = src0->nb[2], nb03 = src0->nb[3];
+@@ -824,7 +842,7 @@ extern "C" int ggml_iqk_mul_mat_sibling_act(const struct ggml_compute_params * p
+     }
+     const int activation_type = iqk_activation_type((int) src0->type);
+     if (activation_type == GGML_TYPE_Q8_K ? ne00 % QK_K != 0 :
+-            (src0->type == GGML_TYPE_NVFP4 ? ne00 % QK_NVFP4 != 0 : ne00 % 32 != 0)) return -1;
++            (src0->type == GGML_TYPE_NVFP4 ? ne00 % QK_NVFP4 != 0 : ne00 % (src0->type == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0)) return -1;
+     const size_t row_size = iqk_activation_row_size(activation_type, ne00);
+     if (params->wsize < (size_t) ne11 * row_size) return -1;
+     const int gran = iqk_mul_mat_rows_granularity(ne11, ne00, (int) src0->type, activation_type,
+@@ -933,7 +951,7 @@ extern "C" bool ggml_iqk_try_mul_mat_id(const struct ggml_compute_params * param
+     if (src0->ne[0] != ne10) return false;
+     const int activation_type = iqk_activation_type(tA);
+     if (activation_type == GGML_TYPE_Q8_K ? ne10 % QK_K != 0 :
+-            (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % 32 != 0)) return false;
++            (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % (tA == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0)) return false;
+ 
+     const int ith = params->ith, nth = params->nth;
+     const int64_t n_ids = ids->ne[0];   // n_expert_used
+@@ -1719,7 +1737,7 @@ extern "C" bool ggml_iqk_try_moe_up_gate(const struct ggml_compute_params * para
+     if (ids->ne[1] != 1 || n_ids <= 0 || n_ids > MAX_IDS) return false;
+     const int activation_type = iqk_activation_type(tA);
+     if (activation_type == GGML_TYPE_Q8_K ? ne10 % QK_K != 0 :
+-            (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % 32 != 0)) return false;
++            (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % (tA == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0)) return false;
+     const int gran = iqk_mul_mat_moe_row_granularity(tA);
+     if (gran <= 0 || ne01 % gran != 0) return false;
+ 
+@@ -1882,7 +1900,7 @@ extern "C" bool ggml_iqk_try_moe_up_gate_slab(
+     const int activation_type = iqk_activation_type(tA);
+     if (activation_type == GGML_TYPE_Q8_K ? ne10 % QK_K != 0 :
+             (tA == GGML_TYPE_Q4_K ? ne10 % QK_K != 0 :
+-             (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % 32 != 0))) {
++             (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % (tA == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0))) {
+         return false;
+     }
+     const int64_t base_gran = iqk_mul_mat_moe_row_granularity(tA);
+@@ -2442,7 +2460,7 @@ extern "C" bool ggml_iqk_try_dense_up_gate_slab(
+     const int activation_type = iqk_activation_type(tA);
+     if (activation_type == GGML_TYPE_Q8_K ? ne10 % QK_K != 0 :
+             (tA == GGML_TYPE_Q4_K ? ne10 % QK_K != 0 :
+-             (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % 32 != 0))) {
++             (tA == GGML_TYPE_NVFP4 ? ne10 % QK_NVFP4 != 0 : ne10 % (tA == GGML_TYPE_Q1_0 ? QK1_0 : 32) != 0))) {
+         return false;
+     }
+     int64_t slab_gran = iqk_mul_mat_moe_row_granularity(tA);
+@@ -2667,6 +2685,10 @@ extern "C" IQK_API bool iqk_nvfp4_enabled(void) {
+     return false;
+ }
+ 
++extern "C" IQK_API bool iqk_q1_0_enabled(void) {
++    return false;
++}
++
+ extern "C" IQK_API bool iqk_cpu_fused_upgate_quants_enabled(void) {
+     return false;
+ }
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_gemm_q1_0.cpp b/ggml/src/ggml-cpu/iqk/iqk_gemm_q1_0.cpp
+new file mode 100644
+index 000000000..1ce61a820
+--- /dev/null
++++ b/ggml/src/ggml-cpu/iqk/iqk_gemm_q1_0.cpp
+@@ -0,0 +1,108 @@
++#include "iqk_gemm_1bit.h"
++
++#ifdef IQK_IMPLEMENT
++#ifdef HAVE_FANCY_SIMD
++namespace {
++
++// Each Q1_0 block spans four Q8_0 groups. Expand signs to 0/2 for unsigned
++// VNNI and subtract each group's code sum once to recover the signed dot.
++struct Q10ZmmColOps {
++    __m512  dy;   // [d0 x4, d1 x4, d2 x4, d3 x4]
++    __m512i ns;   // lane 4k = -isum_k, others 0
++};
++
++template <int nrc_y, int nr>
++static inline void mul_mat_q1_0_zmm_rows(int nb, const block_q1_0 * const * x, const block_q8_2_x4 * const * y,
++        const Q10ZmmColOps * ops, __m512 * acc) {
++    const __m512i two = _mm512_set1_epi8(2);
++    for (int ib = 0; ib < nb; ++ib) {
++        __m512i qx[nr][2];
++        __m512  dx[nr];
++        for (int r = 0; r < nr; ++r) {
++            uint64_t m[2];
++            std::memcpy(m, x[r][ib].qs, sizeof(m));
++            qx[r][0] = _mm512_maskz_mov_epi8((__mmask64) m[0], two);
++            qx[r][1] = _mm512_maskz_mov_epi8((__mmask64) m[1], two);
++            dx[r]    = _mm512_set1_ps(GGML_FP16_TO_FP32(x[r][ib].d));
++        }
++        for (int iy = 0; iy < nrc_y; ++iy) {
++            const auto & yb = y[iy][ib];
++            const auto & op = ops[ib*nrc_y + iy];
++            const __m512i qy0 = _mm512_loadu_si512((const void *) (yb.qs +  0));
++            const __m512i qy1 = _mm512_loadu_si512((const void *) (yb.qs + 64));
++            for (int r = 0; r < nr; ++r) {
++                const __m512i p0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), qx[r][0], qy0); // sub0 | sub1
++                const __m512i p1 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), qx[r][1], qy1); // sub2 | sub3
++                // 128-bit chunk k of (u + v) holds the 4 partial sums of sub-block k
++                const __m512i u = _mm512_shuffle_i32x4(p0, p1, 0x88);
++                const __m512i v = _mm512_shuffle_i32x4(p0, p1, 0xdd);
++                const __m512i w = _mm512_add_epi32(_mm512_add_epi32(u, v), op.ns);
++                acc[r*nrc_y + iy] = _mm512_fmadd_ps(_mm512_mul_ps(dx[r], op.dy), _mm512_cvtepi32_ps(w), acc[r*nrc_y + iy]);
++            }
++        }
++    }
++}
++
++template <int nrc_y>
++static void mul_mat_q1_0_q8_2_x4_h(int n, const void * vx, size_t bx, const DataInfo& info, int nrc_x) {
++    const int nb = n / QK1_0;
++    const block_q8_2_x4 * y[nrc_y];
++    for (int iy = 0; iy < nrc_y; ++iy) y[iy] = (const block_q8_2_x4 *) info.src1_row(iy);
++
++    thread_local std::vector<Q10ZmmColOps> scratch;
++    if (scratch.size() < (size_t) nb * nrc_y) scratch.resize((size_t) nb * nrc_y);
++    Q10ZmmColOps * ops = scratch.data();
++    const __m512i rep4 = _mm512_set_epi32(3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0);
++    for (int ib = 0; ib < nb; ++ib) {
++        for (int iy = 0; iy < nrc_y; ++iy) {
++            const auto & yb = y[iy][ib];
++            const __m128 d4 = _mm_cvtph_ps(_mm_loadl_epi64((const __m128i *) yb.d));
++            const __m128i s4 = _mm_sub_epi32(_mm_setzero_si128(), _mm_cvtepi16_epi32(_mm_loadl_epi64((const __m128i *) (yb.d + 4))));
++            ops[ib*nrc_y + iy].dy = _mm512_permutexvar_ps(rep4, _mm512_castps128_ps512(d4));
++            ops[ib*nrc_y + iy].ns = _mm512_maskz_permutexvar_epi32(0x1111, rep4, _mm512_castsi128_si512(s4));
++        }
++    }
++
++    int ix = 0;
++    if constexpr (nrc_y <= 8) {
++        for (; ix + 2 <= nrc_x; ix += 2) {
++            const block_q1_0 * x[2] = {
++                (const block_q1_0 *) ((const char *) vx + (ix + 0)*bx),
++                (const block_q1_0 *) ((const char *) vx + (ix + 1)*bx),
++            };
++            __m512 acc[2*nrc_y];
++            for (int i = 0; i < 2*nrc_y; ++i) acc[i] = _mm512_setzero_ps();
++            mul_mat_q1_0_zmm_rows<nrc_y, 2>(nb, x, y, ops, acc);
++            for (int iy = 0; iy < nrc_y; ++iy) {
++                info.store(ix + 0, iy, _mm512_reduce_add_ps(acc[iy]));
++                info.store(ix + 1, iy, _mm512_reduce_add_ps(acc[nrc_y + iy]));
++            }
++        }
++    }
++    for (; ix < nrc_x; ++ix) {
++        const block_q1_0 * x[1] = { (const block_q1_0 *) ((const char *) vx + ix*bx) };
++        __m512 acc[nrc_y];
++        for (int i = 0; i < nrc_y; ++i) acc[i] = _mm512_setzero_ps();
++        mul_mat_q1_0_zmm_rows<nrc_y, 1>(nb, x, y, ops, acc);
++        for (int iy = 0; iy < nrc_y; ++iy) info.store(ix, iy, _mm512_reduce_add_ps(acc[iy]));
++    }
++}
++
++} // namespace
++#endif
++
++bool iqk_set_kernels_1bit(int ne00, int typeA, int typeB, std::array<mul_mat_t, IQK_MAX_NY>& funcs, mul_mat_t&) {
++#ifdef HAVE_FANCY_SIMD
++    if (typeA == GGML_TYPE_Q1_0 && typeB == GGML_TYPE_Q8_2_X4_H && ne00 % QK1_0 == 0 && iqk_q1_0_enabled()) {
++        IQK_SET_MUL_MAT_FUNCTIONS(mul_mat_q1_0_q8_2_x4_h, funcs);
++        return true;
++    }
++#else
++    GGML_UNUSED(ne00);
++    GGML_UNUSED(typeA);
++    GGML_UNUSED(typeB);
++    GGML_UNUSED(funcs);
++#endif
++    return false;
++}
++#endif
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
+index 76b95c903..cab8c2c66 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
++++ b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
+@@ -72,6 +72,7 @@ IQK_API bool iqk_q8_0_zmm_enabled(void);
+ IQK_API int  iqk_q8_0_zmm_repack_min_ny(void);
+ IQK_API bool iqk_mxfp4_zmm_enabled(void);
+ IQK_API bool iqk_nvfp4_enabled(void);
++IQK_API bool iqk_q1_0_enabled(void);
+ IQK_API int  iqk_parse_cpu_fused_upgate_mode(const char * swiglu_env, const char * quants_env);
+ IQK_API int  iqk_cpu_fused_upgate_quants_mode(void);
+ IQK_API bool iqk_cpu_q8_0_dense_upgate_enabled(void);
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_stubs.cpp b/ggml/src/ggml-cpu/iqk/iqk_stubs.cpp
+index d60fad0e7..48dac6768 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_stubs.cpp
++++ b/ggml/src/ggml-cpu/iqk/iqk_stubs.cpp
+@@ -26,7 +26,6 @@ bool iqk_set_kernels_float(int, int, int, std::array<mul_mat_t, IQK_MAX_NY>&) {
+ // iqk_set_kernels_iquants: real kernel compiled in (iqk_gemm_iquants.cpp) — stub removed 2026-07-21
+ bool iqk_set_kernels_iqk_quants(int, int, int, std::array<mul_mat_t, IQK_MAX_NY>&, mul_mat_t&) { return false; }
+ bool iqk_set_kernels_ktquants(int, int, int, std::array<mul_mat_t, IQK_MAX_NY>&, mul_mat_t&) { return false; }
+-bool iqk_set_kernels_1bit(int, int, int, std::array<mul_mat_t, IQK_MAX_NY>&, mul_mat_t&) { return false; }
+ 
+ // iqk_convert_iquants_q80_r8: real converter compiled in (iqk_gemm_iquants.cpp) — stub removed 2026-07-21
+ bool iqk_convert_iqk_quants_q80_r8(int, int, const void *, size_t, void *, int) { return false; }
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c683c85f3..75e2bce39 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -665,6 +665,7 @@ if (NOT GGML_BACKEND_DL)
+     llama_build_and_test(test-cpy-balance.cpp)
+     llama_build_and_test(test-quantize-fns.cpp)
+     llama_build_and_test(test-quantize-perf.cpp)
++    llama_build_and_test(test-q10-iqk-bench.cpp ARGS --quick) # AK-IQ1M-...-Q10-IQK-1: Q1_0 iqk ZMM parity + Zen 5 speedup
+     llama_build_and_test(test-rope.cpp)
+     llama_build_and_test(test-qkv-concat.cpp)    # AK-BW-27B-ATTN-KV-CONCAT arm (b): zero-copy Q|K|V alias == separate
+     llama_build_and_test(test-col2im-1d.cpp)
+diff --git a/tests/test-q10-iqk-bench.cpp b/tests/test-q10-iqk-bench.cpp
+new file mode 100644
+index 000000000..1577d2048
+--- /dev/null
++++ b/tests/test-q10-iqk-bench.cpp
+@@ -0,0 +1,232 @@
++// AK-IQ1M-GFX90A-MMQ-AND-Q10-IQK-1 (S2 Zen 5 CPU leg): parity + microbenchmark of the AVX-512 iqk Q1_0
++// GEMV/GEMM path (GGML_IQK_Q1_0=1, default) against the stock row-wise ggml_vec_dot_q1_0_q8_0 path
++// (GGML_IQK_Q1_0=0).
++//
++// GGML_IQK_Q1_0 is latched once per process, so the parent re-executes itself twice (=0 and =1) in
++// --child mode; each child runs every MUL_MAT / MUL_MAT_ID case with identical seeded data, dumps the
++// outputs to a file and prints its timings. The parent compares the dumps (NMSE / max |err| against the
++// =0 legacy output) and reports the speedup.
++//
++//   test-q10-iqk-bench [--threads N] [--quick]      (exit 0 iff every case has nmse <= 1e-5)
++
++#include "ggml.h"
++#include "ggml-cpu.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cinttypes>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <random>
++#include <string>
++#include <vector>
++
++#include <unistd.h>
++
++namespace {
++
++struct Case {
++    const char * op;   // "mm" or "mmid"
++    int64_t k, m, ny;  // mm: ny = activation rows; mmid: ny = tokens
++    int n_exp, n_used; // mmid only
++};
++
++std::vector<Case> make_cases(bool quick) {
++    std::vector<Case> cs;
++    const int64_t nys[] = {1, 2, 4, 7, 8, 16, 32, 64, 128, 512};
++    const int64_t shapes[2][2] = {{2048, 1536}, {7168, 2048}};
++    for (const auto & s : shapes) {
++        for (int64_t ny : nys) {
++            if (quick && ny > 64) continue;
++            cs.push_back({"mm", s[0], s[1], ny, 0, 0});
++        }
++    }
++    // DS41F-like expert routing (scaled-down expert count): MUL_MAT_ID over Q1_0 experts
++    const int64_t ntoks[] = {1, 4, 32};
++    for (const auto & s : shapes) {
++        for (int64_t nt : ntoks) cs.push_back({"mmid", s[0], s[1], nt, 8, 4});
++    }
++    return cs;
++}
++
++void fill(std::vector<float> & v, uint32_t seed) {
++    std::mt19937 rng(seed);
++    std::normal_distribution<float> nd(0.0f, 1.0f);
++    for (auto & x : v) x = nd(rng);
++}
++
++// returns per-iteration seconds (best of reps), output appended to out
++double run_case(const Case & c, int nthreads, std::vector<float> & out) {
++    const bool is_id = std::strcmp(c.op, "mmid") == 0;
++    const size_t wbytes = ggml_row_size(GGML_TYPE_Q1_0, c.k) * c.m * (is_id ? c.n_exp : 1);
++    const size_t abytes = sizeof(float) * c.k * c.ny * (is_id ? c.n_used : 1);
++    const size_t obytes = sizeof(float) * c.m * c.ny * (is_id ? c.n_used : 1);
++    ggml_init_params ip = { wbytes + abytes * (2 + (size_t) nthreads) + obytes + 512ull * 1024 * 1024, nullptr, false }; // + graph work buffer (fork plans a large fixed scratch)
++    ggml_context * ctx = ggml_init(ip);
++
++    ggml_tensor * w = is_id ? ggml_new_tensor_3d(ctx, GGML_TYPE_Q1_0, c.k, c.m, c.n_exp)
++                            : ggml_new_tensor_2d(ctx, GGML_TYPE_Q1_0, c.k, c.m);
++    {
++        std::vector<float> wf((size_t) c.k * c.m);
++        for (int64_t e = 0; e < (is_id ? c.n_exp : 1); ++e) {
++            fill(wf, 1234u + (uint32_t) (c.k * 31 + c.m * 7 + e));
++            ggml_quantize_chunk(GGML_TYPE_Q1_0, wf.data(), (char *) w->data + e * w->nb[2], 0, c.m, c.k, nullptr);
++        }
++    }
++    ggml_tensor * out_t = nullptr;
++    if (!is_id) {
++        ggml_tensor * x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, c.k, c.ny);
++        std::vector<float> xf((size_t) c.k * c.ny);
++        fill(xf, 99u + (uint32_t) (c.k + c.ny));
++        std::memcpy(x->data, xf.data(), xf.size() * sizeof(float));
++        out_t = ggml_mul_mat(ctx, w, x);
++    } else {
++        // b: [k, n_used, n_tok] (one activation row per routed slot, like the gate/up after broadcast)
++        ggml_tensor * x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, c.k, c.n_used, c.ny);
++        std::vector<float> xf((size_t) c.k * c.n_used * c.ny);
++        fill(xf, 77u + (uint32_t) (c.k + c.ny));
++        std::memcpy(x->data, xf.data(), xf.size() * sizeof(float));
++        ggml_tensor * ids = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, c.n_used, c.ny);
++        std::mt19937 rng(4242u + (uint32_t) c.ny);
++        for (int64_t t = 0; t < c.ny; ++t) {
++            std::vector<int> perm(c.n_exp);
++            for (int e = 0; e < c.n_exp; ++e) perm[e] = e;
++            std::shuffle(perm.begin(), perm.end(), rng);
++            for (int u = 0; u < c.n_used; ++u) ((int32_t *) ids->data)[t * c.n_used + u] = perm[u];
++        }
++        out_t = ggml_mul_mat_id(ctx, w, x, ids);
++    }
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    ggml_build_forward_expand(gf, out_t);
++
++    ggml_graph_compute_with_ctx(ctx, gf, nthreads); // warm-up + result
++    const size_t n_out = (size_t) ggml_nelements(out_t);
++    out.insert(out.end(), (const float *) out_t->data, (const float *) out_t->data + n_out);
++
++    using clk = std::chrono::steady_clock;
++    double best = 1e30, total = 0.0;
++    int reps = 0;
++    while ((reps < 5 || total < 0.25) && reps < 2000) {
++        const auto t0 = clk::now();
++        ggml_graph_compute_with_ctx(ctx, gf, nthreads);
++        const double dt = std::chrono::duration<double>(clk::now() - t0).count();
++        best = std::min(best, dt);
++        total += dt;
++        ++reps;
++    }
++    ggml_free(ctx);
++    return best;
++}
++
++int child_main(const char * path, int nthreads, bool quick) {
++    const auto cs = make_cases(quick);
++    std::vector<float> all;
++    for (size_t i = 0; i < cs.size(); ++i) {
++        const size_t before = all.size();
++        const double t = run_case(cs[i], nthreads, all);
++        printf("T %zu %zu %.9f\n", i, all.size() - before, t);
++        fflush(stdout);
++    }
++    FILE * f = fopen(path, "wb");
++    if (!f) return 2;
++    fwrite(all.data(), sizeof(float), all.size(), f);
++    fclose(f);
++    return 0;
++}
++
++struct ChildResult {
++    std::vector<double> t;
++    std::vector<size_t> n;
++    std::vector<float> data;
++    bool ok = false;
++};
++
++ChildResult run_child(const char * self, int on, int nthreads, bool quick) {
++    ChildResult r;
++    char path[256];
++    snprintf(path, sizeof(path), "/tmp/test-q10-iqk-bench.%d.%d.bin", (int) getpid(), on);
++    char cmd[1024];
++    snprintf(cmd, sizeof(cmd), "GGML_IQK_Q1_0=%d '%s' --child '%s' --threads %d%s", on, self, path, nthreads,
++             quick ? " --quick" : "");
++    FILE * p = popen(cmd, "r");
++    if (!p) return r;
++    char line[512];
++    while (fgets(line, sizeof(line), p)) {
++        size_t idx, cnt;
++        double t;
++        if (sscanf(line, "T %zu %zu %lf", &idx, &cnt, &t) == 3) {
++            r.t.push_back(t);
++            r.n.push_back(cnt);
++        }
++    }
++    const int rc = pclose(p);
++    if (rc != 0) return r;
++    FILE * f = fopen(path, "rb");
++    if (!f) return r;
++    size_t total = 0;
++    for (size_t c : r.n) total += c;
++    r.data.resize(total);
++    r.ok = fread(r.data.data(), sizeof(float), total, f) == total;
++    fclose(f);
++    remove(path);
++    return r;
++}
++
++} // namespace
++
++int main(int argc, char ** argv) {
++    int nthreads = 4;
++    bool quick = false;
++    const char * child = nullptr;
++    for (int i = 1; i < argc; ++i) {
++        if (!strcmp(argv[i], "--threads") && i + 1 < argc) nthreads = atoi(argv[++i]);
++        else if (!strcmp(argv[i], "--quick")) quick = true;
++        else if (!strcmp(argv[i], "--child") && i + 1 < argc) child = argv[++i];
++    }
++    if (child) return child_main(child, nthreads, quick);
++
++    const char * self = "/proc/self/exe";
++    char exe[4096];
++    const ssize_t ln = readlink(self, exe, sizeof(exe) - 1);
++    if (ln > 0) { exe[ln] = '\0'; self = exe; }
++
++    printf("test-q10-iqk-bench: GGML_IQK_Q1_0=1 (iqk AVX-512 ZMM) vs =0 (stock ggml_vec_dot_q1_0_q8_0), %d threads\n", nthreads);
++    const ChildResult off = run_child(self, 0, nthreads, quick);
++    const ChildResult on  = run_child(self, 1, nthreads, quick);
++    const auto cs = make_cases(quick);
++    if (!off.ok || !on.ok || off.n.size() != cs.size() || on.n != off.n) {
++        fprintf(stderr, "FAIL: child run failed (off.ok=%d on.ok=%d)\n", off.ok, on.ok);
++        return 1;
++    }
++
++    const double nmse_tol = 1e-5;
++    bool pass = true;
++    double worst_nmse = 0.0, worst_abs = 0.0;
++    printf("%-5s %6s %6s %5s | %12s %12s | %11s %11s %8s\n", "op", "k", "m", "ny", "nmse", "max_abs_err",
++           "legacy_us", "iqk_us", "speedup");
++    size_t off_i = 0;
++    for (size_t i = 0; i < cs.size(); ++i) {
++        const size_t n = off.n[i];
++        double se = 0.0, sr = 0.0, mabs = 0.0;
++        for (size_t j = 0; j < n; ++j) {
++            const double a = on.data[off_i + j], b = off.data[off_i + j];
++            se += (a - b) * (a - b);
++            sr += b * b;
++            mabs = std::max(mabs, std::fabs(a - b));
++        }
++        off_i += n;
++        const double nmse = sr > 0 ? se / sr : se;
++        const bool ok = std::isfinite(nmse) && nmse <= nmse_tol;
++        pass = pass && ok;
++        worst_nmse = std::max(worst_nmse, nmse);
++        worst_abs  = std::max(worst_abs, mabs);
++        printf("%-5s %6" PRId64 " %6" PRId64 " %5" PRId64 " | %12.3e %12.3e | %11.1f %11.1f %7.2fx %s\n",
++               cs[i].op, cs[i].k, cs[i].m, cs[i].ny, nmse, mabs, off.t[i] * 1e6, on.t[i] * 1e6,
++               off.t[i] / on.t[i], ok ? "" : "FAIL");
++    }
++    printf("worst nmse = %.3e (tol %.0e), worst max_abs_err = %.3e -> %s\n", worst_nmse, nmse_tol, worst_abs,
++           pass ? "PASS" : "FAIL");
++    return pass ? 0 : 1;
++}
+-- 
+2.56.0
+
