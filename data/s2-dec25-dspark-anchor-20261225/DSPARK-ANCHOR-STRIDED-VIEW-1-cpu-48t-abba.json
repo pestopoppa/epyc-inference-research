@@ -1,0 +1,184 @@
+{
+  "task_id": "DSPARK-ANCHOR-STRIDED-VIEW-1",
+  "leg": "S2 CPU strided GET_ROWS audit + Qwen4/DFlash2 & DS41F-1214/DSpark 48T Nodes 2+3 bit-exact ABBA (final leg closing box alongside S1 MI210 EIR@6703c3028)",
+  "date_utc": "2026-12-25",
+  "owner": "S2 (antigravity-cpu-v12)",
+  "verdict": "GO",
+  "verdict_scope": "v14 fold candidate (base fork/experimental/v14-df2-anchor-opts-20261224@eb237a79b + S2 test/toggle commit)",
+  "branch": "s2-v14-dspark-anchor-cpu-20261224",
+  "commit_sha": "215cb3d80",
+  "parent_sha": "eb237a79b",
+  "hardware_pinning": "HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95 (-t 48 -tb 48 -ngl 0 -ngld 0 -fa on)",
+  "cpu_get_rows_audit": {
+    "result": "SAFE (all _q/f16/bf16/f32/i32 kernels + prefetch in ggml/src/ggml-cpu/ops.cpp index via i10*nb10 + i11*nb11 + i12*nb12; zero contiguity assert on src1)",
+    "test_backend_ops_get_rows_cpu": "121/121 PASS (incl. new test_get_rows_strided_ids)"
+  },
+  "qwen4_dflash2_48t_abba": {
+    "spec_type": "draft-dflash",
+    "n_predict": 256,
+    "parity": {
+      "code_rbt": {
+        "bit_exact_all_4_arms": true,
+        "A_mean_tps": 51.7025,
+        "B_mean_tps": 52.6268,
+        "delta_pct": 1.79
+      },
+      "math_dp": {
+        "bit_exact_all_4_arms": true,
+        "A_mean_tps": 63.5709,
+        "B_mean_tps": 64.2056,
+        "delta_pct": 1.0
+      }
+    },
+    "arms": {
+      "A1": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 50.5154,
+          "predicted_ms": 5067.76,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 63.0783,
+          "predicted_ms": 4058.451,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "B1": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.5873,
+          "predicted_ms": 4868.094,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 63.6258,
+          "predicted_ms": 4023.524,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "B2": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.6663,
+          "predicted_ms": 4860.793,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 64.7853,
+          "predicted_ms": 3951.514,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      },
+      "A2": {
+        "code_rbt": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 52.8896,
+          "predicted_ms": 4840.268,
+          "draft_n": 306,
+          "draft_n_accepted": 152
+        },
+        "math_dp": {
+          "tokens_predicted": 256,
+          "predicted_per_second": 64.0636,
+          "predicted_ms": 3996.028,
+          "draft_n": 259,
+          "draft_n_accepted": 168
+        }
+      }
+    }
+  },
+  "ds41f_1214_dspark_48t_abba": {
+    "spec_type": "draft-dspark",
+    "n_predict": 128,
+    "parity": {
+      "code_rbt": {
+        "bit_exact_all_4_arms": true,
+        "A_mean_tps": 9.0634,
+        "B_mean_tps": 9.1809,
+        "delta_pct": 1.3
+      },
+      "math_dp": {
+        "bit_exact_all_4_arms": true,
+        "A_mean_tps": 9.0926,
+        "B_mean_tps": 9.0485,
+        "delta_pct": -0.49
+      }
+    },
+    "arms": {
+      "A1": {
+        "code_rbt": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.1009,
+          "predicted_ms": 14064.566,
+          "draft_n": 127,
+          "draft_n_accepted": 84
+        },
+        "math_dp": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.0904,
+          "predicted_ms": 14080.831,
+          "draft_n": 147,
+          "draft_n_accepted": 78
+        }
+      },
+      "B1": {
+        "code_rbt": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.1406,
+          "predicted_ms": 14003.416,
+          "draft_n": 127,
+          "draft_n_accepted": 84
+        },
+        "math_dp": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.1157,
+          "predicted_ms": 14041.72,
+          "draft_n": 147,
+          "draft_n_accepted": 78
+        }
+      },
+      "B2": {
+        "code_rbt": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.2213,
+          "predicted_ms": 13880.867,
+          "draft_n": 127,
+          "draft_n_accepted": 84
+        },
+        "math_dp": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 8.9813,
+          "predicted_ms": 14251.866,
+          "draft_n": 147,
+          "draft_n_accepted": 78
+        }
+      },
+      "A2": {
+        "code_rbt": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.026,
+          "predicted_ms": 14181.286,
+          "draft_n": 127,
+          "draft_n_accepted": 84
+        },
+        "math_dp": {
+          "tokens_predicted": 128,
+          "predicted_per_second": 9.0948,
+          "predicted_ms": 14073.967,
+          "draft_n": 147,
+          "draft_n_accepted": 78
+        }
+      }
+    }
+  }
+}

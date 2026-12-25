@@ -1,0 +1,88 @@
+From 215cb3d806977a112a2b830f56463cf2f2fdadf8 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 00:05:08 +0000
+Subject: [PATCH] test(cpu/get_rows): add strided src1 test +
+ LLAMA_DFLASH_ANCHOR_STRIDED toggle (DSPARK-ANCHOR-STRIDED-VIEW-1)
+
+---
+ src/llama-dflash-select.h  |  4 +++-
+ tests/test-backend-ops.cpp | 39 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 42 insertions(+), 1 deletion(-)
+
+diff --git a/src/llama-dflash-select.h b/src/llama-dflash-select.h
+index 735bd5834..7bed62ea8 100644
+--- a/src/llama-dflash-select.h
++++ b/src/llama-dflash-select.h
+@@ -19,9 +19,11 @@
+ 
+ static inline ggml_tensor * llama_dflash_anchor_ids(ggml_context * ctx, ggml_tensor * tokens, int64_t blocks, int64_t width) {
+     auto * ids = ggml_view_1d(ctx, tokens, blocks, 0);
++    // LLAMA_DFLASH_ANCHOR_STRIDED (default 1): 0 -> contiguous copy (A/B fallback)
++    static const bool strided = [] { const char * e = std::getenv("LLAMA_DFLASH_ANCHOR_STRIDED"); return !(e && e[0] == '0' && e[1] == 0); }();
+     ids->nb[0] = width * tokens->nb[0];
+     ids->nb[1] = ids->nb[2] = ids->nb[3] = blocks * ids->nb[0];
+-    return ids;
++    return strided ? ids : ggml_cont(ctx, ids);
+ }
+ 
+ template <typename Project>
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 2cc1ef437..02a516ec5 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -4096,6 +4096,44 @@ struct test_get_rows : public test_case {
+     }
+ };
+ 
++// GGML_OP_GET_ROWS with strided 1D src1 (nb[0] = width*4), as llama_dflash_anchor_ids builds (DSPARK-ANCHOR-STRIDED-VIEW-1)
++struct test_get_rows_strided_ids : public test_case {
++    const ggml_type type;
++    const int n, m, r, width;
++
++    std::string vars() override { return VARS_TO_STR5(type, n, m, r, width); }
++
++    test_get_rows_strided_ids(ggml_type type = GGML_TYPE_F32, int n = 64, int m = 16, int r = 5, int width = 4)
++        : type(type), n(n), m(m), r(r), width(width) {}
++
++    ggml_tensor * build_graph(ggml_context * ctx) override {
++        ggml_tensor * in = ggml_new_tensor_2d(ctx, type, n, m);
++        ggml_set_name(in, "in");
++        ggml_tensor * toks = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, (int64_t) r*width);
++        ggml_set_name(toks, "toks");
++        ggml_tensor * ids = ggml_view_1d(ctx, toks, r, 0);
++        ids->nb[0] = width*toks->nb[0];
++        ids->nb[1] = ids->nb[2] = ids->nb[3] = r*ids->nb[0];
++        ggml_tensor * out = ggml_get_rows(ctx, in, ids);
++        ggml_set_name(out, "out");
++        return out;
++    }
++
++    void initialize_tensors(ggml_context * ctx) override {
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != NULL; t = ggml_get_next_tensor(ctx, t)) {
++            if (t->type == GGML_TYPE_I32) {
++                if (ggml_is_view_op(t->op)) { continue; }
++                std::mt19937 rng = suite_seed_rng();
++                std::vector<int> data(r*width);
++                for (auto & d : data) { d = rng() % m; }
++                ggml_backend_tensor_set(t, data.data(), 0, data.size()*sizeof(int));
++            } else {
++                init_tensor_uniform(t);
++            }
++        }
++    }
++};
++
+ // GGML_OP_GET_ROWS_BACK
+ struct test_get_rows_back : public test_case {
+     const ggml_type type;
+@@ -14505,6 +14543,7 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     }
+ 
+     for (ggml_type type : {GGML_TYPE_F32, GGML_TYPE_Q4_0}) {
++        test_cases.emplace_back(new test_get_rows_strided_ids(type));
+         test_cases.emplace_back(new test_get_rows(type, 300*256,   5,         4,   1,   2, false));
+         test_cases.emplace_back(new test_get_rows(type,     256,   80000, 70000,   2,   1, false));
+         test_cases.emplace_back(new test_get_rows(type,     256,   5,         4, 700, 100, false));
+-- 
+2.56.0
+
