@@ -53,7 +53,8 @@ class FakeLease:
 
 
 class FakeWindow:
-    def __init__(self, events: list[str]) -> None: self.events = events
+    def __init__(self, events: list[str]) -> None:
+        self.events = events
     def acquire(self) -> FakeLease:
         self.events.append("acquire:cpu-lock")
         return FakeLease(self.events, "cpu-lock")
@@ -62,16 +63,20 @@ class FakeWindow:
 class FakeProcess:
     def __init__(self, events: list[str]) -> None:
         self.events, self.alive, self.closed = events, True, False
-    def is_alive(self) -> bool: return self.alive
+    def is_alive(self) -> bool:
+        return self.alive
     def close(self) -> None:
-        self.closed = True; self.alive = False; self.events.append("close:process")
+        self.closed = True
+        self.alive = False
+        self.events.append("close:process")
 
 
 class HotResidencyRunnerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.model = Path(self.temp.name) / "model.gguf"; self.model.write_bytes(b"model")
+        self.model = Path(self.temp.name) / "model.gguf"
+        self.model.write_bytes(b"model")
         self.ident = identity(self.model.resolve())
         self.events: list[str] = []
         self.processes: list[FakeProcess] = []
@@ -79,10 +84,14 @@ class HotResidencyRunnerTests(unittest.TestCase):
         self.current_proof = H.ResidencyProof(self.ident, (123,), (), 99)
         def acquire_claim() -> FakeLease:
             self.events.append("acquire:claim")
-            claim = FakeLease(self.events, "claim"); self.claims.append(claim); return claim
+            claim = FakeLease(self.events, "claim")
+            self.claims.append(claim)
+            return claim
         def load() -> FakeProcess:
             self.events.append("load")
-            process = FakeProcess(self.events); self.processes.append(process); return process
+            process = FakeProcess(self.events)
+            self.processes.append(process)
+            return process
         def prove(_process: FakeProcess) -> H.ResidencyProof:
             self.events.append("proof")
             return self.current_proof

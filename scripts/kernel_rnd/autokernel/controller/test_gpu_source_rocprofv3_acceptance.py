@@ -549,16 +549,19 @@ class RocprofV3RawClosureAcceptance(unittest.TestCase):
                 if mutation == "missing_metadata":
                     metadata.rmdir()
                 elif mutation == "metadata_file":
-                    metadata.rmdir(); metadata.write_bytes(b"")
+                    metadata.rmdir()
+                    metadata.write_bytes(b"")
                 elif mutation == "metadata_symlink_escape":
-                    metadata.rmdir(); outside.mkdir()
+                    metadata.rmdir()
+                    outside.mkdir()
                     metadata.symlink_to(outside, target_is_directory=True)
                 elif mutation == "metadata_file_content":
                     (metadata / "state.json").write_bytes(b"{}")
                 elif mutation == "metadata_directory_content":
                     (metadata / "nested").mkdir()
                 elif mutation == "metadata_fifo":
-                    metadata.rmdir(); os.mkfifo(metadata)
+                    metadata.rmdir()
+                    os.mkfifo(metadata)
                 elif mutation == "metadata_writable":
                     metadata.chmod(0o777)
                 elif mutation == "metadata_mount":
@@ -571,12 +574,14 @@ class RocprofV3RawClosureAcceptance(unittest.TestCase):
                 elif mutation == "extra_directory":
                     (raw / "extra").mkdir()
                 elif mutation == "stdout_symlink_escape":
-                    (raw / "stdout.txt").unlink(); outside.write_bytes(b"stdout")
+                    (raw / "stdout.txt").unlink()
+                    outside.write_bytes(b"stdout")
                     (raw / "stdout.txt").symlink_to(outside)
                 elif mutation == "stdout_hardlink":
                     os.link(raw / "stdout.txt", outside)
                 elif mutation == "stderr_fifo":
-                    (raw / "stderr.txt").unlink(); os.mkfifo(raw / "stderr.txt")
+                    (raw / "stderr.txt").unlink()
+                    os.mkfifo(raw / "stderr.txt")
                 with self.assertRaises(E.EvidenceProducerError):
                     E._rocprofv3_raw_artifacts(self.invocation(raw))
 
@@ -584,8 +589,10 @@ class RocprofV3RawClosureAcceptance(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             real = self.synthetic_raw(root / "real-parent")
-            escaped = root / "escaped-parent"; escaped.mkdir()
-            link = escaped / "raw"; link.symlink_to(real, target_is_directory=True)
+            escaped = root / "escaped-parent"
+            escaped.mkdir()
+            link = escaped / "raw"
+            link.symlink_to(real, target_is_directory=True)
             with self.assertRaisesRegex(
                     E.EvidenceProducerError, "real contained path"):
                 E._rocprofv3_raw_artifacts(self.invocation(link))
@@ -631,7 +638,8 @@ class RocprofV3FactoryAcceptance(unittest.TestCase):
             (operations / operation_key).mkdir(parents=True, mode=0o700)
             candidate_build = root / "candidate-build"
             anchor_build = root / "anchor-build"
-            candidate_build.mkdir(); anchor_build.mkdir()
+            candidate_build.mkdir()
+            anchor_build.mkdir()
 
             def bound(role: str, path: Path, body: bytes,
                       *, executable: bool = False) -> E.BoundInputFile:

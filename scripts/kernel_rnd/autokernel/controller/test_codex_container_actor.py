@@ -103,7 +103,8 @@ class CodexContainerActorTest(unittest.TestCase):
                 mock.patch.object(C, "_require_image_present"), \
                 mock.patch.object(C.subprocess, "run", side_effect=fake_run):
             wrapper = Path(tmp) / "codex.js"
-            wrapper.write_text("x"); wrapper.chmod(0o700)
+            wrapper.write_text("x")
+            wrapper.chmod(0o700)
             (Path(tmp) / "auth.json").write_text("{}")
             with mock.patch.object(C, "runtime_identity", return_value={}), \
                     mock.patch.object(C, "_codex_native_assets",

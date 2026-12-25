@@ -136,10 +136,12 @@ class GpuLoadAdmissionTests(unittest.TestCase):
             path, digest = write_corpus(root)
             with self.assertRaisesRegex(A.AdmissionPolicyError, "sealed digest"):
                 A.load_policy_corpus(path, expected_file_sha256=H("0"))
-            link = root / "policy-link.json"; link.symlink_to(path.name)
+            link = root / "policy-link.json"
+            link.symlink_to(path.name)
             with self.assertRaisesRegex(A.AdmissionPolicyError, "non-symlink"):
                 A.load_policy_corpus(link, expected_file_sha256=digest)
-            value = corpus_body(); value["version"] = "changed-v1"
+            value = corpus_body()
+            value["version"] = "changed-v1"
             path, digest = write_corpus(root, value)
             with self.assertRaisesRegex(A.AdmissionPolicyError, "self-hash"):
                 A.load_policy_corpus(path, expected_file_sha256=digest)
@@ -208,7 +210,8 @@ class GpuLoadAdmissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             policy = self.load(root)
-            model = root / "qwen.gguf"; model.write_bytes(b"model")
+            model = root / "qwen.gguf"
+            model.write_bytes(b"model")
             hot = hot_identity(model.resolve())
             item = request(model_path=str(model.resolve()),
                            runtime_manifest_sha256=H("1"), runtime_arm="candidate",
@@ -224,7 +227,8 @@ class GpuLoadAdmissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             policy = self.load(root)
-            model = root / "qwen.gguf"; model.write_bytes(b"model")
+            model = root / "qwen.gguf"
+            model.write_bytes(b"model")
             hot = hot_identity(model.resolve())
             base = dict(
                 model_path=str(model.resolve()),

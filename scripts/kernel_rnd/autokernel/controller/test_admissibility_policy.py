@@ -25,10 +25,12 @@ class ManifestTests(unittest.TestCase):
 
     def test_tampered_manifest_is_refused(self):
         body = json.loads(A.DEFAULT_POLICY_PATH.read_text())
-        bad = copy.deepcopy(body); bad["iq_serving_resident"] = True
+        bad = copy.deepcopy(body)
+        bad["iq_serving_resident"] = True
         with self.assertRaisesRegex(A.AdmissibilityError, "self-hash"):
             A.validate(bad)
-        bad = copy.deepcopy(body); bad["admissibility_policies"].pop()
+        bad = copy.deepcopy(body)
+        bad["admissibility_policies"].pop()
         bad["manifest_sha256"] = schemas.content_hash(
             {k: v for k, v in bad.items() if k != "manifest_sha256"})
         with self.assertRaisesRegex(A.AdmissibilityError, "six"):
@@ -121,7 +123,8 @@ class ControllerSeamTests(unittest.TestCase):
         with self.assertRaisesRegex(C.DiscoveryControllerError, "lacks the bound"):
             C.enforce_admissibility_before_model_judgment(
                 ok, context={"planner_context": {}}, require_manifest=True)
-        unbound = self.context(); unbound["planner_context"]["admissibility_policy_sha256"] = "0" * 64
+        unbound = self.context()
+        unbound["planner_context"]["admissibility_policy_sha256"] = "0" * 64
         with self.assertRaisesRegex(C.DiscoveryControllerError, "does not bind"):
             C.enforce_admissibility_before_model_judgment(
                 ok, context=unbound, require_manifest=True)

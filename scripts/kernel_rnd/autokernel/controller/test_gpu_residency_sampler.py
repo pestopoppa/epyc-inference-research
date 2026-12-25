@@ -15,29 +15,48 @@ def _stat(parent: int) -> str:
 class Mi210ResidencySamplerTests(unittest.TestCase):
     def test_descendant_kfd_is_attributed_during_capture(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir(); (kfd / "42").mkdir()
-            proc = root / "proc"; (proc / "42").mkdir(parents=True); (proc / "7").mkdir()
-            (proc / "42" / "stat").write_text(_stat(7)); (proc / "7" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("99\n")
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            (kfd / "42").mkdir()
+            proc = root / "proc"
+            (proc / "42").mkdir(parents=True)
+            (proc / "7").mkdir()
+            (proc / "42" / "stat").write_text(_stat(7))
+            (proc / "7" / "stat").write_text(_stat(1))
+            vram = root / "vram"
+            vram.write_text("99\n")
             result = Mi210ResidencySampler(kfd_root=kfd, vram_path=vram, proc_root=proc)(7)
-            self.assertEqual(result.kfd_pids, (42,)); self.assertEqual(result.vram_bytes, 99)
+            self.assertEqual(result.kfd_pids, (42,))
+            self.assertEqual(result.vram_bytes, 99)
             self.assertEqual(result.launcher_pid, 7)
 
     def test_foreign_kfd_refuses(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir(); (kfd / "99").mkdir()
-            proc = root / "proc"; (proc / "99").mkdir(parents=True); (proc / "7").mkdir()
-            (proc / "99" / "stat").write_text(_stat(1)); (proc / "7" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("99\n")
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            (kfd / "99").mkdir()
+            proc = root / "proc"
+            (proc / "99").mkdir(parents=True)
+            (proc / "7").mkdir()
+            (proc / "99" / "stat").write_text(_stat(1))
+            (proc / "7" / "stat").write_text(_stat(1))
+            vram = root / "vram"
+            vram.write_text("99\n")
             with self.assertRaises(ResidencySamplerError):
                 Mi210ResidencySampler(kfd_root=kfd, vram_path=vram, proc_root=proc)(7)
 
     def test_empty_kfd_cannot_launder_aggregate_vram_into_residency(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir()
-            proc = root / "proc"; (proc / "7").mkdir(parents=True)
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            proc = root / "proc"
+            (proc / "7").mkdir(parents=True)
             (proc / "7" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("999\n")
+            vram = root / "vram"
+            vram.write_text("999\n")
             result = Mi210ResidencySampler(kfd_root=kfd, vram_path=vram, proc_root=proc)(7)
             self.assertEqual(result.kfd_pids, (7,))
             self.assertEqual(result.vram_bytes, 0)
@@ -47,8 +66,11 @@ class Mi210ResidencySamplerTests(unittest.TestCase):
         # draining), not a descendant of the sampled child, must NOT crash the
         # proof — the 2026-08-27 self-flagged-KFD bug (pid 964901).
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir()
-            (kfd / "42").mkdir(); (kfd / "55").mkdir()
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            (kfd / "42").mkdir()
+            (kfd / "55").mkdir()
             proc = root / "proc"
             for pid in (42, 55, 7, 9, 100):
                 (proc / str(pid)).mkdir(parents=True)
@@ -58,7 +80,8 @@ class Mi210ResidencySamplerTests(unittest.TestCase):
             (proc / "55" / "stat").write_text(_stat(9))
             (proc / "9" / "stat").write_text(_stat(100))
             (proc / "100" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("99\n")
+            vram = root / "vram"
+            vram.write_text("99\n")
             sampler = Mi210ResidencySampler(kfd_root=kfd, vram_path=vram,
                                             proc_root=proc, owner_root_pid=100)
             result = sampler(7)  # no raise
@@ -67,14 +90,18 @@ class Mi210ResidencySamplerTests(unittest.TestCase):
 
     def test_genuinely_foreign_still_refuses_even_with_owner_root(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir(); (kfd / "999").mkdir()
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            (kfd / "999").mkdir()
             proc = root / "proc"
             for pid in (999, 7, 100):
                 (proc / str(pid)).mkdir(parents=True)
             (proc / "999" / "stat").write_text(_stat(1))  # unrelated tree
             (proc / "7" / "stat").write_text(_stat(100))
             (proc / "100" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("99\n")
+            vram = root / "vram"
+            vram.write_text("99\n")
             sampler = Mi210ResidencySampler(kfd_root=kfd, vram_path=vram,
                                             proc_root=proc, owner_root_pid=100)
             with self.assertRaises(ResidencySamplerError):
@@ -82,11 +109,15 @@ class Mi210ResidencySamplerTests(unittest.TestCase):
 
     def test_wait_until_clear_returns_once_foreign_process_drains(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir()
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
             (kfd / "999").mkdir()  # a foreign holder present initially
-            proc = root / "proc"; (proc / "999").mkdir(parents=True)
+            proc = root / "proc"
+            (proc / "999").mkdir(parents=True)
             (proc / "999" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("0\n")
+            vram = root / "vram"
+            vram.write_text("0\n")
             calls = {"n": 0}
 
             def fake_sleep(_seconds):
@@ -103,10 +134,15 @@ class Mi210ResidencySamplerTests(unittest.TestCase):
 
     def test_wait_until_clear_times_out_on_persistent_foreign(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kfd = root / "kfd"; kfd.mkdir(); (kfd / "999").mkdir()
-            proc = root / "proc"; (proc / "999").mkdir(parents=True)
+            root = Path(directory)
+            kfd = root / "kfd"
+            kfd.mkdir()
+            (kfd / "999").mkdir()
+            proc = root / "proc"
+            (proc / "999").mkdir(parents=True)
             (proc / "999" / "stat").write_text(_stat(1))
-            vram = root / "vram"; vram.write_text("0\n")
+            vram = root / "vram"
+            vram.write_text("0\n")
             clock = {"t": 0.0}
 
             def fake_monotonic():

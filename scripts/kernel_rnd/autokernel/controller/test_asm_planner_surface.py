@@ -93,7 +93,9 @@ class PlannerPrompt(unittest.TestCase):
         package = case.source_package()
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
-            wrapper = root / "codex"; wrapper.write_bytes(b"codex"); wrapper.chmod(0o700)
+            wrapper = root / "codex"
+            wrapper.write_bytes(b"codex")
+            wrapper.chmod(0o700)
             planner = D.CodexPlanner(wrapper=wrapper, environment={"PATH": "/usr/bin"},
                                      reviewed_sources=package)
             assignment = D.AuthoringAssignment("ak-test", "akp-test", "akc-test", "0" * 40, "1" * 40)

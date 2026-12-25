@@ -62,7 +62,8 @@ def build_files(root: Path, label: str) -> tuple[P.BuildIdentity, E.BuildIdentit
 
 
 def plan(root: Path, *, shared_reward: bool = False) -> E.GpuSourceEvidencePlan:
-    root = root.resolve(); root.mkdir(parents=True, exist_ok=True)
+    root = root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
     candidate, candidate_files = build_files(root / "candidate", "candidate")
     anchor, anchor_files = build_files(root / "anchor", "anchor")
     manifest = write_bound(root, "manifest.json", b"sealed manifest", "manifest")
@@ -1026,7 +1027,8 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 reward_binary = current.shared_runtime.measurement_binary.path
                 anchor_hip_dir = current.shared_runtime.anchor_hip_library.path.parent
                 candidate_hip_dir = current.shared_runtime.candidate_hip_library.path.parent
-                def to_dict(self): return split
+                def to_dict(self):
+                    return split
             with mock.patch.object(E.split_runtime_verifier, "verify_split_runtime",
                                    return_value=VerifiedRuntime()):
                 bundle, executors, _claims = self.produce(
@@ -1059,7 +1061,8 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 reward_binary = current.shared_runtime.measurement_binary.path
                 anchor_hip_dir = current.shared_runtime.anchor_hip_library.path.parent
                 candidate_hip_dir = current.shared_runtime.candidate_hip_library.path.parent
-                def to_dict(self): return split
+                def to_dict(self):
+                    return split
             with mock.patch.object(E.split_runtime_verifier, "verify_split_runtime",
                                    return_value=VerifiedRuntime()):
                 _bundle, executors, _claims = self.produce(
@@ -1292,8 +1295,10 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 def poll(self):
                     self.polls += 1
                     return None if self.polls == 1 else 0
-                def wait(self): return 0
-                def terminate(self): raise AssertionError("unexpected terminate")
+                def wait(self):
+                    return 0
+                def terminate(self):
+                    raise AssertionError("unexpected terminate")
 
             child = Child()
             popen = mock.Mock(return_value=child)
@@ -1323,9 +1328,13 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 working_directory=root.resolve(), environment=(("LD_LIBRARY_PATH", "/test/lib"),),
                 runtime_maps_required=True, runtime_maps_context={"sealed": "context"})
             class Child:
-                pid = 9393; polls = 0
-                def poll(self): self.polls += 1; return None if self.polls == 1 else 0
-                def wait(self): return 0
+                pid = 9393
+                polls = 0
+                def poll(self):
+                    self.polls += 1
+                    return None if self.polls == 1 else 0
+                def wait(self):
+                    return 0
             seen = []
             def maps(call, child_pid, sample):
                 seen.append((call.arm, child_pid, sample.kfd_pids, call.runtime_maps_context))
@@ -1350,11 +1359,13 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 runtime_maps_required=True, runtime_maps_context={"sealed": "context"})
 
             class Child:
-                pid = 9394; polls = 0
+                pid = 9394
+                polls = 0
                 def poll(self):
                     self.polls += 1
                     return None if self.polls <= 2 else 0
-                def wait(self): return 0
+                def wait(self):
+                    return 0
 
             attempts = []
             def maps(_call, _child_pid, _sample):
@@ -1384,9 +1395,13 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 runtime_maps_required=True, runtime_maps_context={"sealed": "context"})
 
             class Child:
-                pid = 9395; polls = 0
-                def poll(self): self.polls += 1; return None if self.polls == 1 else 0
-                def wait(self): return 0
+                pid = 9395
+                polls = 0
+                def poll(self):
+                    self.polls += 1
+                    return None if self.polls == 1 else 0
+                def wait(self):
+                    return 0
 
             executor = E.SubprocessCommandExecutor(
                 residency_sampler=lambda pid: E.GpuResidencySample(
@@ -1410,10 +1425,16 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 runtime_maps_required=True, runtime_maps_context={"sealed": "context"})
 
             class Child:
-                pid = 9396; alive = True; terminated = False
-                def poll(self): return None if self.alive else -15
-                def terminate(self): self.terminated = True; self.alive = False
-                def wait(self, timeout=None): return -15
+                pid = 9396
+                alive = True
+                terminated = False
+                def poll(self):
+                    return None if self.alive else -15
+                def terminate(self):
+                    self.terminated = True
+                    self.alive = False
+                def wait(self, timeout=None):
+                    return -15
 
             child = Child()
             executor = E.SubprocessCommandExecutor(
@@ -1438,10 +1459,15 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 working_directory=root.resolve(), environment=(("LD_LIBRARY_PATH", "/test/lib"),),
                 runtime_maps_required=True, runtime_maps_context={"sealed": "context"})
             class Child:
-                pid = 9494; polls = 0
-                def poll(self): self.polls += 1; return None if self.polls == 1 else 0
-                def wait(self, timeout=None): return 0
-                def terminate(self): return None
+                pid = 9494
+                polls = 0
+                def poll(self):
+                    self.polls += 1
+                    return None if self.polls == 1 else 0
+                def wait(self, timeout=None):
+                    return 0
+                def terminate(self):
+                    return None
             executor = E.SubprocessCommandExecutor(
                 residency_sampler=lambda pid: E.GpuResidencySample(
                     observed_monotonic_ns=__import__("time").monotonic_ns(), device_id="mi210_0",
@@ -1465,9 +1491,13 @@ class GpuSourceEvidenceTests(unittest.TestCase):
                 alive = True
                 terminated = False
                 killed = False
-                def poll(self): return None if self.alive else -9
-                def terminate(self): self.terminated = True
-                def kill(self): self.killed = True; self.alive = False
+                def poll(self):
+                    return None if self.alive else -9
+                def terminate(self):
+                    self.terminated = True
+                def kill(self):
+                    self.killed = True
+                    self.alive = False
                 def wait(self, timeout=None):
                     if self.alive and timeout is not None:
                         raise __import__("subprocess").TimeoutExpired("fake", timeout)

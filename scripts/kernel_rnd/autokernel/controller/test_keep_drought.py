@@ -70,7 +70,8 @@ def test_load_rows_read_only(tmp_path):
     INSERT INTO experiments VALUES ('a','2026-01-01','measured_null',0.001,'m');
     INSERT INTO same_code_measurements VALUES ('a','k',0.001,0.7);
     """)
-    con.commit(); con.close()
+    con.commit()
+    con.close()
     rows = kd.load_rows(db)
     assert rows[0]["floor_pct"] == 0.7
     with pytest.raises(sqlite3.OperationalError):
@@ -118,8 +119,10 @@ def test_detection_never_alters_rows_or_a_gate_decision():
     before = copy.deepcopy(rows)
     gate_decision = {"admit": True, "reason": "floor cleared"}
     gate_before = copy.deepcopy(gate_decision)
-    kd.detect(rows, k=3); kd.detect_window_best(rows, k=3)
-    kd.first_firing(rows, k=3); kd.retrodict(rows, k=3)
+    kd.detect(rows, k=3)
+    kd.detect_window_best(rows, k=3)
+    kd.first_firing(rows, k=3)
+    kd.retrodict(rows, k=3)
     assert rows == before and gate_decision == gate_before
 
 

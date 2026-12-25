@@ -167,7 +167,8 @@ class GpuSourceAdapterTests(unittest.TestCase):
             self.assertIn("operation intent must be a regular", recovery.reason)
         with tempfile.TemporaryDirectory() as directory:
             adapter, candidate, authorization, lease, inflight, current, _ = self.setup(directory)
-            root = adapter._root(lease["operation_key"]); root.mkdir(parents=True)
+            root = adapter._root(lease["operation_key"])
+            root.mkdir(parents=True)
             E._seal(root / "intent.json", A._intent_body(
                 operation_key=lease["operation_key"], candidate=candidate,
                 authorization=authorization, lease=lease))
@@ -315,15 +316,20 @@ class GpuSourceAdapterTests(unittest.TestCase):
             self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
             carrier.write_bytes(expected)
 
-            s1 = operation / "runner/s1"; s2 = operation / "runner/s2"
+            s1 = operation / "runner/s1"
+            s2 = operation / "runner/s2"
             s1.rename(s2)
             self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
             s2.rename(s1)
 
             outside = Path(directory) / "hardlinked-decision.json"
-            outside.write_bytes(expected); carrier.unlink(); os.link(outside, carrier)
+            outside.write_bytes(expected)
+            carrier.unlink()
+            os.link(outside, carrier)
             self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
-            carrier.unlink(); outside.unlink(); carrier.write_bytes(expected)
+            carrier.unlink()
+            outside.unlink()
+            carrier.write_bytes(expected)
 
             release_path = operation / "reservation-release.json"
             original_release = release_path.read_bytes()
@@ -379,7 +385,8 @@ class GpuSourceAdapterTests(unittest.TestCase):
                                       encoding="utf-8")
                 self.assertEqual(adapter.reconcile(inflight).status, "ambiguous")
                 extra_path.write_bytes(legitimate_extra)
-            extra_path.unlink(); journal.rmdir()
+            extra_path.unlink()
+            journal.rmdir()
             self.assertEqual(adapter.reconcile(inflight).status, "safe_to_start")
 
     def test_race_after_build_is_resumable_wait_with_zero_gpu_executors(self):
@@ -499,7 +506,8 @@ class GpuSourceAdapterTests(unittest.TestCase):
                 claims.append(claim)
                 return claim
 
-            kfd_root = Path(directory) / "kfd"; kfd_root.mkdir()
+            kfd_root = Path(directory) / "kfd"
+            kfd_root.mkdir()
             manager = F.GpuDiscoveryLease(
                 config=config, mode="allowed_discovery_noise",
                 claim_journal=mock.Mock(), claim_acquirer=acquire,

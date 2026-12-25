@@ -364,17 +364,20 @@ class DeploymentFactoryTests(unittest.TestCase):
         """Every live strategy must parse and preflight both runner stages."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            model = root / "model.gguf"; model.write_bytes(b"model")
+            model = root / "model.gguf"
+            model.write_bytes(b"model")
             def make_build(name, hip_bytes):
                 build_root = root / name
-                bindir = build_root / "bin"; bindir.mkdir(parents=True)
+                bindir = build_root / "bin"
+                bindir.mkdir(parents=True)
                 cache = build_root / "CMakeCache.txt"
                 cache.write_text(
                     "GGML_HIP_GRAPHS:BOOL=ON\n"
                     "GGML_HIP_ROCWMMA_FATTN:BOOL=ON\n"
                     "GGML_HIP_MMQ_MFMA:BOOL=OFF\n", encoding="utf-8")
                 binary = bindir / "llama-bench"
-                binary.write_bytes(b"shared-binary"); binary.chmod(0o755)
+                binary.write_bytes(b"shared-binary")
+                binary.chmod(0o755)
                 versioned = bindir / "libggml-hip.so.0.16.0"
                 versioned.write_bytes(hip_bytes)
                 (bindir / "libggml-hip.so.0").symlink_to(versioned.name)
@@ -953,8 +956,10 @@ class DeploymentFactoryTests(unittest.TestCase):
     def test_window_lease_uses_sealed_arbiter_and_never_probes_cpu_lock(self):
         import tempfile
         with tempfile.TemporaryDirectory() as directory:
-            model = Path(directory) / "model"; model.write_bytes(b"model")
-            kfd_root = Path(directory) / "kfd"; kfd_root.mkdir()
+            model = Path(directory) / "model"
+            model.write_bytes(b"model")
+            kfd_root = Path(directory) / "kfd"
+            kfd_root.mkdir()
             profile = SimpleNamespace(model_path=str(model), model_sha256="a" * 64,
                                       device_id="mi210_0", workload="tg128", calls_per_arm=9,
                                       cold_load_host_bytes=4, worst_case_loads_per_interval=18)
@@ -972,7 +977,8 @@ class DeploymentFactoryTests(unittest.TestCase):
                 campaign_id="ak-test", acquired_at="now")
             class Claim:
                 held = True
-                def receipt(self): return opened
+                def receipt(self):
+                    return opened
                 def release(self):
                     self.held = False
                     return F.replace(opened, released_at="done")
@@ -992,8 +998,11 @@ class DeploymentFactoryTests(unittest.TestCase):
 
     def test_prebuild_kfd_inventory_refuses_foreign_unreadable_and_malformed(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); model = root / "model"; model.write_bytes(b"model")
-            kfd_root = root / "kfd"; kfd_root.mkdir()
+            root = Path(directory)
+            model = root / "model"
+            model.write_bytes(b"model")
+            kfd_root = root / "kfd"
+            kfd_root.mkdir()
             profile = SimpleNamespace(
                 model_path=str(model), model_sha256="a" * 64, device_id="mi210_0",
                 workload="tg128", calls_per_arm=9, cold_load_host_bytes=4,
@@ -1012,8 +1021,11 @@ class DeploymentFactoryTests(unittest.TestCase):
                 campaign_id="ak-test", acquired_at="now")
             class Claim:
                 held = True
-                def receipt(self): return opened
-                def release(self): self.held=False; return F.replace(opened,released_at="done")
+                def receipt(self):
+                    return opened
+                def release(self):
+                    self.held=False
+                    return F.replace(opened,released_at="done")
             acquire = mock.Mock(side_effect=lambda *_args, **_kwargs: Claim())
             decision = SimpleNamespace(
                 mode="cold_serialized", to_dict=lambda:{"decision_sha256":"d"*64})
@@ -1022,16 +1034,19 @@ class DeploymentFactoryTests(unittest.TestCase):
                 config=config, mode="allowed_discovery_noise", claim_journal=mock.Mock(),
                 claim_acquirer=acquire, claim_verifier=lambda _receipt: True,
                 kfd_root=kfd_root)
-            for pid in (42, 7): (kfd_root / str(pid)).mkdir()
+            for pid in (42, 7):
+                (kfd_root / str(pid)).mkdir()
             with mock.patch.object(F.gpu_load_admission,"arbitrate",return_value=decision):
                 busy=lease.admit(candidate,operation_key="e"*64)
             self.assertEqual((busy["admitted"],busy["reason"],busy["foreign_kfd_pids"]),
                              (False,"foreign_kfd_busy",[7,42]))
             acquire.assert_not_called()
-            for pid in (42, 7): (kfd_root / str(pid)).rmdir()
+            for pid in (42, 7):
+                (kfd_root / str(pid)).rmdir()
             with mock.patch.object(F.gpu_load_admission,"arbitrate",return_value=decision):
                 resumed=lease.resume(candidate,busy)
-            self.assertTrue(resumed["admitted"]); acquire.assert_called_once()
+            self.assertTrue(resumed["admitted"])
+            acquire.assert_called_once()
             (kfd_root / "99").mkdir()
             with self.assertRaises(C.ResourceWait) as blocked:
                 lease.reserve("e"*64)
@@ -1040,14 +1055,18 @@ class DeploymentFactoryTests(unittest.TestCase):
                               blocked.exception.receipt["foreign_kfd_pids"]),
                              ("pre_executor_reservation","foreign_kfd_busy",[99]))
             # Only the released prebuild probe was acquired; no outer claim ran.
-            acquire.assert_called_once(); (kfd_root / "99").rmdir()
+            acquire.assert_called_once()
+            (kfd_root / "99").rmdir()
 
-            malformed=kfd_root / "not-a-pid"; malformed.mkdir(); acquire.reset_mock()
+            malformed=kfd_root / "not-a-pid"
+            malformed.mkdir()
+            acquire.reset_mock()
             with mock.patch.object(F.gpu_load_admission,"arbitrate",return_value=decision):
                 invalid=lease.admit(candidate,operation_key="f"*64)
             self.assertEqual((invalid["admitted"],invalid["reason"]),
                              (False,"foreign_kfd_inventory_invalid"))
-            acquire.assert_not_called(); malformed.rmdir()
+            acquire.assert_not_called()
+            malformed.rmdir()
             with mock.patch.object(Path,"iterdir",side_effect=PermissionError("denied")), \
                  mock.patch.object(F.gpu_load_admission,"arbitrate",return_value=decision):
                 unreadable=lease.admit(candidate,operation_key="1"*64)
@@ -1056,7 +1075,8 @@ class DeploymentFactoryTests(unittest.TestCase):
             acquire.assert_not_called()
 
     def test_reservation_cleanup_owns_malformed_verifier_and_retry_failures(self):
-        kfd_directory = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree,kfd_directory)
+        kfd_directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree,kfd_directory)
         kfd_root = Path(kfd_directory)
         opened = F.device_claim.ClaimReceipt(
             claim_id="akd-test", device_id="mi210_0", lock_path="/claim",
@@ -1065,9 +1085,12 @@ class DeploymentFactoryTests(unittest.TestCase):
             campaign_id="ak-test", acquired_at="now")
         class Claim:
             def __init__(self, *, malformed=False, fail_release_once=False):
-                self.malformed = malformed; self.fail_release_once = fail_release_once
-                self.release_calls = 0; self.held = True
-            def receipt(self): return {"bad": True} if self.malformed else opened
+                self.malformed = malformed
+                self.fail_release_once = fail_release_once
+                self.release_calls = 0
+                self.held = True
+            def receipt(self):
+                return {"bad": True} if self.malformed else opened
             def release(self):
                 self.release_calls += 1
                 self.held = False
@@ -1106,8 +1129,10 @@ class DeploymentFactoryTests(unittest.TestCase):
 
     def test_probe_validation_errors_always_release_the_acquired_handle(self):
         with tempfile.TemporaryDirectory() as directory:
-            model = Path(directory) / "model"; model.write_bytes(b"model")
-            kfd_root = Path(directory) / "kfd"; kfd_root.mkdir()
+            model = Path(directory) / "model"
+            model.write_bytes(b"model")
+            kfd_root = Path(directory) / "kfd"
+            kfd_root.mkdir()
             profile = SimpleNamespace(
                 model_path=str(model), model_sha256="a" * 64, device_id="mi210_0",
                 workload="tg128", calls_per_arm=9, cold_load_host_bytes=4,
@@ -1125,9 +1150,16 @@ class DeploymentFactoryTests(unittest.TestCase):
                 holder_boot_id="boot", host="host", purpose="probe",
                 campaign_id="ak-test", acquired_at="now")
             class Probe:
-                def __init__(self, malformed=False): self.malformed=malformed; self.held=True; self.release_calls=0
-                def receipt(self): return {"bad":True} if self.malformed else base
-                def release(self): self.release_calls+=1; self.held=False; return F.replace(base,released_at="done")
+                def __init__(self, malformed=False):
+                    self.malformed=malformed
+                    self.held=True
+                    self.release_calls=0
+                def receipt(self):
+                    return {"bad":True} if self.malformed else base
+                def release(self):
+                    self.release_calls+=1
+                    self.held=False
+                    return F.replace(base,released_at="done")
             decision = SimpleNamespace(mode="cold_serialized",to_dict=lambda:{"decision_sha256":"d"*64})
             for label, probe, verifier in (
                     ("malformed",Probe(True),lambda _receipt:True),
@@ -1135,14 +1167,17 @@ class DeploymentFactoryTests(unittest.TestCase):
                 lease=F.GpuDiscoveryLease(config=config,mode="allowed_discovery_noise",claim_journal=mock.Mock(),claim_acquirer=lambda *_args,probe=probe,**_kwargs:probe,claim_verifier=verifier,kfd_root=kfd_root)
                 with self.subTest(label=label), mock.patch.object(F.gpu_load_admission,"arbitrate",return_value=decision), self.assertRaises(Exception):
                     lease.admit(mock.Mock(source_manifest=mock.Mock(campaign_id="ak-test")),operation_key="f"*64)
-                self.assertFalse(probe.held); self.assertEqual(probe.release_calls,1)
+                self.assertFalse(probe.held)
+                self.assertEqual(probe.release_calls,1)
 
     def test_materialized_builder_preserves_each_operation_and_binds_deployment_authority(self):
         """The build cache key must never replace the controller operation key."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            protected = root / "protected"; protected.mkdir()
-            artifact = protected / "artifact"; artifact.write_bytes(b"frozen")
+            protected = root / "protected"
+            protected.mkdir()
+            artifact = protected / "artifact"
+            artifact.write_bytes(b"frozen")
             bound = F.evidence.BoundInputFile(
                 "production_artifact", artifact,
                 hashlib.sha256(artifact.read_bytes()).hexdigest())

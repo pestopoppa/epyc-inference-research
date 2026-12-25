@@ -1803,9 +1803,11 @@ class SharedRewardRuntime:
                     verifier: Any = split_runtime_verifier.verify_split_runtime) -> "SharedRewardRuntime":
         root.mkdir(parents=True, exist_ok=False)
         anchor_bin, candidate_bin = anchor_build / "bin", candidate_build / "bin"
-        common = root / "common"; common.mkdir()
+        common = root / "common"
+        common.mkdir()
         loaders = {"anchor": root / "anchor-hip", "candidate": root / "candidate-hip"}
-        for path in loaders.values(): path.mkdir()
+        for path in loaders.values():
+            path.mkdir()
         # Both arms execute one full byte-identical non-HIP closure.  Do not
         # put a whole build/bin on LD_LIBRARY_PATH: it would swap the reward
         # path together with the HIP DSO.
@@ -3386,7 +3388,8 @@ class StaticGpuSourceBuilder:
                 correctness_capabilities[arm] = (
                     correctness_binary, _digest(correctness_binary),
                     capability_path, capability_sha)
-            anchor_root = Path(anchor_snapshot.path.path); candidate_root = Path(candidate_snapshot.path.path)
+            anchor_root = Path(anchor_snapshot.path.path)
+            candidate_root = Path(candidate_snapshot.path.path)
             anchor_identity = _identity(root=anchor_root, commit=anchor.commit,
                                         build=Path(by_id["akc-anchor"][1].path))
             candidate_identity = _identity(root=candidate_root, commit=applied.candidate_commit,

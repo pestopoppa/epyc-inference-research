@@ -90,7 +90,8 @@ SOL = {"provider": "codex", "model": "gpt-5.6-sol", "effort": "high", "role": "p
 FABLE5_CRITIC = {"provider": "claude", "model": "claude-fable-5", "effort": "high", "role": "critic"}
 
 
-class DiscoveryControllerError(RuntimeError): pass
+class DiscoveryControllerError(RuntimeError):
+    pass
 
 
 # AK-ADM-1: the six planner-memory limitations enforced as typed policy before
@@ -308,7 +309,8 @@ def _canon(value: object) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
-def _sha(value: object) -> str: return hashlib.sha256(_canon(value)).hexdigest()
+def _sha(value: object) -> str:
+    return hashlib.sha256(_canon(value)).hexdigest()
 
 
 def _emit_observational_telemetry(
@@ -370,8 +372,10 @@ def _validated_resource_wait(exc: ResourceWait, operation_key: str) -> dict[str,
                     != (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_nlink)):
                 raise DiscoveryControllerError("resource wait stage receipt changed while read")
         except BaseException:
-            try: os.close(descriptor)
-            except OSError: pass
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
             raise
         if hashlib.sha256(raw).hexdigest() != expected:
             raise DiscoveryControllerError("resource wait stage receipt hash changed")
@@ -414,17 +418,23 @@ def _atomic(path: Path, value: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     with tmp.open("x", encoding="utf-8") as f:
-        f.write(json.dumps(value, sort_keys=True, indent=2) + "\n"); f.flush(); os.fsync(f.fileno())
+        f.write(json.dumps(value, sort_keys=True, indent=2) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
     directory = os.open(path.parent, os.O_DIRECTORY)
-    try: os.fsync(directory)
-    finally: os.close(directory)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def _atomic_text(path: Path, text: str) -> None:
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     with tmp.open("w", encoding="utf-8") as f:
-        f.write(text); f.flush(); os.fsync(f.fileno())
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
 
 
@@ -433,11 +443,13 @@ def sealed_roster() -> dict[str, Any]:
 
 
 def _require_roster(value: Mapping[str, Any]) -> None:
-    if dict(value) != sealed_roster(): raise DiscoveryControllerError("runtime roster is not exact Sol planner + Claude Fable 5 critic")
+    if dict(value) != sealed_roster():
+        raise DiscoveryControllerError("runtime roster is not exact Sol planner + Claude Fable 5 critic")
 
 def _require_runtime(value: Mapping[str, Any]) -> None:
     required={"kind","docker_path","docker_sha256","image_id","codex_native_sha256","code_mode_host_sha256","ca_certificate_sha256","writable_host_binds","host_network_mode"}
-    if set(value) != required or value.get("kind")!="docker_workspace_bind_only" or value.get("host_network_mode")!="docker_bridge" or value.get("writable_host_binds") != ["/workspace"] or not all(isinstance(value.get(k),str) and value[k] for k in required-{"writable_host_binds"}): raise DiscoveryControllerError("Codex runtime attestation is incomplete or unsealed")
+    if set(value) != required or value.get("kind")!="docker_workspace_bind_only" or value.get("host_network_mode")!="docker_bridge" or value.get("writable_host_binds") != ["/workspace"] or not all(isinstance(value.get(k),str) and value[k] for k in required-{"writable_host_binds"}):
+        raise DiscoveryControllerError("Codex runtime attestation is incomplete or unsealed")
 
 
 def _require_claude_runtime(value: Mapping[str, Any]) -> None:
@@ -457,7 +469,8 @@ def _require_claude_runtime(value: Mapping[str, Any]) -> None:
 
 
 def _text(value: object, label: str) -> str:
-    if not isinstance(value, str) or not value.strip() or "\0" in value: raise DiscoveryControllerError(f"{label} must be non-empty text")
+    if not isinstance(value, str) or not value.strip() or "\0" in value:
+        raise DiscoveryControllerError(f"{label} must be non-empty text")
     return value.strip()
 
 
@@ -614,11 +627,17 @@ class PlannedCandidate:
     experiment_intent: GpuSourceExperimentIntent | None = None
 
     def __post_init__(self) -> None:
-        _text(self.hypothesis_id, "hypothesis_id"); _text(self.statement, "statement"); _text(self.falsifier, "falsifier")
-        if not self.hypothesis_id.startswith("akh-"): raise DiscoveryControllerError("hypothesis_id must start akh-")
-        if not isinstance(self.regime, Mapping) or not isinstance(self.proposal, Mapping): raise DiscoveryControllerError("candidate regime and proposal must be mappings")
-        if not isinstance(self.source_manifest, source_candidate.SourcePatchManifest): raise DiscoveryControllerError("candidate requires typed SourcePatchManifest")
-        if not HASH.fullmatch(self.source_manifest_sha256): raise DiscoveryControllerError("source manifest hash is required")
+        _text(self.hypothesis_id, "hypothesis_id")
+        _text(self.statement, "statement")
+        _text(self.falsifier, "falsifier")
+        if not self.hypothesis_id.startswith("akh-"):
+            raise DiscoveryControllerError("hypothesis_id must start akh-")
+        if not isinstance(self.regime, Mapping) or not isinstance(self.proposal, Mapping):
+            raise DiscoveryControllerError("candidate regime and proposal must be mappings")
+        if not isinstance(self.source_manifest, source_candidate.SourcePatchManifest):
+            raise DiscoveryControllerError("candidate requires typed SourcePatchManifest")
+        if not HASH.fullmatch(self.source_manifest_sha256):
+            raise DiscoveryControllerError("source manifest hash is required")
         # Planner-owned effect fields are structurally impossible.
         if any("effect" in str(key).lower() or "result" in str(key).lower() for key in self.proposal):
             raise DiscoveryControllerError("planner proposal may not carry measured result fields")
@@ -629,7 +648,8 @@ class Critique:
     decision: str
     reason: str
     def __post_init__(self) -> None:
-        if self.decision not in {"accept", "reject", "revise"}: raise DiscoveryControllerError("critic decision must be accept, reject, or revise")
+        if self.decision not in {"accept", "reject", "revise"}:
+            raise DiscoveryControllerError("critic decision must be accept, reject, or revise")
         _text(self.reason, "critic reason")
 
 
@@ -670,7 +690,8 @@ class SealedScreen:
     graphs_on_receipt_sha256: str | None = None
 
     def __post_init__(self) -> None:
-        if self.classification not in {"candidate", "screened_out", "inconclusive", "failed", "top_k_replicated_candidate", "replicated_but_subadditive"}: raise DiscoveryControllerError("unknown screen class")
+        if self.classification not in {"candidate", "screened_out", "inconclusive", "failed", "top_k_replicated_candidate", "replicated_but_subadditive"}:
+            raise DiscoveryControllerError("unknown screen class")
         if (isinstance(self.effect_fraction, bool)
                 or not isinstance(self.effect_fraction, (int, float))
                 or not math.isfinite(float(self.effect_fraction))):
@@ -688,7 +709,8 @@ class SealedScreen:
                 != float(self.target_runtime_effect_fraction)):
             raise DiscoveryControllerError(
                 "primary screen effect must be the target-runtime effect")
-        if not self.candidate_only or self.promotion_claim: raise DiscoveryControllerError("discovery screen must remain nonpromotable")
+        if not self.candidate_only or self.promotion_claim:
+            raise DiscoveryControllerError("discovery screen must remain nonpromotable")
         receipts = (
             self.build_identity_sha256, self.correctness_receipt_sha256,
             self.attribution_receipt_sha256,
@@ -710,7 +732,8 @@ class SealedScreen:
                 ("materialized", "built", "correctness", "attribution")}:
             raise DiscoveryControllerError("screen did not prove the required fail-closed stage order")
         for value in (self.result_sha256, self.baseline_sha256, self.source_proof_sha256, self.dispatch_proof_sha256):
-            if not HASH.fullmatch(value): raise DiscoveryControllerError("sealed result requires evidence hashes")
+            if not HASH.fullmatch(value):
+                raise DiscoveryControllerError("sealed result requires evidence hashes")
         if self.series_key is not None and not HASH.fullmatch(self.series_key):
             raise DiscoveryControllerError("screen series key must be a sealed hash")
         # JSON recovery naturally turns a tuple into a list; normalize it at
@@ -727,24 +750,33 @@ class SealedScreen:
 
 
 class Planner(Protocol):
-    def attest(self) -> Mapping[str, Any]: ...
+    def attest(self) -> Mapping[str, Any]:
+        ...
     def plan(self, *, context: Mapping[str, Any], workspace: Path,
-             checkpoint_path: Path | None = None) -> PlannedCandidate: ...
+             checkpoint_path: Path | None = None) -> PlannedCandidate:
+        ...
     def resume_plan(self, *, context: Mapping[str, Any],
-                    workspace: Path, checkpoint_path: Path) -> PlannedCandidate: ...
+                    workspace: Path, checkpoint_path: Path) -> PlannedCandidate:
+        ...
 
 class Critic(Protocol):
-    def attest(self) -> Mapping[str, Any]: ...
-    def review(self, candidate: PlannedCandidate, *, context: Mapping[str, Any], workspace: Path) -> Critique: ...
+    def attest(self) -> Mapping[str, Any]:
+        ...
+    def review(self, candidate: PlannedCandidate, *, context: Mapping[str, Any], workspace: Path) -> Critique:
+        ...
 
 class Lease(Protocol):
-    def admit(self, candidate: PlannedCandidate, *, operation_key: str) -> Mapping[str, Any]: ...
+    def admit(self, candidate: PlannedCandidate, *, operation_key: str) -> Mapping[str, Any]:
+        ...
     def resume(self, candidate: PlannedCandidate,
-               stale_permit: Mapping[str, Any]) -> Mapping[str, Any]: ...
+               stale_permit: Mapping[str, Any]) -> Mapping[str, Any]:
+        ...
 
 class Screener(Protocol):
-    def screen(self, candidate: PlannedCandidate, authorization: hypotheses.ClaimAuthorization, lease: Mapping[str, Any]) -> SealedScreen: ...
-    def reconcile(self, inflight: Mapping[str, Any]) -> "Recovery": ...
+    def screen(self, candidate: PlannedCandidate, authorization: hypotheses.ClaimAuthorization, lease: Mapping[str, Any]) -> SealedScreen:
+        ...
+    def reconcile(self, inflight: Mapping[str, Any]) -> "Recovery":
+        ...
 
 @dataclass(frozen=True)
 class Recovery:
@@ -845,7 +877,9 @@ class ReviewedSourcePackage:
             target = root.joinpath(*PurePosixPath(item.relative_path).parts)
             target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
             with target.open("xb") as handle:
-                handle.write(item.content); handle.flush(); os.fsync(handle.fileno())
+                handle.write(item.content)
+                handle.flush()
+                os.fsync(handle.fileno())
             target.chmod(0o400)
             if (target.is_symlink() or target.stat().st_nlink != 1
                     or hashlib.sha256(target.read_bytes()).hexdigest() != item.sha256):
@@ -854,7 +888,9 @@ class ReviewedSourcePackage:
         encoded = self._manifest_bytes()
         manifest_path = root / "source-package.json"
         with manifest_path.open("xb") as handle:
-            handle.write(encoded); handle.flush(); os.fsync(handle.fileno())
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
         manifest_path.chmod(0o400)
         self.revalidate_materialized(workspace)
         return manifest
@@ -1020,7 +1056,8 @@ class CodexPlanner:
                 != self.actor_launcher_sha256):
             raise DiscoveryControllerError("sealed Codex planner launcher/argv policy changed")
         return current
-    def attest(self) -> Mapping[str, Any]: return {**SOL, "runtime": self._runtime()}
+    def attest(self) -> Mapping[str, Any]:
+        return {**SOL, "runtime": self._runtime()}
 
     def _planner_catalog(self) -> dict[str, Any]:
         """Return the actor-visible projection of reviewed template authority.
@@ -1464,7 +1501,8 @@ class ClaudeCritic:
                 != self.actor_launcher_sha256):
             raise DiscoveryControllerError("sealed Claude critic launcher/argv policy changed")
         return current
-    def attest(self) -> Mapping[str, Any]: return {**FABLE5_CRITIC, "runtime": self._runtime()}
+    def attest(self) -> Mapping[str, Any]:
+        return {**FABLE5_CRITIC, "runtime": self._runtime()}
     def review(self, candidate: PlannedCandidate, *, context: Mapping[str, Any], workspace: Path) -> Critique:
         manifest = candidate.source_manifest
         if len(manifest.patch_text.encode("utf-8")) > 65536:
@@ -1547,11 +1585,16 @@ class ClaudeCritic:
 
 
 def _read_object(path: Path, root: Path) -> dict[str, Any]:
-    try: path.resolve().relative_to(root.resolve())
-    except ValueError as exc: raise DiscoveryControllerError("actor artifact escaped workspace") from exc
-    try: value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc: raise DiscoveryControllerError(f"invalid actor artifact {path.name}") from exc
-    if not isinstance(value, dict): raise DiscoveryControllerError("actor artifact must be object")
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError as exc:
+        raise DiscoveryControllerError("actor artifact escaped workspace") from exc
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DiscoveryControllerError(f"invalid actor artifact {path.name}") from exc
+    if not isinstance(value, dict):
+        raise DiscoveryControllerError("actor artifact must be object")
     return value
 
 
@@ -1618,7 +1661,8 @@ def _load_planner_manifest(path: Path) -> source_candidate.SourcePatchManifest:
 def _load_plan(path: Path, root: Path, *, assignment: AuthoringAssignment | None = None) -> PlannedCandidate:
     value = _read_planner_object(path, root)
     allowed = {"hypothesis_id", "statement", "falsifier", "regime", "proposal", "source_manifest_path", "experiment_intent"}
-    if set(value) not in (allowed, allowed - {"experiment_intent"}): raise PlannerOutputRefusal("planner output schema mismatch")
+    if set(value) not in (allowed, allowed - {"experiment_intent"}):
+        raise PlannerOutputRefusal("planner output schema mismatch")
     intent_raw = value.pop("experiment_intent", None)
     if intent_raw is not None:
         allowed_intent = {"template_id", "target_surface", "target_symbol", "correctness_id", "dispatch_id", "expected_dispatch", "load_mode_recommendation"}
@@ -1951,7 +1995,8 @@ class GpuSourceScreener:
         graphs_off_path, _graphs_off = run_stage(args, graph_mode="off")
         result_path, raw = run_stage(target_args, graph_mode="on")
         projection = autokernel_progression._gpu_screen(result_path, raw)
-        if projection is None: raise DiscoveryControllerError("GPU result failed canonical progression validation")
+        if projection is None:
+            raise DiscoveryControllerError("GPU result failed canonical progression validation")
         target_effect = float(raw["median_relative"])
         c6_ref = (bundle.correctness.get("body", {}).get("c6_correctness")
                   if isinstance(bundle.correctness, Mapping) else None)
@@ -2130,13 +2175,20 @@ class ControllerConfig:
 
 class DurableState:
     def __init__(self, root: Path) -> None:
-        self.root=root; self.book=journal.Journal(str(root / "journal")); self.book.initialize(); self.path=root / "state.json"
+        self.root=root
+        self.book=journal.Journal(str(root / "journal"))
+        self.book.initialize()
+        self.path=root / "state.json"
     def load(self) -> dict[str, Any]:
-        if not self.path.exists(): return {"schema": SCHEMA, "authority": AUTHORITY, "roster": sealed_roster(), "iterations": [], "next": 1, "scientific_attempts": 0, "complete": False}
-        value=_read_object(self.path, self.root); _require_roster(value.get("roster", {}))
-        if value.get("schema") != SCHEMA or value.get("authority") != AUTHORITY: raise DiscoveryControllerError("wrong controller journal")
+        if not self.path.exists():
+            return {"schema": SCHEMA, "authority": AUTHORITY, "roster": sealed_roster(), "iterations": [], "next": 1, "scientific_attempts": 0, "complete": False}
+        value=_read_object(self.path, self.root)
+        _require_roster(value.get("roster", {}))
+        if value.get("schema") != SCHEMA or value.get("authority") != AUTHORITY:
+            raise DiscoveryControllerError("wrong controller journal")
         declared=value.get("state_sha256")
-        if not isinstance(declared,str) or declared != _sha({k:v for k,v in value.items() if k!="state_sha256"}): raise DiscoveryControllerError("durable controller state hash mismatch")
+        if not isinstance(declared,str) or declared != _sha({k:v for k,v in value.items() if k!="state_sha256"}):
+            raise DiscoveryControllerError("durable controller state hash mismatch")
         return value
     def save(self, state: dict[str, Any], phase: str, *, reason: str | None = None) -> None:
         state["updated_at"] = _now()
@@ -2152,7 +2204,8 @@ class DurableState:
         try:
             fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            handle.close(); raise DiscoveryControllerError("another discovery controller owns this output root") from exc
+            handle.close()
+            raise DiscoveryControllerError("another discovery controller owns this output root") from exc
         return handle
 
 
@@ -2202,7 +2255,8 @@ def _recall_experiments(state: Mapping[str, Any],
 
 
 def _memory_block(tracker: hypotheses.HypothesisTracker, turn: int) -> Mapping[str, Any]:
-    ledger=do_not_repeat.compile_for_tracker(tracker); return do_not_repeat.planner_round_block(tracker, ledger, round_id=f"discovery-{turn}")
+    ledger=do_not_repeat.compile_for_tracker(tracker)
+    return do_not_repeat.planner_round_block(tracker, ledger, round_id=f"discovery-{turn}")
 
 
 def _ensure_question(tracker: hypotheses.HypothesisTracker, item: PlannedCandidate,
@@ -2231,14 +2285,17 @@ def _ensure_question(tracker: hypotheses.HypothesisTracker, item: PlannedCandida
                 "portfolio candidate regime disagrees with its controller-owned mechanism")
         regime["mechanism"] = mechanism
     question=hypotheses.Hypothesis(hypothesis_id=item.hypothesis_id, statement=item.statement, falsifier=item.falsifier, origin=hypotheses.ORIGIN_PLANNER, author="gpt-5.6-sol", regime=regime, source={"manifest_sha256":item.source_manifest_sha256})
-    try: tracker.open_hypothesis(question)
-    except hypotheses.HypothesisAlreadyTracked: pass
+    try:
+        tracker.open_hypothesis(question)
+    except hypotheses.HypothesisAlreadyTracked:
+        pass
 
 def _record_attempt_once(tracker: hypotheses.HypothesisTracker, item: PlannedCandidate, proposal_id: str, result: SealedScreen) -> None:
     ref=f"sha256:{result.result_sha256}"
     for event in tracker.read().events:
         attempt=event.payload.get("attempt") if event.kind==hypotheses.EVENT_ATTEMPTED else None
-        if isinstance(attempt,Mapping) and attempt.get("hypothesis_id")==item.hypothesis_id and ref in attempt.get("refs",[]): return
+        if isinstance(attempt,Mapping) and attempt.get("hypothesis_id")==item.hypothesis_id and ref in attempt.get("refs",[]):
+            return
     tracker.note_attempt(item.hypothesis_id,proposal_id=proposal_id,disposition=result.classification,bears_on_falsifier=True,note=f"sealed screen {result.result_sha256}; effect={result.effect_fraction:.9g}",refs=(ref,))
 
 
@@ -2625,11 +2682,13 @@ def _pending_item(item: PlannedCandidate) -> dict[str, Any]:
 
 def _restore_pending(value: Mapping[str, Any]) -> PlannedCandidate:
     raw=value.get("candidate")
-    if not isinstance(raw,Mapping) or not isinstance(raw.get("manifest"),Mapping): raise DiscoveryControllerError("pending candidate is missing sealed manifest")
+    if not isinstance(raw,Mapping) or not isinstance(raw.get("manifest"),Mapping):
+        raise DiscoveryControllerError("pending candidate is missing sealed manifest")
     m=raw["manifest"]
     try:
         manifest=source_candidate.SourcePatchManifest(campaign_id=m["campaign_id"],proposal_id=m["proposal_id"],candidate_id=m["candidate_id"],source_tree=m["source_tree"],production_base_commit=m["production_base_commit"],instrument_commit=m["instrument_commit"],change_class=m["change_class"],declared_files=tuple(m["declared_files"]),declared_symbols={k:tuple(v) for k,v in m["declared_symbols"].items()},mechanism_id=m["mechanism_id"],patch_sha256=m["patch_sha256"],patch_bytes=base64.b64decode(m["patch_base64"],validate=True))
-    except (KeyError,TypeError,ValueError,source_candidate.SourceCandidateError) as exc: raise DiscoveryControllerError("pending candidate manifest is invalid") from exc
+    except (KeyError,TypeError,ValueError,source_candidate.SourceCandidateError) as exc:
+        raise DiscoveryControllerError("pending candidate manifest is invalid") from exc
     try:
         raw_bytes=base64.b64decode(raw.get("manifest_raw_base64",""),validate=True)
     except (TypeError, ValueError) as exc:
@@ -2693,14 +2752,20 @@ def _append_nomination(root: Path, item: PlannedCandidate, result: SealedScreen,
             or result.series_effect_fraction < threshold
             or result.classification != "top_k_replicated_candidate"):
         return
-    path=root / "promotion-queue.jsonl"; lock=root / "promotion-queue.lock"; key=_sha({"result":result.result_sha256,"manifest":item.source_manifest_sha256})
+    path=root / "promotion-queue.jsonl"
+    lock=root / "promotion-queue.lock"
+    key=_sha({"result":result.result_sha256,"manifest":item.source_manifest_sha256})
     row={"schema":"epyc.autokernel.discovery_nomination.v1","idempotency_key":key,"receipt_path":result.receipt_path,"result_sha256":result.result_sha256,"source_manifest_sha256":item.source_manifest_sha256,"effect_fraction":result.effect_fraction,"series_effect_fraction":result.series_effect_fraction,"threshold":threshold,"promotion_claim":False,"operator_decision_required":True,"authority":AUTHORITY}
     lock.parent.mkdir(parents=True,exist_ok=True)
     with lock.open("a+") as guard:
         fcntl.flock(guard.fileno(),fcntl.LOCK_EX)
         existing=path.read_text() if path.exists() else ""
-        if key in existing: return
-        with path.open("a",encoding="utf-8") as f: f.write(json.dumps(row,sort_keys=True)+"\n"); f.flush(); os.fsync(f.fileno())
+        if key in existing:
+            return
+        with path.open("a",encoding="utf-8") as f:
+            f.write(json.dumps(row,sort_keys=True)+"\n")
+            f.flush()
+            os.fsync(f.fileno())
 
 
 def _write_projection(root: Path) -> None:
@@ -4131,11 +4196,13 @@ def run_controller(config: ControllerConfig, *, planner: Planner, critic: Critic
     _require_runtime(planner_attestation["runtime"])
     _require_claude_runtime(critic_attestation["runtime"])
     _require_roster(sealed_roster())
-    store=DurableState(config.output_root); lock=store.run_lock()
+    store=DurableState(config.output_root)
+    lock=store.run_lock()
     try:
         return _run_controller_locked(config,planner=planner,critic=critic,screener=screener,lease=lease,store=store)
     finally:
-        fcntl.flock(lock.fileno(),fcntl.LOCK_UN); lock.close()
+        fcntl.flock(lock.fileno(),fcntl.LOCK_UN)
+        lock.close()
 
 def _seed_champion_if_absent(config: ControllerConfig, store: DurableState,
                              state: dict[str, Any]) -> None:
@@ -4227,12 +4294,16 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
     _validate_infrastructure_ambiguities(state)
     # A completed state is an acknowledged terminal checkpoint.  Re-entering it
     # must be a read, not another executor opportunity or a timestamp rewrite.
-    if state["complete"]: return state
+    if state["complete"]:
+        return state
     _bind_scientific_attempt_counter(state)
     tracker=_tracker(store)
     if state.get("inflight") is not None:
         precompute_refused = False
-        inflight=state["inflight"]; item=_restore_pending({"candidate":inflight["candidate"]}); authorization=hypotheses.ClaimAuthorization.from_dict(inflight["authorization"]); permit=inflight["lease"]
+        inflight=state["inflight"]
+        item=_restore_pending({"candidate":inflight["candidate"]})
+        authorization=hypotheses.ClaimAuthorization.from_dict(inflight["authorization"])
+        permit=inflight["lease"]
         inflight_row = dict(inflight["row"])
         _revalidate_portfolio_checkpoint(config, item, inflight_row)
         _require_unattempted_checkpoint(
@@ -4243,10 +4314,12 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 and inflight_row != dict(inflight["row"])):
             raise DiscoveryControllerError(
                 "inflight DNR outcomes differ from durable authorization")
-        if isinstance(inflight.get("result"),Mapping): result=SealedScreen(**inflight["result"])
+        if isinstance(inflight.get("result"),Mapping):
+            result=SealedScreen(**inflight["result"])
         else:
             reconcile=getattr(screener,"reconcile",None)
-            if not callable(reconcile): raise DiscoveryControllerError("inflight operation has no reconciliation adapter")
+            if not callable(reconcile):
+                raise DiscoveryControllerError("inflight operation has no reconciliation adapter")
             recovery=reconcile(inflight)
             if not isinstance(recovery, Recovery) or recovery.status == "ambiguous":
                 # An inflight operation we cannot reconcile is ONE LOST ATTEMPT,
@@ -4296,7 +4369,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     raise DiscoveryControllerError("safe inflight recovery lacks resource re-admission")
                 fresh_permit=resume(item,permit)
                 if not bool(fresh_permit.get("admitted")):
-                    row=dict(inflight["row"]); row.update(
+                    row=dict(inflight["row"])
+                    row.update(
                         status="waiting_resource",lease=dict(fresh_permit))
                     state.pop("inflight",None)
                     state["pending"]={
@@ -4310,7 +4384,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     return state
                 fresh_permit={**dict(fresh_permit),
                               "repetition":permit.get("repetition")}
-                inflight["lease"]=fresh_permit; permit=fresh_permit
+                inflight["lease"]=fresh_permit
+                permit=fresh_permit
                 store.save(state,"pre_screen_reacquired")
                 try:
                     result=screener.screen(item,authorization,permit)
@@ -4325,7 +4400,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     wait_receipt=_validated_resource_wait(
                         exc,str(inflight["operation_key"]))
                     _require_safe_resource_wait_recovery(screener,inflight)
-                    row=dict(inflight["row"]); row.update(
+                    row=dict(inflight["row"])
+                    row.update(
                         status="waiting_resource",lease=wait_receipt)
                     state.pop("inflight",None)
                     state["pending"]={
@@ -4353,10 +4429,13 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                     store.save(state, exc.disposition)
                     precompute_refused = True
         if not precompute_refused:
-            if not isinstance(result,SealedScreen): raise DiscoveryControllerError("inflight recovery produced no sealed result")
-            row=dict(inflight["row"]); policy=row.get("portfolio_decision_policy")
+            if not isinstance(result,SealedScreen):
+                raise DiscoveryControllerError("inflight recovery produced no sealed result")
+            row=dict(inflight["row"])
+            policy=row.get("portfolio_decision_policy")
             row["operation_key"] = inflight["operation_key"]
-            result=_classified_result(state,item,result,policy); row.update(
+            result=_classified_result(state,item,result,policy)
+            row.update(
                 _screen_iteration_fields(
                     result, repetition=int(inflight["lease"].get(
                         "repetition", 2 if inflight.get("confirmation") else 1))))
@@ -4364,10 +4443,18 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 config, item, result, row,
                 confirmation=bool(inflight.get("confirmation")))
             _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
-            state.pop("inflight",None); state.pop("pending",None); state["iterations"].append(row)
+            state.pop("inflight",None)
+            state.pop("pending",None)
+            state["iterations"].append(row)
             if isinstance(row.get("portfolio_hypothesis_id"), str):
                 _record_attempted_candidate_identity(state, row)
-            state["scientific_attempts"]=_derived_scientific_attempts(state); _apply_portfolio_outcome(state,row); state["next"]+=1; _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations); _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold)); _write_projection(config.evidence_root or config.output_root); store.save(state,"recovered_screen")
+            state["scientific_attempts"]=_derived_scientific_attempts(state)
+            _apply_portfolio_outcome(state,row)
+            state["next"]+=1
+            _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
+            _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
+            _write_projection(config.evidence_root or config.output_root)
+            store.save(state,"recovered_screen")
     while (not state["complete"]
            and (state["scientific_attempts"] < config.max_iterations
                 if config.hypothesis_portfolio is not None
@@ -4427,7 +4514,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
             workspace=Path(temp)
             pending_phase = pending.get("phase") if isinstance(pending, Mapping) else None
             if pending is not None and pending_phase == "critic_pending":
-                item=_restore_pending(pending); row=dict(pending["row"])
+                item=_restore_pending(pending)
+                row=dict(pending["row"])
                 _revalidate_portfolio_checkpoint(config, item, row)
                 _require_unattempted_checkpoint(
                     state, row,
@@ -4443,11 +4531,13 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 row["critic"]=asdict(review)
                 if review.decision != "accept":
                     row["status"]="critic_"+review.decision
-                    state.pop("pending", None); state["iterations"].append(row)
+                    state.pop("pending", None)
+                    state["iterations"].append(row)
                     _apply_portfolio_outcome(state,row)
                     _note_portfolio_authoring_failure(state, row)
                     state["next"]+=1
-                    store.save(state,"critic_refused"); continue
+                    store.save(state,"critic_refused")
+                    continue
                 state["pending"]={
                     "phase":"critic_complete", "row":row,
                     "candidate":pending["candidate"],
@@ -4456,7 +4546,9 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 store.save(state,"critic_checkpointed")
                 continue
             if pending is not None:
-                item=_restore_pending(pending); row=dict(pending["row"]); review=Critique(**row["critic"])
+                item=_restore_pending(pending)
+                row=dict(pending["row"])
+                review=Critique(**row["critic"])
                 _revalidate_portfolio_checkpoint(config, item, row)
                 _require_unattempted_checkpoint(
                     state, row,
@@ -4633,7 +4725,13 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 store.save(state,"planner_checkpointed")
                 continue
             if review.decision != "accept":
-                row["status"]="critic_"+review.decision; state["iterations"].append(row); _apply_portfolio_outcome(state,row); _note_portfolio_authoring_failure(state,row); state["next"]+=1; store.save(state,"critic_refused"); continue
+                row["status"]="critic_"+review.decision
+                state["iterations"].append(row)
+                _apply_portfolio_outcome(state,row)
+                _note_portfolio_authoring_failure(state,row)
+                state["next"]+=1
+                store.save(state,"critic_refused")
+                continue
             if pending_phase == "critic_complete":
                 _ensure_question(
                     tracker, item,
@@ -4646,16 +4744,32 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 except hypotheses.RepeatsAReceiptedNegative as exc:
                     row.update(campaign_ledger_dnr_outcome=schemas.FAIL,
                                campaign_ledger_dnr_reasons=[str(exc)],
-                               status="authorization_refused",reason=str(exc)); state.pop("pending",None); state["iterations"].append(row); _apply_portfolio_outcome(state,row); _note_portfolio_authoring_failure(state,row); state["next"]+=1; store.save(state,"authorization_refused"); continue
+                               status="authorization_refused",reason=str(exc))
+                    state.pop("pending",None)
+                    state["iterations"].append(row)
+                    _apply_portfolio_outcome(state,row)
+                    _note_portfolio_authoring_failure(state,row)
+                    state["next"]+=1
+                    store.save(state,"authorization_refused")
+                    continue
                 except hypotheses.HypothesisError as exc:
-                    row.update(status="authorization_refused",reason=str(exc)); state.pop("pending",None); state["iterations"].append(row); _apply_portfolio_outcome(state,row); _note_portfolio_authoring_failure(state,row); state["next"]+=1; store.save(state,"authorization_refused"); continue
+                    row.update(status="authorization_refused",reason=str(exc))
+                    state.pop("pending",None)
+                    state["iterations"].append(row)
+                    _apply_portfolio_outcome(state,row)
+                    _note_portfolio_authoring_failure(state,row)
+                    state["next"]+=1
+                    store.save(state,"authorization_refused")
+                    continue
             if config.dry_run:
                 # The dry-run still proves exact Sol/Terra actor attestation,
                 # plan schema, critic binding, and DNR authorization.  It
                 # deliberately never asks for a resource lease or starts a
                 # source build, correctness, attribution, or model call.
                 row.update(status="dry_run_authorized", authorization=authorization.to_dict())
-                state.pop("pending", None); state["iterations"].append(row); _apply_portfolio_outcome(state,row)
+                state.pop("pending", None)
+                state["iterations"].append(row)
+                _apply_portfolio_outcome(state,row)
                 dry_hypothesis = row.get("portfolio_hypothesis_id")
                 if isinstance(dry_hypothesis, str):
                     state.setdefault("portfolio_validations", {})[dry_hypothesis] = {
@@ -4692,7 +4806,10 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 # Waiting is durable but is not an experiment and cannot spend an
                 # iteration budget.  Planning/critique may continue elsewhere;
                 # this exact candidate is retried only after a new lease admits it.
-                row.update(status="waiting_resource",lease=dict(permit)); state["pending"]={"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}; store.save(state,"waiting_resource"); break
+                row.update(status="waiting_resource",lease=dict(permit))
+                state["pending"]={"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
+                store.save(state,"waiting_resource")
+                break
             # The governed GPU adapter owns an operation-key-bound receipt
             # namespace.  It refuses an unkeyed lease, making recovery and
             # result reconciliation refer to the same durable operation.
@@ -4702,7 +4819,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
             state.pop("pending",None)
             state["inflight"]={"operation_key":operation_key,"row":row,"candidate":_pending_item(item),"authorization":authorization.to_dict(),"lease":dict(permit),"confirmation":bool(pending and pending.get("confirmation")),"parent_authorization":pending.get("parent_authorization") if pending else None,"infrastructure_retry_epoch":retry_epoch}
             store.save(state,"pre_screen_intent")
-            try: result=screener.screen(item,authorization,permit)
+            try:
+                result=screener.screen(item,authorization,permit)
             except ResumableScreenInterruption as exc:
                 state["inflight"]["interruption"] = {
                     "type": type(exc).__name__, "message": str(exc),
@@ -4724,7 +4842,8 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 break
             except PrecomputeScreenRefusal as exc:
                 _record_precompute_refusal(state, row, exc)
-                store.save(state,"screen_refused"); continue
+                store.save(state,"screen_refused")
+                continue
             except GovernedStageRefusal as exc:
                 _record_governed_stage_refusal(state, row, exc)
                 store.save(state, exc.disposition)
@@ -4737,9 +4856,11 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
                 state["inflight"]["exception"]={"type":type(exc).__name__,"message":str(exc)}
                 store.save(state,"screen_ambiguous")
                 raise
-            state["inflight"]["result"]=asdict(result); store.save(state,"post_screen_result")
+            state["inflight"]["result"]=asdict(result)
+            store.save(state,"post_screen_result")
             policy=row.get("portfolio_decision_policy")
-            result=_classified_result(state,item,result,policy); row.update(
+            result=_classified_result(state,item,result,policy)
+            row.update(
                 _screen_iteration_fields(result, repetition=repetition))
             _apply_c6_admission(
                 config, item, result, row,
@@ -4747,10 +4868,18 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
             # Record the measured disposition before exposing it to the next
             # planner context.  This is the only source of repeat suppression.
             _record_attempt_once(tracker,item,str(item.proposal.get("proposal_id",row["proposal_sha256"])),result)
-            state.pop("inflight",None); state.pop("pending",None); state["iterations"].append(row)
+            state.pop("inflight",None)
+            state.pop("pending",None)
+            state["iterations"].append(row)
             if isinstance(row.get("portfolio_hypothesis_id"), str):
                 _record_attempted_candidate_identity(state, row)
-            state["scientific_attempts"]=_derived_scientific_attempts(state); _apply_portfolio_outcome(state,row); state["next"]+=1; _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations); _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold)); _write_projection(config.evidence_root or config.output_root); store.save(state,"screened")
+            state["scientific_attempts"]=_derived_scientific_attempts(state)
+            _apply_portfolio_outcome(state,row)
+            state["next"]+=1
+            _schedule_replication(state,item=item,authorization=authorization,row=row,result=result,max_iterations=config.max_iterations)
+            _append_nomination(config.output_root,item,result,_decision_floor(policy,"nomination_floor_pct",config.nomination_threshold))
+            _write_projection(config.evidence_root or config.output_root)
+            store.save(state,"screened")
     if config.hypothesis_portfolio is not None:
         if (not state.get("complete")
                 and state["scientific_attempts"] >= config.max_iterations):
@@ -4758,8 +4887,10 @@ def _run_controller_locked(config: ControllerConfig, *, planner: Planner, critic
             state["terminal_reason"] = "scientific_budget_exhausted"
     else:
         state["complete"]=bool(state.get("complete")) or state["next"]>config.max_iterations
-    if state["complete"]: state.pop("pending",None)
-    store.save(state,"complete" if state["complete"] else "paused"); return state
+    if state["complete"]:
+        state.pop("pending",None)
+    store.save(state,"complete" if state["complete"] else "paused")
+    return state
 
 
 def build_controller_adapters(*, planner: Planner, critic: Critic, screener: Screener,
@@ -4824,8 +4955,18 @@ def _load_factory(reference: str, factory_config: Mapping[str, Any] | None = Non
 
 
 def main(argv: Sequence[str] | None=None) -> int:
-    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("--output-root",required=True); parser.add_argument("--max-iterations",type=int,default=1); parser.add_argument("--dry-run",action="store_true"); parser.add_argument("--adapter-factory", required=True); parser.add_argument("--adapter-config"); parser.add_argument("--evidence-root")
-    args=parser.parse_args(argv); config=ControllerConfig(Path(args.output_root).resolve(),args.max_iterations,dry_run=args.dry_run,evidence_root=Path(args.evidence_root).resolve() if args.evidence_root else None)
-    parts=_load_factory(args.adapter_factory, _load_adapter_config(args.adapter_config)); run_controller(config,planner=parts["planner"],critic=parts["critic"],screener=parts["screener"],lease=parts["lease"]); return 0
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root",required=True)
+    parser.add_argument("--max-iterations",type=int,default=1)
+    parser.add_argument("--dry-run",action="store_true")
+    parser.add_argument("--adapter-factory", required=True)
+    parser.add_argument("--adapter-config")
+    parser.add_argument("--evidence-root")
+    args=parser.parse_args(argv)
+    config=ControllerConfig(Path(args.output_root).resolve(),args.max_iterations,dry_run=args.dry_run,evidence_root=Path(args.evidence_root).resolve() if args.evidence_root else None)
+    parts=_load_factory(args.adapter_factory, _load_adapter_config(args.adapter_config))
+    run_controller(config,planner=parts["planner"],critic=parts["critic"],screener=parts["screener"],lease=parts["lease"])
+    return 0
 
-if __name__=="__main__": main()
+if __name__=="__main__":
+    main()

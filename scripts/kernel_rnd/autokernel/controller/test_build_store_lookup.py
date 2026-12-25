@@ -30,14 +30,16 @@ class StoreKey(unittest.TestCase):
         self.assertNotEqual(a, s.store_key(contract(cmake_defines=[["A", "C"]])))
 
     def test_missing_field_raises(self):
-        c = contract(); del c["toolchain"]
+        c = contract()
+        del c["toolchain"]
         with self.assertRaises(ValueError):
             s.store_key(c)
 
 
 class Roundtrip(unittest.TestCase):
     def setUp(self):
-        self.t = Path(tempfile.mkdtemp()); self.key = s.store_key(contract())
+        self.t = Path(tempfile.mkdtemp())
+        self.key = s.store_key(contract())
         self.src = build(self.t / "src")
 
     def test_miss_then_publish_then_hit_then_materialize(self):

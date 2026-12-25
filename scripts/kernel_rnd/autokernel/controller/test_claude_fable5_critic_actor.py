@@ -132,9 +132,11 @@ class ClaudeFable5CriticActorTests(unittest.TestCase):
                     workspace=workspace, auth_root=auth,
                     wrapper_content=wrapper.read_bytes()) as stage:
                 credential = stage.config / ".credentials.json"
-                credential.write_bytes(staged); credential.chmod(0o600)
+                credential.write_bytes(staged)
+                credential.chmod(0o600)
                 original = auth / ".credentials.json"
-                original.write_bytes(newer); original.chmod(0o600)
+                original.write_bytes(newer)
+                original.chmod(0o600)
             self.assertEqual((auth / ".credentials.json").read_bytes(), newer)
 
     def test_exact_argv_disables_tools_mcp_customizations_and_sessions(self) -> None:

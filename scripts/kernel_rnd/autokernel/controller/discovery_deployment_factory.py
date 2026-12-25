@@ -49,7 +49,8 @@ _PROFILE_CPU_LIST = os.environ.get("AK_GPU_PROFILE_CPUS", "184-191")
 _RUNTIME_CPU_LIST = os.environ.get("AK_GPU_RUNTIME_CPUS", "184-191")
 
 
-class DeploymentFactoryError(RuntimeError): pass
+class DeploymentFactoryError(RuntimeError):
+    pass
 _MI210_KFD_PROCS = Path("/sys/class/kfd/kfd/proc")
 _ALLOWED_ENV = frozenset({"PATH", "HOME", "CODEX_HOME", "HTTPS_PROXY", "HTTP_PROXY",
                           "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR"})
@@ -740,7 +741,9 @@ def _atomic_bytes(path: Path, raw: bytes) -> None:
         return
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     with temporary.open("xb") as handle:
-        handle.write(raw); handle.flush(); os.fsync(handle.fileno())
+        handle.write(raw)
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(temporary, path)
 
 
@@ -1017,7 +1020,8 @@ def _production_runtime_snapshot(root: Path) -> tuple[tuple[evidence.BoundInputF
             for name in needed:
                 target = directory / name
                 if target.exists():
-                    local.append(name); todo.append(target)
+                    local.append(name)
+                    todo.append(target)
             topology[lexical.name] = {
                 "resolved_name": resolved.name,
                 "sha256": hashlib.sha256(resolved.read_bytes()).hexdigest(),
@@ -3019,7 +3023,9 @@ def _seal_graph_receipt(config: deployment.DiscoveryDeployment,
     else:
         temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
         with temporary.open("xb") as handle:
-            handle.write(encoded); handle.flush(); os.fsync(handle.fileno())
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(temporary, path)
     return path.resolve(), str(body["graph_sha256"])
 
@@ -3455,7 +3461,8 @@ class _BorrowedDeviceClaim:
 
 
 def _require(value: object, type_: type, label: str) -> Any:
-    if not isinstance(value, type_): raise DeploymentFactoryError(f"registry entry {label} has wrong typed binding")
+    if not isinstance(value, type_):
+        raise DeploymentFactoryError(f"registry entry {label} has wrong typed binding")
     return value
 
 _FORBIDDEN_MUTATION_PREFIXES = ("tools/", "examples/", "scripts/", "tests/", "cmake/",

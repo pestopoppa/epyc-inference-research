@@ -43,7 +43,8 @@ class SeedChampionTests(unittest.TestCase):
 
     def test_anchor_is_measured_and_covers_exactly_the_declared_backends(self):
         with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t); _fake_tree(tmp / "tree")
+            tmp = Path(t)
+            _fake_tree(tmp / "tree")
             env = self._with_fake_ldd(tmp, "\tlibggml.so.0 => /x/libggml.so.0 (0x00007f00)")
             with unittest.mock.patch.dict(os.environ, env, clear=True):
                 anchor = CS.production_anchor(tmp / "tree", branch="production-consolidated-v9",
@@ -61,7 +62,8 @@ class SeedChampionTests(unittest.TestCase):
         """Seeding off a tree that is not the ratified production build would
         silently re-anchor every future comparison."""
         with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t); _fake_tree(tmp / "tree")
+            tmp = Path(t)
+            _fake_tree(tmp / "tree")
             env = self._with_fake_ldd(tmp, "\tlibggml.so.0 => /x/libggml.so.0 (0x00007f00)")
             with unittest.mock.patch.dict(os.environ, env, clear=True):
                 with self.assertRaisesRegex(CS.AnchorMeasurementError, "refusing to seed"):
@@ -73,7 +75,8 @@ class SeedChampionTests(unittest.TestCase):
     def test_unresolved_library_is_refused_not_hashed_as_absent(self):
         """'cannot resolve' and 'resolves elsewhere' must not share an identity."""
         with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t); _fake_tree(tmp / "tree")
+            tmp = Path(t)
+            _fake_tree(tmp / "tree")
             env = self._with_fake_ldd(tmp, "\tlibmissing.so.0 => not found")
             with unittest.mock.patch.dict(os.environ, env, clear=True):
                 with self.assertRaisesRegex(CS.AnchorMeasurementError, "unresolved shared object"):
@@ -83,7 +86,8 @@ class SeedChampionTests(unittest.TestCase):
     def test_linkage_identity_changes_when_resolution_changes(self):
         """Identical binaries resolving different libraries are NOT the same anchor."""
         with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t); _fake_tree(tmp / "tree")
+            tmp = Path(t)
+            _fake_tree(tmp / "tree")
             got = []
             for lines in ("\tlibggml.so.0 => /a/libggml.so.0 (0x1)",
                           "\tlibggml.so.0 => /b/libggml.so.0 (0x1)"):
@@ -98,7 +102,8 @@ class SeedChampionTests(unittest.TestCase):
     def test_seed_is_an_existing_aggregate_not_a_blocked_one(self):
         """Champion₀ differs from record_no_champion: it exists, and nothing blocks it."""
         with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t); _fake_tree(tmp / "tree")
+            tmp = Path(t)
+            _fake_tree(tmp / "tree")
             env = self._with_fake_ldd(tmp, "\tlibggml.so.0 => /x/libggml.so.0 (0x1)")
             with unittest.mock.patch.dict(os.environ, env, clear=True):
                 anchor = CS.production_anchor(tmp / "tree", branch="production-consolidated-v9",

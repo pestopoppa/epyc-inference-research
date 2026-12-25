@@ -452,7 +452,8 @@ class CommandInvocation:
 
 
 class CommandExecutor(Protocol):
-    def __call__(self, invocation: CommandInvocation) -> ExecutionCapture: ...
+    def __call__(self, invocation: CommandInvocation) -> ExecutionCapture:
+        ...
 
 
 @dataclass(frozen=True)
@@ -633,8 +634,10 @@ class SubprocessCommandExecutor:
                         raise EvidenceProducerError(
                             "captured child remained alive after teardown")
                 raise
-            stdout.flush(); os.fsync(stdout.fileno())
-            stderr.flush(); os.fsync(stderr.fileno())
+            stdout.flush()
+            os.fsync(stdout.fileno())
+            stderr.flush()
+            os.fsync(stderr.fileno())
         ended_ns = time.monotonic_ns()
         ended_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         if invocation.runtime_maps_required and runtime_maps_identity is None:
@@ -3546,7 +3549,8 @@ def _load_dispatches(
                 agent_id = _integer(row, "Agent_Id", minimum=0)
                 queue_id = _integer(row, "Queue_Id", minimum=0)
                 correlation_id = _integer(row, "Correlation_Id", minimum=1)
-                agent_ids.add(agent_id); queue_ids.add(queue_id)
+                agent_ids.add(agent_id)
+                queue_ids.add(queue_id)
                 if correlation_id in correlations:
                     raise EvidenceProducerError(
                         "kernel trace correlation IDs are not unique")
@@ -3646,7 +3650,8 @@ def _profiler_structural_fingerprint(rows: Sequence[Mapping[str, Any]]) -> str:
         counts[key] = counts.get(key, 0) + 1
     canonical = []
     for key, calls in sorted(counts.items(), key=lambda item: repr(item[0])):
-        row = dict(zip(fields, key)); row["calls"] = calls
+        row = dict(zip(fields, key))
+        row["calls"] = calls
         for field in ("workgroup_xyz", "grid_xyz"):
             row[field] = list(row[field])
         canonical.append(row)

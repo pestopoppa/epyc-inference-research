@@ -318,8 +318,10 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
             if row["hypothesis_id"] == "akh-v2-q8-quantizer-new-mechanism")
 
         class Planner:
-            def __init__(self): self.calls = 0
-            def attest(self): return {**C.SOL, "runtime": TD.RUNTIME}
+            def __init__(self):
+                self.calls = 0
+            def attest(self):
+                return {**C.SOL, "runtime": TD.RUNTIME}
             def plan(self, *, context, workspace):
                 self.calls += 1
                 return AllStrategyAcceptanceRedGate._bound_candidate(
@@ -328,14 +330,17 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                     context, 1)
 
         class Lease(TD.Lease):
-            def __init__(self): self.operations = []
+            def __init__(self):
+                self.operations = []
             def admit(self, item, *, operation_key):
                 self.operations.append(operation_key)
                 return super().admit(item, operation_key=operation_key)
 
         class Screen:
-            def __init__(self, root): self.root, self.calls = root, 0
-            def reconcile(self, _inflight): return C.Recovery("safe_to_start")
+            def __init__(self, root):
+                self.root, self.calls = root, 0
+            def reconcile(self, _inflight):
+                return C.Recovery("safe_to_start")
             def screen(self, _candidate, _authorization, permit):
                 self.calls += 1
                 if self.calls == 1:
@@ -409,8 +414,10 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
         record["decision_policy"]["max_distinct_candidates"] = 2
 
         class Planner:
-            def __init__(self): self.calls = 0
-            def attest(self): return {**C.SOL, "runtime": TD.RUNTIME}
+            def __init__(self):
+                self.calls = 0
+            def attest(self):
+                return {**C.SOL, "runtime": TD.RUNTIME}
             def plan(self, *, context, workspace):
                 self.calls += 1
                 # Turn two changes every envelope ID but repeats sequence 1's
@@ -422,13 +429,16 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
                     context, sequence)
 
         class Critic(TD.FakeCritic):
-            def __init__(self): super().__init__(["accept", "accept"]); self.calls = 0
+            def __init__(self):
+                super().__init__(["accept", "accept"])
+                self.calls = 0
             def review(self, *args, **kwargs):
                 self.calls += 1
                 return super().review(*args, **kwargs)
 
         class Lease(TD.Lease):
-            def __init__(self): self.operations = []
+            def __init__(self):
+                self.operations = []
             def admit(self, item, *, operation_key):
                 self.operations.append(operation_key)
                 return super().admit(item, operation_key=operation_key)
@@ -979,7 +989,8 @@ class AllStrategyAcceptanceRedGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             anchor, candidate = root / "anchor", root / "candidate"
-            anchor.mkdir(); candidate.mkdir()
+            anchor.mkdir()
+            candidate.mkdir()
             correctness_file, attribution_file = root / "correctness.json", root / "dispatch.json"
             correctness_file.write_text("correctness")
             attribution_file.write_text("dispatch")
