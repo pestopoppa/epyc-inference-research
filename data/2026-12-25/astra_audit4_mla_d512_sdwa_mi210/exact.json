@@ -1,0 +1,17 @@
+{
+ "exhaustive_u32": {
+  "words_tested": 4294967296,
+  "conversions_tested": 17179869184,
+  "mismatches": 0
+ },
+ "rc": 0,
+ "lanes_256x4": {
+  "values": 256,
+  "lanes": 4,
+  "base_vs_ref_mismatch": 0,
+  "sdwa_vs_ref_mismatch": 0,
+  "sdwa_vs_base_mismatch": 0,
+  "min": -128.0,
+  "max": 127.0
+ }
+}

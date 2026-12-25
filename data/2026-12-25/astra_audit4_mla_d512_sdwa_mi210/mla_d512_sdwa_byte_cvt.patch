@@ -1,0 +1,24 @@
+diff --git a/ggml/src/ggml-cuda/fattn-mla-d512.cuh b/ggml/src/ggml-cuda/fattn-mla-d512.cuh
+index fcabf2980..cbe0a1d0f 100644
+--- a/ggml/src/ggml-cuda/fattn-mla-d512.cuh
++++ b/ggml/src/ggml-cuda/fattn-mla-d512.cuh
+@@ -77,10 +77,19 @@ static __device__ __forceinline__ float fa_mla_d512_row_sum(float x) {
+ }
+ 
+ static __device__ __forceinline__ void fa_mla_d512_unpack(const uint32_t w, float * dq) {
++#if defined(__gfx90a__)
++    // One VALU op per quant: SDWA sext(BYTE_n) sign-extends byte n of w and converts it (exact, |q| <= 128).
++    // The plain C++ below compiles to v_lshrrev_b32 + v_bfe_i32 + v_cvt_f32_i32_sdwa(WORD_0) per byte.
++    asm("v_cvt_f32_i32_sdwa %0, sext(%1) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_0" : "=v"(dq[0]) : "v"(w));
++    asm("v_cvt_f32_i32_sdwa %0, sext(%1) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_1" : "=v"(dq[1]) : "v"(w));
++    asm("v_cvt_f32_i32_sdwa %0, sext(%1) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_2" : "=v"(dq[2]) : "v"(w));
++    asm("v_cvt_f32_i32_sdwa %0, sext(%1) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_3" : "=v"(dq[3]) : "v"(w));
++#else
+     dq[0] = (float) (int8_t) (w      );
+     dq[1] = (float) (int8_t) (w >>  8);
+     dq[2] = (float) (int8_t) (w >> 16);
+     dq[3] = (float) (int8_t) (w >> 24);
++#endif // defined(__gfx90a__)
+ }
+ 
+ // Issue the loads of this lane's 8 quants + block scale for all 16 cells of a chunk back-to-back (one HBM/L2 round trip).

@@ -1,0 +1,29 @@
+{
+ "base": {
+  "csv_rows": 30,
+  "csvs": [
+   "/mnt/raid0/llm/tmp/s1_astra_mla_d512/out/prof_base/pmc_1/run_counter_collection.csv"
+  ],
+  "FETCH_SIZE": 17584.0,
+  "SQ_INSTS_SALU": 5539536.0,
+  "SQ_INSTS_VALU": 29468944.0
+ },
+ "sdwa": {
+  "csv_rows": 30,
+  "csvs": [
+   "/mnt/raid0/llm/tmp/s1_astra_mla_d512/out/prof_sdwa/pmc_1/run_counter_collection.csv"
+  ],
+  "FETCH_SIZE": 17581.0,
+  "SQ_INSTS_SALU": 5539536.0,
+  "SQ_INSTS_VALU": 22128912.0
+ },
+ "SQ_INSTS_VALU_delta_pct": -24.908,
+ "SQ_INSTS_SALU_delta_pct": 0.0,
+ "FETCH_SIZE_delta_pct": -0.017,
+ "shape": {
+  "nq": 1,
+  "n_kv": 16384,
+  "H": 64,
+  "launches": 5
+ }
+}

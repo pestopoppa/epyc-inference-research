@@ -1,0 +1,4 @@
+{
+ "cmd": "/opt/rocm/llvm/bin/clang++ -x hip -O3 -DNDEBUG -std=gnu++17 --offload-arch=gfx90a -fsigned-char -DGGML_USE_HIP -D__HIP_PLATFORM_AMD__=1 -save-temps -I/mnt/raid0/llm/tmp/s1_wt_v14_super/ggml/src -I/mnt/raid0/llm/tmp/s1_wt_v14_super/ggml/include -I/mnt/raid0/llm/tmp/s1_astra_mla_d512 /mnt/raid0/llm/tmp/s1_astra_mla_d512/bench_mla_d512_sdwa_gfx90a.hip -o /mnt/raid0/llm/tmp/s1_astra_mla_d512/bench_mla_d512_sdwa_gfx90a --rocm-path=/opt/rocm -L/opt/rocm/lib -lamdhip64",
+ "s": "/mnt/raid0/llm/tmp/s1_astra_mla_d512/bench_mla_d512_sdwa_gfx90a-hip-amdgcn-amd-amdhsa-gfx90a.s"
+}
