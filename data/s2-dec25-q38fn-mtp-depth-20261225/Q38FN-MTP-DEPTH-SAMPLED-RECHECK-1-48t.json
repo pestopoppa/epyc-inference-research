@@ -1,0 +1,166 @@
+{
+  "task_id": "Q38FN-MTP-DEPTH-SAMPLED-RECHECK-1",
+  "date_utc": "2026-12-25",
+  "owner": "S2 (antigravity-cpu-v12)",
+  "verdict": "GO (d=3; secondary GO d=2)",
+  "verdict_summary": "MTP depth d=3 wins 4/4 chat+code prompts at sampled T=0.6 on Zen 5 48T cool Nodes 2+3: 35.28 t/s vs warm d=5 33.20 t/s (+6.28%, and +13.34% vs full ABBA d=5 31.13 t/s incl. cold first prompt), crushing the >=+3% GO gate. Depth d=2 also beats warm d=5 (+3.73%, 34.44 t/s). Cooling constraint: 96T skipped per host thermal rule.",
+  "hardware_pinning": "HIP_VISIBLE_DEVICES=-1 numactl --interleave=2,3 taskset -c 48-95 (-t 48 -tb 48 -ngl 0 -ngld 0 -fa on)",
+  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+  "model": "/mnt/raid0/llm/lmstudio/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "draft": "/mnt/raid0/llm/lmstudio/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 40,
+    "n_predict": 256,
+    "prompts": 4,
+    "schedule": "counterbalanced d5,d1,d2,d3,d3,d2,d1,d5"
+  },
+  "cold_first_prompt_note": "d5_r1/chat_arch was the first cold page-cache query (19.06 t/s vs warm d5_r2/chat_arch 32.04 t/s); both full-ABBA (+13.34%) and conservative warm-only (+6.28% vs d5_r2 33.20 t/s) deltas are reported and both exceed >=+3%.",
+  "depths": {
+    "1": {
+      "full_abba_mean_tps": 32.5569,
+      "warm_mean_tps": 32.5569,
+      "delta_vs_d5_full_pct": 4.58,
+      "delta_vs_d5_warm_pct": -1.93,
+      "total_draft_n": 1128,
+      "total_draft_accepted": 910,
+      "overall_accept_rate": 0.8067,
+      "mean_accepted_per_round": 0.8067,
+      "per_prompt": {
+        "chat_arch": {
+          "r1_tps": 29.841,
+          "r2_tps": 32.9808,
+          "mean_tps": 31.4109,
+          "accept_rate": 0.7887
+        },
+        "chat_plan": {
+          "r1_tps": 32.3897,
+          "r2_tps": 31.9962,
+          "mean_tps": 32.1929,
+          "accept_rate": 0.7708
+        },
+        "code_rust": {
+          "r1_tps": 31.3235,
+          "r2_tps": 32.7532,
+          "mean_tps": 32.0384,
+          "accept_rate": 0.7832
+        },
+        "code_py": {
+          "r1_tps": 34.4277,
+          "r2_tps": 34.7428,
+          "mean_tps": 34.5853,
+          "accept_rate": 0.8889
+        }
+      }
+    },
+    "2": {
+      "full_abba_mean_tps": 34.4402,
+      "warm_mean_tps": 34.4402,
+      "delta_vs_d5_full_pct": 10.63,
+      "delta_vs_d5_warm_pct": 3.74,
+      "total_draft_n": 1730,
+      "total_draft_accepted": 1170,
+      "overall_accept_rate": 0.6763,
+      "mean_accepted_per_round": 1.3526,
+      "per_prompt": {
+        "chat_arch": {
+          "r1_tps": 32.4084,
+          "r2_tps": 33.7412,
+          "mean_tps": 33.0748,
+          "accept_rate": 0.6759
+        },
+        "chat_plan": {
+          "r1_tps": 32.416,
+          "r2_tps": 33.1506,
+          "mean_tps": 32.7833,
+          "accept_rate": 0.6211
+        },
+        "code_rust": {
+          "r1_tps": 34.398,
+          "r2_tps": 35.3739,
+          "mean_tps": 34.886,
+          "accept_rate": 0.6728
+        },
+        "code_py": {
+          "r1_tps": 37.1728,
+          "r2_tps": 36.8603,
+          "mean_tps": 37.0166,
+          "accept_rate": 0.7415
+        }
+      }
+    },
+    "3": {
+      "full_abba_mean_tps": 35.2848,
+      "warm_mean_tps": 35.2848,
+      "delta_vs_d5_full_pct": 13.34,
+      "delta_vs_d5_warm_pct": 6.28,
+      "total_draft_n": 2264,
+      "total_draft_accepted": 1282,
+      "overall_accept_rate": 0.5663,
+      "mean_accepted_per_round": 1.6989,
+      "per_prompt": {
+        "chat_arch": {
+          "r1_tps": 33.9867,
+          "r2_tps": 33.9087,
+          "mean_tps": 33.9477,
+          "accept_rate": 0.527
+        },
+        "chat_plan": {
+          "r1_tps": 34.4191,
+          "r2_tps": 33.8466,
+          "mean_tps": 34.1329,
+          "accept_rate": 0.5448
+        },
+        "code_rust": {
+          "r1_tps": 35.0587,
+          "r2_tps": 35.8786,
+          "mean_tps": 35.4686,
+          "accept_rate": 0.5771
+        },
+        "code_py": {
+          "r1_tps": 37.5409,
+          "r2_tps": 37.6393,
+          "mean_tps": 37.5901,
+          "accept_rate": 0.6217
+        }
+      }
+    },
+    "5": {
+      "full_abba_mean_tps": 31.1308,
+      "warm_mean_tps": 33.1983,
+      "delta_vs_d5_full_pct": 0.0,
+      "delta_vs_d5_warm_pct": 0.0,
+      "total_draft_n": 3024,
+      "total_draft_accepted": 1426,
+      "overall_accept_rate": 0.4716,
+      "mean_accepted_per_round": 2.358,
+      "per_prompt": {
+        "chat_arch": {
+          "r1_tps": 19.0613,
+          "r2_tps": 32.0378,
+          "mean_tps": 25.5495,
+          "accept_rate": 0.4648
+        },
+        "chat_plan": {
+          "r1_tps": 29.9222,
+          "r2_tps": 30.65,
+          "mean_tps": 30.2861,
+          "accept_rate": 0.4247
+        },
+        "code_rust": {
+          "r1_tps": 31.132,
+          "r2_tps": 33.0933,
+          "mean_tps": 32.1127,
+          "accept_rate": 0.4709
+        },
+        "code_py": {
+          "r1_tps": 36.138,
+          "r2_tps": 37.0121,
+          "mean_tps": 36.575,
+          "accept_rate": 0.5347
+        }
+      }
+    }
+  }
+}
