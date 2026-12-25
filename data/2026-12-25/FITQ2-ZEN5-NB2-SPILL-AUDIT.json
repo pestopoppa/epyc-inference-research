@@ -1,0 +1,69 @@
+{
+ "cflags": "-std=c99 -O3 -march=znver5 -ffp-contract=off -Wall -Wextra -Wpedantic -Wshadow -fopenmp",
+ "k10temp_c_end": 59.75,
+ "kernel": "fq3",
+ "perf": {
+  "1T": {
+   "nb2": {
+    "L1-dcache-load-misses": 31834704.0,
+    "L1-dcache-loads": 81516354.0,
+    "cycles": 357745483.0,
+    "instructions": 1254429294.0
+   },
+   "nb4": {
+    "L1-dcache-load-misses": 33322628.0,
+    "L1-dcache-loads": 313241979.0,
+    "cycles": 355008100.0,
+    "instructions": 1243569335.0
+   }
+  },
+  "48T": {
+   "nb2": {
+    "L1-dcache-load-misses": 55179949.0,
+    "L1-dcache-loads": 204775602.0,
+    "cycles": 1598509993.0,
+    "instructions": 2297772833.0
+   },
+   "nb4": {
+    "L1-dcache-load-misses": 54540365.0,
+    "L1-dcache-loads": 555047720.0,
+    "cycles": 1715336546.0,
+    "instructions": 2287047129.0
+   }
+  }
+ },
+ "schema": "FITQ2-ZEN5-NB2-SPILL-AUDIT-1",
+ "spill": {
+  "fq3_gemv_nb2": {
+   "instructions": 435,
+   "vpdpbusd": 16,
+   "zmm_stack_refs": 0
+  },
+  "fq3_gemv_nb2_acc": {
+   "instructions": 763,
+   "vpdpbusd": 24,
+   "zmm_stack_refs": 0
+  },
+  "fq3_gemv_nb4": {
+   "instructions": 600,
+   "vpdpbusd": 16,
+   "zmm_stack_refs": 94
+  }
+ },
+ "timing": {
+  "1T": {
+   "checksums_agree": true,
+   "ns_nb2_median": 251473.95,
+   "ns_nb4_median": 221274.5,
+   "samples_per_arm": 6,
+   "speedup_nb2_over_nb4": 0.87991
+  },
+  "48T": {
+   "checksums_agree": true,
+   "ns_nb2_median": 87152.5,
+   "ns_nb4_median": 101239.15,
+   "samples_per_arm": 6,
+   "speedup_nb2_over_nb4": 1.161632
+  }
+ }
+}
