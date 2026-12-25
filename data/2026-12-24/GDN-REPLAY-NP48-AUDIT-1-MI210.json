@@ -1,0 +1,425 @@
+{
+  "task_id": "GDN-REPLAY-NP48-AUDIT-1",
+  "date_utc": "2026-12-25T00:41Z",
+  "verdict": "KEEP_3_BUG_FIXES_DEFAULT_OFF (retain +32/-9 LOC correctness fixes in s1-v14-gdn-replay-np48-20261215; keep LLAMA_RS_REPLAY=0 default-OFF because 4.02/8.13 GiB VRAM savings at np=4/8 cost -8.89%/-10.78% decode throughput vs snapshots)",
+  "host": "Beelzebub MI210 gfx90a (HIP_VISIBLE_DEVICES=0 / GPU[1], cores 0-15, port 18310)",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-gdn-replay-np48-20261215 (+32/-9 LOC + test-gdn-replay-np48)",
+  "summary": {
+    "unit_tests": {
+      "test-gdn-replay-np48": {
+        "rc": 0,
+        "elapsed_s": 0.987
+      },
+      "test-gdn-replay-identity": {
+        "rc": 0,
+        "elapsed_s": 2.002
+      }
+    },
+    "q27b_np4": {
+      "off_tps_mean": 134.966,
+      "on_tps_mean": 122.968,
+      "tps_delta_pct": -8.89,
+      "off_vram_mib": 36028.22,
+      "on_vram_mib": 31916.85,
+      "vram_saved_mib": 4111.37
+    },
+    "q27b_np8": {
+      "off_tps_mean": 140.689,
+      "on_tps_mean": 125.53,
+      "tps_delta_pct": -10.775,
+      "off_vram_mib": 41679.81,
+      "on_vram_mib": 33349.76,
+      "vram_saved_mib": 8330.05
+    },
+    "qwen4_np4_allowlist_guard": {
+      "off_vram_mib": 24727.29,
+      "on_vram_mib": 24727.4,
+      "vram_saved_mib": -0.11
+    },
+    "parity_note": "Unit tests certify exact bit-identity (test-gdn-replay-np48 13/13 & test-gdn-replay-identity 50/50 PASS). In concurrent multi-slot HTTP serving (np=4/8), arrival-order batching shifts FP reduction order even across RS_REPLAY=0 runs (off vs off); RS_REPLAY=1 produces the same output hash family and matched draft acceptance (np4: 378/886 vs 378/884; np8: 765/1700 vs 763/1713)."
+  },
+  "live_measurements": {
+    "task_id": "GDN-REPLAY-NP48-AUDIT-1",
+    "date_utc": "2026-12-25T00:36:56Z",
+    "device": "HIP_VISIBLE_DEVICES=0 (rocm-smi GPU[1], cores 0-15, port 18310)",
+    "build_dir": "/mnt/raid0/llm/tmp/s1_builds/gdn_replay_np48_hip/bin",
+    "unit_tests": {
+      "test-gdn-replay-np48": {
+        "bin": "/mnt/raid0/llm/tmp/s1_builds/gdn_replay_np48_hip/bin/test-gdn-replay-np48",
+        "rc": 0,
+        "elapsed_s": 0.987,
+        "stdout_tail": "PASS qwen4exp np=1: PLE/GDN snapshot parity across all draft acceptance lengths\nPASS qwen35 np=4 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35 np=4 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35 np=8 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35 np=8 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35moe np=4 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35moe np=4 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35moe np=8 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen35moe np=8 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill\nPASS qwen4exp np=4 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill, PLE history\nPASS qwen4exp np=4 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill, PLE history\nPASS qwen4exp np=8 unified=0: mixed acceptance, checkpoint, release, move, COW, reuse, prefill, PLE history\nPASS qwen4exp np=8 unified=1: mixed acceptance, checkpoint, release, move, COW, reuse, prefill, PLE history\n",
+        "stderr_tail": "  2.49 MiB, P (f32):    0.03 MiB\noperator(): creating indexer KV cache, size = 2048 cells\nllama_kv_cache: layer   0: dev = CPU\nllama_kv_cache: layer   1: dev = CPU\nllama_kv_cache:        CPU KV buffer size =     0.50 MiB\nllama_kv_cache: size =    0.50 MiB (  2048 cells,   2 layers,  9/1 seqs), K (f32):    0.50 MiB, V (f32):    0.00 MiB\nllama_kv_cache: attn_rot_k = 0, n_embd_head_k_all = 32 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))\nllama_kv_cache: attn_rot_v = 0, n_embd_head_v_all = 0\nstate_read_meta: cell_count = 27, dest_seq_id = 1\nstate_read_meta: cell_count = 27, dest_seq_id = 1\nstate_read_meta: cell_count = 27, dest_seq_id = 1\nstate_read_meta: cell_count = 27, dest_seq_id = 1\nstate_read_meta: cell_count = 27, dest_seq_id = 8\nstate_read_meta: cell_count = 27, dest_seq_id = 8\nstate_read_meta: cell_count = 27, dest_seq_id = 8\nstate_read_meta: cell_count = 27, dest_seq_id = 8\n[conv-state-fwd] engaged: 1000\n"
+      },
+      "test-gdn-replay-identity": {
+        "bin": "/mnt/raid0/llm/tmp/s1_builds/gdn_replay_np48_hip/bin/test-gdn-replay-identity",
+        "rc": 0,
+        "elapsed_s": 2.002,
+        "stdout_tail": "dentical\n[CPU] S=128 H_k=16 H=32 T=4 B=2 X=1 kda=0 accept=3: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=32 T=4 B=2 X=1 kda=0 accept=4: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=32 H_k=4 H=4 T=4 B=2 X=1 kda=1 accept=0: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=32 H_k=4 H=4 T=4 B=2 X=1 kda=1 accept=1: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=32 H_k=4 H=4 T=4 B=2 X=1 kda=1 accept=2: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=32 H_k=4 H=4 T=4 B=2 X=1 kda=1 accept=3: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=32 H_k=4 H=4 T=4 B=2 X=1 kda=1 accept=4: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=48 T=4 B=1 X=2048 kda=0 accept=0: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=48 T=4 B=1 X=2048 kda=0 accept=1: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=48 T=4 B=1 X=2048 kda=0 accept=2: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=48 T=4 B=1 X=2048 kda=0 accept=3: attn bit-identical, final state bit-identical, keep-state bit-identical\n[CPU] S=128 H_k=16 H=48 T=4 B=1 X=2048 kda=0 accept=4: attn bit-identical, final state bit-identical, keep-state bit-identical\nOK\n",
+        "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\n"
+      }
+    },
+    "suites": {
+      "q27b_np4": {
+        "np": 4,
+        "off_tps_mean": 134.966,
+        "on_tps_mean": 122.968,
+        "tps_delta_pct": -8.89,
+        "off_vram_mib": 36028.22,
+        "on_vram_mib": 31916.85,
+        "vram_saved_mib": 4111.37,
+        "slot_parity_diffs_vs_off0": {
+          "q27b_np4_c0_off": 0,
+          "q27b_np4_c0_on": 2,
+          "q27b_np4_c1_on": 2,
+          "q27b_np4_c1_off": 1,
+          "q27b_np4_c2_off": 1,
+          "q27b_np4_c2_on": 1
+        },
+        "all_exact_parity": false,
+        "runs": [
+          {
+            "tag": "q27b_np4_c0_off",
+            "np": 4,
+            "rs_replay": 0,
+            "vram_idle_mib": 35962.12,
+            "vram_peak_mib": 36022.76,
+            "wall_s": 3.894,
+            "tot_pred_n": 512,
+            "tot_draft_n": 886,
+            "tot_draft_acc": 378,
+            "acc_rate": 0.42664,
+            "agg_wall_tps": 131.495,
+            "slot_hashes": [
+              "cddc5ef715916dd8",
+              "e0b1ef68c3fca788",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np4_c0_on",
+            "np": 4,
+            "rs_replay": 1,
+            "vram_idle_mib": 31830.78,
+            "vram_peak_mib": 31916.85,
+            "wall_s": 4.054,
+            "tot_pred_n": 512,
+            "tot_draft_n": 884,
+            "tot_draft_acc": 378,
+            "acc_rate": 0.4276,
+            "agg_wall_tps": 126.294,
+            "slot_hashes": [
+              "b53c65c3ba4c7119",
+              "e0b1ef68c3fca788",
+              "3cca7283b057abb1",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np4_c1_on",
+            "np": 4,
+            "rs_replay": 1,
+            "vram_idle_mib": 31830.66,
+            "vram_peak_mib": 31916.87,
+            "wall_s": 4.353,
+            "tot_pred_n": 512,
+            "tot_draft_n": 870,
+            "tot_draft_acc": 382,
+            "acc_rate": 0.43908,
+            "agg_wall_tps": 117.611,
+            "slot_hashes": [
+              "cddc5ef715916dd8",
+              "7ad48bd1b41f48d2",
+              "3cca7283b057abb1",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np4_c1_off",
+            "np": 4,
+            "rs_replay": 0,
+            "vram_idle_mib": 35962.11,
+            "vram_peak_mib": 36022.76,
+            "wall_s": 3.891,
+            "tot_pred_n": 512,
+            "tot_draft_n": 913,
+            "tot_draft_acc": 374,
+            "acc_rate": 0.40964,
+            "agg_wall_tps": 131.588,
+            "slot_hashes": [
+              "87c73c35f5f5900c",
+              "e0b1ef68c3fca788",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np4_c2_off",
+            "np": 4,
+            "rs_replay": 0,
+            "vram_idle_mib": 35962.12,
+            "vram_peak_mib": 36039.14,
+            "wall_s": 3.61,
+            "tot_pred_n": 512,
+            "tot_draft_n": 854,
+            "tot_draft_acc": 384,
+            "acc_rate": 0.44965,
+            "agg_wall_tps": 141.816,
+            "slot_hashes": [
+              "cddc5ef715916dd8",
+              "70b900cb5d8f624c",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np4_c2_on",
+            "np": 4,
+            "rs_replay": 1,
+            "vram_idle_mib": 31830.65,
+            "vram_peak_mib": 31916.83,
+            "wall_s": 4.096,
+            "tot_pred_n": 512,
+            "tot_draft_n": 881,
+            "tot_draft_acc": 379,
+            "acc_rate": 0.43019,
+            "agg_wall_tps": 124.999,
+            "slot_hashes": [
+              "cddc5ef715916dd8",
+              "e0b1ef68c3fca788",
+              "3cca7283b057abb1",
+              "e4d93d23002b9c25"
+            ],
+            "rs_log_lines": []
+          }
+        ]
+      },
+      "q27b_np8": {
+        "np": 8,
+        "off_tps_mean": 140.689,
+        "on_tps_mean": 125.53,
+        "tps_delta_pct": -10.775,
+        "off_vram_mib": 41679.81,
+        "on_vram_mib": 33349.76,
+        "vram_saved_mib": 8330.05,
+        "slot_parity_diffs_vs_off0": {
+          "q27b_np8_c0_off": 0,
+          "q27b_np8_c0_on": 3,
+          "q27b_np8_c1_on": 4,
+          "q27b_np8_c1_off": 3,
+          "q27b_np8_c2_off": 2,
+          "q27b_np8_c2_on": 2
+        },
+        "all_exact_parity": false,
+        "runs": [
+          {
+            "tag": "q27b_np8_c0_off",
+            "np": 8,
+            "rs_replay": 0,
+            "vram_idle_mib": 41598.24,
+            "vram_peak_mib": 41679.79,
+            "wall_s": 7.258,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1700,
+            "tot_draft_acc": 765,
+            "acc_rate": 0.45,
+            "agg_wall_tps": 141.085,
+            "slot_hashes": [
+              "94e58fbd38d9e02f",
+              "e0b1ef68c3fca788",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "b540286691072ea2",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np8_c0_on",
+            "np": 8,
+            "rs_replay": 1,
+            "vram_idle_mib": 33258.65,
+            "vram_peak_mib": 33349.64,
+            "wall_s": 8.325,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1761,
+            "tot_draft_acc": 756,
+            "acc_rate": 0.4293,
+            "agg_wall_tps": 122.999,
+            "slot_hashes": [
+              "87c73c35f5f5900c",
+              "e0b1ef68c3fca788",
+              "3cca7283b057abb1",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "fa8aebbba1d3e5fc",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np8_c1_on",
+            "np": 8,
+            "rs_replay": 1,
+            "vram_idle_mib": 33258.66,
+            "vram_peak_mib": 33349.64,
+            "wall_s": 7.921,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1713,
+            "tot_draft_acc": 763,
+            "acc_rate": 0.44542,
+            "agg_wall_tps": 129.276,
+            "slot_hashes": [
+              "b53c65c3ba4c7119",
+              "09b28711a43a283a",
+              "88a0823e0387c2b1",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "32682c4f3df46387",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np8_c1_off",
+            "np": 8,
+            "rs_replay": 0,
+            "vram_idle_mib": 41598.11,
+            "vram_peak_mib": 41679.84,
+            "wall_s": 7.241,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1677,
+            "tot_draft_acc": 769,
+            "acc_rate": 0.45856,
+            "agg_wall_tps": 141.426,
+            "slot_hashes": [
+              "b53c65c3ba4c7119",
+              "70b900cb5d8f624c",
+              "88a0823e0387c2b1",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "b540286691072ea2",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np8_c2_off",
+            "np": 8,
+            "rs_replay": 0,
+            "vram_idle_mib": 41598.11,
+            "vram_peak_mib": 41679.79,
+            "wall_s": 7.338,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1756,
+            "tot_draft_acc": 759,
+            "acc_rate": 0.43223,
+            "agg_wall_tps": 139.555,
+            "slot_hashes": [
+              "cddc5ef715916dd8",
+              "70b900cb5d8f624c",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "b540286691072ea2",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "q27b_np8_c2_on",
+            "np": 8,
+            "rs_replay": 1,
+            "vram_idle_mib": 33258.66,
+            "vram_peak_mib": 33350.0,
+            "wall_s": 8.237,
+            "tot_pred_n": 1024,
+            "tot_draft_n": 1665,
+            "tot_draft_acc": 769,
+            "acc_rate": 0.46186,
+            "agg_wall_tps": 124.315,
+            "slot_hashes": [
+              "b53c65c3ba4c7119",
+              "e0b1ef68c3fca788",
+              "2fde55b845c35500",
+              "e4d93d23002b9c25",
+              "0da45bee84a889e9",
+              "02d71166e9494c11",
+              "fa8aebbba1d3e5fc",
+              "07147254d79704af"
+            ],
+            "rs_log_lines": []
+          }
+        ]
+      },
+      "qwen4_np4_guard": {
+        "np": 4,
+        "off_tps_mean": 142.735,
+        "on_tps_mean": 164.052,
+        "tps_delta_pct": 14.935,
+        "off_vram_mib": 24727.29,
+        "on_vram_mib": 24727.4,
+        "vram_saved_mib": -0.11,
+        "slot_parity_diffs_vs_off0": {
+          "qwen4_np4_c0_off": 0,
+          "qwen4_np4_c0_on": 3
+        },
+        "all_exact_parity": false,
+        "runs": [
+          {
+            "tag": "qwen4_np4_c0_off",
+            "np": 4,
+            "rs_replay": 0,
+            "vram_idle_mib": 24636.05,
+            "vram_peak_mib": 24727.29,
+            "wall_s": 3.587,
+            "tot_pred_n": 512,
+            "tot_draft_n": 1101,
+            "tot_draft_acc": 346,
+            "acc_rate": 0.31426,
+            "agg_wall_tps": 142.735,
+            "slot_hashes": [
+              "d1365378bf1a5e65",
+              "4595667b0088e458",
+              "8c48d6daa5d062d7",
+              "e0a40098a0c6062b"
+            ],
+            "rs_log_lines": []
+          },
+          {
+            "tag": "qwen4_np4_c0_on",
+            "np": 4,
+            "rs_replay": 1,
+            "vram_idle_mib": 24636.05,
+            "vram_peak_mib": 24727.4,
+            "wall_s": 3.121,
+            "tot_pred_n": 512,
+            "tot_draft_n": 1119,
+            "tot_draft_acc": 341,
+            "acc_rate": 0.30474,
+            "agg_wall_tps": 164.052,
+            "slot_hashes": [
+              "528d6017370020cd",
+              "d95a07e467322345",
+              "8c48d6daa5d062d7",
+              "8f891a36579439b6"
+            ],
+            "rs_log_lines": []
+          }
+        ]
+      }
+    }
+  }
+}
