@@ -1,0 +1,499 @@
+{
+  "task_id": "GDN-MXR-PREFILL-INV-1",
+  "date_utc": "2026-12-25T00:00Z",
+  "verdict": "DROP",
+  "host": "Beelzebub MI210 gfx90a (HIP_VISIBLE_DEVICES=1 / GPU[0])",
+  "worktree": "s1-v14-gdn-mxr-prefill-20261224 (gated_delta_net.cu, default-off GGML_HIP_GDN_MXR_INV=1; 60-62 VGPR, 48 SGPR, 31,232 B LDS, 0 spills)",
+  "summary": {
+    "live_inversion_only_share_of_prep_C64": {
+      "2K": 0.147,
+      "8K": 0.0678,
+      "32K": 0.0423,
+      "262K": 0.0186
+    },
+    "live_inversion_only_share_of_prep_C16": {
+      "2K": -0.0135,
+      "8K": -0.0018,
+      "32K": -0.0015,
+      "262K": -0.0043
+    },
+    "oracle_fused_prep_scan_ceiling_8K_to_262K": "0.48%-1.74% (strictly below 3% gate even for zero-cost oracle)",
+    "mxr81_abba_C64_speedup": {
+      "2K": 0.6582,
+      "8K": 0.6755,
+      "32K": 0.686,
+      "262K": 0.6629
+    },
+    "mxr81_abba_C16_speedup": {
+      "2K": 0.9391,
+      "8K": 0.9807,
+      "32K": 0.9922,
+      "262K": 0.9938
+    },
+    "fused_savings_mean_pp2K_8K_32K_C64": -0.1244,
+    "corpus_72_fp32": {
+      "live_forward_fp32_gpu": "72/72 PASS (max_err=1.88e-4)",
+      "mxr_8_1_gpu": "70/72 FAIL (2 failures: 64-baseline-1-0-fp32, 64-rank_deficient-1.99-0-fp32)",
+      "mxr_8_1_cpu_ref": "72/72 PASS (max_err=5.25e-4)"
+    },
+    "drop_reason": "Live gdn_ch_prep inversion share is only 1.86%-6.78% at 8K-262K C=64 (<=0% at C=16), putting even a zero-cost oracle at 0.48%-1.74% of fused prep+scan (<3% gate); mxr_8_1 is 31%-34% slower at C=64 (-12.44% fused regression) and fails 2/72 GPU FP32 corpus cases."
+  },
+  "live_measurements": {
+    "task": "GDN-MXR-PREFILL-INV-1",
+    "device": "gfx90a:sramecc+:xnack-",
+    "models": [
+      "Qwen4-35B-A3B",
+      "Qwen3.8-27B"
+    ],
+    "corpus": {
+      "note": "GDN-INV-REGRESSION-CORPUS-1 grid; keys via std::mt19937_64 (numpy PCG64 stream not reproducible on host); gate = 72 fp32 cases, tol 2e-3 residual/error, drift 0.2",
+      "results": {
+        "live_forward_fp32_gpu": {
+          "fp32": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 2.623e-05,
+            "max_error_vs_fp64": 0.0001882,
+            "failed_ids": []
+          },
+          "fp16": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 4.494e-05,
+            "max_error_vs_fp64": 0.00104,
+            "failed_ids": []
+          },
+          "bf16": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 3.931e-05,
+            "max_error_vs_fp64": 0.0007929,
+            "failed_ids": []
+          }
+        },
+        "mxr_8_1_gpu": {
+          "fp32": {
+            "cases": 72,
+            "failures": 2,
+            "max_residual": 356900000.0,
+            "max_error_vs_fp64": 723700000.0,
+            "failed_ids": [
+              "64-baseline-1-0-fp32",
+              "64-rank_deficient-1.99-0-fp32"
+            ]
+          },
+          "fp16": {
+            "cases": 72,
+            "failures": 1,
+            "max_residual": 363100000.0,
+            "max_error_vs_fp64": 736200000.0,
+            "failed_ids": [
+              "64-rank_deficient-1.99-0-fp16"
+            ]
+          },
+          "bf16": {
+            "cases": 72,
+            "failures": 2,
+            "max_residual": 377600000.0,
+            "max_error_vs_fp64": 766300000.0,
+            "failed_ids": [
+              "64-rank_deficient-1.99--1e-05-bf16",
+              "64-rank_deficient-1.99-0-bf16"
+            ]
+          }
+        },
+        "mxr_8_1_cpu_ref": {
+          "fp32": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 0.0004379,
+            "max_error_vs_fp64": 0.0005245,
+            "failed_ids": []
+          },
+          "fp16": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 0.0007926,
+            "max_error_vs_fp64": 0.0009096,
+            "failed_ids": []
+          },
+          "bf16": {
+            "cases": 72,
+            "failures": 0,
+            "max_residual": 0.001791,
+            "max_error_vs_fp64": 0.0007772,
+            "failed_ids": []
+          }
+        }
+      },
+      "gate_72_fp32_pass": false
+    },
+    "prep_share_of_prep_scan": 0.256,
+    "timing": [
+      {
+        "C": 64,
+        "n_chunks": 32,
+        "tokens": 2048,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 237.706,
+        "prep_mxr_us": 361.158,
+        "prep_noinv_us": 202.755,
+        "inversion_share_live": 0.147,
+        "inversion_share_mxr": 0.4386,
+        "prep_speedup": 0.6582,
+        "fused_prep_scan_savings": -0.133,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            237.746,
+            361.191,
+            361.105,
+            237.708
+          ],
+          [
+            237.761,
+            361.154,
+            361.313,
+            237.781
+          ],
+          [
+            237.795,
+            361.182,
+            361.016,
+            237.549
+          ],
+          [
+            237.559,
+            361.046,
+            361.254,
+            237.746
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 24.56,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 64,
+        "n_chunks": 128,
+        "tokens": 8192,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 911.84,
+        "prep_mxr_us": 1349.923,
+        "prep_noinv_us": 849.993,
+        "inversion_share_live": 0.0678,
+        "inversion_share_mxr": 0.3703,
+        "prep_speedup": 0.6755,
+        "fused_prep_scan_savings": -0.123,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            912.337,
+            1350.549,
+            1348.558,
+            911.737
+          ],
+          [
+            911.435,
+            1351.378,
+            1351.256,
+            912.132
+          ],
+          [
+            912.121,
+            1349.755,
+            1348.758,
+            911.756
+          ],
+          [
+            911.624,
+            1348.999,
+            1350.131,
+            911.575
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 42.91,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 64,
+        "n_chunks": 512,
+        "tokens": 32768,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 3563.237,
+        "prep_mxr_us": 5194.237,
+        "prep_noinv_us": 3412.644,
+        "inversion_share_live": 0.0423,
+        "inversion_share_mxr": 0.343,
+        "prep_speedup": 0.686,
+        "fused_prep_scan_savings": -0.1172,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            3564.0,
+            5196.859,
+            5196.661,
+            3563.646
+          ],
+          [
+            3563.881,
+            5197.128,
+            5193.484,
+            3563.193
+          ],
+          [
+            3562.823,
+            5192.854,
+            5192.057,
+            3562.772
+          ],
+          [
+            3562.535,
+            5192.562,
+            5192.292,
+            3563.049
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 28.02,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 64,
+        "n_chunks": 4096,
+        "tokens": 262144,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 29550.108,
+        "prep_mxr_us": 44578.435,
+        "prep_noinv_us": 28999.816,
+        "inversion_share_live": 0.0186,
+        "inversion_share_mxr": 0.3495,
+        "prep_speedup": 0.6629,
+        "fused_prep_scan_savings": -0.1302,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            28398.304,
+            41155.804,
+            41148.597,
+            28396.045
+          ],
+          [
+            28554.639,
+            41175.788,
+            45099.209,
+            29623.685
+          ],
+          [
+            29624.587,
+            46935.931,
+            46944.463,
+            29634.707
+          ],
+          [
+            30659.281,
+            47044.277,
+            47123.411,
+            31509.616
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 34.86,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 16,
+        "n_chunks": 128,
+        "tokens": 2048,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 151.099,
+        "prep_mxr_us": 160.903,
+        "prep_noinv_us": 153.139,
+        "inversion_share_live": -0.0135,
+        "inversion_share_mxr": 0.0483,
+        "prep_speedup": 0.9391,
+        "fused_prep_scan_savings": -0.0166,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            146.299,
+            157.9,
+            157.84,
+            146.291
+          ],
+          [
+            146.209,
+            157.959,
+            157.82,
+            149.732
+          ],
+          [
+            150.686,
+            166.78,
+            160.525,
+            155.726
+          ],
+          [
+            156.055,
+            162.389,
+            166.011,
+            157.792
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 7228.0,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 16,
+        "n_chunks": 512,
+        "tokens": 8192,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 666.813,
+        "prep_mxr_us": 679.957,
+        "prep_noinv_us": 668.034,
+        "inversion_share_live": -0.0018,
+        "inversion_share_mxr": 0.0175,
+        "prep_speedup": 0.9807,
+        "fused_prep_scan_savings": -0.005,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            667.016,
+            679.717,
+            679.76,
+            666.686
+          ],
+          [
+            666.708,
+            679.663,
+            679.849,
+            666.861
+          ],
+          [
+            666.661,
+            679.901,
+            679.888,
+            666.8
+          ],
+          [
+            667.011,
+            679.903,
+            680.976,
+            666.758
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 16.0,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 16,
+        "n_chunks": 2048,
+        "tokens": 32768,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 2567.78,
+        "prep_mxr_us": 2587.966,
+        "prep_noinv_us": 2571.663,
+        "inversion_share_live": -0.0015,
+        "inversion_share_mxr": 0.0063,
+        "prep_speedup": 0.9922,
+        "fused_prep_scan_savings": -0.002,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            2567.186,
+            2587.84,
+            2587.857,
+            2567.757
+          ],
+          [
+            2567.552,
+            2587.699,
+            2587.897,
+            2567.999
+          ],
+          [
+            2567.784,
+            2588.263,
+            2587.785,
+            2568.018
+          ],
+          [
+            2568.112,
+            2588.331,
+            2588.058,
+            2567.832
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 18.2,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      },
+      {
+        "C": 16,
+        "n_chunks": 16384,
+        "tokens": 262144,
+        "n_heads": 32,
+        "D": 128,
+        "prep_live_us": 21037.701,
+        "prep_mxr_us": 21169.765,
+        "prep_noinv_us": 21128.607,
+        "inversion_share_live": -0.0043,
+        "inversion_share_mxr": 0.0019,
+        "prep_speedup": 0.9938,
+        "fused_prep_scan_savings": -0.0016,
+        "abba_us_live_mxr_mxr_live": [
+          [
+            20586.618,
+            20674.587,
+            20673.734,
+            20584.6
+          ],
+          [
+            20620.63,
+            20683.289,
+            20681.299,
+            20586.829
+          ],
+          [
+            20770.522,
+            21445.404,
+            21667.677,
+            21713.916
+          ],
+          [
+            21720.653,
+            21741.662,
+            21790.467,
+            21717.842
+          ]
+        ],
+        "parity": {
+          "T_maxabs_vs_live": 16.0,
+          "T_nonfinite": 0,
+          "M_bitwise": true
+        }
+      }
+    ],
+    "fused_savings_mean_pp2K_8K_32K_C64": -0.1244,
+    "e2e_parity_ok": false,
+    "decision": "DROP",
+    "rule": "GO iff 72/72 fp32 + e2e T parity<=2e-3 + mean fused prep+scan savings (pp2K/8K/32K, C=64) >= 3%"
+  }
+}
