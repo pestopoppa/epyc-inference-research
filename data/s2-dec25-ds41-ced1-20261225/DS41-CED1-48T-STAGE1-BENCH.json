@@ -1,0 +1,92 @@
+{
+  "task_id": "DS41-CED.1",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "stage": "stage1_48t_bench_speedup_and_diagnosis",
+  "status": "PARTIAL_SPEED_MEASURED_PARITY_REQUEUED",
+  "hardware": "EPYC 9655 48T Nodes 2+3 (HIP_VISIBLE_DEVICES=-1 taskset -c 48-95)",
+  "binary": "wt-s2-dspark-anchor-cpu/build-dspark-cpu/bin/llama-bench (eb237a79b + DS41-CED.1)",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4 (40L, n_swa=128, kv_source=[2,8,14,20], index_source=[2,8,14,20,24,28,32,36])",
+  "bench_params": {
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "reps": 2
+  },
+  "bench_results": {
+    "pp8192_AA0": {
+      "arm": "AA0",
+      "n_prompt": 8192,
+      "avg_ts": 209.8915,
+      "stddev_ts": 0.5544,
+      "avg_s": 39.0298
+    },
+    "pp8192_a_exact": {
+      "arm": "a_exact",
+      "n_prompt": 8192,
+      "avg_ts": 208.909,
+      "stddev_ts": 1.8913,
+      "avg_s": 39.2149,
+      "speedup_vs_AA0": 0.9953,
+      "delta_pct": -0.47
+    },
+    "pp8192_b_134": {
+      "arm": "b_134",
+      "n_prompt": 8192,
+      "avg_ts": 401.1056,
+      "stddev_ts": 1.4908,
+      "avg_s": 20.4237,
+      "speedup_vs_AA0": 1.911,
+      "delta_pct": 91.1
+    },
+    "pp8192_b_140": {
+      "arm": "b_140",
+      "n_prompt": 8192,
+      "avg_ts": 394.3763,
+      "stddev_ts": 0.0662,
+      "avg_s": 20.772,
+      "speedup_vs_AA0": 1.879,
+      "delta_pct": 87.9
+    },
+    "pp32768_AA0": {
+      "arm": "AA0",
+      "n_prompt": 32768,
+      "avg_ts": 195.1825,
+      "stddev_ts": 1.573,
+      "avg_s": 167.8893
+    },
+    "pp32768_a_exact": {
+      "arm": "a_exact",
+      "n_prompt": 32768,
+      "avg_ts": 189.8841,
+      "stddev_ts": 3.4474,
+      "avg_s": 172.5969,
+      "speedup_vs_AA0": 0.9729,
+      "delta_pct": -2.71
+    },
+    "pp32768_b_134": {
+      "arm": "b_134",
+      "n_prompt": 32768,
+      "avg_ts": 367.1333,
+      "stddev_ts": 1.8955,
+      "avg_s": 89.2549,
+      "speedup_vs_AA0": 1.881,
+      "delta_pct": 88.1
+    },
+    "pp32768_b_140": {
+      "arm": "b_140",
+      "n_prompt": 32768,
+      "avg_ts": 369.2357,
+      "stddev_ts": 3.0123,
+      "avg_s": 88.7484,
+      "speedup_vs_AA0": 1.8917,
+      "delta_pct": 89.17
+    }
+  },
+  "findings": [
+    "b_134 (LLAMA_DSV41_CED_TAIL=134): +91.10% at pp8192 (209.89 -> 401.11 t/s) and +88.10% at pp32768 (195.18 -> 367.13 t/s).",
+    "b_140 (LLAMA_DSV41_CED_TAIL=140): +87.90% at pp8192 (209.89 -> 394.38 t/s) and +89.18% at pp32768 (195.18 -> 369.24 t/s).",
+    "a_exact (LLAMA_DSV41_CED_TAIL=2688): -0.47% at pp8192 (208.91 t/s) and -2.71% at pp32768 (189.88 t/s) because llama-bench default n_batch=2048 < 2688 makes keep==n_tokens (CED never fires).",
+    "Stage-1 llama-cli greedy-128 parity exited rc=1 due to DS41F-1214 jinja template under -no-cnv; fixed llama-server (--no-jinja --chat-template chatml, -b 8192) parity + a_exact run queued behind KVU-20.",
+    "Architecture note: DS41F-1214 has indexer.source_layers=[2,8,14,20,24,28,32,36]; Stage-2 parity also tests LLAMA_DSV41_CED_LAYER=36."
+  ]
+}
