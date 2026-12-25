@@ -1,0 +1,677 @@
+{
+  "schema": "epyc.receipt.v1",
+  "date_utc": "2026-12-25T05:59:58Z",
+  "box": "QSA-GVR-SELF-SAMPLE-TOPK-1",
+  "leg": "S1 MI210 gfx90a GPU (joint closure with S2 CPU leg EIR@439baed24)",
+  "verdict": "KEEP (MI210 HIP opt-in GGML_HIP_TOPK_SELF_SAMPLE=1; 60/60 prefill cells win, -46.95% geomean / -60.66% peak latency reduction [1.89x geomean / 2.54x peak], 100% exactness across 17 adversarial patterns sorted+unsorted, 472/472 TBO PASS, C24 0 violations, live Qwen4 d64k +1.415% / d128k +0.352%)",
+  "base_commit": "experimental/v14-super-candidate-20261225@a644fd25e",
+  "production_untouched": true,
+  "lever": {
+    "env": "GGML_HIP_TOPK_SELF_SAMPLE",
+    "default_on": false,
+    "registry_count": 355,
+    "lint_lever_sprawl_rc": 0,
+    "test_lever_registry_pass": true
+  },
+  "design": {
+    "dispatch": "GGML_USE_HIP CDNA2 prefill rows > 32, ncols >= 16384, k in {512, 2048}; decode rows <= 32 retain 104-CU top_k_cand_w25c_cuda.",
+    "kernel_architecture": "Stateless dual-rank self-sampling (<=512 samples, 1.75K admission rank + nested rescue floor) + float4 coalesced 1-pass scan with wave64 ballot fast-skip + 256-bin wave64 LDS histogram + index-only + uint8_t bin staging (31,580 B LDS -> 2 WGs/CU) + strict count-before-truncation certification (k <= admitted <= 6144) + allocation-free exact radix fallback + legacy tie order & top_k_index_sort.",
+    "c24_static_resources": [
+      {
+        "name": "_ZL19k_top_k_self_samplePKfPiii",
+        "vgpr_count": 32,
+        "agpr_count": 0,
+        "arch_vgpr_count": 32,
+        "total_vgpr_count": 32,
+        "sgpr_count": 71,
+        "scratch_size": 8,
+        "lds_bytes": 31580,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "uses_dynamic_stack": false,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 2,
+        "vgpr_waves_per_simd_gfx90a": 8,
+        "sgpr_waves_per_simd_gfx90a": 8,
+        "lds_waves_per_simd_gfx90a": 2,
+        "vgpr_count_includes_agpr": true,
+        "source": "elf_notes",
+        "max_flat_workgroup_size": 256,
+        "target": "amdgcn-amd-amdhsa--gfx90a",
+        "origin": "libggml-hip.so:.hip_fatbin"
+      },
+      {
+        "name": "_ZL20k_top_k_prefill_w29ePKfPiPjii",
+        "vgpr_count": 34,
+        "agpr_count": 0,
+        "arch_vgpr_count": 34,
+        "total_vgpr_count": 34,
+        "sgpr_count": 62,
+        "scratch_size": 0,
+        "lds_bytes": 16412,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "uses_dynamic_stack": false,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 3,
+        "vgpr_waves_per_simd_gfx90a": 8,
+        "sgpr_waves_per_simd_gfx90a": 8,
+        "lds_waves_per_simd_gfx90a": 3,
+        "vgpr_count_includes_agpr": true,
+        "source": "elf_notes",
+        "max_flat_workgroup_size": 256,
+        "target": "amdgcn-amd-amdhsa--gfx90a",
+        "origin": "libggml-hip.so:.hip_fatbin"
+      }
+    ],
+    "c24_regression_gate_rc": 0
+  },
+  "diff_stat": "ggml/src/ggml-cuda/top-k.cu      | 329 ++++++++++++++++++++++++++++++++++-----\n ggml/src/ggml-lever-registry.def |   1 +\n tests/CMakeLists.txt             |   4 +\n tests/test-lever-registry.cpp    |   5 +-\n 4 files changed, 296 insertions(+), 43 deletions(-)",
+  "correctness": {
+    "test_topk_self_sample_hip_sorted": "PASS (all 17 adversarial patterns, rows=1 & rows=33, N=16384..262144, K=512 & 2048)",
+    "test_topk_self_sample_hip_unsorted": "PASS (all 17 adversarial patterns, rows=1 & rows=33)",
+    "test_backend_ops_TOP_K_off_and_on": "472/472 PASS (both GGML_HIP_TOPK_SELF_SAMPLE=0 and =1)"
+  },
+  "mi210_operator_bench_60cells": {
+    "cells_won": "60/60",
+    "geomean_latency_reduction_pct": 46.95,
+    "geomean_speedup_x": 1.885,
+    "peak_reduction_pct": 60.66,
+    "min_reduction_pct": 8.16,
+    "gate_ge_5pct_pass": true,
+    "cells": [
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 90.751,
+        "on_us": 66.647,
+        "reduction_pct": 26.56
+      },
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 91.337,
+        "on_us": 67.265,
+        "reduction_pct": 26.35
+      },
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 92.423,
+        "on_us": 67.31,
+        "reduction_pct": 27.17
+      },
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 92.748,
+        "on_us": 67.715,
+        "reduction_pct": 26.99
+      },
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 106.49,
+        "on_us": 72.279,
+        "reduction_pct": 32.13
+      },
+      {
+        "N": 16384,
+        "K": 512,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 106.705,
+        "on_us": 72.676,
+        "reduction_pct": 31.89
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 92.152,
+        "on_us": 70.935,
+        "reduction_pct": 23.02
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 92.324,
+        "on_us": 71.327,
+        "reduction_pct": 22.74
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 94.023,
+        "on_us": 71.472,
+        "reduction_pct": 23.98
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 94.323,
+        "on_us": 71.817,
+        "reduction_pct": 23.86
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 109.617,
+        "on_us": 77.919,
+        "reduction_pct": 28.92
+      },
+      {
+        "N": 16384,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 109.708,
+        "on_us": 78.249,
+        "reduction_pct": 28.68
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 156.334,
+        "on_us": 96.941,
+        "reduction_pct": 37.99
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 156.622,
+        "on_us": 97.077,
+        "reduction_pct": 38.02
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 170.963,
+        "on_us": 98.081,
+        "reduction_pct": 42.63
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 171.312,
+        "on_us": 98.758,
+        "reduction_pct": 42.35
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 189.437,
+        "on_us": 105.506,
+        "reduction_pct": 44.31
+      },
+      {
+        "N": 32768,
+        "K": 512,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 190.163,
+        "on_us": 106.27,
+        "reduction_pct": 44.12
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 110.674,
+        "on_us": 101.647,
+        "reduction_pct": 8.16
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 159.044,
+        "on_us": 102.124,
+        "reduction_pct": 35.79
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 119.383,
+        "on_us": 103.196,
+        "reduction_pct": 13.56
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 174.756,
+        "on_us": 104.193,
+        "reduction_pct": 40.38
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 132.927,
+        "on_us": 111.75,
+        "reduction_pct": 15.93
+      },
+      {
+        "N": 32768,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 194.336,
+        "on_us": 112.34,
+        "reduction_pct": 42.19
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 309.667,
+        "on_us": 146.807,
+        "reduction_pct": 52.59
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 310.253,
+        "on_us": 147.171,
+        "reduction_pct": 52.56
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 319.336,
+        "on_us": 148.957,
+        "reduction_pct": 53.35
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 319.746,
+        "on_us": 149.119,
+        "reduction_pct": 53.36
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 350.598,
+        "on_us": 160.399,
+        "reduction_pct": 54.25
+      },
+      {
+        "N": 65536,
+        "K": 512,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 350.964,
+        "on_us": 160.617,
+        "reduction_pct": 54.24
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 314.012,
+        "on_us": 164.552,
+        "reduction_pct": 47.6
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 314.007,
+        "on_us": 164.764,
+        "reduction_pct": 47.53
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 324.054,
+        "on_us": 167.461,
+        "reduction_pct": 48.32
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 324.238,
+        "on_us": 167.767,
+        "reduction_pct": 48.26
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 357.928,
+        "on_us": 180.866,
+        "reduction_pct": 49.47
+      },
+      {
+        "N": 65536,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 358.199,
+        "on_us": 181.397,
+        "reduction_pct": 49.36
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 602.743,
+        "on_us": 248.534,
+        "reduction_pct": 58.77
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 602.996,
+        "on_us": 248.311,
+        "reduction_pct": 58.82
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 622.464,
+        "on_us": 251.269,
+        "reduction_pct": 59.63
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 622.871,
+        "on_us": 251.536,
+        "reduction_pct": 59.62
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 672.599,
+        "on_us": 272.75,
+        "reduction_pct": 59.45
+      },
+      {
+        "N": 131072,
+        "K": 512,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 672.728,
+        "on_us": 273.002,
+        "reduction_pct": 59.42
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 608.259,
+        "on_us": 290.328,
+        "reduction_pct": 52.27
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 608.865,
+        "on_us": 290.622,
+        "reduction_pct": 52.27
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 628.615,
+        "on_us": 294.608,
+        "reduction_pct": 53.13
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 629.125,
+        "on_us": 294.891,
+        "reduction_pct": 53.13
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 682.52,
+        "on_us": 320.174,
+        "reduction_pct": 53.09
+      },
+      {
+        "N": 131072,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 682.836,
+        "on_us": 320.694,
+        "reduction_pct": 53.04
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 1188.092,
+        "on_us": 472.199,
+        "reduction_pct": 60.26
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 1188.547,
+        "on_us": 472.768,
+        "reduction_pct": 60.22
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 1215.318,
+        "on_us": 478.072,
+        "reduction_pct": 60.66
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 1216.015,
+        "on_us": 478.474,
+        "reduction_pct": 60.65
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 1334.115,
+        "on_us": 532.371,
+        "reduction_pct": 60.1
+      },
+      {
+        "N": 262144,
+        "K": 512,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 1334.376,
+        "on_us": 533.821,
+        "reduction_pct": 59.99
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 0,
+        "off_us": 1195.32,
+        "on_us": 508.54,
+        "reduction_pct": 57.46
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 33,
+        "pattern": 1,
+        "off_us": 1195.905,
+        "on_us": 509.041,
+        "reduction_pct": 57.43
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 0,
+        "off_us": 1223.114,
+        "on_us": 510.05,
+        "reduction_pct": 58.3
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 64,
+        "pattern": 1,
+        "off_us": 1222.888,
+        "on_us": 510.319,
+        "reduction_pct": 58.27
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 0,
+        "off_us": 1346.716,
+        "on_us": 581.748,
+        "reduction_pct": 56.8
+      },
+      {
+        "N": 262144,
+        "K": 2048,
+        "rows": 128,
+        "pattern": 1,
+        "off_us": 1348.379,
+        "on_us": 583.005,
+        "reduction_pct": 56.76
+      }
+    ]
+  },
+  "live_qwen4_35b_a3b_longctx_prefill_abba_hip_graphs": {
+    "runs": [
+      {
+        "idx": 0,
+        "self_sample": 0,
+        "pp512_d65536": 2745.67,
+        "pp512_d131072": 1753.43
+      },
+      {
+        "idx": 1,
+        "self_sample": 1,
+        "pp512_d65536": 2714.61,
+        "pp512_d131072": 1757.13
+      },
+      {
+        "idx": 2,
+        "self_sample": 1,
+        "pp512_d65536": 2686.29,
+        "pp512_d131072": 1734.93
+      },
+      {
+        "idx": 3,
+        "self_sample": 0,
+        "pp512_d65536": 2648.82,
+        "pp512_d131072": 1716.77
+      },
+      {
+        "idx": 4,
+        "self_sample": 0,
+        "pp512_d65536": 2620.47,
+        "pp512_d131072": 1728.85
+      },
+      {
+        "idx": 5,
+        "self_sample": 1,
+        "pp512_d65536": 2651.54,
+        "pp512_d131072": 1709.26
+      }
+    ],
+    "metrics": {
+      "pp512_d65536": {
+        "off_med": 2648.82,
+        "on_med": 2686.29,
+        "delta_med_pct": 1.415
+      },
+      "pp512_d131072": {
+        "off_med": 1728.85,
+        "on_med": 1734.93,
+        "delta_med_pct": 0.352
+      }
+    }
+  }
+}

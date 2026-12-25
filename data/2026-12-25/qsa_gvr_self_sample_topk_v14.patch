@@ -1,0 +1,604 @@
+diff --git a/ggml/src/ggml-cuda/top-k.cu b/ggml/src/ggml-cuda/top-k.cu
+index 3bc7b5e3d..3b6b4428b 100644
+--- a/ggml/src/ggml-cuda/top-k.cu
++++ b/ggml/src/ggml-cuda/top-k.cu
+@@ -821,44 +821,19 @@ k_cand_exact_split(const float * __restrict__ src, int * __restrict__ dst,
+     }
+ }
+ 
+-// Pass 4 (exact multi-CU TOP_K): 1 WG/row refines the boundary bin (remaining 22 bits: 8+8+6).
+-static __global__ void __launch_bounds__(TOPK_CAND_BLK)
+-k_cand_exact_refine(const float * __restrict__ src, const int * __restrict__ eq_idx, const uint32_t * __restrict__ eq_key,
+-                    const int * __restrict__ head, int * __restrict__ dst,
+-                    const int ncols, const int k, const bool deterministic) {
+-    const int64_t row  = blockIdx.x;
+-    const int *   hrow = head + (size_t) row * 5;
+-    const int     tb   = hrow[1];
+-    const int     n_gt = hrow[2];
+-    const int     n_eq_bin = hrow[3];
+-    const int     rem  = k - n_gt;
+-    if (tb < 0 && deterministic && rem > 0) {
+-        const float * x = src + row*ncols;
+-        const int limit = top_k_tie_limit(ncols, rem, ncols, [&](int i) { return top_k_is_neginf(x[i]) ? i : -1; });
+-        __shared__ int cursor;
+-        if (threadIdx.x == 0) { cursor = 0; }
+-        __syncthreads();
+-        for (int i = threadIdx.x; i <= limit; i += TOPK_CAND_BLK) {
+-            if (top_k_is_neginf(x[i])) {
+-                dst[row*k + n_gt + atomicAdd(&cursor, 1)] = i;
+-            }
+-        }
+-    }
+-    if (tb < 0 || rem <= 0 || n_eq_bin <= rem) {
+-        return;
+-    }
+-
+-    __shared__ uint32_t hist[256]; // 1,024 B LDS
++// The compact multi-CU path has already emitted the upper bins. A whole-row replay
++// includes those bins in the output quota but uses the same residual rank.
++template <typename Key, typename Index>
++static __device__ void top_k_cand_refine_22(uint32_t * hist, int * y, int n_eq_bin, int ncols,
++                                           int tb, int rem, int quota, bool deterministic,
++                                           Key key_at, Index index_at) {
+     __shared__ uint32_t s_prefix;
+     __shared__ uint32_t s_mask;
+     __shared__ int      s_remaining;
+     __shared__ int      s_gt;
+     __shared__ int      s_eq;
+ 
+-    const int        t    = threadIdx.x;
+-    const int *      eq_i = eq_idx + row * ncols;
+-    const uint32_t * eq_k = eq_key + row * ncols;
+-    int *            y    = dst + row * k + n_gt;
++    const int t = threadIdx.x;
+ 
+     if (t == 0) {
+         s_prefix    = (uint32_t) tb << 22;
+@@ -885,7 +860,7 @@ k_cand_exact_refine(const float * __restrict__ src, const int * __restrict__ eq_
+         const uint32_t prefix = s_prefix;
+         const uint32_t mask   = s_mask;
+         for (int i = t; i < n_eq_bin; i += TOPK_CAND_BLK) {
+-            const uint32_t key = eq_k[i];
++            const uint32_t key = key_at(i);
+             if ((key & mask) == prefix) {
+                 atomicAdd(&hist[(key >> shift) & dmask], 1u);
+             }
+@@ -911,21 +886,55 @@ k_cand_exact_refine(const float * __restrict__ src, const int * __restrict__ eq_
+ 
+     const uint32_t T        = s_prefix;
+     const int      n_eq     = s_remaining;
+-    const int      n_gt_bin = rem - n_eq;
++    const int      n_gt_bin = quota - n_eq;
+ 
+     const int limit = deterministic && (int) hist[T & 63u] > n_eq ?
+-        top_k_tie_limit(n_eq_bin, n_eq, ncols, [&](int i) { return eq_k[i] == T ? eq_i[i] : -1; }) : INT32_MAX;
++        top_k_tie_limit(n_eq_bin, n_eq, ncols, [&](int i) { return key_at(i) == T ? index_at(i) : -1; }) : INT32_MAX;
+     for (int i = t; i < n_eq_bin; i += TOPK_CAND_BLK) {
+-        const uint32_t key = eq_k[i];
++        const uint32_t key = key_at(i);
+         if (key > T) {
+-            y[atomicAdd(&s_gt, 1)] = eq_i[i];
+-        } else if (key == T && eq_i[i] <= limit) {
++            y[atomicAdd(&s_gt, 1)] = index_at(i);
++        } else if (key == T && index_at(i) <= limit) {
+             const int e = atomicAdd(&s_eq, 1);
+             if (e < n_eq) {
+-                y[n_gt_bin + e] = eq_i[i];
++                y[n_gt_bin + e] = index_at(i);
++            }
++        }
++    }
++}
++
++// Pass 4 (exact multi-CU TOP_K): 1 WG/row refines the boundary bin (remaining 22 bits: 8+8+6).
++static __global__ void __launch_bounds__(TOPK_CAND_BLK)
++k_cand_exact_refine(const float * __restrict__ src, const int * __restrict__ eq_idx, const uint32_t * __restrict__ eq_key,
++                    const int * __restrict__ head, int * __restrict__ dst,
++                    const int ncols, const int k, const bool deterministic) {
++    const int64_t row  = blockIdx.x;
++    const int *   hrow = head + (size_t) row * 5;
++    const int     tb   = hrow[1];
++    const int     n_gt = hrow[2];
++    const int     n_eq_bin = hrow[3];
++    const int     rem  = k - n_gt;
++    if (tb < 0 && deterministic && rem > 0) {
++        const float * x = src + row*ncols;
++        const int limit = top_k_tie_limit(ncols, rem, ncols, [&](int i) { return top_k_is_neginf(x[i]) ? i : -1; });
++        __shared__ int cursor;
++        if (threadIdx.x == 0) { cursor = 0; }
++        __syncthreads();
++        for (int i = threadIdx.x; i <= limit; i += TOPK_CAND_BLK) {
++            if (top_k_is_neginf(x[i])) {
++                dst[row*k + n_gt + atomicAdd(&cursor, 1)] = i;
+             }
+         }
+     }
++    if (tb < 0 || rem <= 0 || n_eq_bin <= rem) {
++        return;
++    }
++
++    __shared__ uint32_t hist[256];
++    const int * eq_i = eq_idx + row * ncols;
++    const uint32_t * eq_k = eq_key + row * ncols;
++    top_k_cand_refine_22(hist, dst + row * k + n_gt, n_eq_bin, ncols, tb, rem, rem, deterministic,
++                         [&](int i) { return eq_k[i]; }, [&](int i) { return eq_i[i]; });
+ }
+ 
+ 
+@@ -1278,6 +1287,230 @@ static __device__ __forceinline__ void top_k_w29e_threshold(
+     __syncthreads();
+ }
+ 
++static bool top_k_self_enabled(int64_t ncols, int64_t nrows, int64_t k) {
++    if (nrows <= 32 || ncols < 16384 || ncols > INT32_MAX - 256 || (k != 512 && k != 2048)) {
++        return false;
++    }
++    const char * enabled = getenv("GGML_HIP_TOPK_SELF_SAMPLE");
++    return enabled && enabled[0] == '1' && enabled[1] == 0 &&
++           ggml_cuda_info().devices[ggml_cuda_get_device()].cc == GGML_CUDA_CC_CDNA2;
++}
++
++// One workgroup owns a row, including recovery. No scratch allocation or host decision during graph capture.
++struct top_k_self_lds {
++    static constexpr int capacity = 6144;
++    static constexpr int frontier_capacity = 480;
++    union {
++        uint32_t keys[512];
++        int indices[capacity];
++    };
++    int frontier[frontier_capacity];
++    uint32_t frontier_keys[frontier_capacity];
++    union {
++        int hist[256];
++        uint32_t digits[256];
++    };
++    int waves[8];
++    int count, invalid, greater, equal, remaining;
++    uint32_t prefix;
++};
++
++static_assert(sizeof(top_k_self_lds) + 2 * 1032 + 20 <= 31744, "include both tie scans and radix state");
++
++static __device__ __forceinline__ bool top_k_self_finite(float v) {
++    return (__float_as_uint(v) & 0x7fffffffu) < 0x7f800000u;
++}
++
++static __device__ __forceinline__ float top_k_self_value(uint32_t key) {
++    return __uint_as_float(key & 0x80000000u ? key ^ 0x80000000u : ~key);
++}
++
++// Replay the 1024-bin candidate selector in one workgroup, reusing the failed staging slab.
++static __device__ void top_k_self_fallback(top_k_self_lds & s, const float * x, int * y,
++                                          int ncols, int k) {
++    auto key = [&](int i) { return top_k_radix_key(x[i]); };
++    const int t = threadIdx.x;
++    for (int i = t; i < TOPK_CAND_BINS; i += 256) {
++        s.indices[i] = 0;
++    }
++    if (t == 0) {
++        s.prefix = 0;
++        s.remaining = k;
++    }
++    __syncthreads();
++    for (int base = 0; base < ncols; base += 256) {
++        const int i = base + t;
++        top_k_w25c_hist_add(s.indices, i < ncols ? int(key(i) >> 22) : -1);
++    }
++    __syncthreads();
++    top_k_w29e_threshold<22, 10>(s.indices, s.waves, s.prefix, s.remaining);
++    top_k_cand_refine_22(s.digits, y, ncols, ncols, s.prefix >> 22, s.remaining, k, true,
++                         key, [](int i) { return i; });
++}
++
++static __device__ void top_k_self_refine(top_k_self_lds & s, int * y, int ncols, int k) {
++    const int t = threadIdx.x;
++    const int n = s.count;
++    auto index = [&](int i) { return s.frontier[i]; };
++    auto key = [&](int i) { return s.frontier_keys[i]; };
++    if (t == 0) {
++        s.prefix = 0;
++        s.equal = 0;
++    }
++    __syncthreads();
++#pragma unroll
++    for (int pass = 0; pass < 4; ++pass) {
++        const int shift = 24 - 8 * pass;
++        const uint32_t mask = pass == 0 ? 0u : 0xffffffffu << (shift + 8);
++        const uint32_t prefix = s.prefix;
++        s.hist[t] = 0;
++        __syncthreads();
++        for (int64_t base = 0; base < n; base += 256) {
++            const int i = base + t;
++            const uint32_t v = i < n ? key(i) : 0;
++            top_k_w25c_hist_add(s.hist, i < n && (v & mask) == prefix ? int((v >> shift) & 255) : -1);
++        }
++        __syncthreads();
++        if (pass == 0) top_k_w29e_threshold<24, 8>(s.hist, s.waves, s.prefix, s.remaining);
++        if (pass == 1) top_k_w29e_threshold<16, 8>(s.hist, s.waves, s.prefix, s.remaining);
++        if (pass == 2) top_k_w29e_threshold< 8, 8>(s.hist, s.waves, s.prefix, s.remaining);
++        if (pass == 3) top_k_w29e_threshold< 0, 8>(s.hist, s.waves, s.prefix, s.remaining);
++    }
++    const uint32_t cut = s.prefix;
++    const int rem = s.remaining;
++    const int limit = s.hist[cut & 255] > rem ?
++        top_k_tie_limit(n, rem, ncols, [&](int i) { return key(i) == cut ? index(i) : -1; }) : INT32_MAX;
++    for (int64_t i = t; i < n; i += 256) {
++        const uint32_t v = key(i);
++        if (v > cut) {
++            y[atomicAdd(&s.greater, 1)] = index(i);
++        } else if (v == cut && index(i) <= limit) {
++            const int at = atomicAdd(&s.equal, 1);
++            if (at < rem) {
++                y[k - rem + at] = index(i);
++            }
++        }
++    }
++}
++
++static __global__ void __launch_bounds__(256) k_top_k_self_sample(
++        const float * src, int * dst, int ncols, int k) {
++    __shared__ top_k_self_lds s;
++    const int t = threadIdx.x;
++    const float * x = src + (size_t) blockIdx.x * ncols;
++    int * y = dst + (size_t) blockIdx.x * k;
++
++    const int samples = 16LL * ncols > 256 * k ? 512 : 256;
++    const int ra = max(4, 1 + (samples * (7 * k / 4) - 1) / ncols);
++    const int rk = samples * k / ncols;
++    const int windows = samples / 8;
++    const int stride = (ncols / 8) / windows;
++    // Skip the prefix sink in the sample only. The full scan still sees every column.
++    const int phase = 1 + (blockIdx.x * 17u) % (stride - 1);
++    for (int i = t; i < samples; i += 256) {
++        const int window = (int) ((int64_t) (i / 8) * (ncols / 8) / windows) + phase;
++        s.keys[i] = top_k_radix_key(x[8 * window + i % 8]);
++    }
++    __syncthreads();
++    for (int size = 2; size <= samples; size *= 2) {
++        for (int d = size / 2; d; d /= 2) {
++            for (int j = t; j < samples / 2; j += 256) {
++                const int i = 2 * j - (j & (d - 1));
++                const uint32_t a = s.keys[i], b = s.keys[i + d];
++                s.keys[i]     = (i & size) ? min(a, b) : max(a, b);
++                s.keys[i + d] = (i & size) ? max(a, b) : min(a, b);
++            }
++            __syncthreads();
++        }
++    }
++    const float hi = top_k_self_value(s.keys[0]);
++    const float lo = top_k_self_value(s.keys[samples - 1]);
++    const float anchor = top_k_self_value(s.keys[max(1, rk) - 1]);
++    const float threshold = top_k_self_value(s.keys[ra - 1]);
++    const float rescue = top_k_self_value(s.keys[2 * ra - 1]);
++    if (t == 0) {
++        s.count = s.invalid = s.greater = 0;
++        s.prefix = 0;
++        s.remaining = k;
++    }
++    s.hist[t] = 0;
++    __syncthreads();
++    const float width = (hi - lo) / 256;
++    const float upper = threshold + fmaxf(4 * (anchor - threshold), 8 * width);
++    const float scale = upper > threshold ? 256.0f / (upper - threshold) : 0;
++    if (hi > threshold && upper > threshold && scale > 0 &&
++        top_k_self_finite(scale) && top_k_self_finite(hi) && top_k_self_finite(lo)) {
++        auto bin = [&](float v) { return int(fminf(255.0f, fmaxf(0.0f, (v - threshold) * scale))); };
++        for (int pass = 0; pass < 2; ++pass) {
++            __syncthreads();
++            // The rescue band is disjoint and maps into bin zero, including any original bin-zero ties.
++            for (int64_t base = 0; base < ncols; base += 1024) {
++                const int i = (int) min(base + 4 * t, (int64_t) ncols);
++                const float4 v = top_k_w29e_load(x, i, ncols);
++                const float values[4] = { v.x, v.y, v.z, v.w };
++                bool take[4];
++                bool invalid = false;
++#pragma unroll
++                for (int j = 0; j < 4; ++j) {
++                    const float f = values[j];
++                    invalid |= !top_k_self_finite(f) && !top_k_is_neginf(f);
++                    take[j] = i + j < ncols && (pass == 0 ? f >= threshold : f >= rescue && f < threshold);
++                }
++                if (invalid) {
++                    atomicExch(&s.invalid, 1);
++                }
++                if (!__ballot(take[0] | take[1] | take[2] | take[3])) {
++                    continue;
++                }
++#pragma unroll
++                for (int j = 0; j < 4; ++j) {
++                    const int at = top_k_w25c_reserve(&s.count, take[j]);
++                    if (take[j] && at < s.capacity) {
++                        const int b = bin(values[j]);
++                        // Wide rows retain the full index and recompute the bin during collection.
++                        s.indices[at] = ncols <= (1 << 24) ? int((uint32_t(b) << 24) | (i + j)) : i + j;
++                        atomicAdd(&s.hist[b], 1);
++                    }
++                }
++            }
++            __syncthreads();
++            if (s.invalid || s.count >= k || !(rescue < threshold)) {
++                break;
++            }
++        }
++        const int admitted = s.count;
++        if (!s.invalid && admitted >= k && admitted <= s.capacity) {
++            top_k_w29e_threshold<0, 8>(s.hist, s.waves, s.prefix, s.remaining);
++            const int boundary = s.prefix;
++            if (s.hist[boundary] <= s.frontier_capacity) {
++                if (t == 0) {
++                    s.count = 0;
++                }
++                __syncthreads();
++                for (int base = 0; base < admitted; base += 256) {
++                    const int i = base + t;
++                    const uint32_t entry = i < admitted ? s.indices[i] : 0;
++                    const int idx = ncols <= (1 << 24) ? entry & 0xffffffu : entry;
++                    const int b = i >= admitted ? -1 : (ncols <= (1 << 24) ? int(entry >> 24) : bin(x[idx]));
++                    const int out = top_k_w25c_reserve(&s.greater, b > boundary);
++                    if (b > boundary) {
++                        y[out] = idx;
++                    } else if (b == boundary) {
++                        const int at = atomicAdd(&s.count, 1);
++                        s.frontier[at] = idx;
++                        s.frontier_keys[at] = top_k_radix_key(x[idx]);
++                    }
++                }
++                __syncthreads();
++                top_k_self_refine(s, y, ncols, k);
++                return;
++            }
++        }
++    }
++    __syncthreads();
++    top_k_self_fallback(s, x, y, ncols, k);
++}
++
+ static __global__ void __launch_bounds__(256) k_top_k_prefill_w29e(
+         const float * __restrict__ src, int * __restrict__ dst,
+         uint32_t * __restrict__ candidates, const int ncols, const int k) {
+@@ -1712,12 +1945,22 @@ void ggml_cuda_top_k_w34c_fused(const ggml_qsa_idxfuse_plan & p, cudaStream_t st
+ #endif
+ 
+ static void top_k_cand_exact_cuda(ggml_cuda_pool & pool, const float * src, int * dst,
+-                                  const int ncols, const int64_t nrows, const int k, cudaStream_t stream) {
++                                  const int ncols, const int64_t nrows, const int k, cudaStream_t stream,
++                                  const bool self_sample = false) {
+ #if defined(GGML_USE_HIP)
++    if (self_sample) {
++        k_top_k_self_sample<<<(unsigned) nrows, 256, 0, stream>>>(
++            src, dst, ncols, k);
++        top_k_index_sort(dst, nrows, k, ncols, stream);
++        CUDA_CHECK(cudaGetLastError());
++        return;
++    }
+     if (top_k_w25c_enabled()) {
+         top_k_cand_w25c_cuda(pool, src, dst, ncols, nrows, k, stream);
+         return;
+     }
++#else
++    GGML_UNUSED(self_sample);
+ #endif
+     const int target_wgs = (nrows <= 4) ? 104 : (nrows <= 8 ? 208 : 256);
+     const int max_parts  = std::max(1, std::min(104, target_wgs / (int) nrows));
+@@ -1799,6 +2042,12 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+         top_k_fast_cuda(pool, src0_d, dst_d, (int) ncols, nrows, (int) k, stream);
+         return;
+     }
++#if defined(GGML_USE_HIP)
++    if (top_k_self_enabled(ncols, nrows, k)) {
++        top_k_cand_exact_cuda(pool, src0_d, dst_d, (int) ncols, nrows, (int) k, stream, true);
++        return;
++    }
++#endif
+     if (ncols > 1024 && k > TOPK_FAST_KMAX && k <= ncols && nrows <= 32 && ggml_cuda_top_k_cand_enabled()) {
+         top_k_cand_exact_cuda(pool, src0_d, dst_d, (int) ncols, nrows, (int) k, stream); // includes the index sort
+         return;
+diff --git a/ggml/src/ggml-lever-registry.def b/ggml/src/ggml-lever-registry.def
+index b01d1fa03..ee1b05120 100644
+--- a/ggml/src/ggml-lever-registry.def
++++ b/ggml/src/ggml-lever-registry.def
+@@ -358,4 +358,5 @@ GGML_LEVER(GGML_LEVER_ENV_LLAMA_GDN_KVBUFFER_M, "env_llama_gdn_kvbuffer_m", "LLA
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_GDN_KVBUFFER_SCALAR, "env_llama_gdn_kvbuffer_scalar", "LLAMA_GDN_KVBUFFER_SCALAR", 0, "Hybrid", "", "", "opt-in (unset = off); GDN-KVBUFFER-VERIFY-AND-FOLD-1")
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_SHARE_COMPUTE_BUFFERS, "env_llama_share_compute_buffers", "LLAMA_SHARE_COMPUTE_BUFFERS", 0, "Hybrid", "", "", "opt-in (unset = off); DF2-DRAFT-SHARED-COMPUTE-BUF-1")
+ GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_TABLE16, "env_ggml_hip_table16", "GGML_HIP_TABLE16", 1, "GPU", "", "", "kill-switch (unset = on); HIP-TABLE16-IQ4XS-CONVERT-1")
++GGML_LEVER(GGML_LEVER_ENV_GGML_HIP_TOPK_SELF_SAMPLE, "env_ggml_hip_topk_self_sample", "GGML_HIP_TOPK_SELF_SAMPLE", 0, "MI210", "", "", "opt-in (unset = off)")
+ GGML_LEVER(GGML_LEVER_ENV_LLAMA_DTREE_UNIFIED_CHAIN, "env_llama_dtree_unified_chain", "LLAMA_DTREE_UNIFIED_CHAIN", 0, "Hybrid", "", "", "opt-in (unset = off); DTREE-UNIFIED-GRAPH-AND-TOPK-D2H-1")
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 5a6110178..2b9ea0250 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -589,6 +589,10 @@ target_include_directories(test-moe-cache-swiglu-order PRIVATE ${PROJECT_SOURCE_
+ llama_build_and_test(test-backend-ops.cpp)
+ if (GGML_HIP)
+     llama_build_and_test(test-ssm-conv-fusion-hip.cpp)
++    llama_build(test-topk-self-sample-hip.cpp)
++    llama_test(test-topk-self-sample-hip LABEL gpu)
++    llama_test(test-topk-self-sample-hip NAME test-topk-self-sample-unsorted LABEL gpu ARGS --unsorted)
++    set_tests_properties(test-topk-self-sample-hip test-topk-self-sample-unsorted PROPERTIES SKIP_RETURN_CODE 77)
+     llama_build_and_test(test-binbcast-size1-stride.cpp)
+     add_executable(test-i8pc-f16-direct test-i8pc-f16-direct.cpp)
+     target_link_libraries(test-i8pc-f16-direct PRIVATE ggml ggml-hip)
+diff --git a/tests/test-lever-registry.cpp b/tests/test-lever-registry.cpp
+index c40ead636..7e81f89bd 100644
+--- a/tests/test-lever-registry.cpp
++++ b/tests/test-lever-registry.cpp
+@@ -110,9 +110,8 @@ int main(int argc, char ** argv) {
+         }
+         const std::string path = argc == 2 ? argv[1] :
+             "test-lever-registry-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json";
+-        // 32 Stage 4a/v13.1 family levers + 307 V14 sprawl-gate legacy env registrations.
+-        CHECK(ggml_lever_registry_count() == 354);
+-        CHECK(sizeof(table) / sizeof(table[0]) == 354);
++        CHECK(ggml_lever_registry_count() == 355);
++        CHECK(sizeof(table) / sizeof(table[0]) == 355);
+         {
+             std::set<std::string> envs;
+             for (const metadata & item : table) {
+
+diff --git a/tests/test-topk-self-sample-hip.cpp b/tests/test-topk-self-sample-hip.cpp
+new file mode 100644
+index 000000000..1a49d7c2e
+--- /dev/null
++++ b/tests/test-topk-self-sample-hip.cpp
+@@ -0,0 +1,161 @@
++#include "ggml.h"
++#include "ggml-alloc.h"
++#include "ggml-backend.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <vector>
++
++static uint32_t key(float v) {
++    uint32_t u;
++    memcpy(&u, &v, sizeof(u));
++    if (u == 0xff800000u) return 0;
++    return u >> 31 ? ~u + (u > 0xff800000u) : u | 0x80000000u;
++}
++
++static void fill(float * x, int n, int k, int pattern) {
++    const int samples = std::min(512, std::max(256, 16 * n / k));
++    for (int i = 0; i < n; ++i) {
++        const float noise = float((uint32_t(i) * 2654435761u) >> 9) / 8388608;
++        const bool sampled = (i / 8) % (n / samples) == 1;
++        switch (pattern) {
++            case  0: x[i] = noise; break;
++            case  1: x[i] = i < 8 ? 100 + noise : noise; break;
++            case  2: x[i] = float(i % 37); break;
++            case  3: x[i] = float((i / 97) % 17); break;
++            case  4: x[i] = float(i); break;
++            case  5: x[i] = float(-i); break;
++            case  6: x[i] = 4; break;
++            case  7: x[i] = i < k / 2 ? noise : -INFINITY; break;
++            case  8: x[i] = i == n - 1 ? INFINITY : noise; break;
++            case  9: x[i] = i == n - 1 ? NAN : noise; break;
++            case 10: x[i] = -INFINITY; break;
++            case 11: x[i] = sampled ? noise : 2 + noise; break; // overflow
++            case 12: x[i] = sampled ? 2 + noise : noise; break; // both floors underfill
++            case 13: x[i] = sampled ? noise : noise - 0.75f * k / n; break;
++            case 14: x[i] = i % 2 ? -0.0f : 0.0f; break;
++            case 15: x[i] = i < n / 2 ? noise : -INFINITY; break;
++            default: x[i] = float((i / 4) % 71); break;
++        }
++    }
++}
++
++static bool run(ggml_backend_t backend, int n, int k, int rows, bool sorted, bool bench, double & log_ratio) {
++    ggml_context * ctx = ggml_init({ 1024 * 1024, nullptr, true });
++    ggml_tensor * x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n, rows);
++    ggml_tensor * y = ggml_top_k(ctx, x, k);
++    ggml_cgraph * graph = ggml_new_graph(ctx);
++    ggml_build_forward_expand(graph, y);
++    ggml_backend_buffer_t buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
++    GGML_ASSERT(buffer);
++    std::vector<float> data(n * rows);
++    std::vector<int> result[2];
++    std::vector<int> ref(n);
++    auto compute = [&]() {
++        GGML_ASSERT(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
++    };
++    bool ok = true;
++    for (int p = 0; p < (bench ? 2 : 17) && ok; ++p) {
++        fill(data.data(), n, k, p);
++        for (int r = 1; r < rows; ++r) {
++            std::copy_n(data.data(), n, data.data() + r * n);
++        }
++        ggml_backend_tensor_set(x, data.data(), 0, ggml_nbytes(x));
++        for (int arm : { 0, 1 }) {
++            setenv("GGML_HIP_TOPK_SELF_SAMPLE", arm ? "1" : "0", 1);
++            result[arm].assign(rows * k, -1);
++            ggml_backend_tensor_set(y, result[arm].data(), 0, ggml_nbytes(y));
++            compute();
++            ggml_backend_tensor_get(y, result[arm].data(), 0, ggml_nbytes(y));
++        }
++        std::iota(ref.begin(), ref.end(), 0);
++        auto better = [&](int a, int b) {
++            const uint32_t ka = key(data[a]), kb = key(data[b]);
++            return ka == kb ? a < b : ka > kb;
++        };
++        std::partial_sort(ref.begin(), ref.begin() + k, ref.end(), better);
++        for (int r = 0; r < rows && ok; ++r) {
++            for (auto & arm : result) {
++                auto first = arm.begin() + r * k;
++                if (sorted) ok &= std::is_sorted(first, first + k);
++                std::sort(first, first + k);
++                ok &= first[0] >= 0 && first[k - 1] < n && std::adjacent_find(first, first + k) == first + k;
++                if (!ok) break;
++                std::sort(first, first + k, better);
++                for (int j = 0; j < k; ++j) {
++                    ok &= (sorted || rows > 32) ? first[j] == ref[j] : key(data[first[j]]) == key(data[ref[j]]);
++                }
++            }
++            if (!ok) fprintf(stderr, "FAIL N=%d K=%d rows=%d row=%d pattern=%d\n", n, k, rows, r, p);
++        }
++        if (bench && ok) {
++            std::vector<double> us[2];
++            for (int round = 0; round < 9; ++round) {
++                for (int arm : { round % 2, 1 - round % 2 }) {
++                    setenv("GGML_HIP_TOPK_SELF_SAMPLE", arm ? "1" : "0", 1);
++                    for (int j = 0; j < 10; ++j) compute();
++                    ggml_backend_synchronize(backend);
++                    const auto start = std::chrono::steady_clock::now();
++                    for (int j = 0; j < 50; ++j) compute();
++                    ggml_backend_synchronize(backend);
++                    const auto dt = std::chrono::steady_clock::now() - start;
++                    us[arm].push_back(std::chrono::duration<double, std::micro>(dt).count() / 50);
++                }
++            }
++            for (auto & times : us) std::sort(times.begin(), times.end());
++            const double ratio = us[1][4] / us[0][4];
++            log_ratio += std::log(ratio);
++            printf("N=%d K=%d rows=%d pattern=%d off=%.3f us on=%.3f us reduction=%.2f%%\n",
++                   n, k, rows, p, us[0][4], us[1][4], 100 * (1 - ratio));
++        }
++    }
++    ggml_backend_buffer_free(buffer);
++    ggml_free(ctx);
++    return ok;
++}
++
++int main(int argc, char ** argv) {
++    const bool bench = argc == 2 && !strcmp(argv[1], "--bench");
++    const bool sorted = !(argc == 2 && !strcmp(argv[1], "--unsorted"));
++    setenv("GGML_CUDA_DISABLE_GRAPHS", "1", 1);
++    setenv("GGML_HIP_GRAPHS", "0", 1);
++    setenv("GGML_HIP_QSA_TOPK_SORT", sorted ? "1" : "0", 1);
++    setenv("GGML_HIP_TOPK_CAND", "1", 1);
++    ggml_backend_load_all();
++    ggml_backend_dev_t dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU);
++    if (!dev || !strstr(ggml_backend_dev_description(dev), "MI210")) {
++        fprintf(stderr, "Requires MI210\n");
++        return 77;
++    }
++    ggml_backend_t backend = ggml_backend_dev_init(dev, nullptr);
++    GGML_ASSERT(backend);
++    bool ok = true;
++    double log_ratio = 0;
++    int cases = 0;
++    for (int n : { 16384, 32768, 65536, 131072, 262144 }) {
++        for (int k : { 512, 2048 }) {
++            if (bench) {
++                for (int rows : { 33, 64, 128 }) {
++                    ok &= run(backend, n, k, rows, sorted, true, log_ratio);
++                    cases += 2;
++                }
++            } else {
++                for (int rows : { 1, 33 }) {
++                    ok &= run(backend, n, k, rows, sorted, false, log_ratio);
++                }
++            }
++        }
++    }
++    ggml_backend_free(backend);
++    if (bench && ok) {
++        const double reduction = 1 - std::exp(log_ratio / cases);
++        printf("Geometric mean latency reduction %.2f%% (gate >= 5%%)\n", 100 * reduction);
++        ok &= reduction >= 0.05;
++    }
++    return ok ? 0 : 1;
++}
