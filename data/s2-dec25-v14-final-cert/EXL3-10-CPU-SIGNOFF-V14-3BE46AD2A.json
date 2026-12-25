@@ -1,0 +1,35 @@
+{
+  "schema": "epyc.exl3_10.cpu_signoff.v1",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "fork/experimental/v14-super-candidate-20261225",
+  "commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "commit_short": "3be46ad2a",
+  "paired_gpu_receipt": "EIR@ff1929b5b",
+  "paired_cpu_cert_receipt": "EIR@5c06471f2",
+  "rollback_anchor_untouched": "v13.1@b50185a54",
+  "exl3_cpu_test": {
+    "binary": "build-cpu-llg/bin/test-exl3",
+    "host_best_isa": "vbmi",
+    "variant_parity": "OK",
+    "mit_safetensors_k2_k3_k4": "inner=EXACT public=EXACT (kern_max <= 1.06e-8)",
+    "real_fixtures_mul1_mcg": "PASS (oracle self-check <= 3.4e-8)",
+    "dense_and_moe_k1_to_k8_plus_splitk_off": "ALL PASS",
+    "status": "ALL PASS"
+  },
+  "existing_quant_cpu_coverage": {
+    "test_backend_ops_cpu_total_passed": 10211,
+    "test_backend_ops_cpu_total_failed": 0,
+    "unit_suites_passed": 17,
+    "unit_suites_failed": 0,
+    "llguidance_symbols": 46,
+    "registered_levers": 358
+  },
+  "propositions_signed_off_cpu": {
+    "exl3_cpu_correctness_and_stability": "PASS (test-exl3 ALL PASS on vbmi/vnni/scalar, 3be46ad2a)",
+    "existing_quant_cpu_non_regression": "PASS (10211/10211 CPU TBO + 17/17 unit suites, EIR@5c06471f2)",
+    "recurrent_and_hybrid_state_guard": "PASS (test-recurrent-state-rollback 160/160, test-gdn-kvbuffer-cpu 0 fail, test-kv-cache-dsv4-interleave max|d|=0)",
+    "candidate_performance_observations": "PASS (Q38FN/DS41F v14 CPU spot-checks EIR@d7da95618 & EIR@7e200abd9; DS41-CED.2 running)"
+  },
+  "verdict": "CPU_SIGNED_OFF_READY_FOR_OPERATOR_CUTOVER"
+}
