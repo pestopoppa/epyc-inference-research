@@ -111,8 +111,8 @@ def factory_request(tmp_path, monkeypatch, *, neutral=False, synthetic_measure=T
     from . import standalone_inputs as inputs, startup_factory, worker_lifecycle as wl
     from . import serving, lifecycle_observation as observation
     from ..loop_test_support.feed_runtime_fixtures import config as feed_config
-    from .test_production_enrollment import _seal_recipe_artifacts
-    from .test_startup_factory import pin, request_for
+    from ..loop_test_support.production_enrollment_fixtures import _seal_recipe_artifacts
+    from ..loop_test_support.startup_factory_fixtures import pin, request_for
     from .test_standalone_native_inputs import _budgets
     from ..loop_test_support.unified_planner_fixtures import profile
     from ..loop_test_support.unified_worker_fixtures import _prompt
@@ -472,7 +472,7 @@ def test_execution_equivalent_model_alias_cannot_share_wrong_preparation_path(tm
     from pathlib import Path
     from . import startup_factory, standalone_inputs
     from .resolved_recipe import resolve_canonical_launch
-    from .test_startup_factory import pin
+    from ..loop_test_support.startup_factory_fixtures import pin
 
     request, _pids = factory_request(tmp_path, monkeypatch, neutral=True, synthetic_measure=False)
     raw = json.loads(Path(request["serving_preparation"]["path"]).read_text())

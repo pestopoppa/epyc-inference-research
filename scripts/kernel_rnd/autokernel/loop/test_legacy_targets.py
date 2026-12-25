@@ -8,16 +8,16 @@ from unittest import mock
 
 import pytest
 
-from . import campaign, campaign_cli, legacy_targets as lt, planned_serving, run
+from . import campaign, legacy_targets as lt, planned_serving, run
 from . import scheduling, serial_run, serial_scheduling
 from ..loop_test_support.campaign_fixtures import _manifest, _registry, _target
 from ..loop_test_support.glm_frozen_requests_fixtures import (
-    _canonical_launch,
     _manifest as _prompts,
     _request,
 )
 from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
 from ..loop_test_support.legacy_targets_fixtures import _forbid_execution
+from ..loop_test_support.legacy_targets_fixtures import _argv, _resolved
 
 
 @pytest.fixture(autouse=True)
@@ -26,40 +26,6 @@ def _startup_gates_are_covered_elsewhere(monkeypatch):
     monkeypatch.setattr(run, "_report_dry_run_refusals",
                         lambda: run._DRY_RUN_REFUSALS.clear() or False)
 
-
-
-def _resolved(*, backend="cpu", seed=False, changes=None, missing=False):
-    _, launch = _canonical_launch(18311)
-    row = _target("selected", backend=backend, context=launch.template.ctx,
-                  concurrency=launch.template.np)
-    row.update(speculation=launch.capability.speculation,
-               env={key: value for key, value in launch.launch_env if key != "LD_LIBRARY_PATH"})
-    row.update(changes or {})
-    registry = _registry()
-    registry["model"]["model-a"].update(path=launch.model.path, sha256=launch.model.sha256)
-    if missing:
-        del registry["model"]["model-a"]
-    declaration = _manifest(**{"seeds" if seed else "production": [row]})
-    declaration["resources"]["cpu_logical"] = list(range(96))
-    resolved = campaign.resolve_manifest(campaign.CampaignManifest.from_dict(declaration),
-                                         registry_snapshot=registry)
-    return resolved, launch
-
-
-def _argv(tmp_path, resolved, launch, *, cpu, envelope=False):
-    path = tmp_path / "resolved.json"
-    body = campaign_cli.build_output(resolved, verify_artifacts=False) if envelope else resolved.to_dict()
-    path.write_text(json.dumps(body))
-    argv = ["--worktree", str(tmp_path / "source"), "--anchor-build", launch.build_dir,
-            "--store", str(tmp_path / "store"), "--resolved-campaign", str(path),
-            "--target-id", "selected", "--dry-run"]
-    if cpu:
-        recipe_path, prompts_path = tmp_path / "launch.json", tmp_path / "prompts.json"
-        recipe_path.write_text(json.dumps(launch.to_dict()))
-        prompts_path.write_text(json.dumps(_prompts(_request()).to_dict()))
-        argv += ["--cpu-serving-launch", str(recipe_path), "--frozen-prompts", str(prompts_path),
-                 "--experimental-branch", "ak/experimental/connector"]
-    return argv
 
 
 def _fixture_backend_for(real):

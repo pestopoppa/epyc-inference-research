@@ -51,7 +51,7 @@ import unittest
 
 from autokernel.loop import (anchor, archive, bench, gates, headline_admissibility,
                              loop, production, pool, status)
-from autokernel.loop.test_loop import drive_single_lane
+from ..loop_test_support.loop_fixtures import drive_single_lane
 
 SEEDS = Path(__file__).resolve().parent / "seeds"
 PUBLISHED = json.loads(

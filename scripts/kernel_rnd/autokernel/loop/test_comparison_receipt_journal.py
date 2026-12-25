@@ -10,7 +10,7 @@ from . import comparison_receipt_journal as C, scoped_evidence as E
 from . import validation_claim_receipt as cr
 from ..loop_test_support.evidence_feed_fixtures import _native_event
 from ..loop_test_support.feed_runtime_fixtures import _receipt_feed
-from .test_scoped_evidence import claim_dict
+from ..loop_test_support.scoped_evidence_fixtures import claim_dict
 
 
 def _sha(label):

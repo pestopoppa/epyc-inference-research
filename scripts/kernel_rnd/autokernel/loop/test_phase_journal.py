@@ -3,7 +3,7 @@ import pytest
 
 from .. import journal, schemas
 from . import gates, loop, phase_journal, pipeline
-from .test_pipeline import _comparison, _Critic, _Planner, _workers
+from ..loop_test_support.pipeline_fixtures import _comparison, _Critic, _Planner, _workers
 
 
 def _reconciliation(tmp_path, row, disposition="not_applied"):

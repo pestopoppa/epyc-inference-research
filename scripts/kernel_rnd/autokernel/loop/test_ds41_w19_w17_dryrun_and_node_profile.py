@@ -15,13 +15,13 @@ from . import (
     serial_roster,
     serial_run as sr,
 )
-from .test_floor_registry import BRANCH, commit, git
+from ..loop_test_support.floor_registry_fixtures import BRANCH, commit, git
 from ..loop_test_support.glm_frozen_requests_fixtures import (
     _canonical_launch,
     _manifest as _prompts,
     _request,
 )
-from .test_legacy_targets import _resolved
+from ..loop_test_support.legacy_targets_fixtures import _resolved
 from ..loop_test_support.serial_roster_fixtures import _inputs as _roster_inputs
 
 

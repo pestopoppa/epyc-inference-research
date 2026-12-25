@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from . import serial_run as sr, worker_lifecycle
-from .test_serial_run import _inputs
+from ..loop_test_support.serial_run_fixtures import _inputs
 
 
 class RouterCrash(BaseException):

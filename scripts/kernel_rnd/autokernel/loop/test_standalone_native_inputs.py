@@ -20,7 +20,7 @@ from ..execution import microbench
 from ..loop_test_support.feed_runtime_fixtures import binding as feed_binding, config as feed_config
 from ..loop_test_support.driver_execution_fixtures import _command
 from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider, _document
-from .test_startup_factory import pin, request_for
+from ..loop_test_support.startup_factory_fixtures import pin, request_for
 from ..loop_test_support.unified_driver_fixtures import _prompt_manifest
 from ..loop_test_support.unified_planner_fixtures import dimension, experiment, profile
 

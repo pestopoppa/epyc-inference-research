@@ -7,7 +7,7 @@ import pytest
 
 from . import archive, loop, residency, serving
 from .test_cpu_lifecycle_facts import _fixture, _proc
-from .test_loop import _Critic, _Planner, _hypothesis, drive_single_lane
+from ..loop_test_support.loop_fixtures import _Critic, _Planner, _hypothesis, drive_single_lane
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
 
 

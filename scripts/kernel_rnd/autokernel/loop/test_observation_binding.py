@@ -14,7 +14,13 @@ from . import lifecycle_observation as lo
 from . import measurement_capture as mc
 from . import observation_binding as ob
 from . import serving
-from .test_lifecycle_observation import Clock, _fixture, _resolver, _set_ticks, _write_process
+from ..loop_test_support.lifecycle_observation_fixtures import (
+    Clock,
+    _fixture,
+    _resolver,
+    _set_ticks,
+    _write_process,
+)
 from ..loop_test_support.lifecycle_observation_fixtures import _budgets
 
 

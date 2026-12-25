@@ -13,7 +13,7 @@ from . import maintenance_broker as mb
 from . import maintenance_execution as me
 from . import provider_factories
 from .test_maintenance_broker import ZERO, _events, _runtime, root  # noqa: F401
-from .test_retention_consumer import NOW
+from ..loop_test_support.retention_consumer_fixtures import NOW
 
 SPEC = hcp.ClaimSpec("cpu", cpu_list="24-27")
 

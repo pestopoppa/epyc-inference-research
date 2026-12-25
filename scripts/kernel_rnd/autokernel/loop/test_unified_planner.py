@@ -524,8 +524,12 @@ def test_one_sealed_production_export_plans_distinct_cpu_and_gpu_frontiers(
     from .production_enrollment import (manifest_from_export,
                                         registry_snapshot_from_export,
                                         resolve_exported_recipes)
-    from .test_production_enrollment import (_campaign_config, _export, _policy,
-                                             _seal_recipe_artifacts)
+    from ..loop_test_support.production_enrollment_fixtures import (
+        _campaign_config,
+        _export,
+        _policy,
+        _seal_recipe_artifacts,
+    )
 
     cpu = _export(tmp_path / "cpu", compatible=True, backend="cpu")
     gpu = _export(tmp_path / "gpu", compatible=True, backend="gpu")

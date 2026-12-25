@@ -10,7 +10,7 @@ import urllib.request
 import pytest
 
 from . import serial_control as sc, serial_run as sr
-from .test_serial_run import _inputs, _scheduled
+from ..loop_test_support.serial_run_fixtures import _inputs, _scheduled
 from ..loop_test_support.serial_control_fixtures import _http
 
 

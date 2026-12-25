@@ -7,7 +7,7 @@ import threading
 import time
 
 from autokernel.loop import gates, tail_timing as tt
-from autokernel.loop.test_pipeline import _Planner, _drive, _workers
+from ..loop_test_support.pipeline_fixtures import _Planner, _drive, _workers
 
 
 def _all_stages(t):

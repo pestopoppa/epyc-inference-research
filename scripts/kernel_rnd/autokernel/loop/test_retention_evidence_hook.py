@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .test_native_capture_control import _produce
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
-from .test_native_retention_catalog import _complete_controller
+from ..loop_test_support.native_retention_catalog_fixtures import _complete_controller
 
 
 def test_installed_catalog_evidence_coverage_advances_through_real_append(

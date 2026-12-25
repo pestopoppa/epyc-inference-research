@@ -9,7 +9,7 @@ import pytest
 from . import cpu_profile, pool, run, serial_run, serving
 from .loop import ActorStopped
 from ..loop_test_support import promotion_targets_fixtures as fixtures
-from .test_cpu_screen import _inputs as cpu_inputs
+from ..loop_test_support.cpu_screen_fixtures import _inputs as cpu_inputs
 from .test_existing_gpu_serving_run import _inputs as gpu_inputs
 
 

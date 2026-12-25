@@ -11,7 +11,7 @@ from . import scoped_evidence as E
 from .test_comparison_receipt_journal import _register
 from ..loop_test_support.evidence_feed_fixtures import _native_event, _root_repo
 from ..loop_test_support.feed_runtime_fixtures import binding, config
-from .test_scoped_evidence import invalidation
+from ..loop_test_support.scoped_evidence_fixtures import invalidation
 
 
 def _journal(path, measurement_id):

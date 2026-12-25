@@ -27,7 +27,7 @@ from .test_feed_root_projection import actual_final as actual_final
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _state
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
-from .test_validation_consumer import _candidate_chain, _row
+from ..loop_test_support.validation_consumer_fixtures import _candidate_chain, _row
 
 
 @pytest.fixture(scope="module")
@@ -342,7 +342,7 @@ def _eligibility(plan, view, verifier, pair, use=None):
 
 def _complete(**overrides):
     """Hermetic structural plan/view (fixture): the reopened pair is relabelled onto it."""
-    from .test_experiment_plan import complete_rows
+    from ..loop_test_support.experiment_plan_fixtures import complete_rows
     from ..loop_test_support.experiment_plan_fixtures import plan_dict
     plan = ep.ExperimentPlan.from_dict(plan_dict(**({"intended_use": "validate", "n": 1,
                                                      "calibration_ref": "cal-1"} | overrides)))
@@ -618,7 +618,7 @@ def test_consumer_records_unwarranted_receipts_with_typed_eligibility_codes(real
 
 
 def test_registered_eligibility_gates_receipt_backed_findings(real, monkeypatch):
-    from .test_scoped_evidence import claim_dict
+    from ..loop_test_support.scoped_evidence_fixtures import claim_dict
     plan = ep.ExperimentPlan.from_dict(real["events"]["anchor"]["payload"]["carrier"]["plan"])
     verifier = sa.RegisteredClaimGradeVerifier(real["projection"], real["source"], real["receipts"])
     # FIXTURE comparison receipt over the actual pair: no producer journals the real one yet.
@@ -672,7 +672,7 @@ def _fixture_serving_decision(plan, *, admitted=True, bound=True, rule=None, con
 @contextmanager
 def _qualified_service(real, tmp_path, monkeypatch, *, use="validate"):
     """Planned-serving plan/view/calibration (hermetic) + actual receipt pair relabelled onto it."""
-    from .test_validation_consumer import _calibration, _produce
+    from ..loop_test_support.validation_consumer_fixtures import _calibration, _produce
     producer = control.CampaignController(_resolved(), tmp_path / "producer-service")
     producer.__enter__()
     calibration = _calibration()
@@ -832,7 +832,7 @@ def test_receipt_replay_alone_never_authorizes_validation_ranking_or_promotion(r
     # Actual diagnostic receipts with qualified calibration/control: no authority at all.
     plan = ep.ExperimentPlan.from_dict(real["events"]["anchor"]["payload"]["carrier"]["plan"])
     with _historical_consumer(real, tmp_path / "diagnostic", serving_decision=_fixture_serving_decision(plan)) as h:
-        from .test_validation_consumer import _calibration
+        from ..loop_test_support.validation_consumer_fixtures import _calibration
         state = h.record(None, vc.QualifiedReceiptRowEvidence(h.diagnostic.row_id, real["pair"],
             _calibration(), FIXTURE_CONTROL_REF))
         assert state.status == "prerequisite_missing" and state.receipt.use_disposition == "policy_undefined"

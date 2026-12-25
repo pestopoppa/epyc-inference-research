@@ -18,7 +18,7 @@ from . import maintenance_execution as me
 from . import retention_consumer as rc
 from ..loop_test_support.campaign_control_fixtures import _command
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend, _manager
-from .test_retention_consumer import NOW, _policy, _view
+from ..loop_test_support.retention_consumer_fixtures import NOW, _policy, _view
 
 
 # Captured at import: several tests replace shutil.rmtree with a fake that does not take

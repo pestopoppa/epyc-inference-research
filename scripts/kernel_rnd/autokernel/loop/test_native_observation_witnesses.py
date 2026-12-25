@@ -12,7 +12,7 @@ from . import native_observation_witnesses as ow
 from . import native_producer_source as source
 from . import native_scientific_witness as scientific
 from . import observation_binding as ob
-from .test_native_parent_evidence import _case
+from ..loop_test_support.native_parent_evidence_fixtures import _case
 from .test_native_scientific_witness import _link
 
 
@@ -181,7 +181,7 @@ def _kfd_tree(root, rows):
 
 
 def _gpu_record(tmp_path, rows=None, *, reader=True):
-    from .test_lifecycle_observation import _complete, _session
+    from ..loop_test_support.lifecycle_observation_fixtures import _complete, _session
     tmp_path.mkdir(parents=True, exist_ok=True)
     dso = tmp_path / "libfixture.so"
     dso.write_bytes(b"prepared DSO")

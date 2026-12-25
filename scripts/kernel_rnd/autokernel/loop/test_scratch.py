@@ -263,7 +263,8 @@ class PipelineWiring(Base):
     thread, sweeps at each start, and hands the scope to iterate()."""
 
     def _drive(self, reg, gate_passes: bool, iterations: int = 3):
-        from autokernel.loop import gates, test_pipeline as tp
+        from autokernel.loop import gates, pipeline
+        from ..loop_test_support import pipeline_fixtures as tp
         made, handed = [], []
 
         def make_gate(worker):
@@ -273,7 +274,7 @@ class PipelineWiring(Base):
                 return gate_passes, [gates.Verdict("compile", gate_passes, "x")]
             return gate
 
-        real = tp.pipeline.loop_mod.iterate
+        real = pipeline.loop_mod.iterate
 
         def spy(**kw):
             handed.append(kw.get("iteration_scope"))
@@ -281,7 +282,7 @@ class PipelineWiring(Base):
 
         scratch.install(reg)
         try:
-            with mock.patch.object(tp.pipeline.loop_mod, "iterate", side_effect=spy):
+            with mock.patch.object(pipeline.loop_mod, "iterate", side_effect=spy):
                 outcomes, _ = tp._drive(workers=tp._workers(2), iterations=iterations,
                                         gate=make_gate)
         finally:

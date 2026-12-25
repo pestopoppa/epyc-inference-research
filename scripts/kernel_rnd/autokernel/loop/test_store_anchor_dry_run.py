@@ -13,7 +13,7 @@ from . import actor_wire_gate, floor_registry, run
 from ..loop_test_support.existing_cpu_run_fixtures import (
     run_five_iteration_cpu_fixture as cpu_fixture,
 )
-from .test_floor_registry import MASTER_TEXT
+from ..loop_test_support.floor_registry_fixtures import MASTER_TEXT
 from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
 
 

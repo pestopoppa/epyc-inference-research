@@ -19,7 +19,7 @@ from . import search_window as sw
 from . import observation_binding as ob
 from . import measurement_capture as mc
 from . import unified_worker as uw
-from .test_unified_worker import _prepared, _start
+from ..loop_test_support.unified_worker_fixtures import _prepared, _start
 
 
 def configuration(tmp_path, cpus=(0,)):
@@ -148,7 +148,11 @@ def test_continuous_valid_notices_do_not_starve_one_step_poll(tmp_path):
 
 
 def lifecycle_case(tmp_path, *, transient=False):
-    from .test_lifecycle_observation import _session, _write_process, _set_ticks
+    from ..loop_test_support.lifecycle_observation_fixtures import (
+        _session,
+        _write_process,
+        _set_ticks,
+    )
     session, _probe, proc, pressure, *_ = _session(tmp_path)
     session.start()
     try:

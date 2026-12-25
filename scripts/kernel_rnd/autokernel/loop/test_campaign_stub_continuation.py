@@ -17,7 +17,7 @@ from ..loop_test_support import existing_cpu_run_fixtures as cpu_fixture
 from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
 from ..loop_test_support import resume_fixtures as resume_fixture
 from . import pipeline, resume
-from .test_cpu_screen import _inputs as cpu_inputs
+from ..loop_test_support.cpu_screen_fixtures import _inputs as cpu_inputs
 
 
 def test_experimental_keep_continues_into_a_completed_next_batch():

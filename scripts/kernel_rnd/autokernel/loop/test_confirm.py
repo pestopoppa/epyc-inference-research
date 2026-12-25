@@ -16,7 +16,7 @@ from unittest import mock
 
 from autokernel.controller import rung_confirm
 from autokernel.loop import bench, loop, production, status
-from autokernel.loop.test_loop import _Critic, _Planner, _comparison, _run
+from ..loop_test_support.loop_fixtures import _Critic, _Planner, _comparison, _run
 
 
 def _confirm_row(surface, effect, *, decisive):

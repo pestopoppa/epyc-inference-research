@@ -206,7 +206,7 @@ def test_actual_http_counterbalanced_requests_archive_and_teardown(tmp_path, mon
 @pytest.mark.parametrize("allow_synthetic_actors", [True, False])
 def test_actual_run_startup_compare_then_floor_reuse(monkeypatch, allow_synthetic_actors):
     from ..loop_test_support import promotion_targets_fixtures as fixtures
-    from .test_cpu_screen import _inputs as cpu_inputs
+    from ..loop_test_support.cpu_screen_fixtures import _inputs as cpu_inputs
     fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()
     try:
@@ -295,7 +295,7 @@ def test_malformed_matched_plan_has_controlled_validation_refusal(field, value):
 
 
 def test_actual_matched_keep_validation_reuse_and_other_target_compare():
-    from .test_serial_run import test_actual_cpu_keep_cross_target_then_older_history_uses_latest_source
+    from ..loop_test_support.serial_run_fixtures import exercise_cpu_keep_cross_target
     real_main = run._main
     compared = []
     original_compare = serving.compare
@@ -325,7 +325,7 @@ def test_actual_matched_keep_validation_reuse_and_other_target_compare():
     # The existing test keeps the exact source/build, reuses its original A/B
     # without another launch, then validates a distinct target under its own floor.
     with mock.patch.object(run, "main", matched), mock.patch.object(serving, "compare", compare):
-        test_actual_cpu_keep_cross_target_then_older_history_uses_latest_source(False, False)
+        exercise_cpu_keep_cross_target(False, False)
     assert compared and all(row["schema"] == "epyc.autokernel.serving_ab.v2" for row in compared)
 
 

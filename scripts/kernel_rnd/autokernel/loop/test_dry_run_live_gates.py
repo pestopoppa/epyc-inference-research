@@ -229,7 +229,7 @@ def test_main_names_refusals_found_before_a_startup_refusal(monkeypatch, capsys)
 
 def _cor_world(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from . import test_floor_registry as tfr
+    from ..loop_test_support import floor_registry_fixtures as tfr
     repo = tmp_path / "llama"
     repo.mkdir()
     tfr.git(repo, "init", "-q", "-b", tfr.BRANCH)

@@ -16,7 +16,7 @@ from . import native_server_response as ns
 from . import observation_binding as ob
 from . import planned_serving as ps
 from . import serving
-from .test_native_parent_evidence import _case
+from ..loop_test_support.native_parent_evidence_fixtures import _case
 from ..loop_test_support.planned_serving_fixtures import _plan, _prompts, _recipes, Provider
 from ..loop_test_support.resolved_recipe_fixtures import _resolve
 from ..loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH

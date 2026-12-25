@@ -25,8 +25,12 @@ from . import native_retention_catalog as catalog
 from . import provider_factories
 from . import retention_consumer as rc
 from .test_maintenance_execution import _native_view, _plain_view
-from .test_native_retention_catalog import _controller, _preparations, _seed
-from .test_retention_consumer import NOW, _policy, _view
+from ..loop_test_support.native_retention_catalog_fixtures import (
+    _controller,
+    _preparations,
+    _seed,
+)
+from ..loop_test_support.retention_consumer_fixtures import NOW, _policy, _view
 
 _REAL_RMTREE = shutil.rmtree
 ZERO = me.MaintenanceCost(0, 0, 0, 0)

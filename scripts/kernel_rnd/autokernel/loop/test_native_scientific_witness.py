@@ -26,7 +26,7 @@ from . import native_producer_source as source
 from . import native_scientific_witness as scientific
 from . import observation_binding as ob
 from . import serving
-from .test_native_parent_evidence import _case
+from ..loop_test_support.native_parent_evidence_fixtures import _case
 
 
 @pytest.fixture

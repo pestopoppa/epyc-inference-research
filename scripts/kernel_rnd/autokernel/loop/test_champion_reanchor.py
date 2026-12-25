@@ -13,7 +13,16 @@ import pytest
 
 from autokernel.loop import champion_reanchor as cr
 from autokernel.loop import floor_registry as fr
-from autokernel.loop.test_floor_registry import BRANCH, ROLE, build, commit, floor, git, master_in, register
+from ..loop_test_support.floor_registry_fixtures import (
+    BRANCH,
+    ROLE,
+    build,
+    commit,
+    floor,
+    git,
+    master_in,
+    register,
+)
 
 PREFLIGHT = {"refuses": True, "reason": "ancestry", "kind": "ancestry",
              "needs_new_anchor_epoch": True, "blocking": False}

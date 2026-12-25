@@ -8,9 +8,11 @@ from .run import _runtime_serving_capable
 from ..loop_test_support.existing_cpu_run_fixtures import (
     run_five_iteration_cpu_fixture as cpu_run,
 )
-from .test_runtime_calibration import test_actual_calibration_original_prefix_reopens_without_relaunch as original_calibration
-from .test_runtime_calibration import original_claim
-from .test_runtime_admission import installed_fixture
+from ..loop_test_support.runtime_calibration_fixtures import (
+    exercise_original_calibration_reopen as original_calibration,
+)
+from ..loop_test_support.runtime_calibration_fixtures import original_claim
+from ..loop_test_support.runtime_admission_fixtures import installed_fixture
 
 
 def test_runtime_route_depends_on_serving_capability_not_campaign_name():

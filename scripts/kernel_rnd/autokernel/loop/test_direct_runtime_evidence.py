@@ -6,7 +6,7 @@ import pytest
 from . import measurement_capture as mc, native_server_response as raw
 from . import observation_binding as ob, serving
 from ..loop_test_support.planned_serving_fixtures import _prompts
-from .test_runtime_treatment import _fixture
+from ..loop_test_support.runtime_treatment_fixtures import _fixture
 
 
 def test_direct_capture_uses_existing_http_and_reopens_original_bytes(tmp_path):

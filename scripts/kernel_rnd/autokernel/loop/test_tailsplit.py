@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 from autokernel.loop import loop, pipeline, tailsplit
-from autokernel.loop.test_pipeline import _Champion, _Critic, _Planner, _control_disposition, _workers
+from ..loop_test_support.pipeline_fixtures import (
+    _Champion,
+    _Critic,
+    _Planner,
+    _control_disposition,
+    _workers,
+)
 
 
 def _pool(workers, iterations, handoff, snapshot, *, gate_calls):
@@ -52,7 +58,7 @@ def test_lanes_hand_off_and_never_enter_the_tail(tmp_path):
 
 
 def test_without_factory_the_legacy_tail_runs():
-    from autokernel.loop.test_pipeline import _drive
+    from ..loop_test_support.pipeline_fixtures import _drive
     outcomes, champion = _drive(workers=_workers(2), iterations=2)
     assert loop.HANDED_OFF not in {o.status for o in outcomes}
 

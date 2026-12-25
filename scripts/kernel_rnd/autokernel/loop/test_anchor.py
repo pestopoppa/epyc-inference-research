@@ -25,7 +25,7 @@ import unittest
 
 from autokernel.loop import anchor, bench, gates, loop, pipeline, pool
 from autokernel.loop import run as run_mod
-from autokernel.loop.test_loop import drive_single_lane
+from ..loop_test_support.loop_fixtures import drive_single_lane
 
 #: The bar the run itself enforces on prefill at 5 pairs. Read from `run.noise_floor_pct`
 #: rather than typed, so a change to the run's floor cannot leave this suite testing a

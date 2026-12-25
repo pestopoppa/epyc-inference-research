@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from autokernel.loop import experiment_plan as E
-
+from ..loop import experiment_plan as E
 
 P = "b" * 64
 
@@ -56,3 +55,40 @@ def _v2_plan_dict():
                         "instrument_identity_sha256": "c" * 64,
                         "instrument_configuration_complete": False}
     return source
+
+
+H = "a" * 64
+
+
+def raw_dict(plan, unit_id, *, terminal=True, prompt_ids=None, screen="clean",
+             reason=None, witnesses=None, value=10.0):
+    spec = next(unit for unit in plan.expected_units if unit.unit_id == unit_id)
+    return {"schema": E.UNIT_SCHEMA, "plan_digest": plan.digest,
+            "unit_id": unit_id, "arm": spec.arm, "process_id": spec.process_id,
+            "prompt_ids": list(prompt_ids or spec.expected_prompt_ids),
+            "terminal": terminal, "value": value,
+            "witnesses": witnesses or {"identity": {"status": "pass", "ref": "artifact:id"}},
+            "recorded_screen": screen, "reason": reason,
+            "artifact_digest": H, "observed_order_index": spec.order_index}
+
+
+def complete_rows(plan):
+    return tuple(E.RawUnit.from_dict(raw_dict(plan, unit.unit_id))
+                 for unit in plan.expected_units)
+
+
+def receipt_dict(*, unit="session", n=24, lower=1.0, upper=2.0,
+                 confidence=.95):
+    return {"schema": E.CALIBRATION_SCHEMA,
+            "unit": unit, "harness": "harness.v1", "n": n,
+            "interval": {"lower": lower, "upper": upper,
+                         "confidence": confidence, "method_ref": "bootstrap.v1"},
+            "estimator_id": "median.v1", "metric": "tokens_per_second",
+            "value": 1.5, "anchor_identity": {"source": "anchor"},
+            "candidate_identity": {"source": "candidate"},
+            "raw_sample_digest": H,
+            "unit_ids": [f"cal-{i}" for i in range(n)],
+            "contention_model": {"neighbors": "none"},
+            "host_state": {"host": "test"},
+            "policy_ref": {"reference": "MEASUREMENT.md@FLOOR-UNIT-1",
+                           "digest": P}}

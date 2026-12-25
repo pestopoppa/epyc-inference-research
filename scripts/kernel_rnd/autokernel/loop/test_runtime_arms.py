@@ -681,7 +681,7 @@ def test_main_keep_grade_arm_is_adopted_then_restored_into_a_new_epoch(monkeypat
     from contextlib import contextmanager
     from . import claim, cpu_profile, pool
     from ..loop_test_support import promotion_targets_fixtures as fixtures
-    from .test_cpu_screen import _inputs as cpu_inputs
+    from ..loop_test_support.cpu_screen_fixtures import _inputs as cpu_inputs
     monkeypatch.setattr(claim, "DEVICE_LOCK", tmp_path / "mi210.lock")
     fixture = fixtures.AnchorKeepFixture()
     fixture.setUp()

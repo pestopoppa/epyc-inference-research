@@ -12,8 +12,12 @@ from . import native_retention_catalog as catalog
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from .test_maintenance_broker import InMemoryMaintenanceBroker, _prepared, root  # noqa: F401
-from .test_native_retention_catalog import _controller, _preparations, _seed
-from .test_retention_consumer import NOW, _policy, _view
+from ..loop_test_support.native_retention_catalog_fixtures import (
+    _controller,
+    _preparations,
+    _seed,
+)
+from ..loop_test_support.retention_consumer_fixtures import NOW, _policy, _view
 
 
 def _setup(path):
@@ -67,7 +71,7 @@ def test_caller_refuses_without_a_real_provider_before_collecting(root, monkeypa
 
 
 def test_real_native_view_with_nothing_expirable_is_a_noop(tmp_path, monkeypatch):
-    from .test_native_retention_catalog import _complete_controller
+    from ..loop_test_support.native_retention_catalog_fixtures import _complete_controller
     _r, _a, _s, controller, manager = _complete_controller(tmp_path, monkeypatch)
     try:
         manager.initialize(request_id="init", state=_state(_base()), manifest=_base())

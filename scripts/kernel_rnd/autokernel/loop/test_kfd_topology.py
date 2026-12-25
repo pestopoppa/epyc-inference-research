@@ -61,7 +61,7 @@ def test_driver_config_round_trips_the_map_and_legacy_rows_stay_unchanged(tmp_pa
 
 def test_prepared_stage_carries_the_map_and_legacy_digest_is_unchanged(tmp_path):
     from . import unified_worker as uw
-    from .test_unified_worker import _prepared
+    from ..loop_test_support.unified_worker_fixtures import _prepared
     legacy = _prepared(tmp_path, backend="gpu")
     assert legacy.kfd_gpu_ids is None and "kfd_gpu_ids" not in legacy.to_dict()
     body = legacy.body() | {"kfd_gpu_ids": {"ROCm0": "25466"}}

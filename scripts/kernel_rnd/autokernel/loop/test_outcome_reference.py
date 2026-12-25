@@ -81,8 +81,8 @@ def test_actual_source_owner_last_regression_reopens_without_full_result_or_rest
 
 def test_original_nonadmitted_runtime_result_transports_after_owner_closed(tmp_path, monkeypatch):
     from . import measurement_capture as mc, runtime_admission as admission
-    from .test_runtime_admission import (
-        test_measured_negative_panel_blocks_retention_despite_internal_bootstrap as execute,
+    from ..loop_test_support.runtime_admission_fixtures import (
+        exercise_measured_negative_panel as execute,
     )
     original_store_init, original_compare = mc.ArtifactStore.__init__, admission.RuntimeAdmission.compare
     observed = []

@@ -13,13 +13,14 @@ import pytest
 from . import claim, runtime_admission as ra, runtime_calibration as rc
 from . import runtime_recovery as recovery, serial_run as sr, scheduling, status
 from .measurement_capture import ArtifactStore
-from .test_serial_run import _inputs, _scheduled
+from ..loop_test_support.serial_run_fixtures import _inputs, _scheduled
 from .unified_planner import RuntimeArmPair
 
 
 def _child(argv):
     from . import direct_historical_control as historical
-    from . import test_runtime_admission as fixture
+    from ..loop_test_support import runtime_admission_fixtures as fixture
+    from ..loop_test_support import runtime_treatment_fixtures as treatment
     from ..loop_test_support.serving_preparation_fixtures import statistics
     from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
     from ..evaluator import statistics as st
@@ -29,7 +30,7 @@ def _child(argv):
     target = sr._selected_identity(argv)
     source_pair = RuntimeArmPair.from_dict(json.loads((root / "fixture-pair.json").read_text()))
     context = pytest.MonkeyPatch()
-    context.setattr(fixture, "_fixture", lambda path: (source_pair, None, None))
+    context.setattr(treatment, "_fixture", lambda path: (source_pair, None, None))
     fixture_dir = root / "fixture"
     fixture_dir.mkdir(exist_ok=True)
     pair, unused, counter, _make_owner = fixture.installed_fixture(fixture_dir, context)
@@ -150,7 +151,7 @@ def _child(argv):
 
 
 def test_real_serial_interruption_new_holder_same_pending_pair_no_old_sample_mix(tmp_path, monkeypatch):
-    from .test_runtime_treatment import _fixture
+    from ..loop_test_support.runtime_treatment_fixtures import _fixture
     state_root, argv = _inputs(tmp_path, monkeypatch, rounds=2)
     # One declared CPU target. Selection attempts, original held evidence and the
     # existing serial state are real; measurements are explicit fixture providers.
@@ -197,7 +198,7 @@ def test_real_serial_interruption_new_holder_same_pending_pair_no_old_sample_mix
 
 
 def test_valid_closed_claim_does_not_retry_unrelated_failure(tmp_path, monkeypatch):
-    from .test_runtime_treatment import _fixture
+    from ..loop_test_support.runtime_treatment_fixtures import _fixture
     state_root, argv = _inputs(tmp_path, monkeypatch, rounds=2, mode="source_failure")
     del argv[2:4]
     argv = _scheduled(tmp_path, argv)
@@ -216,8 +217,8 @@ def test_valid_closed_claim_does_not_retry_unrelated_failure(tmp_path, monkeypat
 
 @pytest.mark.parametrize("kind", ["pair", "calibration"])
 def test_unknown_pending_aborts_even_without_recovery_reference(tmp_path, monkeypatch, kind):
-    from .test_runtime_admission import installed_fixture
-    from .test_runtime_calibration import original_claim
+    from ..loop_test_support.runtime_admission_fixtures import installed_fixture
+    from ..loop_test_support.runtime_calibration_fixtures import original_claim
     from .loop import RunAborted
     pair, store, counter, make_owner = installed_fixture(tmp_path, monkeypatch)
     try:
@@ -251,8 +252,8 @@ def _finish_then_crash(window):
 
 
 def test_closed_window_reopens_original_setup_before_attempt_checkpoint(tmp_path, monkeypatch):
-    from .test_runtime_admission import installed_fixture
-    from .test_runtime_calibration import original_claim
+    from ..loop_test_support.runtime_admission_fixtures import installed_fixture
+    from ..loop_test_support.runtime_calibration_fixtures import original_claim
     pair, store, counter, make_owner = installed_fixture(tmp_path, monkeypatch)
     monkeypatch.setattr(sys.modules[__name__], "_CRASH_AFTER_CLOSE", [True])
     monkeypatch.setattr(rc.DirectPairWindow, "finish", _finish_then_crash)

@@ -21,7 +21,12 @@ import pytest
 from . import evidence_feed, feed_runtime as F, scoped_evidence as E
 from . import campaign_control, standalone_inputs as S, startup_factory, unified_driver, unified_planner
 from ..loop_test_support.evidence_feed_fixtures import _root_repo, _native_event, _prospective_fixture_finding
-from .test_scoped_evidence import claim_dict, finding, trusted_index, invalidation
+from ..loop_test_support.scoped_evidence_fixtures import (
+    claim_dict,
+    finding,
+    trusted_index,
+    invalidation,
+)
 from ..loop_test_support.standalone_inputs_fixtures import _management_document, FullHeldProvider
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from ..loop_test_support.feed_runtime_fixtures import (
@@ -396,7 +401,7 @@ def test_v2_paths_reject_foreign_source_and_projection_overlap(tmp_path):
 
 
 def test_real_factory_emits_v2_no_snapshot_input(tmp_path):
-    from .test_startup_factory import request_for
+    from ..loop_test_support.startup_factory_fixtures import request_for
     request = request_for(tmp_path, include_candidate=False)
     request.update(schema=startup_factory.FEED_REQUEST_SCHEMA,
                    evidence_feed=replace(config(tmp_path),

@@ -13,8 +13,17 @@ from pathlib import Path
 import pytest
 
 from autokernel.loop import floor_registry as fr
-from autokernel.loop.test_floor_registry import (BRANCH, MASTER_TEXT, ROLE, eq_of, git, master_in,
-                                                 register, repo)  # noqa: F401  (repo is a fixture)
+from ..loop_test_support.floor_registry_fixtures import (
+    BRANCH,
+    MASTER_TEXT,
+    ROLE,
+    eq_of,
+    git,
+    master_in,
+    register,
+    repo as repo,
+)
+
 
 def ok_fetch(repo):  # noqa: F811
     return {"ok": True, "error": None}

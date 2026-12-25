@@ -8,12 +8,12 @@ from unittest import mock
 
 import pytest
 
-from . import campaign, cpu_profile, cpu_screen, gates, loop, pool, resolved_recipe as rr
+from . import cpu_profile, cpu_screen, gates, loop, pool
 from . import run, serial_run as sr, serving
-from ..loop_test_support.campaign_fixtures import _manifest as campaign_manifest, _registry, _target
 from ..loop_test_support.glm_frozen_requests_fixtures import _canonical_launch, _manifest, _request
 from ..loop_test_support import promotion_targets_fixtures as fixtures
 from .test_shared_history import _record
+from ..loop_test_support.cpu_screen_fixtures import _inputs
 
 
 def test_retained_critic_accepts_only_exact_screened_candidate():
@@ -112,57 +112,6 @@ def test_original_glm_common_scope_preserves_request_and_full_target(scope, thre
         ("glm-fixed2029",), template)
     assert reduced.execution_digest != full.execution_digest
     assert result["region_fraction"] == len(regions) / 4
-
-
-def _inputs(fixture):
-    _, source = _canonical_launch(18311)
-    model = fixture.root / f"{run.bench.MEASURED_FLOOR_MODEL_STEM}.gguf"
-    branch = "ak/experimental/reduced-source"
-    run._git(fixture.repo, "checkout", "-b", branch)
-
-    def install(build):
-        directory = Path(build) / "bin"
-        directory.mkdir(parents=True, exist_ok=True)
-        for name in ("llama-server", "libggml-cpu.so"):
-            (directory / name).write_bytes(b"synthetic-not-executed-" + Path(build).name.encode())
-
-    install(fixture.startup_anchor)
-    command = list(source.command_argv)
-    command[0] = str(fixture.startup_anchor / "bin/llama-server")
-    command[command.index("-m") + 1] = str(model)
-    template = rr.canonical_recipe_projection(name="cpu-common-screen", command_argv=command,
-        topology_prefix=source.topology_prefix, n_predict=512, temperature=0.0, top_k=1)
-
-    def identity(role, path):
-        return rr.ArtifactDigest(role, str(path), hashlib.sha256(path.read_bytes()).hexdigest()).to_dict()
-
-    build = fixture.startup_anchor
-    launch = rr.resolve_canonical_launch(template, build_dir=build, command_argv=command,
-        topology_prefix=source.topology_prefix, launch_environment={"LD_LIBRARY_PATH": str(build / "bin")},
-        artifact_identities={"model": identity("model", model), "drafter": None,
-            "executable": identity("executable", build / "bin/llama-server"),
-            "dsos": [identity("dso", build / "bin/libggml-cpu.so")]},
-        backend="cpu", environment_policy=source.environment_policy, port=18311,
-        runtime_binary_dir=str(build / "bin"), runtime_ld_paths=(str(build / "bin"),),
-        provenance=dict(source.provenance))
-    registry = _registry()
-    registry["model"]["model-a"].update(path=str(model), sha256=launch.model.sha256)
-    target = _target("selected", backend="cpu", context=template.ctx, concurrency=template.np)
-    target.update(speculation=launch.capability.speculation, env={})
-    declaration = campaign_manifest(seeds=[target], production=[])
-    declaration["resources"].update(cpu_logical=list(range(96)), gpu_ids=[])
-    resolved = campaign.resolve_manifest(campaign.CampaignManifest.from_dict(declaration),
-                                         registry_snapshot=registry)
-    prompts = _manifest(_request())
-    options = ["--target-id", "selected", "--experimental-branch", branch, "--serving-pairs", "2",
-               "--no-node-profile"]
-    for flag, name, body in (("--cpu-serving-launch", "cpu.json", launch.to_dict()),
-                             ("--frozen-prompts", "prompts.json", prompts.to_dict()),
-                             ("--resolved-campaign", "campaign.json", resolved.to_dict())):
-        path = fixture.root / name
-        path.write_text(json.dumps(body))
-        options += [flag, str(path)]
-    return launch, prompts, options, install
 
 
 @pytest.mark.parametrize("confirm_gain", [True, False])

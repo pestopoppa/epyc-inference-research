@@ -25,7 +25,7 @@ from . import observation_binding as ob
 from . import validation_consumer as vc
 from . import validation_claim_receipt as cr
 from . import validation_semantic_adapter as sa
-from .test_validation_consumer import _consumer, _evidence
+from ..loop_test_support.validation_consumer_fixtures import _consumer, _evidence
 
 
 ROOT = Path("/mnt/raid0/llm/worktrees/mains/autokernel-unified-20260908")

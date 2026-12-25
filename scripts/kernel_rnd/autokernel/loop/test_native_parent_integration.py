@@ -24,8 +24,8 @@ from . import scheduling
 from . import unified_worker as uw
 from . import worker_lifecycle as wl
 from .. import journal as journal_module
-from .test_native_parent_evidence import _case, _result
-from .test_unified_worker import _prepared, _start
+from ..loop_test_support.native_parent_evidence_fixtures import _case, _result
+from ..loop_test_support.unified_worker_fixtures import _prepared, _start
 from ..loop_test_support.driver_execution_fixtures import (
     _run_real_controller_child_v2_capture_and_restart,
 )

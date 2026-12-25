@@ -8,30 +8,9 @@ import types
 import pytest
 
 from autokernel.loop import experiment_plan as E
-from ..loop_test_support.experiment_plan_fixtures import P, plan_dict
+from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from ..loop_test_support.experiment_plan_fixtures import _v2_plan_dict
-
-
-H = "a" * 64
-
-
-
-
-def raw_dict(plan, unit_id, *, terminal=True, prompt_ids=None, screen="clean",
-             reason=None, witnesses=None, value=10.0):
-    spec = next(unit for unit in plan.expected_units if unit.unit_id == unit_id)
-    return {"schema": E.UNIT_SCHEMA, "plan_digest": plan.digest,
-            "unit_id": unit_id, "arm": spec.arm, "process_id": spec.process_id,
-            "prompt_ids": list(prompt_ids or spec.expected_prompt_ids),
-            "terminal": terminal, "value": value,
-            "witnesses": witnesses or {"identity": {"status": "pass", "ref": "artifact:id"}},
-            "recorded_screen": screen, "reason": reason,
-            "artifact_digest": H, "observed_order_index": spec.order_index}
-
-
-def complete_rows(plan):
-    return tuple(E.RawUnit.from_dict(raw_dict(plan, unit.unit_id))
-                 for unit in plan.expected_units)
+from ..loop_test_support.experiment_plan_fixtures import complete_rows, raw_dict, receipt_dict
 
 
 def discovery_plan(*, intended_use="explore"):
@@ -39,23 +18,6 @@ def discovery_plan(*, intended_use="explore"):
                     intended_use=intended_use, n=3, paired=False)
     obj["required_witnesses"] = ["identity"]
     return E.ExperimentPlan.from_dict(obj)
-
-
-def receipt_dict(*, unit="session", n=24, lower=1.0, upper=2.0,
-                 confidence=.95):
-    return {"schema": E.CALIBRATION_SCHEMA,
-            "unit": unit, "harness": "harness.v1", "n": n,
-            "interval": {"lower": lower, "upper": upper,
-                         "confidence": confidence, "method_ref": "bootstrap.v1"},
-            "estimator_id": "median.v1", "metric": "tokens_per_second",
-            "value": 1.5, "anchor_identity": {"source": "anchor"},
-            "candidate_identity": {"source": "candidate"},
-            "raw_sample_digest": H,
-            "unit_ids": [f"cal-{i}" for i in range(n)],
-            "contention_model": {"neighbors": "none"},
-            "host_state": {"host": "test"},
-            "policy_ref": {"reference": "MEASUREMENT.md@FLOOR-UNIT-1",
-                           "digest": P}}
 
 
 def test_plan_round_trip_digest_and_immutable_inputs():

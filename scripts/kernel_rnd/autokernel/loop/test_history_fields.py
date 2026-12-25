@@ -8,7 +8,7 @@ from pathlib import Path
 
 from autokernel.controller import experiments
 from autokernel.loop import actors, archive, history_fields, loop
-from autokernel.loop.test_loop import _Critic, _Planner, _hypothesis, _run
+from ..loop_test_support.loop_fixtures import _Critic, _Planner, _hypothesis, _run
 
 NEW_KEYS = set(history_fields.ATTEMPT_KEYS)
 

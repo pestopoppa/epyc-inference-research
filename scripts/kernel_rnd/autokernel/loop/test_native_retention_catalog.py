@@ -19,17 +19,22 @@ from . import (campaign_control, native_model_preparation, native_retention_cata
 from . import candidate_transactions
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
 from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
-from .test_retention_consumer import _node, _policy, _view
+from ..loop_test_support.retention_consumer_fixtures import _node, _policy, _view
 from . import retention_consumer
 from ..loop_test_support.unified_planner_fixtures import (
     campaign_for_recipe,
     canonical_recipe,
     prepared,
     runtime_anchor,
-    scheduler,
 )
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from ..loop_test_support.worker_lifecycle_fixtures import MockProvider
+from ..loop_test_support.native_retention_catalog_fixtures import (
+    _complete_controller,
+    _controller,
+    _preparations,
+    _seed,
+)
 
 
 @pytest.fixture
@@ -39,45 +44,6 @@ def retention_tmp_path():
         yield path
     finally:
         shutil.rmtree(path, ignore_errors=True)
-
-
-def _seed(*, shared=False, manifest_path=None, artifact_root=None):
-    recipe = canonical_recipe()
-    resolved = campaign_for_recipe(recipe)
-    if shared:
-        target = resolved.targets[0]
-        resolved = replace(resolved, targets=(target, replace(
-            target, target_ids=("alias",), revision=target.revision + 1,
-            spec_digests=("9" * 64,))))
-    with tempfile.TemporaryDirectory(prefix="_seed_anchor_") as anchor_dir:
-        anchor_tmp_path = Path(anchor_dir)
-        anchors = prepared(resolved, {
-            catalog._digest(target.to_dict()): runtime_anchor(target, recipe, anchor_tmp_path)
-            for target in resolved.targets})
-    preparations = {}
-    for target_digest, recipe in anchors.recipes.items():
-        inventory = {"model_id": recipe.model.path,
-                     "model_manifest": str(manifest_path or "/models/manifest.json"),
-                     "model_manifest_sha256": "7" * 64,
-                     "model_sha256": "8" * 64}
-        if manifest_path is not None:
-            inventory["model_manifest_sha256"] = hashlib.sha256(
-                manifest_path.read_bytes()).hexdigest()
-            inventory["model_id"] = json.loads(
-                manifest_path.read_text(encoding="utf-8"))["model_path"]
-        body = {
-            "schema": "epyc.autokernel.scheduled_model_preparation.v1",
-            "target_revision_digest": target_digest,
-            "recipe_execution_digest": recipe.execution_digest,
-            "entry_path": recipe.model.path, "entry_sha256": recipe.model.sha256,
-            "inventory_identity": inventory,
-        }
-        preparations[target_digest] = {recipe.execution_digest:
-            native_model_preparation.ScheduledModelPreparation.from_dict(
-                body | {"preparation_digest": worker_lifecycle._digest(body)})}
-    return resolved, anchors, catalog.build_seed(
-        resolved, anchors, config_digest=campaign_control.resolved_config_digest(resolved),
-        model_preparations=preparations, artifact_root=artifact_root)
 
 
 def test_seed_is_closed_and_install_event_round_trips():
@@ -194,17 +160,6 @@ def test_seed_refuses_mapping_that_only_looks_like_model_preparation():
             model_preparations={target: {recipe: row | {"unknown": True}}})
 
 
-def _controller(resolved, store, *, lifecycle_provider=None):
-    config, _engine = scheduler()
-    config = scheduling.SchedulerConfig.from_dict(
-        config.to_dict() | {"config_id": resolved.campaign_id})
-    engine = scheduling.SchedulerEngine(
-        config, scheduling.initial_state(config, resolved.campaign_id))
-    return campaign_control.CampaignController(
-        resolved, store, snapshot_version=3, scheduler_engine=engine,
-        lifecycle_provider=lifecycle_provider)
-
-
 def test_controller_installs_exact_rederived_seed_and_replays(tmp_path):
     resolved, anchors, seed = _seed()
     store = tmp_path / "service"
@@ -243,14 +198,6 @@ def test_v2_controller_refuses_store_with_native_catalog_before_admission(tmp_pa
     with pytest.raises(campaign_control.ControlRefused, match="v3"):
         with campaign_control.CampaignController(resolved, store, snapshot_version=2):
             pass
-
-
-def _preparations(seed):
-    result = {}
-    for row in seed.model_inventories:
-        result.setdefault(row["target_revision_digest"], {})[
-            row["recipe_execution_digest"]] = row
-    return result
 
 
 def test_controller_refuses_seed_not_rederived_from_owning_inputs(tmp_path):
@@ -477,26 +424,6 @@ def test_actual_issued_driver_intent_roots_selected_recipe_dependencies(
         kinds = [entry.kind for entry in controller._journal.read_all()]
         assert journal_module.KIND_WORKER_LIFECYCLE in kinds
         assert journal_module.KIND_WORKER_ACQUISITION in kinds
-
-
-def _complete_controller(tmp_path, monkeypatch, *, artifact_root=True):
-    """Fixture campaign whose every owner class can register a complete record."""
-    manifest_path = tmp_path / "inventory.json"
-    manifest_path.write_text(json.dumps({
-        "schema": "epyc.autokernel.model_identity.v1", "model_path": "/models",
-        "files": [{"path": "model.gguf", "sha256": canonical_recipe().model.sha256}],
-    }, sort_keys=True, separators=(",", ":")), encoding="utf-8")
-    artifact_root = tmp_path / "artifacts" if artifact_root else None
-    resolved, anchors, seed = _seed(manifest_path=manifest_path, artifact_root=artifact_root)
-    monkeypatch.setattr(catalog.storage, "hash_tree_manifest", lambda _path: "d" * 64)
-    controller = _controller(resolved, tmp_path / "service")
-    controller.__enter__()
-    controller.install_native_retention_catalog(
-        seed, runtime_anchors=anchors, model_preparations=_preparations(seed),
-        artifact_root=artifact_root)
-    manager = candidate_transactions.CandidateTransactions(
-        controller, git_backend=FakeGitBackend())
-    return resolved, anchors, seed, controller, manager
 
 
 def _plan(view):
