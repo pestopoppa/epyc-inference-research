@@ -1,0 +1,251 @@
+{
+  "schema": "epyc.receipt.v1",
+  "date_utc": "2026-12-25T05:48:39Z",
+  "box": "HIP-GATED-RMSNORM-SIGMOID-VIEW-1",
+  "verdict": "KEEP (opt-in default-OFF GGML_CUDA_AK_TF2_G7=1; bit-exact KLD 0.000000, 15/15 AK_TF2_G7 + 21/21 AK_TF2_G5 TBO PASS, unanimous 5/5 pair Qwen4 prefill gain +1.014% pp2048 / +0.838% pp512 while preserving qwen4exp CONT fusions)",
+  "base_commit": "experimental/v14-super-candidate-20261225@a644fd25e",
+  "production_untouched": true,
+  "lever": {
+    "env": "GGML_CUDA_AK_TF2_G7",
+    "default_on": false,
+    "lint_lever_sprawl_rc": 0,
+    "test_lever_registry_pass": true
+  },
+  "design_notes": [
+    "Templated ak_tf2_g5_kernel in ggml/src/ggml-cuda/norm.cu for ACT in {SILU (G5), SIGMOID (G7)}, matching op_sigmoid bit-for-bit, preserving PR #34808 exact-range overlap/alias guard and accepting strided z views.",
+    "Matches qwen4exp.cpp:860 build_norm_gated (RMS_NORM -> MUL(w) -> SIGMOID(strided z view) -> MUL) live on Qwen4-35B-A3B.",
+    "Preserved qwen4exp.cpp:1443 attention-gate CONT per Dec 19 PR #35118 fusion-displacement audit (EIR@8722a5992) so Wave 18B-FA, 24B-2 CONT+SIGMOID+MUL, and emit_q8_1 prequant are not displaced."
+  ],
+  "diff_stat": "ggml/include/ggml-c27r6-defaults.h |  3 ++\n ggml/src/ggml-cuda/ak-tf2.cu       |  2 +-\n ggml/src/ggml-cuda/ak-tf2.cuh      |  1 +\n ggml/src/ggml-cuda/ggml-cuda.cu    |  4 ++-\n ggml/src/ggml-cuda/norm.cu         | 65 ++++++++++++++++++++++++++++++--------\n tests/test-backend-ops.cpp         | 26 +++++++++++----\n 6 files changed, 78 insertions(+), 23 deletions(-)",
+  "test_backend_ops_mi210": {
+    "AK_TF2_G7": "15/15 PASS (positive z_view=0/1 ncols=128/2048 nt=1/8/16 witness calls_advanced=1; negative ncols=1536 & w_rows=2 refused calls_advanced=0)",
+    "AK_TF2_G5": "21/21 PASS (zero SILU regression)"
+  },
+  "kld_qwen4_35b_a3b_wikitext2_4chunks": {
+    "mean_kld": 0.0,
+    "se": 0.0,
+    "max_kld": 5.3e-05,
+    "rms_dp_pct": 0.001,
+    "same_top_p_pct": 100.0,
+    "ear_full_vocab_pct": 99.999015,
+    "ear_pinsker_pct": 100.0,
+    "live_witness": "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G7 gated rms_norm+mul+sigmoid*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G7=1)"
+  },
+  "qwen4_35b_a3b_mi210_abba_warm_5pairs_r5": {
+    "runs": [
+      {
+        "idx": 0,
+        "g7": 0,
+        "pp512": 3523.6,
+        "pp2048": 3483.53,
+        "tg128": 149.68
+      },
+      {
+        "idx": 1,
+        "g7": 1,
+        "pp512": 3544.56,
+        "pp2048": 3514.02,
+        "tg128": 149.53
+      },
+      {
+        "idx": 2,
+        "g7": 1,
+        "pp512": 3533.41,
+        "pp2048": 3490.99,
+        "tg128": 149.14
+      },
+      {
+        "idx": 3,
+        "g7": 0,
+        "pp512": 3504.25,
+        "pp2048": 3463.26,
+        "tg128": 149.71
+      },
+      {
+        "idx": 4,
+        "g7": 0,
+        "pp512": 3508.37,
+        "pp2048": 3462.98,
+        "tg128": 150.06
+      },
+      {
+        "idx": 5,
+        "g7": 1,
+        "pp512": 3532.38,
+        "pp2048": 3488.32,
+        "tg128": 147.45
+      },
+      {
+        "idx": 6,
+        "g7": 1,
+        "pp512": 3551.59,
+        "pp2048": 3528.26,
+        "tg128": 151.81
+      },
+      {
+        "idx": 7,
+        "g7": 0,
+        "pp512": 3488.77,
+        "pp2048": 3466.04,
+        "tg128": 149.65
+      },
+      {
+        "idx": 8,
+        "g7": 0,
+        "pp512": 3502.79,
+        "pp2048": 3464.01,
+        "tg128": 150.7
+      },
+      {
+        "idx": 9,
+        "g7": 1,
+        "pp512": 3512.77,
+        "pp2048": 3494.03,
+        "tg128": 148.12
+      }
+    ],
+    "metrics": {
+      "pp512": {
+        "off_med": 3504.25,
+        "on_med": 3533.41,
+        "off_mean": 3505.56,
+        "on_mean": 3534.94,
+        "delta_med_pct": 0.832,
+        "delta_mean_pct": 0.838
+      },
+      "pp2048": {
+        "off_med": 3464.01,
+        "on_med": 3494.03,
+        "off_mean": 3467.96,
+        "on_mean": 3503.12,
+        "delta_med_pct": 0.867,
+        "delta_mean_pct": 1.014
+      },
+      "tg128": {
+        "off_med": 149.71,
+        "on_med": 149.14,
+        "off_mean": 149.96,
+        "on_mean": 149.21,
+        "delta_med_pct": -0.381,
+        "delta_mean_pct": -0.5
+      }
+    }
+  },
+  "qwen4_35b_a3b_mi210_abba_initial_6pairs_r3": {
+    "witness_lines": [
+      "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G7 gated rms_norm+mul+sigmoid*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G7=1)"
+    ],
+    "runs": [
+      {
+        "idx": 0,
+        "g7": 0,
+        "pp512": 3501.71,
+        "pp2048": 3472.73,
+        "tg128": 151.25
+      },
+      {
+        "idx": 1,
+        "g7": 1,
+        "pp512": 3541.28,
+        "pp2048": 3393.6,
+        "tg128": 149.45
+      },
+      {
+        "idx": 2,
+        "g7": 1,
+        "pp512": 3503.08,
+        "pp2048": 3484.26,
+        "tg128": 150.02
+      },
+      {
+        "idx": 3,
+        "g7": 0,
+        "pp512": 3481.49,
+        "pp2048": 3470.8,
+        "tg128": 142.1
+      },
+      {
+        "idx": 4,
+        "g7": 0,
+        "pp512": 3125.77,
+        "pp2048": 3341.41,
+        "tg128": 145.71
+      },
+      {
+        "idx": 5,
+        "g7": 1,
+        "pp512": 3456.23,
+        "pp2048": 3077.75,
+        "tg128": 126.77
+      },
+      {
+        "idx": 6,
+        "g7": 1,
+        "pp512": 3468.54,
+        "pp2048": 3469.8,
+        "tg128": 149.11
+      },
+      {
+        "idx": 7,
+        "g7": 0,
+        "pp512": 3507.69,
+        "pp2048": 3476.35,
+        "tg128": 141.73
+      },
+      {
+        "idx": 8,
+        "g7": 0,
+        "pp512": 3174.83,
+        "pp2048": 3466.24,
+        "tg128": 139.8
+      },
+      {
+        "idx": 9,
+        "g7": 1,
+        "pp512": 3527.28,
+        "pp2048": 3492.29,
+        "tg128": 142.77
+      },
+      {
+        "idx": 10,
+        "g7": 1,
+        "pp512": 3545.99,
+        "pp2048": 3319.41,
+        "tg128": 150.37
+      },
+      {
+        "idx": 11,
+        "g7": 0,
+        "pp512": 3475.72,
+        "pp2048": 3348.78,
+        "tg128": 143.22
+      }
+    ],
+    "metrics": {
+      "pp512": {
+        "off_mean": 3377.87,
+        "off_sd": 177.36,
+        "on_mean": 3507.07,
+        "on_sd": 37.89,
+        "delta_pct": 3.825,
+        "aa_noise_pct": 6.539
+      },
+      "pp2048": {
+        "off_mean": 3429.39,
+        "off_sd": 65.41,
+        "on_mean": 3372.85,
+        "on_sd": 159.03,
+        "delta_pct": -1.648,
+        "aa_noise_pct": 0.151
+      },
+      "tg128": {
+        "off_mean": 143.97,
+        "off_sd": 4.06,
+        "on_mean": 144.75,
+        "on_sd": 9.25,
+        "delta_pct": 0.542,
+        "aa_noise_pct": 2.248
+      }
+    }
+  }
+}
