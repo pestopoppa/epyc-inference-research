@@ -1,0 +1,231 @@
+{
+  "task_id": "LLAMA-LFM3-ARCH-FORWARD-PORT-PLAN-1",
+  "date_utc": "2026-12-25T02:21:07Z",
+  "commit": "da78ca01d (atop 51b745d5f)",
+  "model": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q8_0.gguf",
+  "device": "HIP_VISIBLE_DEVICES=1 (MI210 gfx90a GPU[0], cores 16-17)",
+  "greedy_parity": [
+    {
+      "idx": 0,
+      "prompt": "The capital of France is",
+      "exact_match": true,
+      "cpu": {
+        "rc": 0,
+        "out": "France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is",
+        "stderr_tail": "96.643 I common_perf_print:        eval time =       0.02 ms /    63 runs   (    0.00 ms per token, 3937500.00 tokens per second)\n0.03.896.644 I common_perf_print:       total time =    3333.28 ms /    68 tokens\n0.03.896.645 I common_perf_print: unaccounted time =    3332.34 ms / 100.0 %      (total - sampling - prompt eval - eval) / (total)\n0.03.896.645 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=0\nllama_verify_borrow_host_logits: borrowed=64\n"
+      },
+      "gpu": {
+        "rc": 0,
+        "out": "France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is France is",
+        "stderr_tail": "er token, 1250000.00 tokens per second)\n0.01.323.222 I common_perf_print:        eval time =     210.47 ms /    63 runs   (    3.34 ms per token,   299.33 tokens per second)\n0.01.323.222 I common_perf_print:       total time =     229.42 ms /    68 tokens\n0.01.323.223 I common_perf_print: unaccounted time =      14.98 ms /   6.5 %      (total - sampling - prompt eval - eval) / (total)\n0.01.323.224 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=64\n"
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "Write a Python function to compute factorial of n:\ndef fact(n):",
+      "exact_match": true,
+      "cpu": {
+        "rc": 0,
+        "out": "return n * fact(n - 1) if n > 1 else 1:\ndef fact(n): return n * fact(n - 1) if n > 1 else 1:\ndef fact(n): return n * fact(n - 1) if n > 1 else 1:\ndef fact",
+        "stderr_tail": "10.470 I common_perf_print:        eval time =       0.01 ms /    63 runs   (    0.00 ms per token, 5250000.00 tokens per second)\n0.03.910.488 I common_perf_print:       total time =    3339.61 ms /    77 tokens\n0.03.910.506 I common_perf_print: unaccounted time =    3338.60 ms / 100.0 %      (total - sampling - prompt eval - eval) / (total)\n0.03.910.524 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=0\nllama_verify_borrow_host_logits: borrowed=64\n"
+      },
+      "gpu": {
+        "rc": 0,
+        "out": "return n * fact(n - 1) if n > 1 else 1:\ndef fact(n): return n * fact(n - 1) if n > 1 else 1:\ndef fact(n): return n * fact(n - 1) if n > 1 else 1:\ndef fact",
+        "stderr_tail": "er token, 3500000.00 tokens per second)\n0.01.214.492 I common_perf_print:        eval time =     219.76 ms /    63 runs   (    3.49 ms per token,   286.67 tokens per second)\n0.01.214.494 I common_perf_print:       total time =     239.96 ms /    77 tokens\n0.01.214.495 I common_perf_print: unaccounted time =      16.33 ms /   6.8 %      (total - sampling - prompt eval - eval) / (total)\n0.01.214.495 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=64\n"
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "Explain why triangular matrix inversion is numerically sensitive:",
+      "exact_match": false,
+      "cpu": {
+        "rc": 0,
+        "out": "triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular matrix inversion is numerically sensitive because triangular",
+        "stderr_tail": "82.000 I common_perf_print:        eval time =       0.02 ms /    63 runs   (    0.00 ms per token, 3150000.00 tokens per second)\n0.03.882.019 I common_perf_print:       total time =    3304.80 ms /    72 tokens\n0.03.882.037 I common_perf_print: unaccounted time =    3303.81 ms / 100.0 %      (total - sampling - prompt eval - eval) / (total)\n0.03.882.055 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=0\nllama_verify_borrow_host_logits: borrowed=64\n"
+      },
+      "gpu": {
+        "rc": 0,
+        "out": "triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular matrix inversion is numerically sensitive: triangular",
+        "stderr_tail": "er token, 3000000.00 tokens per second)\n0.01.205.229 I common_perf_print:        eval time =     208.74 ms /    63 runs   (    3.31 ms per token,   301.81 tokens per second)\n0.01.205.229 I common_perf_print:       total time =     228.60 ms /    72 tokens\n0.01.205.230 I common_perf_print: unaccounted time =      15.94 ms /   7.0 %      (total - sampling - prompt eval - eval) / (total)\n0.01.205.230 I common_perf_print:    graphs reused =         62\nllama_device_accept: lazy_skipped=65 flushed=64\n"
+      }
+    }
+  ],
+  "ppl_4chunk": {
+    "cpu": {
+      "rc": 0,
+      "elapsed_s": 8.166,
+      "ppl": 13.9743,
+      "ppl_err": 1.34619,
+      "tail": " flat-slab dense up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=2 stack)\n[iqk] ACTIVE: fused flat-slab dense up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)\n0.00.613.779 I \n0.00.613.891 I system_info: n_threads = 2 (n_threads_batch = 2) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.00.613.913 I perplexity: tokenizing the input ..\n0.00.720.899 I perplexity: tokenization took 106.976 ms\n0.00.721.001 I perplexity: calculating perplexity over 4 chunks, n_ctx=512, batch_size=2048, n_seq=4\n[iqk] ACTIVE: Q8_0 prefill route (iqk_q8_0_prefill GGML_IQK_Q8_0_PREFILL_MIN_ROWS=32, iqk_q8_0_act=Q8_2_X4_H fp16-scale q8_0-rounding, first rows=128)\n0.07.580.360 I perplexity: 6.86 seconds per pass - ETA 0.07.893.323 I Final estimate: PPL = 13.9743 +/- 1.34619\nllama_device_accept: lazy_skipped=1 flushed=0\n"
+    },
+    "mi210": {
+      "rc": 0,
+      "elapsed_s": 1.914,
+      "ppl": 13.9709,
+      "ppl_err": 1.34485,
+      "tail": "-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_sampled_accept: ENABLED (LLAMA_DEVICE_SAMPLED_ACCEPT=1)\n0.00.964.110 I \n0.00.964.217 I system_info: n_threads = 2 (n_threads_batch = 2) / 192 | ROCm : NO_VMM = 1 | USE_GRAPHS = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.00.964.242 I perplexity: tokenizing the input ..\n0.01.074.000 I perplexity: tokenization took 109.75 ms\n0.01.074.104 I perplexity: calculating perplexity over 4 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.01.359.548 I perplexity: 0.29 seconds per pass - ETA 0.01.667.474 I Final estimate: PPL = 13.9709 +/- 1.34485\nllama_device_accept: lazy_skipped=1 flushed=0\n"
+    }
+  },
+  "bench_mi210": {
+    "rc": 0,
+    "rows": [
+      {
+        "build_commit": "51b745d5f",
+        "build_number": 11519,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q8_0.gguf",
+        "model_type": "lfm3 1.7B Q8_0",
+        "model_size": 1837991168,
+        "model_n_params": 1728801600,
+        "n_batch": 2048,
+        "n_ubatch": 512,
+        "n_threads": 2,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "f16",
+        "type_v": "f16",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": false,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 512,
+        "n_gen": 0,
+        "n_depth": 0,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-25T02:21:35Z",
+        "avg_ns": 33368272,
+        "stddev_ns": 2907394,
+        "avg_ts": 15427.812346,
+        "stddev_ts": 1203.588571,
+        "samples_ns": [
+          38568858,
+          32123953,
+          32050283,
+          32050353,
+          32047913
+        ],
+        "samples_ts": [
+          13275,
+          15938.3,
+          15974.9,
+          15974.9,
+          15976.1
+        ]
+      },
+      {
+        "build_commit": "51b745d5f",
+        "build_number": 11519,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/models/LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q8_0.gguf",
+        "model_type": "lfm3 1.7B Q8_0",
+        "model_size": 1837991168,
+        "model_n_params": 1728801600,
+        "n_batch": 2048,
+        "n_ubatch": 512,
+        "n_threads": 2,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "f16",
+        "type_v": "f16",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": false,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 0,
+        "n_gen": 128,
+        "n_depth": 0,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-25T02:21:35Z",
+        "avg_ns": 442141609,
+        "stddev_ns": 31724501,
+        "avg_ts": 290.595177,
+        "stddev_ts": 19.082081,
+        "samples_ns": [
+          425341215,
+          498511594,
+          425108724,
+          427566129,
+          434180386
+        ],
+        "samples_ts": [
+          300.935,
+          256.764,
+          301.099,
+          299.369,
+          294.808
+        ]
+      }
+    ],
+    "pp512_ts": 15427.812346,
+    "tg128_ts": 290.595177
+  },
+  "greedy_exact_count": "2/3",
+  "kld_4chunk_mi210_vs_cpu": {
+    "max_kld": 0.020093,
+    "mean_kld_from_pinsker": 0.001127,
+    "rms_delta_p_pct": 0.849,
+    "same_top_p_pct": 98.235,
+    "ear_full_vocab_pct": 98.521,
+    "ear_top10_renorm_pct": 98.688,
+    "ear_pinsker_floor_pct": 97.627,
+    "ear_pinsker_pass": true
+  },
+  "verdict": "CLEAN_GO_FOR_V14"
+}

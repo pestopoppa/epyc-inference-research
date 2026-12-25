@@ -1,0 +1,33 @@
+From da78ca01d8ad6813003f5da8fd96b64532680788 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 02:21:07 +0000
+Subject: [PATCH] ggml-cuda/hip: instantiate ssm_conv kernel sizes 2 & 7 for
+ LFM3 shortconv (from 6db905fd7)
+
+---
+ ggml/src/ggml-cuda/ssm-conv.cu | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/ggml/src/ggml-cuda/ssm-conv.cu b/ggml/src/ggml-cuda/ssm-conv.cu
+index 19f3a6941..e42948bf7 100644
+--- a/ggml/src/ggml-cuda/ssm-conv.cu
++++ b/ggml/src/ggml-cuda/ssm-conv.cu
+@@ -584,12 +584,14 @@ static void ssm_conv_f32_cuda(const float * src0, const float * src1, const floa
+     };
+ 
+     switch (nc) {
++        case 2:  launch_kernel(std::integral_constant<int, 2 >{}); break;
+         case 3:  launch_kernel(std::integral_constant<int, 3 >{}); break;
+         case 4:  launch_kernel(std::integral_constant<int, 4 >{}); break;
+         case 5:  launch_kernel(std::integral_constant<int, 5 >{}); break;
++        case 7:  launch_kernel(std::integral_constant<int, 7 >{}); break;
+         case 9:  launch_kernel(std::integral_constant<int, 9 >{}); break;
+         case 15: launch_kernel(std::integral_constant<int, 15>{}); break;
+-        default: GGML_ABORT("Only support kernel sizes 3, 4, 5, 9, 15 right now.");
++        default: GGML_ABORT("Only support kernel sizes 2, 3, 4, 5, 7, 9, 15 right now.");
+     }
+ }
+ 
+-- 
+2.56.0
+
