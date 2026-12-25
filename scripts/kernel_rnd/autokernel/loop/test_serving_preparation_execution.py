@@ -23,7 +23,7 @@ from ..loop_test_support.driver_execution_fixtures import _owned_stack
 from ..loop_test_support.driver_execution_fixtures import (
     _observation_configuration as _base_observation_configuration,
 )
-from .test_serving_preparation import neutral_copy, request
+from ..loop_test_support.serving_preparation_fixtures import neutral_copy, request
 
 
 def _observation_configuration(prepared):

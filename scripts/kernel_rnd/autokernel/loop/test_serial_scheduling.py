@@ -4,7 +4,7 @@ import pytest
 
 from . import scheduling, serial_scheduling as ss
 from .measurement_capture import ArtifactStore
-from .test_scheduling import config, proposal, vector
+from ..loop_test_support.scheduling_fixtures import config, proposal, vector
 
 
 def manifest():

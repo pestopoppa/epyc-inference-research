@@ -9,8 +9,8 @@ import pytest
 from . import evidence_feed, feed_runtime as F, installed_receipt_feed as I
 from . import scoped_evidence as E
 from .test_comparison_receipt_journal import _register
-from .test_evidence_feed import _native_event, _root_repo
-from .test_feed_runtime import binding, config
+from ..loop_test_support.evidence_feed_fixtures import _native_event, _root_repo
+from ..loop_test_support.feed_runtime_fixtures import binding, config
 from .test_scoped_evidence import invalidation
 
 
@@ -35,7 +35,7 @@ def _bind(installation):
 def test_installed_owner_projects_receipt_finding_with_real_verifiers(tmp_path):
     cfg = config(tmp_path)
     Path(cfg.corpus_root).mkdir()
-    _, carrier = _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    _, carrier = _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     receipt = _journal(tmp_path / "comparison.jsonl", carrier["measurement_id"])
     installation = _installed(tmp_path / "comparison.jsonl")
     installed = _bind(installation)
@@ -59,7 +59,7 @@ def test_installed_owner_projects_receipt_finding_with_real_verifiers(tmp_path):
 
 def test_new_finding_carries_current_invalidation_generation(tmp_path):
     (tmp_path / "corpus").mkdir()
-    _, carrier = _native_event(tmp_path / "source", tmp_path / "corpus", _root_repo())
+    _, carrier = _native_event(tmp_path / "source", tmp_path / "corpus")
     _journal(tmp_path / "comparison.jsonl", carrier["measurement_id"])
     installation = _installed(tmp_path / "comparison.jsonl")
     feed = evidence_feed.EvidenceFeed(
@@ -86,7 +86,7 @@ def test_new_finding_carries_current_invalidation_generation(tmp_path):
 def test_default_gate_is_registered_eligibility_and_journal_tamper_fails_verifiers(tmp_path):
     cfg = config(tmp_path)
     Path(cfg.corpus_root).mkdir()
-    _, carrier = _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    _, carrier = _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     path = tmp_path / "comparison.jsonl"
     receipt = _journal(path, carrier["measurement_id"])
     gated = I.ReceiptFeedInstallation(path, epoch="epoch-1", verifier=object(), allow_fixture=True)

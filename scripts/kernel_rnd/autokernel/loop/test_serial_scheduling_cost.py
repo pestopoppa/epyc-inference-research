@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from . import scheduling as s, serial_run as sr, serial_scheduling as ss
-from .test_scheduling import config, proposal, receipt, vector
+from ..loop_test_support.scheduling_fixtures import config, proposal, receipt, vector
 
 
 def _original():

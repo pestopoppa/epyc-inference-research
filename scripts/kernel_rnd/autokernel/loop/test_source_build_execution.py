@@ -23,8 +23,8 @@ from . import (actor_lifecycle, actor_preparation, campaign, campaign_control,
 from . import source_build_execution as execution
 from . import source_build_worker as worker
 from ..loop_test_support.campaign_control_fixtures import _command
-from .test_actor_preparation import _budgets, _profile
-from .test_profile_preparation_runtime import (
+from ..loop_test_support.actor_preparation_fixtures import _budgets, _profile
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
     SyntheticSelectedProfileProvider, _fixture as profile_fixture, _start)
 from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider, _verifier
 from .test_source_build_preparation import advice
@@ -36,7 +36,7 @@ from ..loop_test_support.unified_planner_fixtures import (
     runtime_anchor,
     scheduler,
 )
-from .test_worker_lifecycle import ReceiptProvider
+from ..loop_test_support.worker_lifecycle_fixtures import ReceiptProvider
 
 
 class _BuildReceiptProvider(ReceiptProvider):

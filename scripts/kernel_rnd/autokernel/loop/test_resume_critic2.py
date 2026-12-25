@@ -22,7 +22,7 @@ from unittest import mock
 
 from autokernel.controller import experiments
 from autokernel.loop import actors, archive, loop, pipeline, resume
-from autokernel.loop import test_resume as base
+from ..loop_test_support import resume_fixtures as base
 
 TESTDATA = Path(__file__).with_name("testdata") / "resume_ds41_run10e"
 PATCH_10E = TESTDATA / "run10e" / "akm-q4k-x4t-avx512.lane0.patch"

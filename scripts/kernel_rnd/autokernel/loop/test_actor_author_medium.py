@@ -29,7 +29,7 @@ from unittest import mock
 
 from autokernel.loop import actor_opencode_config as aoc, actors
 from autokernel.loop import loop as loop_mod
-from autokernel.loop.test_actor_author_thinking import (
+from ..loop_test_support.actor_author_thinking_fixtures import (
     OPENCODE, REAL_GLOBAL, _chat_bodies, _model_entry, run_opencode_against_mock)
 
 MODEL = "qwen-gpu/qwen3.8-27b"

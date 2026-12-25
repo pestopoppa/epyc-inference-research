@@ -19,8 +19,8 @@ from . import cpu_profile as cp, native_model_preparation as mp, planned_serving
 from . import profile_preparation as pp, resolved_recipe as rr, scheduling as sched
 from . import serving, standalone_inputs as si, unified_driver as ud
 from . import measurement_capture as mc
-from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
-from .test_profile_preparation_runtime import SyntheticSelectedProfileProvider, _start
+from ..loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH
+from ..loop_test_support.profile_preparation_runtime_fixtures import SyntheticSelectedProfileProvider, _start
 from ..loop_test_support.standalone_inputs_fixtures import _document, _verifier
 from ..loop_test_support.unified_driver_fixtures import runtime_driver, _prompt_manifest
 from ..loop_test_support.unified_planner_fixtures import runtime_anchor

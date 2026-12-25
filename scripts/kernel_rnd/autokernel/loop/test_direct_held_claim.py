@@ -87,7 +87,7 @@ def test_existing_cpu_claim_context_observes_same_actual_locks_and_closes(
         pass
     assert later.retained_interval()["context_id"] != cpu_row["context_id"]
     from . import scheduling as s
-    from .test_scheduling import config, proposal
+    from ..loop_test_support.scheduling_fixtures import config, proposal
     cfg = s.SchedulerConfig.from_dict(config())
     _state, selected = s.select_stage(cfg, s.initial_state(cfg, "original"), [proposal()], now=0)
     store = mc.ArtifactStore(tmp_path / "held-artifacts")
@@ -120,7 +120,7 @@ def test_gpu_observer_constructor_failure_releases_acquired_lock(tmp_path, monke
 
 def test_scheduled_claim_acquisition_is_durable_before_release(tmp_path):
     from . import run, scheduling as s
-    from .test_scheduling import config, proposal
+    from ..loop_test_support.scheduling_fixtures import config, proposal
 
     cfg = s.SchedulerConfig.from_dict(config())
     _state, selected = s.select_stage(cfg, s.initial_state(cfg, "original"),

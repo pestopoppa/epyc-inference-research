@@ -6,7 +6,7 @@ import pytest
 from . import serving_preparation as prep, serving_preparation_startup as startup
 from . import unified_driver
 from ..loop_test_support.experiment_plan_fixtures import plan_dict
-from .test_serving_preparation import request
+from ..loop_test_support.serving_preparation_fixtures import request
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
 
@@ -110,13 +110,13 @@ def factory_request(tmp_path, monkeypatch, *, neutral=False, synthetic_measure=T
     from . import native_model_preparation as nmp, native_scientific_witness as scientific
     from . import standalone_inputs as inputs, startup_factory, worker_lifecycle as wl
     from . import serving, lifecycle_observation as observation
-    from .test_feed_runtime import config as feed_config
+    from ..loop_test_support.feed_runtime_fixtures import config as feed_config
     from .test_production_enrollment import _seal_recipe_artifacts
     from .test_startup_factory import pin, request_for
     from .test_standalone_native_inputs import _budgets
     from ..loop_test_support.unified_planner_fixtures import profile
-    from .test_unified_worker import _prompt
-    from .test_serving_preparation import declaration
+    from ..loop_test_support.unified_worker_fixtures import _prompt
+    from ..loop_test_support.serving_preparation_fixtures import declaration
     from .test_serving_preparation_execution import install_observation_fixture
 
     request = request_for(tmp_path, include_candidate=False)
@@ -252,7 +252,7 @@ def test_actual_factory_materialize_runtime_tick_and_restart_preserve_preissued_
     from pathlib import Path
     from . import standalone_inputs as inputs, standalone_runtime, startup_factory
     from . import driver_execution, worker_lifecycle as wl
-    from .test_feed_runtime import binding
+    from ..loop_test_support.feed_runtime_fixtures import binding
     from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider
     from ..loop_test_support.driver_execution_fixtures import _resume
 

@@ -41,7 +41,7 @@ import time
 import unittest
 
 from autokernel.loop import actor_opencode_config as aoc, actors
-from autokernel.loop.test_actor_author_thinking import (
+from ..loop_test_support.actor_author_thinking_fixtures import (
     OPENCODE, REAL_GLOBAL, SCRATCH_BASE, _jsonc_text_rebased)
 
 MODEL = "qwen-gpu/qwen3.8-27b"

@@ -1,9 +1,17 @@
+"""Shared worker lifecycle test fixtures."""
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import signal
+import sys
+import tempfile
 import time
+from dataclasses import replace
+from datetime import datetime, timezone
+from pathlib import Path
+
+from ..controller.discovery_supervisor_secure import RuntimeRoot
+from ..loop import scheduling
 from ..loop import worker_lifecycle as lifecycle
 
 
@@ -100,3 +108,142 @@ class MockOwnedContainer:
         if self.populated():
             raise lifecycle.ContainmentFailure("mock container remains populated")
         self.path.rmdir()
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class MockProvider:
+    def __init__(self, root: Path, *, refresh=None, release_ok: bool = True) -> None:
+        self.root = root
+        self.refresh_value = refresh
+        self.release_ok = release_ok
+        self.authorization = None
+        self.released: list[tuple[str, float]] = []
+
+    def authorize(self, request, container_id, deadline):
+        del request, deadline
+        grant = lifecycle.GrantReceipt(
+            "fixture-grant", 1, time.monotonic() + 5.0,
+            lifecycle.monotonic_clock_domain())
+        self.authorization = lifecycle.AuthorizedLaunch(
+            grant, container_id, MockOwnedContainer(self.root, container_id))
+        return self.authorization
+
+    def refresh(self, authorization, deadline):
+        del deadline
+        return self.refresh_value or authorization.grant
+
+    def release(self, authorization, deadline):
+        self.released.append((authorization.container_id, deadline))
+        return self.release_ok
+
+    def inspect_pending(self, identity, deadline):
+        del deadline
+        if self.authorization and self.authorization.container_id == identity.container_id:
+            return lifecycle.PendingAcquisitionInspection(
+                "exact", self.authorization, "fixture exact pending acquisition")
+        return lifecycle.PendingAcquisitionInspection(
+            "absent", None, "fixture certifies no pending acquisition")
+
+    def inspect(self, grant, container_id, deadline):
+        del deadline
+        if self.authorization and self.authorization.container_id == container_id:
+            if not self.authorization.container.path.exists():
+                self.released.append((container_id, time.monotonic()))
+                return lifecycle.RecoveryInspection(
+                    "absent_released", None, "fixture confirms absent/released")
+            refreshed = lifecycle.AuthorizedLaunch(
+                lifecycle.GrantReceipt(grant.grant_id, grant.generation,
+                                       time.monotonic() + 2.0,
+                                       lifecycle.monotonic_clock_domain()),
+                container_id, self.authorization.container)
+            return lifecycle.RecoveryInspection("exact", refreshed, "fixture exact container")
+        return lifecycle.RecoveryInspection(
+            "absent_released", None, "fixture confirms absent/released")
+
+
+class ReceiptProvider(MockProvider):
+    def close_held_receipt(self, *, authorization, request, worker_id,
+                           worker_generation, container_identity,
+                           lifecycle_started_at, released_at, deadline):
+        del container_identity, deadline
+        binding = request.accounting_binding
+        receipt = scheduling.HeldClaimReceipt(
+            f"receipt:{authorization.grant.grant_id}:{worker_generation}",
+            request.request_id if binding is None else binding.proposal_id,
+            "cpu" if binding is None else binding.backend,
+            "search" if binding is None else binding.scheduler_stage_class,
+            lifecycle_started_at,
+            released_at, worker_generation, authorization.grant.generation,
+            (f"claim:{authorization.container_id}",), 0.5, (), 1024,
+            ("0",), {request.request_id: 1.0})
+        return lifecycle.TrustedHeldClaimReceipt(
+            request.request_id, request.plan_digest, worker_id, worker_generation,
+            authorization.grant.grant_id, authorization.grant.generation,
+            authorization.container_id, authorization.grant.clock_domain,
+            lifecycle_started_at, released_at, receipt)
+
+
+class Harness:
+    def __init__(self, *, provider=True, binding_current=True, refresh=None,
+                 release_ok=True) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.path = Path(self.temporary.name)
+        self.runtime = RuntimeRoot.create_or_open(self.path / "runtime")
+        self.events = []
+        self.acquisitions = []
+        self.provider = (MockProvider(self.path / "containers", refresh=refresh,
+                                      release_ok=release_ok) if provider else None)
+        (self.path / "containers").mkdir(mode=0o700)
+        self.binding = lifecycle.CampaignBinding(
+            "campaign-fixture", "a" * 64, 1, "supervisor-fixture", 1)
+        self.engine = lifecycle.WorkerLifecycle(
+            binding=self.binding, runtime=self.runtime,
+            event_sink=self._record_event,
+            provider=self.provider,
+            admission_fence=lambda _request, _grant, _now_, _until: lifecycle.StageAdmission(
+                True, "admitted"),
+            binding_fence=lambda _binding: binding_current,
+            runtime_fence=lambda _request, _now_: lifecycle.RuntimeDirective(
+                "continue", "held stage remains authorized"),
+            wall_clock=_now)
+
+    def _record_event(self, row):
+        target = (self.acquisitions if row.get("schema") == lifecycle.ACQUISITION_SCHEMA
+                  else self.events)
+        target.append(dict(row))
+
+    def request(self, code: str, *, stage_seconds=1.0, teardown_seconds=0.5):
+        return lifecycle.StageRequest(
+            "request-fixture", "b" * 64, "lineage-fixture", "stage-fixture",
+            "sampling", (sys.executable, "-B", "-c", code),
+            {"PATH": os.environ.get("PATH", "/usr/bin"),
+             "PYTHONDONTWRITEBYTECODE": "1"}, self.path, "c" * 64,
+            stage_seconds, teardown_seconds, 0)
+
+    def close(self) -> None:
+        self.runtime.close()
+        self.temporary.cleanup()
+
+
+def _receipt_harness():
+    harness = Harness()
+    provider = ReceiptProvider(harness.path / "containers")
+    harness.provider = provider
+    harness.engine.provider = provider
+    return harness
+
+
+def _binding(**changes):
+    row = dict(catalog_digest="1" * 64, transition_digest="2" * 64,
+               selection_digest="3" * 64, proposal_digest="4" * 64,
+               proposal_id="profile:fixture", backend="cpu",
+               scheduler_stage_class="prerequisite")
+    row.update(changes)
+    return lifecycle.AccountingBinding(**row)
+
+
+def _bound_request(harness, **changes):
+    return replace(harness.request("pass"), accounting_binding=_binding(**changes))

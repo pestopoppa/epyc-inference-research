@@ -348,7 +348,7 @@ class RunFlags(unittest.TestCase):
 # The wire: the installed opencode against a recording mock (no model server anywhere;
 # the harness is test_actor_author_thinking's: scratch HOME/XDG, global config rebased).
 # -------------------------------------------------------------------------------------
-from autokernel.loop import test_actor_author_thinking as wire  # noqa: E402
+from ..loop_test_support import actor_author_thinking_fixtures as wire  # noqa: E402
 
 
 class _SlowHeaders(wire._Recorder):

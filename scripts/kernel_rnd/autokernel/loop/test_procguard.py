@@ -407,7 +407,7 @@ def test_scratch_release_with_a_survivor_is_refused(tmp_path):
 # -- the serving launch refuses a contended sample ----------------------------------------
 
 def test_a_contended_cpu_launch_is_measurement_invalid(tmp_path, monkeypatch):
-    from .test_legacy_cpu_serving import _requests, _server
+    from ..loop_test_support.legacy_cpu_serving_fixtures import _requests, _server
     from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -438,7 +438,7 @@ def test_a_contended_cpu_launch_is_measurement_invalid(tmp_path, monkeypatch):
 # -- fixtures: an out-of-process fake never outlives its test ----------------------------
 
 def test_fixture_fake_exits_when_its_parent_is_gone(tmp_path):
-    from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
+    from ..loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH
     script = tmp_path / "fake-server"
     script.write_text(f"#!{sys.executable}\n{FIXTURE_PARENT_WATCH}\nimport time\ntime.sleep(300)\n")
     script.chmod(0o700)

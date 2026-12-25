@@ -30,7 +30,7 @@ from autokernel.loop import (actor_metrics, actor_opencode_config as aoc, actors
                              bestof, loop, process_metrics, resume, serial_scheduling)
 from autokernel.loop import test_bestof as tb
 from autokernel.loop import test_pending_hypotheses as tp
-from autokernel.loop import test_resume as base
+from ..loop_test_support import resume_fixtures as base
 
 EPOCH, TARGET = base.EPOCH, base.TARGET
 A0_REASON = ("zmm 512-bit inner loop compiles (ak-check PASS) but op-test FAILS 79/130 "

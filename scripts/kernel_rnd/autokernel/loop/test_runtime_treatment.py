@@ -9,7 +9,7 @@ from unittest import mock
 import pytest
 
 from . import actors, archive, gates, loop, run, serving
-from .test_legacy_cpu_serving import _requests, _server
+from ..loop_test_support.legacy_cpu_serving_fixtures import _requests, _server
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions
 
 

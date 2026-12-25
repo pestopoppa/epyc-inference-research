@@ -12,7 +12,7 @@ import pytest
 from . import claim, scheduling as s, serial_scheduling as ss, serial_run as sr
 from .measurement_capture import ArtifactStore, _plain
 from .test_cpu_quiet_region_backoff import native  # noqa: F401  (fixture)
-from .test_scheduling import config, proposal, vector
+from ..loop_test_support.scheduling_fixtures import config, proposal, vector
 
 
 def _selected(*, seed=None):

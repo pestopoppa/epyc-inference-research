@@ -16,7 +16,7 @@ from . import candidate_transactions as ct
 from . import retention
 from . import retention_consumer as rc
 from . import resolved_recipe as rr
-from .test_candidate_transactions import FakeGitBackend, _manager
+from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend, _manager
 
 
 NOW = datetime(2026, 9, 9, tzinfo=timezone.utc)

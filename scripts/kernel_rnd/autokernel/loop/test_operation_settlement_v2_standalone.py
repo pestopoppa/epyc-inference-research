@@ -16,7 +16,7 @@ from .test_operation_accounting import engine_and_selection
 from .test_operation_accounting_v2_children import _Crash, _settle_request
 from .test_operation_settlement_v2 import (SHA, _close, _execute, _fixture, _receipt_dict,
                                            _record, _reopen, _terminal)
-from .test_profile_preparation_runtime import _fixture as profile_fixture, _start
+from ..loop_test_support.profile_preparation_runtime_fixtures import _fixture as profile_fixture, _start
 
 
 def _stage(operation="runtime_comparison", **changes):

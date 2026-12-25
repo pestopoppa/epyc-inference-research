@@ -36,7 +36,7 @@ import json
 from pathlib import Path
 import sys
 from autokernel.loop.test_cpu_profile_runtime import _start, fixture
-from autokernel.loop.test_profile_preparation_runtime import (
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
     _fixture as profile_fixture, _start as profile_start)
 
 root, output = Path(sys.argv[1]), Path(sys.argv[2])

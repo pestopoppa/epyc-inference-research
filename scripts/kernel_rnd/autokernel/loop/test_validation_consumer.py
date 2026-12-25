@@ -17,7 +17,7 @@ from . import planned_serving as ps
 from . import validation_consumer as vc
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _manifest, _state
-from .test_candidate_transactions import FakeGitBackend
+from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from .test_experiment_plan import receipt_dict
 from .test_native_capture_control import _binding, _fence, _Provider
 from .test_measurement_capture import _context

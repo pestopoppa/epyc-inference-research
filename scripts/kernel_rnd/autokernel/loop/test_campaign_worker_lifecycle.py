@@ -17,7 +17,7 @@ from . import campaign_control as control
 from . import campaign_service as service
 from . import worker_lifecycle as lifecycle
 from ..loop_test_support.campaign_control_fixtures import _command, _resolved
-from .test_worker_lifecycle import MockProvider, ReceiptProvider
+from ..loop_test_support.worker_lifecycle_fixtures import MockProvider, ReceiptProvider
 
 
 def _request(root: Path, revision: int, code: str) -> lifecycle.StageRequest:

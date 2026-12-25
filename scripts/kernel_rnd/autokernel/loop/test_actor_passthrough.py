@@ -232,7 +232,7 @@ class RunFlags(unittest.TestCase):
 # The wire: the installed opencode, per-call config from the seat, against two recording
 # mocks -- the rebased "raw port" one (the harness's) and one standing in for :8000.
 # -------------------------------------------------------------------------------------
-from autokernel.loop import test_actor_author_thinking as wire  # noqa: E402
+from ..loop_test_support import actor_author_thinking_fixtures as wire  # noqa: E402
 
 
 class _Orchestrator(wire._Recorder):

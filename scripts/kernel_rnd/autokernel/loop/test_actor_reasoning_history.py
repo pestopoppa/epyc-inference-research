@@ -39,7 +39,7 @@ from types import SimpleNamespace
 import unittest
 
 from autokernel.loop import actor_opencode_config as aoc, actors, lane_actors
-from autokernel.loop.test_actor_author_thinking import (MODEL, OPENCODE, REAL_GLOBAL,
+from ..loop_test_support.actor_author_thinking_fixtures import (MODEL, OPENCODE, REAL_GLOBAL,
                                                         SCRATCH_BASE, _jsonc_text_rebased)
 
 DEEPSEEK = "deepseek/deepseek-flash"

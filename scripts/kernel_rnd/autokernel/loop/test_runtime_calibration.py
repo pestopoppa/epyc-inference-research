@@ -10,7 +10,7 @@ import pytest
 from . import claim, measurement_capture as mc, runtime_calibration as calibration
 from ..loop_test_support.planned_serving_fixtures import _prompts
 from .test_runtime_treatment import _fixture
-from .test_serving_preparation import statistics
+from ..loop_test_support.serving_preparation_fixtures import statistics
 
 
 @contextmanager

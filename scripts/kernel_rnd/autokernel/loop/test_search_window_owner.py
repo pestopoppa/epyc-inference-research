@@ -238,7 +238,7 @@ def test_actual_parent_poll_loop_uses_zero_queue_wait_between_bounded_reads(tmp_
     """Actual owner/parent loop, synthetic latency only; no receipt or grant issued."""
     from ..loop_test_support.driver_execution_fixtures import _as_observed_v2
     from ..loop_test_support.unified_worker_fixtures import _measure
-    from .test_worker_lifecycle import Harness
+    from ..loop_test_support.worker_lifecycle_fixtures import Harness
     from ..loop_test_support.lifecycle_observation_fixtures import _budgets
     ids = tuple(range(cpus))
     config = configuration(tmp_path, ids)

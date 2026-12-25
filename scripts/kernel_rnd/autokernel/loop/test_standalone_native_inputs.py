@@ -17,7 +17,7 @@ from . import planned_serving, standalone_inputs as inputs, standalone_runtime
 from . import production_enrollment, startup_factory, unified_driver, unified_planner
 from . import search_window, serving, unified_worker, worker_lifecycle as wl
 from ..execution import microbench
-from .test_feed_runtime import binding as feed_binding, config as feed_config
+from ..loop_test_support.feed_runtime_fixtures import binding as feed_binding, config as feed_config
 from ..loop_test_support.driver_execution_fixtures import _command
 from ..loop_test_support.standalone_inputs_fixtures import FullHeldProvider, _document
 from .test_startup_factory import pin, request_for

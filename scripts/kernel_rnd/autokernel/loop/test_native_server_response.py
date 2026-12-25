@@ -19,7 +19,7 @@ from . import serving
 from .test_native_parent_evidence import _case
 from ..loop_test_support.planned_serving_fixtures import _plan, _prompts, _recipes, Provider
 from ..loop_test_support.resolved_recipe_fixtures import _resolve
-from .test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
+from ..loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH
 from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 
@@ -337,7 +337,7 @@ import subprocess
 import sys
 from unittest import mock
 from autokernel.loop import serving, worker_lifecycle as wl
-from autokernel.loop.test_legacy_cpu_serving import FIXTURE_PARENT_WATCH
+from autokernel.loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH
 
 HTTP_SERVER = FIXTURE_PARENT_WATCH + """
 import json, os, sys
@@ -397,7 +397,7 @@ def observed_measure(template, build_dir, port, **kwargs):
 '''
 # The contained script cannot import this test package: inline the fixture prelude.
 _CONTAINED_HTTP_FIXTURE = _CONTAINED_HTTP_FIXTURE.replace(
-    "from autokernel.loop.test_legacy_cpu_serving import FIXTURE_PARENT_WATCH",
+    "from autokernel.loop_test_support.legacy_cpu_serving_fixtures import FIXTURE_PARENT_WATCH",
     "FIXTURE_PARENT_WATCH = " + repr(FIXTURE_PARENT_WATCH))
 
 

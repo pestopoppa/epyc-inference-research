@@ -16,7 +16,7 @@ from . import actors, claim, gates, measurement_capture as mc, resolved_recipe a
 from . import runtime_admission as ra, runtime_calibration as rc, runtime_window as rw, serving
 from .test_runtime_calibration import original_claim
 from .test_runtime_treatment import _fixture
-from .test_serving_preparation import statistics
+from ..loop_test_support.serving_preparation_fixtures import statistics
 from ..loop_test_support.planned_serving_fixtures import _prompts
 from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions

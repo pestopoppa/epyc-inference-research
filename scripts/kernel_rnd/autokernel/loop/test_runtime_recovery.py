@@ -20,7 +20,7 @@ from .unified_planner import RuntimeArmPair
 def _child(argv):
     from . import direct_historical_control as historical
     from . import test_runtime_admission as fixture
-    from .test_serving_preparation import statistics
+    from ..loop_test_support.serving_preparation_fixtures import statistics
     from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
     from ..evaluator import statistics as st
     from dataclasses import replace

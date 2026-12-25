@@ -11,7 +11,7 @@ import pytest
 from .. import journal
 from . import actor_preparation, actor_preparation_state as state
 from . import campaign_control, scheduling, unified_driver, worker_lifecycle
-from .test_actor_preparation import _budgets
+from ..loop_test_support.actor_preparation_fixtures import _budgets
 
 def _dimensions(value):
     return {key: value for key in state.BUDGET_KEYS}
@@ -132,7 +132,7 @@ def _public_actor_sequence(tmp_path):
     No issuance, current-receipt or trusted-held projection is seeded."""
     from ..execution import worktree
     from . import actor_lifecycle
-    from .test_profile_preparation_runtime import _start
+    from ..loop_test_support.profile_preparation_runtime_fixtures import _start
     from .test_source_build_execution import _git, _profiled_build_runtime
     runtime_root = tmp_path / "runtime"
     runtime_root.mkdir()
@@ -205,7 +205,7 @@ def _settle_actor_operation(sequence):
 
 
 def _restart(sequence):
-    from .test_profile_preparation_runtime import _start
+    from ..loop_test_support.profile_preparation_runtime_fixtures import _start
     _close(sequence)
     sequence.controller, sequence.runtime = _start(sequence.materialized, sequence.registry)
     return sequence.controller

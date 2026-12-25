@@ -10,7 +10,7 @@ from . import maintenance_caller as mcall
 from . import maintenance_execution as me
 from . import native_retention_catalog as catalog
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
-from .test_candidate_transactions import FakeGitBackend
+from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from .test_maintenance_broker import InMemoryMaintenanceBroker, _prepared, root  # noqa: F401
 from .test_native_retention_catalog import _controller, _preparations, _seed
 from .test_retention_consumer import NOW, _policy, _view

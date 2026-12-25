@@ -10,8 +10,8 @@ import pytest
 from . import campaign_control as cc, runtime_aggregates as A, serving_preparation as prep
 from . import standalone_runtime as sr
 from ..loop_test_support.standalone_runtime_fixtures import _runtime
-from .test_profile_preparation_runtime import _fixture, _start, _unresolved_settlement
-from .test_feed_runtime import opened_owner
+from ..loop_test_support.profile_preparation_runtime_fixtures import _fixture, _start, _unresolved_settlement
+from ..loop_test_support.feed_runtime_fixtures import opened_owner
 from . import test_serving_preparation_execution as calibration_cases
 
 
@@ -250,7 +250,7 @@ def test_actual_actor_finish_is_not_scheduler_settlement_and_replays_without_rel
     import os
     from . import actor_lifecycle, actor_preparation, scheduling, unified_driver as ud, worker_lifecycle as wl
     from .test_source_build_execution import _profiled_build_runtime, _plan
-    from .test_actor_preparation import _budgets
+    from ..loop_test_support.actor_preparation_fixtures import _budgets
     work = tmp_path / "declared-work"
     work.mkdir()
     runtime_root = tmp_path / "runtime"
@@ -319,7 +319,7 @@ def _v4(controller):
 
 def test_v4_resource_and_candidate_sections_come_from_replayed_owner_indexes(tmp_path, monkeypatch):
     from . import candidate_transactions as transactions
-    from .test_candidate_transactions import FakeGitBackend
+    from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
     from ..loop_test_support.candidate_manifest_fixtures import _base, _next, _state
     runtime, controller, _, engine = _runtime(tmp_path, monkeypatch)
     try:

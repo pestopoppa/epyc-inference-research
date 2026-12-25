@@ -22,11 +22,11 @@ from . import validation_consumer as vc
 from . import validation_claim_receipt as cr
 from . import validation_projection_source as current
 from . import validation_semantic_adapter as sa
-from .test_evidence_feed import _root_repo
+from ..loop_test_support.evidence_feed_fixtures import _root_repo
 from .test_feed_root_projection import actual_final as actual_final
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _state
-from .test_candidate_transactions import FakeGitBackend
+from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from .test_validation_consumer import _candidate_chain, _row
 
 

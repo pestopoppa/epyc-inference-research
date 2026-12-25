@@ -20,38 +20,16 @@ import pytest
 
 from . import evidence_feed, feed_runtime as F, scoped_evidence as E
 from . import campaign_control, standalone_inputs as S, startup_factory, unified_driver, unified_planner
-from .test_evidence_feed import _root_repo, _native_event, _prospective_fixture_finding
+from ..loop_test_support.evidence_feed_fixtures import _root_repo, _native_event, _prospective_fixture_finding
 from .test_scoped_evidence import claim_dict, finding, trusted_index, invalidation
 from ..loop_test_support.standalone_inputs_fixtures import _management_document, FullHeldProvider
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
-
-
-def binding(root=None, **kwargs):
-    root = root or _root_repo()
-    return F.InstalledFeedBinding(root, {
-        path: hashlib.sha256((root / path).read_bytes()).hexdigest()
-        for path in F.ROOT_SOURCES}, "epoch-1", **kwargs)
-
-
-def config(tmp_path, **kwargs):
-    return F.FeedConfig("installed-feed", "epoch-1", str(tmp_path / "campaign" / "journal"),
-                        str(tmp_path / "corpus"), str(tmp_path / "ledger" / "ledger.jsonl"),
-                        str(tmp_path / "projection"), max_seconds=2, **kwargs)
-
-
-def opened_owner(tmp_path, *, supported=False, cap=2):
-    cfg = config(tmp_path, max_projection_entries=cap)
-    Path(cfg.corpus_root).mkdir()
-    _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
-    callbacks = ({"finding_projector": lambda *_: None,
-                  "scope_verifier": lambda *_: True,
-                  "use_verifier": lambda *_: True,
-                  "result_verifier": lambda *_: True,
-                  "support_rule_identity": "test:registered-support:v1"}
-                 if supported else {})
-    owner = F.FeedRuntimeOwner(cfg, binding(**callbacks))
-    owner.drain()
-    return owner
+from ..loop_test_support.feed_runtime_fixtures import (
+    binding,
+    config,
+    opened_owner,
+    _receipt_feed,
+)
 
 
 def test_real_native_feed_drains_before_actual_driver_planner(tmp_path, monkeypatch):
@@ -127,7 +105,7 @@ def test_pinned_binding_is_defensively_frozen_and_epoch_owned(tmp_path):
 def test_queued_source_refutation_blocks_planning_until_captured_frontier(tmp_path, monkeypatch):
     cfg = config(tmp_path, max_events=1)
     Path(cfg.corpus_root).mkdir()
-    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     owner = F.FeedRuntimeOwner(cfg, binding(
         finding_projector=_prospective_fixture_finding(), scope_verifier=lambda *_: True,
         use_verifier=lambda *_: True, result_verifier=lambda *_: True,
@@ -161,7 +139,7 @@ def test_queued_source_refutation_blocks_planning_until_captured_frontier(tmp_pa
 def test_advancing_unrelated_tail_does_not_move_captured_admission_frontier(tmp_path):
     cfg = config(tmp_path, max_events=1)
     Path(cfg.corpus_root).mkdir()
-    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     owner = F.FeedRuntimeOwner(cfg, binding())
     def append(number):
         journal.append(evidence_feed.journal_module.KIND_PROPOSAL_SKIPPED,
@@ -326,7 +304,7 @@ def test_cross_thread_reuse_and_close_are_refused_without_touching_sqlite(tmp_pa
 def test_constructor_failure_closes_reader_and_projection_leases(tmp_path, monkeypatch):
     cfg = config(tmp_path)
     Path(cfg.corpus_root).mkdir()
-    _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     real = evidence_feed.EvidenceFeed._load_bounded_projection
     monkeypatch.setattr(evidence_feed.EvidenceFeed, "_load_bounded_projection",
                         lambda *_: (_ for _ in ()).throw(RuntimeError("failed recovery")))
@@ -443,7 +421,7 @@ from pathlib import Path
 from autokernel.loop import standalone_inputs as S, unified_driver, unified_planner, evidence_feed, standalone_runtime
 from autokernel.loop import campaign_control, measurement_capture, campaign_service
 campaign_service.DEFAULT_REFRESH_INTERVAL_S = 0.05  # Fixture publisher cadence only.
-from autokernel.loop.test_feed_runtime import binding
+from autokernel.loop_test_support.feed_runtime_fixtures import binding
 from autokernel.loop_test_support.standalone_inputs_fixtures import FullHeldProvider
 root = Path(sys.argv[1])
 events = []
@@ -631,19 +609,9 @@ def _fixture_comparison_lookup(candidate_measurement_id, *, anchor_measurement_i
     return {anchor_id: receipt, candidate_measurement_id: receipt}.get
 
 
-def _receipt_feed(tmp_path, base, lookup, eligibility, reader_id="receipt-feed"):
-    return evidence_feed.EvidenceFeed(
-        source_root=tmp_path / "source", corpus_root=tmp_path / "corpus",
-        ledger_path=base / "ledger.jsonl", store_root=base / "store", root_repo=_root_repo(),
-        current_epoch="epoch-1", reader_id=reader_id,
-        finding_projector=F.ReceiptBackedFindingProjector(lookup, eligibility, epoch="epoch-1"),
-        scope_verifier=lambda *_: True, use_verifier=lambda *_: True,
-        result_verifier=lambda *_: True, support_rule_identity="test:comparison-receipt:v1")
-
-
 def test_receipt_projector_advances_once_acks_after_durable_and_replays(tmp_path, monkeypatch):
     (tmp_path / "corpus").mkdir()
-    journal, carrier = _native_event(tmp_path / "source", tmp_path / "corpus", _root_repo())
+    journal, carrier = _native_event(tmp_path / "source", tmp_path / "corpus")
     lookup = _fixture_comparison_lookup(carrier["measurement_id"])
     calls = []
 
@@ -682,7 +650,7 @@ def test_receipt_projector_advances_once_acks_after_durable_and_replays(tmp_path
 
 def test_receipt_projector_invalidation_refusal_and_anchor_never_project(tmp_path):
     (tmp_path / "corpus").mkdir()
-    journal, carrier = _native_event(tmp_path / "source", tmp_path / "corpus", _root_repo())
+    journal, carrier = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _receipt_feed(tmp_path, tmp_path / "a", _fixture_comparison_lookup(carrier["measurement_id"]),
                          lambda _receipt: ())
     feed.drain_once()

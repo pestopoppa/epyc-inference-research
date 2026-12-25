@@ -17,9 +17,9 @@ from ..execution import worktree
 from . import (actor_lifecycle, actor_preparation, measurement_capture,
                operation_accounting as oa, scheduling as S, unified_driver, worker_lifecycle)
 from . import source_build_execution as execution
-from .test_actor_preparation import _budgets
+from ..loop_test_support.actor_preparation_fixtures import _budgets
 from .test_operation_accounting import child, engine_and_selection
-from .test_scheduling import receipt
+from ..loop_test_support.scheduling_fixtures import receipt
 from .test_source_build_execution import _git, _profiled_build_runtime, _start
 
 SHA = "a" * 64

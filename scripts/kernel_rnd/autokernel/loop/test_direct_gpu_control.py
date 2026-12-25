@@ -15,7 +15,7 @@ from . import claim, direct_gpu_control as owner, runtime_admission as admission
 from .measurement_capture import ArtifactStore
 from .test_direct_historical_control import held
 from .test_gpu_runtime import device_body
-from .test_serving_preparation import statistics
+from ..loop_test_support.serving_preparation_fixtures import statistics
 
 
 @contextmanager

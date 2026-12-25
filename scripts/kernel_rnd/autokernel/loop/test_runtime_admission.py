@@ -26,7 +26,7 @@ from . import runtime_window as rw, native_server_response as response
 from . import measurement_capture as mc, serving, resolved_recipe as rr
 from .test_runtime_treatment import _fixture
 from .test_runtime_calibration import original_claim
-from .test_serving_preparation import statistics
+from ..loop_test_support.serving_preparation_fixtures import statistics
 from ..loop_test_support.glm_frozen_requests_fixtures import _manifest
 from ..loop_test_support.resolved_recipe_fixtures import _policy
 from .unified_planner import RuntimeDimension, enumerate_runtime_dimensions

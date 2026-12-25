@@ -22,7 +22,7 @@ import unittest
 
 from autokernel.controller import experiments
 from autokernel.loop import archive, dispatch_guard, loop, pipeline, resume
-from autokernel.loop.test_resume import (
+from ..loop_test_support.resume_fixtures import (
     CHANGED_RULES, EPOCH, ROUND2, SRC, TARGET, TESTDATA, Critic, NoActors, Planner, Worker,
     base_text, comparison, git, hyp, load_row, make_repo, passing_gate, preimage,
     refusing_gate, reset, rows_with)

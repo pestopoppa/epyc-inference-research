@@ -8,8 +8,8 @@ import pytest
 
 from . import comparison_receipt_journal as C, scoped_evidence as E
 from . import validation_claim_receipt as cr
-from .test_evidence_feed import _native_event, _root_repo
-from .test_feed_runtime import _receipt_feed
+from ..loop_test_support.evidence_feed_fixtures import _native_event
+from ..loop_test_support.feed_runtime_fixtures import _receipt_feed
 from .test_scoped_evidence import claim_dict
 
 
@@ -33,7 +33,7 @@ def _register(journal, candidate_measurement_id, claim=None):
 
 def test_pre_run_registration_then_estimator_conclusion_feeds_projector(tmp_path):
     (tmp_path / "corpus").mkdir()
-    journal_src, carrier = _native_event(tmp_path / "source", tmp_path / "corpus", _root_repo())
+    journal_src, carrier = _native_event(tmp_path / "source", tmp_path / "corpus")
     path = str(tmp_path / "comparison.jsonl")
     producer = C.ComparisonReceiptJournal(path)
     rid = _register(producer, carrier["measurement_id"])

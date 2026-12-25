@@ -600,7 +600,7 @@ class CliFlag(unittest.TestCase):
 # ------------------------------------------------------------------ the wire: opencode 1.18.31
 
 try:
-    from autokernel.loop import test_actor_author_thinking as _wire
+    from ..loop_test_support import actor_author_thinking_fixtures as _wire
 except Exception:  # noqa: BLE001 -- the wire test is skipped without its helpers
     _wire = None
 

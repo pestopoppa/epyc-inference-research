@@ -21,7 +21,7 @@ from unittest import mock
 
 from autokernel.controller import experiments
 from autokernel.loop import actors, loop, pipeline, resume, status
-from autokernel.loop import test_resume as base
+from ..loop_test_support import resume_fixtures as base
 
 EPOCH, TARGET, SRC = base.EPOCH, base.TARGET, base.SRC
 AUTHORING_1 = "uses _mm512_permutexvar_epi8 with a non-GCC spelling; will not compile"

@@ -8,8 +8,8 @@ import pytest
 
 from . import evidence_feed, feed_runtime as F, standalone_dispatch as D
 from . import standalone_runtime as sr, unified_driver
-from .test_evidence_feed import _native_event, _root_repo
-from .test_feed_runtime import binding, config
+from ..loop_test_support.evidence_feed_fixtures import _native_event
+from ..loop_test_support.feed_runtime_fixtures import binding, config
 from ..loop_test_support.standalone_runtime_fixtures import _reopen_runtime, _runtime
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 
@@ -128,7 +128,7 @@ def test_continuous_feed_drains_in_driver_tick_and_restart_resumes_without_repro
         tmp_path):
     cfg = config(tmp_path)
     Path(cfg.corpus_root).mkdir()
-    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root), _root_repo())
+    journal, _ = _native_event(Path(cfg.source_root), Path(cfg.corpus_root))
     owner = F.FeedRuntimeOwner(cfg, binding())
     try:
         driver, _, _, _, _ = runtime_driver()

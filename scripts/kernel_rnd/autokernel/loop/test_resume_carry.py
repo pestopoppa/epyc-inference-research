@@ -18,7 +18,7 @@ import unittest
 
 from autokernel.controller import experiments
 from autokernel.loop import actors, archive, loop, resume
-from autokernel.loop import test_resume as base
+from ..loop_test_support import resume_fixtures as base
 
 SRC = base.SRC
 OTHER_SRC = "ggml/src/ggml-cpu/other.cpp"

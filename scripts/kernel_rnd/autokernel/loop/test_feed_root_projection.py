@@ -14,8 +14,8 @@ from types import ModuleType
 import pytest
 
 from . import evidence_feed, feed_runtime as F
-from .test_evidence_feed import _native_event, _root_repo
-from .test_feed_runtime import config
+from ..loop_test_support.evidence_feed_fixtures import _native_event, _root_repo
+from ..loop_test_support.feed_runtime_fixtures import config
 
 
 def _pins(root, paths=F.ROOT_SOURCES):
@@ -97,7 +97,7 @@ def test_explicit_six_file_closure_preserves_v1_and_refuses_final_helper(tmp_pat
     assert dict(legacy.source_sha256) == legacy_pins
     corpus = tmp_path / "corpus"
     corpus.mkdir()
-    journal, _ = _native_event(tmp_path / "source", corpus, root)
+    journal, _ = _native_event(tmp_path / "source", corpus)
     event = journal.read_all()[0].envelope()
     old = legacy.adapter.project_journal_event(event, corpus_root=corpus)
     new = current.adapter.project_journal_event(event, corpus_root=corpus)

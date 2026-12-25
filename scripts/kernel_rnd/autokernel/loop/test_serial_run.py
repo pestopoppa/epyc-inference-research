@@ -182,7 +182,7 @@ def test_retention_plan_only_prints_and_never_drives(tmp_path, capsys):
 
 
 def _scheduled(tmp_path, argv):
-    from .test_scheduling import config, proposal, vector
+    from ..loop_test_support.scheduling_fixtures import config, proposal, vector
     target_files = [Path(argv[index + 1]) for index, value in enumerate(argv)
                     if value == "--target-args"]
     targets = [json.loads(path.read_text()) for path in target_files]

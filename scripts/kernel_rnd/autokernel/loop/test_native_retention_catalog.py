@@ -18,7 +18,7 @@ from . import (campaign_control, native_model_preparation, native_retention_cata
                scheduling, worker_lifecycle)
 from . import candidate_transactions
 from ..loop_test_support.candidate_manifest_fixtures import _base, _state
-from .test_candidate_transactions import FakeGitBackend
+from ..loop_test_support.candidate_transactions_fixtures import FakeGitBackend
 from .test_retention_consumer import _node, _policy, _view
 from . import retention_consumer
 from ..loop_test_support.unified_planner_fixtures import (
@@ -29,7 +29,7 @@ from ..loop_test_support.unified_planner_fixtures import (
     scheduler,
 )
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
-from .test_worker_lifecycle import MockProvider
+from ..loop_test_support.worker_lifecycle_fixtures import MockProvider
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@ import pytest
 
 from . import archive, bench, claim, cpu_profile, loop, pool, run, serving
 from ..loop_test_support.resolved_recipe_fixtures import BUILD, _resolve
-from .test_legacy_cpu_serving import _requests, _server
+from ..loop_test_support.legacy_cpu_serving_fixtures import _requests, _server
 from ..loop_test_support.serving_residency_fixtures import _proof, _sampler_class
 
 MODE = {"instrument": serving.MATCHED_INSTRUMENT, "pairs": 5}

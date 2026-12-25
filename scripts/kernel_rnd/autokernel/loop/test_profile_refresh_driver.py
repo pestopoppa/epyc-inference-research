@@ -10,7 +10,7 @@ from .. import journal
 from . import actor_preparation_state as state
 from . import profile_preparation as pp, standalone_inputs as si
 from . import unified_driver as ud
-from .test_profile_preparation_runtime import (
+from ..loop_test_support.profile_preparation_runtime_fixtures import (
     SyntheticSelectedProfileProvider, _fixture, _start)
 from ..loop_test_support.standalone_inputs_fixtures import _verifier
 from ..loop_test_support.campaign_control_fixtures import _command

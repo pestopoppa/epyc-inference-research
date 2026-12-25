@@ -9,7 +9,7 @@ from . import candidate_manifest as cm
 from . import candidate_transactions as transactions
 from . import composed_census as cc
 from ..loop_test_support import candidate_manifest_fixtures as t
-from .test_candidate_transactions import _manager
+from ..loop_test_support.candidate_transactions_fixtures import _manager
 
 FSHA = "9" * 64
 

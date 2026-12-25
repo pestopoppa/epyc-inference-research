@@ -8,8 +8,8 @@ import pytest
 
 from . import scheduling as S
 from . import worker_lifecycle as lifecycle
-from .test_scheduling import config, proposal
-from .test_worker_lifecycle import _binding, _bound_request, _receipt_harness
+from ..loop_test_support.scheduling_fixtures import config, proposal
+from ..loop_test_support.worker_lifecycle_fixtures import _binding, _bound_request, _receipt_harness
 
 
 def _violations(rows, issued=None):

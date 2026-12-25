@@ -15,7 +15,7 @@ import pytest
 from . import cpu_profile, pool, run, serial_run as sr, serving
 from ..loop_test_support import existing_cpu_run_fixtures as cpu_fixture
 from ..loop_test_support import promotion_targets_fixtures as promotion_fixture
-from . import test_resume as resume_fixture
+from ..loop_test_support import resume_fixtures as resume_fixture
 from . import pipeline, resume
 from .test_cpu_screen import _inputs as cpu_inputs
 
@@ -303,11 +303,10 @@ def test_killed_resumed_build_can_be_audited_and_reopened(tmp_path):
 
 def test_refused_checkpoint_yields_and_preserves_retained_patch():
     """Reuse the actual pool queue regression and check its durable artifacts."""
-    fixture = resume_fixture.ARefusedResumeYieldsToTheNextQueuedCheckpoint(
-        "test_the_next_queued_checkpoint_resumes_in_the_same_iteration")
+    fixture = resume_fixture.QueuedResumeFixture()
     fixture.setUp()
     try:
-        fixture.test_the_next_queued_checkpoint_resumes_in_the_same_iteration()
+        fixture.exercise_next_queued_checkpoint()
         rejected, = resume_fixture.rows_with(fixture.store, "resume_rejected")
         claims = fixture.claims()
         assert claims[rejected["resumed_from"]]["result_status"] == "resume_rejected"

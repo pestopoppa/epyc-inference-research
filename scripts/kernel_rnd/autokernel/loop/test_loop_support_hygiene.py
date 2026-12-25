@@ -6,19 +6,29 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SUPPORT = HERE.parent / "loop_test_support"
 RETIRED = {
-    "test_candidate_manifest",
+    "test_actor_author_thinking",
+    "test_actor_preparation",
     "test_campaign_control",
+    "test_candidate_manifest",
+    "test_candidate_transactions",
     "test_driver_execution",
     "test_existing_cpu_run",
+    "test_feed_runtime",
     "test_glm_frozen_requests",
+    "test_legacy_cpu_serving",
     "test_planned_serving",
+    "test_profile_preparation_runtime",
     "test_promotion_targets",
     "test_resolved_recipe",
+    "test_resume",
+    "test_scheduling",
     "test_serial_roster",
+    "test_serving_preparation",
     "test_standalone_inputs",
     "test_standalone_runtime",
     "test_unified_driver",
     "test_unified_planner",
+    "test_worker_lifecycle",
 }
 
 
@@ -33,7 +43,10 @@ def _imported(source: str):
             # Also catch module paths passed as strings to importlib.
             if all(part.isidentifier() for part in node.value.lstrip(".").split(".")):
                 yield from node.value.split(".")
-            elif "\n" in node.value and "import " in node.value:
+            elif node.value.endswith(".py") and Path(node.value).stem.isidentifier():
+                # File-based loaders may name the test by its source path.
+                yield Path(node.value).stem
+            elif "import " in node.value:
                 # Subprocess test programs may carry imports inside string literals.
                 try:
                     yield from _imported(node.value)

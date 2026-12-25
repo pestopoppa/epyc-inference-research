@@ -22,11 +22,11 @@ from .. import journal
 from . import actor_preparation_state as state
 from . import campaign_control, scheduling, target_profile_execution as execution
 from . import unified_driver, worker_lifecycle
-from .test_actor_preparation import _resolved
+from ..loop_test_support.actor_preparation_fixtures import _resolved
 from ..loop_test_support.campaign_control_fixtures import _command
 from ..loop_test_support.unified_driver_fixtures import runtime_driver
 from ..loop_test_support.unified_planner_fixtures import scheduler as make_scheduler
-from .test_worker_lifecycle import ReceiptProvider
+from ..loop_test_support.worker_lifecycle_fixtures import ReceiptProvider
 
 
 def _sha(path: Path) -> str:

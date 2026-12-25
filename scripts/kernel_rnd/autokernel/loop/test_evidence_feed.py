@@ -27,6 +27,11 @@ from autokernel.loop.evidence_feed import (
     _last_complete_line,
 )
 from typing import Any, Callable, Mapping
+from ..loop_test_support.evidence_feed_fixtures import (
+    _root_repo,
+    _native_event,
+    _prospective_fixture_finding,
+)
 
 
 # Fixture-only raw reader moved here from evidence_feed.py (no production caller; production EvidenceFeed uses
@@ -225,46 +230,6 @@ class BoundedJournalTail:
                 "inode": self._cached_identity[1]}
 
 
-def _root_repo() -> Path:
-    configured = os.environ.get("EPYC_ROOT_REPO")
-    candidates = [Path(configured)] if configured else []
-    research = Path(__file__).resolve().parents[4]
-    candidates.extend([
-        research.parent / research.name.replace("-research-", "-root-"),
-        Path("/workspace"),
-    ])
-    for candidate in candidates:
-        if (candidate / "scripts/vidya/adapters/autokernel_unified_arm.py").is_file():
-            return candidate.resolve()
-    pytest.skip("paired epyc-root checkout is unavailable")
-
-
-def _root_fixture(root_repo: Path, corpus_root: Path, *, status="measurement") -> tuple[dict, dict]:
-    path = root_repo / "tests/vidya/test_autokernel_unified_arm.py"
-    spec = importlib.util.spec_from_file_location("root_unified_arm_fixture", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    carrier = module.carrier_fixture(corpus_root, status=status)
-    stored = module._write(corpus_root, "sealed-carrier.json", carrier)
-    return carrier, stored
-
-
-def _native_event(source_root: Path, corpus_root: Path, root_repo: Path,
-                  *, status="measurement"):
-    carrier, stored = _root_fixture(root_repo, corpus_root, status=status)
-    journal = journal_module.Journal(str(source_root), campaign_id="campaign-1")
-    journal.initialize()
-    journal.append(
-        journal_module.KIND_PLANNED_SERVING_ARM_CAPTURED,
-        {"schema": "epyc.autokernel.unified_arm_capture.v1",
-         "measurement_id": carrier["measurement_id"],
-         "carrier": carrier, "artifact": stored},
-        record_id=carrier["measurement_id"],
-    )
-    return journal, carrier
-
-
 def _feed(tmp_path: Path, root_repo: Path, **kwargs) -> EvidenceFeed:
     return EvidenceFeed(
         source_root=tmp_path / "source", corpus_root=tmp_path / "corpus",
@@ -273,48 +238,10 @@ def _feed(tmp_path: Path, root_repo: Path, **kwargs) -> EvidenceFeed:
         current_epoch="epoch-1", **kwargs)
 
 
-def _prospective_fixture_finding(dependency: str = "dep:a"):
-    """Trusted in-process stand-in for the not-yet-authored producer receipt."""
-    digest = "a" * 64
-    other = "b" * 64
-
-    def project(_tuple, grade, row, frontier):
-        claim = evidence.ClaimKey.from_dict({
-            "schema": evidence.CLAIM_KEY_SCHEMA,
-            "target_scope": {"target": dependency, "backend": "llama_cpu",
-                             "model": "m", "quant": "q8", "workload": "decode",
-                             "allocation": "cores0-47"},
-            "control_identity": {"recipe": "anchor", "digest": digest},
-            "intervention_identity": {"recipe": "candidate", "digest": other},
-            "mechanism_identity": {"name": "fixture", "implementation_digest": digest},
-            "estimand": "level", "metric": "aggregate_tok_s",
-            "metric_direction": "higher",
-            "effect_question": {"kind": "absolute_effect_bound", "bound": 2.0,
-                                "unit": "percent"},
-            "dependency_identities": {dependency: digest},
-        })
-        return evidence.Finding.from_dict({
-            "schema": evidence.FINDING_SCHEMA, "finding_id": f"finding:{row.event_id}",
-            "source": {"schema": evidence.SOURCE_REF_SCHEMA,
-                       "event_id": row.event_id, "artifact_digest": digest,
-                       "locator": f"journal:{row.seq}"},
-            "claim_key": claim.to_dict(), "conclusion": "positive", "value": 3.0,
-            "tested_scope": dict(claim.target_scope),
-            "tested_question": dict(claim.effect_question),
-            "raw_grade": {"Q": grade[0], "T": grade[1]}, "epoch": "epoch-1",
-            "record_class": "strict_search",
-            "dependency_generations": {dependency: 0},
-            "intended_use_disposition": {"intended_use": "screen_out",
-                                           "disposition": "certificate_candidate"},
-            "authority_reference": "prospective-fixture-receipt", "frontier": frontier,
-        })
-    return project
-
-
 def test_actual_journal_adapter_ledger_index_path_is_bounded_and_unknown(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     snapshot = feed.drain_once(DrainLimits(max_events=1, max_bytes=1_000_000,
                                            max_seconds=1.0))
@@ -333,7 +260,7 @@ def test_actual_journal_adapter_ledger_index_path_is_bounded_and_unknown(tmp_pat
 def test_steady_measurement_drain_does_not_rescan_ledger(tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    _native_event(tmp_path / "source", tmp_path / "corpus")
     ledger_path = tmp_path / "vidya" / "ledger.jsonl"
     ledger_path.parent.mkdir()
     ledger_path.touch()
@@ -444,7 +371,7 @@ def test_incremental_ledger_tail_handles_peer_append_partial_repair_and_rotation
 def test_evidence_index_cap_evicts_locally_and_keeps_unrelated_cached_claim(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(
         tmp_path, root_repo, max_projection_entries=2,
         finding_projector=_prospective_fixture_finding(),
@@ -472,7 +399,7 @@ def test_semantic_duplicate_and_conflict_use_full_native_payload(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
     journal, carrier = _native_event(
-        tmp_path / "source", tmp_path / "corpus", root_repo)
+        tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     feed.drain_once()
     first = journal.read_all()[0].envelope()
@@ -661,7 +588,7 @@ def test_restart_after_archived_acknowledged_shards_does_not_replay_prefix(
 def test_db_ahead_checkpoint_failure_poisons_instance_and_recovers(tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     module = importlib.import_module("autokernel.loop.evidence_feed")
     monkeypatch.setattr(module, "_atomic_json", lambda *_args: (
@@ -687,7 +614,7 @@ def test_db_ahead_checkpoint_failure_poisons_instance_and_recovers(tmp_path, mon
 def test_valid_sqlite_row_mutation_fails_derived_checksum(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     feed.drain_once()
     identity_path = feed.identity_path
@@ -701,7 +628,7 @@ def test_valid_sqlite_row_mutation_fails_derived_checksum(tmp_path):
 def test_json_ahead_of_derived_projection_is_refused(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     state = dict(feed.state)
     store_path = feed.store_path
@@ -748,7 +675,7 @@ def test_operational_event_emits_zero_frames_and_advances_cursor(tmp_path):
 def test_diagnostic_zero_tuple_still_records_semantic_identity(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _, carrier = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo,
+    _, carrier = _native_event(tmp_path / "source", tmp_path / "corpus",
                                status="diagnostic")
     feed = _feed(tmp_path, root_repo)
     feed.drain_once()
@@ -783,7 +710,7 @@ def test_unsupported_native_version_is_quarantined_and_unknown(tmp_path):
 def test_ledger_outage_keeps_native_cursor_unacknowledged(tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     monkeypatch.setattr(feed.ledger, "append", lambda *_: (_ for _ in ()).throw(
         OSError("ledger unavailable")))
@@ -795,7 +722,7 @@ def test_ledger_outage_keeps_native_cursor_unacknowledged(tmp_path, monkeypatch)
 def test_partial_ledger_append_retries_without_duplicate_frames(tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     real_append = feed.ledger.append
     calls = 0
@@ -821,7 +748,7 @@ def test_restart_after_projection_before_cursor_ack_deduplicates_frames(tmp_path
                                                                        monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     monkeypatch.setattr(feed.tail, "ack", lambda *_args, **_kwargs: (
         _ for _ in ()).throw(OSError("crash before ack")))
@@ -841,7 +768,7 @@ def test_deadline_after_projection_same_process_retry_persists_before_ack(
         tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     feed._recovery_batch = feed.tail.read(
         DrainLimits(max_events=1, max_bytes=100_000, max_seconds=1))
@@ -877,7 +804,7 @@ def test_restart_after_cursor_ack_then_next_event_survives_second_restart(
         tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     real_save = feed._save_state
     saves = 0
@@ -930,7 +857,7 @@ def test_projection_store_failure_prevents_cursor_ack(tmp_path, monkeypatch):
 def test_measurement_store_failure_recovers_from_ledger_identity(tmp_path, monkeypatch):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     monkeypatch.setattr(feed, "_save_state", lambda: (_ for _ in ()).throw(
         OSError("projection store unavailable")))
@@ -948,7 +875,7 @@ def test_measurement_store_failure_recovers_from_ledger_identity(tmp_path, monke
 def test_source_supersession_invalidates_finding_before_ack(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    journal, _ = _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(
         tmp_path, root_repo, finding_projector=_prospective_fixture_finding(),
         scope_verifier=lambda *_: True, use_verifier=lambda *_: True,
@@ -971,7 +898,7 @@ def test_source_supersession_invalidates_finding_before_ack(tmp_path):
 def test_projection_cache_never_restores_verifier_authority(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(
         tmp_path, root_repo, finding_projector=_prospective_fixture_finding(),
         scope_verifier=lambda *_: True, use_verifier=lambda *_: True,
@@ -989,7 +916,7 @@ def test_projection_cache_never_restores_verifier_authority(tmp_path):
 def test_persisted_acknowledgement_detects_cursor_rollback(tmp_path):
     root_repo = _root_repo()
     (tmp_path / "corpus").mkdir()
-    _native_event(tmp_path / "source", tmp_path / "corpus", root_repo)
+    _native_event(tmp_path / "source", tmp_path / "corpus")
     feed = _feed(tmp_path, root_repo)
     feed.drain_once()
     feed.close()

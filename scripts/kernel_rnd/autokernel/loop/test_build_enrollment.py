@@ -12,7 +12,7 @@ from . import campaign_control as control
 from . import candidate_transactions as transactions
 from ..loop_test_support.campaign_control_fixtures import _resolved
 from ..loop_test_support.candidate_manifest_fixtures import _base, _next, _state
-from .test_candidate_transactions import _manager
+from ..loop_test_support.candidate_transactions_fixtures import _manager
 
 
 def _intent(candidate, request_id="integrate-1"):

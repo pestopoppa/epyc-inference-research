@@ -1,7 +1,6 @@
 """Hermetic planned-worker bridge tests; fake placement is not containment proof."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,7 +12,6 @@ import time
 
 import pytest
 
-from .. import schemas
 from . import experiment_plan as ep
 from . import measurement_capture as mc
 from . import native_capture_control as nc
@@ -23,26 +21,13 @@ from . import scheduling
 from . import unified_planner as up
 from . import unified_worker as uw
 from . import worker_lifecycle as wl
-from .test_worker_lifecycle import Harness
+from ..loop_test_support.worker_lifecycle_fixtures import Harness
 from .test_lifecycle_observation import _fixture, _write_process
 from ..loop_test_support.lifecycle_observation_fixtures import _budgets
 from .test_experiment_plan import raw_dict
 from ..loop_test_support.experiment_plan_fixtures import plan_dict
 from ..loop_test_support import unified_planner_fixtures as fixtures
-from ..loop_test_support.unified_worker_fixtures import _measure
-
-
-def _prompt(template):
-    body = {"prompt": "one frozen prompt", "n_predict": template.n_predict,
-            "temperature": template.temperature, "top_p": template.top_p,
-            "top_k": template.top_k, "cache_prompt": False}
-    request = {"prompt_id": "p1", **body,
-               "request_digest": hashlib.sha256(json.dumps(
-                   body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
-    manifest = {"schema": ps.PROMPT_SCHEMA, "version": "worker-test-v1",
-                "prompts": [request]}
-    return ps.FrozenPromptManifest.from_dict(
-        {**manifest, "digest": schemas.content_hash(manifest)})
+from ..loop_test_support.unified_worker_fixtures import _measure, _prompt
 
 
 def _prepared(tmp_path, *, backend="cpu", continuation_allowed=False):
