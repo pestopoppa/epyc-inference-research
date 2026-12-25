@@ -1,0 +1,265 @@
+{
+  "schema": "epyc.sp2_fold1_and_cs52_mi210.v1",
+  "rows": [
+    "SP2-FOLD-1",
+    "CS-52",
+    "SP2-FOLLOW-1 (item 3)"
+  ],
+  "date_utc": "2026-12-25T08:10:30Z",
+  "hardware": "MI210 gfx90a ROCm 6.2 (HIP:0 / HIP:1, Node 0 0-7)",
+  "binaries": {
+    "qwentts_prod": {
+      "branch_sha": "production-speech-v1@2c1b5182e (ggml b86f6602)",
+      "path": "/mnt/raid0/llm/qwentts.cpp/build/qwen-tts",
+      "sha256": "1781c49cef8d9c079ca7d50cb8c84704d698701f20cee9806fba3ecd3067c311"
+    },
+    "qwentts_champ": {
+      "branch_sha": "champion/speech-qwentts@b1a1ec759 (ggml 05e1ad6cb)",
+      "path": "/mnt/raid0/llm/tmp/s1_sp2_fold1/qwentts-src/build-hip/qwen-tts",
+      "sha256": "06485b1460acdfd8473367aac443d5c9f2af4251abe69ccb180607a47cb3a084",
+      "verify_ggml_linkage": "PASS (in-tree libggml{,-base,-cpu,-hip}.so.0)",
+      "ggml_cpu_barrier_adapt_present": true,
+      "hip_version_60300000_guard_present": true
+    },
+    "whisper_prod": {
+      "branch_sha": "production-speech-v1@b30737922 (ggml 0.18.0)",
+      "path": "/mnt/raid0/llm/whisper.cpp/build/bin/whisper-cli",
+      "sha256": "093cdb5736b50eb8567b0367f24bf0bcaf947f5ddca9f140f43e47531d31330c"
+    },
+    "whisper_champ": {
+      "branch_sha": "champion/speech-whisper@fa5321e49 (ggml 0.18.0)",
+      "path": "/mnt/raid0/llm/tmp/s1_sp2_fold1/whisper-src/build-hip/bin/whisper-cli",
+      "sha256": "4e4906e666fe9708ffa32a324cc1851ef1fe45529a766dfa6bf8b237536224d0",
+      "verify_ggml_linkage": "PASS (in-tree libwhisper.so.1 + libggml{,-base,-cpu,-hip}.so.0)",
+      "ggml_cpu_barrier_adapt_present": true,
+      "hip_version_60300000_guard_present": true
+    }
+  },
+  "qwentts_gpu_nonregression_and_cs52_idle_pool": {
+    "anchor_ttfa_ms": 37.8,
+    "warm_streaming_6utt_sweep": {
+      "prod_default_96": {
+        "label": "prod_default_96",
+        "extra_env": {},
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 50.4,
+        "warm_ttfa_ms_all": [
+          28.5,
+          23.5,
+          23.4,
+          23.4,
+          26.9
+        ],
+        "warm_ttfa_ms_median": 23.5,
+        "warm_rtf_median": 0.2,
+        "warm_total_ms_median": 640.7,
+        "idle_threads_after_warm": 2,
+        "idle_sleeping_after_warm": 2,
+        "idle_rss_mib_after_warm": 1831.3,
+        "idle_vms_mib_after_warm": 16759.9,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] Talker backend: ROCm0 (CPU threads: 96)"
+        ]
+      },
+      "champ_default_96": {
+        "label": "champ_default_96",
+        "extra_env": {},
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 52.1,
+        "warm_ttfa_ms_all": [
+          29.3,
+          23.7,
+          23.7,
+          23.6,
+          27.1
+        ],
+        "warm_ttfa_ms_median": 23.7,
+        "warm_rtf_median": 0.198,
+        "warm_total_ms_median": 632.1,
+        "idle_threads_after_warm": 97,
+        "idle_sleeping_after_warm": 97,
+        "idle_rss_mib_after_warm": 1839.21,
+        "idle_vms_mib_after_warm": 17499.18,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] CPU threadpool: persistent, 96 threads, poll=0",
+          "[Load] Talker backend: ROCm0 (CPU threads: 96)"
+        ]
+      },
+      "champ_t8": {
+        "label": "champ_t8",
+        "extra_env": {
+          "QT_CPU_THREADS": "8"
+        },
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 51.3,
+        "warm_ttfa_ms_all": [
+          28.9,
+          24.0,
+          24.2,
+          23.9,
+          27.2
+        ],
+        "warm_ttfa_ms_median": 24.2,
+        "warm_rtf_median": 0.198,
+        "warm_total_ms_median": 634.3,
+        "idle_threads_after_warm": 9,
+        "idle_sleeping_after_warm": 9,
+        "idle_rss_mib_after_warm": 1836.19,
+        "idle_vms_mib_after_warm": 16794.74,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] CPU threadpool: persistent, 8 threads, poll=0",
+          "[Load] Talker backend: ROCm0 (CPU threads: 8)"
+        ]
+      },
+      "champ_t4": {
+        "label": "champ_t4",
+        "extra_env": {
+          "QT_CPU_THREADS": "4"
+        },
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 51.9,
+        "warm_ttfa_ms_all": [
+          29.0,
+          23.6,
+          23.6,
+          23.7,
+          26.9
+        ],
+        "warm_ttfa_ms_median": 23.7,
+        "warm_rtf_median": 0.194,
+        "warm_total_ms_median": 621.2,
+        "idle_threads_after_warm": 5,
+        "idle_sleeping_after_warm": 5,
+        "idle_rss_mib_after_warm": 1835.42,
+        "idle_vms_mib_after_warm": 16762.71,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] CPU threadpool: persistent, 4 threads, poll=0",
+          "[Load] Talker backend: ROCm0 (CPU threads: 4)"
+        ]
+      },
+      "champ_t1": {
+        "label": "champ_t1",
+        "extra_env": {
+          "QT_CPU_THREADS": "1"
+        },
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 52.3,
+        "warm_ttfa_ms_all": [
+          29.2,
+          31.7,
+          23.5,
+          23.8,
+          26.9
+        ],
+        "warm_ttfa_ms_median": 26.9,
+        "warm_rtf_median": 0.198,
+        "warm_total_ms_median": 634.6,
+        "idle_threads_after_warm": 2,
+        "idle_sleeping_after_warm": 2,
+        "idle_rss_mib_after_warm": 1834.53,
+        "idle_vms_mib_after_warm": 16738.69,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] Talker backend: ROCm0 (CPU threads: 1)"
+        ]
+      },
+      "champ_pool0_t4": {
+        "label": "champ_pool0_t4",
+        "extra_env": {
+          "QT_THREADPOOL": "0",
+          "QT_CPU_THREADS": "4"
+        },
+        "rc": 0,
+        "n_utts": 6,
+        "cold_ttfa_ms": 53.4,
+        "warm_ttfa_ms_all": [
+          29.3,
+          24.0,
+          23.8,
+          23.8,
+          27.3
+        ],
+        "warm_ttfa_ms_median": 24.0,
+        "warm_rtf_median": 0.199,
+        "warm_total_ms_median": 638.4,
+        "idle_threads_after_warm": 5,
+        "idle_sleeping_after_warm": 5,
+        "idle_rss_mib_after_warm": 1836.15,
+        "idle_vms_mib_after_warm": 16762.71,
+        "kfd_resident": true,
+        "peak_vram_mib": 2758.52,
+        "load_lines": [
+          "Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+          "[Load] Talker backend: ROCm0 (CPU threads: 4)"
+        ]
+      }
+    },
+    "batch10_greedy_identity": {
+      "prod_vs_champ_default_pcm_exact": "10/10",
+      "prod_vs_champ_t4_pcm_exact": "10/10"
+    },
+    "batch10_prod_wall_med_s": 4.288,
+    "batch10_champ_default_wall_med_s": 2.112,
+    "batch10_champ_t4_wall_med_s": 2.112,
+    "cs52_verdict": "CAP_QT_CPU_THREADS_4_ON_GPU_PATH: Default QT_CPU_THREADS spawns 97 threads (95 sleeping workers, +7.91 MiB RSS, +739.3 MiB VmSize vs prod 2 threads). Capping QT_CPU_THREADS=4 cuts idle threads 97->5 (-94.8%), saves 736.5 MiB VmSize & 3.8 MiB RSS, keeps warm TTFA 23.7 ms (vs 23.5 ms prod, -37.3% below 37.8 ms anchor), and achieves best warm RTF 0.194 (vs 0.198 default / 0.200 prod). t=1 regresses warm TTFA to 26.9 ms (+13.5%)."
+  },
+  "whisper_gpu_nonregression": {
+    "anchor_wer_pct": 3.37,
+    "anchor_11s_clip_latency_ms": 210.0,
+    "anchor_clip_id": "1089-134686-0012",
+    "anchor_clip_dur_s": 11.64,
+    "prod_anchor_infer_ms_median": 210.92,
+    "champ_anchor_infer_ms_median": 205.23,
+    "prod_wer_100": {
+      "n_clips": 100,
+      "ref_words": 2261,
+      "word_errors": 68,
+      "wer_pct": 3.008,
+      "total_audio_s": 833.8,
+      "batch_wall_s": 19.16,
+      "rtf": 0.02298,
+      "peak_vram_mib": 2429.95,
+      "peak_threads": 2,
+      "kfd": "8/9"
+    },
+    "champ_wer_100": {
+      "n_clips": 100,
+      "ref_words": 2261,
+      "word_errors": 68,
+      "wer_pct": 3.008,
+      "total_audio_s": 833.8,
+      "batch_wall_s": 19.16,
+      "rtf": 0.02298,
+      "peak_vram_mib": 2429.95,
+      "peak_threads": 2,
+      "kfd": "8/9"
+    },
+    "prod_vs_champ_100clip_exact_match": "100/100",
+    "mismatches": []
+  },
+  "sp2_fold1_decision_record": {
+    "item_a_gpu_nonregression": "PASS (qwentts warm TTFA 23.7 vs 23.5 ms prod [anchor 37.8 ms], 10/10 PCM exact, 2758.5 MiB VRAM; whisper WER 3.008% [anchor 3.37%], 100/100 exact, 11.64s clip infer 205.2 vs 210.9 ms prod [anchor 210 ms])",
+    "item_b_whisper_contended_target": "KEPT_IN_CHAMPION_WITH_MISS_LABELLED: 2.37-2.49x contended total-latency gain (13-34x batched-decode phase) MISSED predeclared >=5x total-latency target because ~85% of time is compute-bound encoder; kept in champion with miss explicitly labelled in speech-v2-manifest.md (zero quiet/GPU regression, 100/100 exact identity).",
+    "item_c_linkage_and_verify_speech": "PASS (verify_ggml_linkage.sh PASS on both champion HIP builds + S2/S1 verify_speech_kernels.sh PASS on frozen production trees).",
+    "item_d_manifest_ledger": "Updated SP2-005 and SP2-006 rows in docs/reference/kernel-manifests/speech-v2-manifest.md."
+  }
+}
