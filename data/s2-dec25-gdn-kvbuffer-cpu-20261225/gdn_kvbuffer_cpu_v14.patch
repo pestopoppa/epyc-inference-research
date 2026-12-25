@@ -1,0 +1,1205 @@
+From 716d51607095331747eac4558a5360af581340a2 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 01:23:56 +0000
+Subject: [PATCH] gdn: add Zen 5 AVX-512 KVBuffer factor-buffer engine &
+ parity/rollback tests behind LLAMA_GDN_KVBUFFER
+ (GDN-KVBUFFER-VERIFY-AND-FOLD-1)
+
+---
+ src/CMakeLists.txt              |   1 +
+ src/llama-gdn-kvbuffer.cpp      | 484 ++++++++++++++++++++++++++++++++
+ src/llama-gdn-kvbuffer.h        | 111 ++++++++
+ src/llama-memory-recurrent.cpp  |  35 +++
+ src/llama-memory-recurrent.h    |   8 +
+ tests/CMakeLists.txt            |   2 +
+ tests/test-gdn-kvbuffer-cpu.cpp | 465 ++++++++++++++++++++++++++++++
+ 7 files changed, 1106 insertions(+)
+ create mode 100644 src/llama-gdn-kvbuffer.cpp
+ create mode 100644 src/llama-gdn-kvbuffer.h
+ create mode 100644 tests/test-gdn-kvbuffer-cpu.cpp
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 71fce7b0a..4db6c1798 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -39,6 +39,7 @@ add_library(llama
+             llama-memory-hybrid-iswa.cpp
+             llama-memory-hybrid-idx.cpp
+             llama-memory-recurrent.cpp
++            llama-gdn-kvbuffer.cpp
+             llama-mmap.cpp
+             llama-mmap-evict.cpp
+             llama-mtp-svd.cpp
+diff --git a/src/llama-gdn-kvbuffer.cpp b/src/llama-gdn-kvbuffer.cpp
+new file mode 100644
+index 000000000..95d48fba1
+--- /dev/null
++++ b/src/llama-gdn-kvbuffer.cpp
+@@ -0,0 +1,484 @@
++#include "llama-gdn-kvbuffer.h"
++
++#include <cmath>
++#include <cstdlib>
++#include <cstring>
++#include <stdexcept>
++
++#if (defined(__x86_64__) || defined(_M_X64)) && (defined(__GNUC__) || defined(__clang__))
++#define GDNKVB_X86_DISPATCH 1
++#include <immintrin.h>
++#endif
++
++//
++// env
++//
++
++bool llama_gdn_kvbuffer_enabled() {
++    const char * e = std::getenv("LLAMA_GDN_KVBUFFER");
++    return e != nullptr && std::atoi(e) == 1;
++}
++
++int llama_gdn_kvbuffer_m_from_env() {
++    const char * e = std::getenv("LLAMA_GDN_KVBUFFER_M");
++    if (e == nullptr) {
++        return 16;
++    }
++    const int m = std::atoi(e);
++    switch (m) {
++        case 4: case 8: case 16: case 22: case 32: return m;
++        default: return 16;
++    }
++}
++
++float llama_gdn_kvbuffer_dims::sc() const {
++    return scale != 0.0f ? scale : 1.0f / std::sqrt((float) dk);
++}
++
++//
++// kernels: scalar reference + AVX-512 (runtime dispatched, libllama is not built with -march=native)
++//
++
++namespace {
++
++float dot_scalar(const float * a, const float * b, int n) {
++    float s = 0.0f;
++    for (int i = 0; i < n; ++i) {
++        s += a[i] * b[i];
++    }
++    return s;
++}
++
++// y = a*x + y
++void axpy_scalar(float * y, float a, const float * x, int n) {
++    for (int i = 0; i < n; ++i) {
++        y[i] += a * x[i];
++    }
++}
++
++// out[c] = row_c . vecs[t] for t < n_vec, rows of S [n_rows][n] -> out [n_vec][n_rows]
++void multidot_scalar(const float * S, int n_rows, int n, const float * const * vecs, int n_vec, float * out) {
++    for (int c = 0; c < n_rows; ++c) {
++        const float * row = S + (size_t) c * n;
++        for (int t = 0; t < n_vec; ++t) {
++            out[(size_t) t * n_rows + c] = dot_scalar(row, vecs[t], n);
++        }
++    }
++}
++
++// O[c][:] = eD*S[c][:] + sum_j (cu[j*n_rows + c]) * k_j[:]   (O may alias S)
++void fold_rows_scalar(float * O, const float * S, int n_rows, int n, float eD,
++                      const float * const * kj, const float * cu, int L) {
++    for (int c = 0; c < n_rows; ++c) {
++        float * o = O + (size_t) c * n;
++        const float * s = S + (size_t) c * n;
++        for (int i = 0; i < n; ++i) {
++            o[i] = eD * s[i];
++        }
++        for (int j = 0; j < L; ++j) {
++            axpy_scalar(o, cu[(size_t) j * n_rows + c], kj[j], n);
++        }
++    }
++}
++
++#ifdef GDNKVB_X86_DISPATCH
++
++__attribute__((target("avx512f")))
++float dot_avx512(const float * a, const float * b, int n) {
++    __m512 acc0 = _mm512_setzero_ps(), acc1 = _mm512_setzero_ps();
++    int i = 0;
++    for (; i + 32 <= n; i += 32) {
++        acc0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i),      _mm512_loadu_ps(b + i),      acc0);
++        acc1 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i + 16), _mm512_loadu_ps(b + i + 16), acc1);
++    }
++    for (; i + 16 <= n; i += 16) {
++        acc0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i), _mm512_loadu_ps(b + i), acc0);
++    }
++    if (i < n) {
++        const __mmask16 mk = (__mmask16) ((1u << (n - i)) - 1u);
++        acc1 = _mm512_fmadd_ps(_mm512_maskz_loadu_ps(mk, a + i), _mm512_maskz_loadu_ps(mk, b + i), acc1);
++    }
++    return _mm512_reduce_add_ps(_mm512_add_ps(acc0, acc1));
++}
++
++__attribute__((target("avx512f")))
++void axpy_avx512(float * y, float a, const float * x, int n) {
++    const __m512 va = _mm512_set1_ps(a);
++    int i = 0;
++    for (; i + 16 <= n; i += 16) {
++        _mm512_storeu_ps(y + i, _mm512_fmadd_ps(va, _mm512_loadu_ps(x + i), _mm512_loadu_ps(y + i)));
++    }
++    if (i < n) {
++        const __mmask16 mk = (__mmask16) ((1u << (n - i)) - 1u);
++        _mm512_mask_storeu_ps(y + i, mk, _mm512_fmadd_ps(va, _mm512_maskz_loadu_ps(mk, x + i), _mm512_maskz_loadu_ps(mk, y + i)));
++    }
++}
++
++// d_k == 128 fast path: the row lives in 8 zmm registers, every verify vector is streamed against it
++__attribute__((target("avx512f")))
++void multidot_avx512(const float * S, int n_rows, int n, const float * const * vecs, int n_vec, float * out) {
++    if (n != 128) {
++        for (int c = 0; c < n_rows; ++c) {
++            for (int t = 0; t < n_vec; ++t) {
++                out[(size_t) t * n_rows + c] = dot_avx512(S + (size_t) c * n, vecs[t], n);
++            }
++        }
++        return;
++    }
++    for (int c = 0; c < n_rows; ++c) {
++        const float * row = S + (size_t) c * 128;
++        const __m512 r0 = _mm512_loadu_ps(row +   0), r1 = _mm512_loadu_ps(row +  16);
++        const __m512 r2 = _mm512_loadu_ps(row +  32), r3 = _mm512_loadu_ps(row +  48);
++        const __m512 r4 = _mm512_loadu_ps(row +  64), r5 = _mm512_loadu_ps(row +  80);
++        const __m512 r6 = _mm512_loadu_ps(row +  96), r7 = _mm512_loadu_ps(row + 112);
++        for (int t = 0; t < n_vec; ++t) {
++            const float * v = vecs[t];
++            __m512 a0 = _mm512_mul_ps(r0, _mm512_loadu_ps(v +  0));
++            __m512 a1 = _mm512_mul_ps(r1, _mm512_loadu_ps(v + 16));
++            a0 = _mm512_fmadd_ps(r2, _mm512_loadu_ps(v +  32), a0);
++            a1 = _mm512_fmadd_ps(r3, _mm512_loadu_ps(v +  48), a1);
++            a0 = _mm512_fmadd_ps(r4, _mm512_loadu_ps(v +  64), a0);
++            a1 = _mm512_fmadd_ps(r5, _mm512_loadu_ps(v +  80), a1);
++            a0 = _mm512_fmadd_ps(r6, _mm512_loadu_ps(v +  96), a0);
++            a1 = _mm512_fmadd_ps(r7, _mm512_loadu_ps(v + 112), a1);
++            out[(size_t) t * n_rows + c] = _mm512_reduce_add_ps(_mm512_add_ps(a0, a1));
++        }
++    }
++}
++
++__attribute__((target("avx512f")))
++void fold_rows_avx512(float * O, const float * S, int n_rows, int n, float eD,
++                      const float * const * kj, const float * cu, int L) {
++    if (n != 128) {
++        for (int c = 0; c < n_rows; ++c) {
++            float * o = O + (size_t) c * n;
++            const float * s = S + (size_t) c * n;
++            for (int i = 0; i < n; ++i) {
++                o[i] = eD * s[i];
++            }
++            for (int j = 0; j < L; ++j) {
++                axpy_avx512(o, cu[(size_t) j * n_rows + c], kj[j], n);
++            }
++        }
++        return;
++    }
++    // rank-L update of one 128-wide row held in 8 accumulators: one load + one store of S per fold
++    const __m512 ve = _mm512_set1_ps(eD);
++    for (int c = 0; c < n_rows; ++c) {
++        const float * s = S + (size_t) c * 128;
++        __m512 a0 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +   0)), a1 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  16));
++        __m512 a2 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  32)), a3 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  48));
++        __m512 a4 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  64)), a5 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  80));
++        __m512 a6 = _mm512_mul_ps(ve, _mm512_loadu_ps(s +  96)), a7 = _mm512_mul_ps(ve, _mm512_loadu_ps(s + 112));
++        for (int j = 0; j < L; ++j) {
++            const __m512 cv = _mm512_set1_ps(cu[(size_t) j * n_rows + c]);
++            const float * k = kj[j];
++            a0 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +   0), a0);
++            a1 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  16), a1);
++            a2 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  32), a2);
++            a3 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  48), a3);
++            a4 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  64), a4);
++            a5 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  80), a5);
++            a6 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k +  96), a6);
++            a7 = _mm512_fmadd_ps(cv, _mm512_loadu_ps(k + 112), a7);
++        }
++        float * o = O + (size_t) c * 128;
++        _mm512_storeu_ps(o +   0, a0); _mm512_storeu_ps(o +  16, a1);
++        _mm512_storeu_ps(o +  32, a2); _mm512_storeu_ps(o +  48, a3);
++        _mm512_storeu_ps(o +  64, a4); _mm512_storeu_ps(o +  80, a5);
++        _mm512_storeu_ps(o +  96, a6); _mm512_storeu_ps(o + 112, a7);
++    }
++}
++
++#endif // GDNKVB_X86_DISPATCH
++
++struct kernels {
++    float (*dot)(const float *, const float *, int);
++    void  (*axpy)(float *, float, const float *, int);
++    void  (*multidot)(const float *, int, int, const float * const *, int, float *);
++    void  (*fold_rows)(float *, const float *, int, int, float, const float * const *, const float *, int);
++    bool  avx512;
++};
++
++kernels pick_kernels() {
++#ifdef GDNKVB_X86_DISPATCH
++    const char * e = std::getenv("LLAMA_GDN_KVBUFFER_SCALAR");
++    __builtin_cpu_init();
++    if (__builtin_cpu_supports("avx512f") && !(e && std::atoi(e) == 1)) {
++        return { dot_avx512, axpy_avx512, multidot_avx512, fold_rows_avx512, true };
++    }
++#endif
++    return { dot_scalar, axpy_scalar, multidot_scalar, fold_rows_scalar, false };
++}
++
++const kernels & K() {
++    static const kernels k = pick_kernels();
++    return k;
++}
++
++constexpr uint32_t KVB_MAGIC   = 0x4b564246u; // "KVBF"
++constexpr uint32_t KVB_VERSION = 2u;
++constexpr int      KVB_HDR_N   = 9;
++
++} // namespace
++
++bool llama_gdn_kvbuffer_has_avx512() {
++    return K().avx512;
++}
++
++//
++// engine
++//
++
++void llama_gdn_kvbuffer::aligned_free::operator()(float * p) const {
++    std::free(p);
++}
++
++llama_gdn_kvbuffer::llama_gdn_kvbuffer(const llama_gdn_kvbuffer_dims & dd, int n_slots) : d(dd), np(n_slots) {
++    if (np <= 0 || d.H_k <= 0 || d.H_v <= 0 || d.H_v % d.H_k != 0 || d.dk <= 0 || d.dv <= 0 || d.W <= 0 || d.W > 64 || d.m <= 0) {
++        throw std::invalid_argument("llama_gdn_kvbuffer: bad dims");
++    }
++    auto round16 = [](size_t x) { return (x + 15) & ~(size_t) 15; }; // keep every section 64-byte aligned
++    const size_t cap = d.cap();
++    off_la      = round16(d.state_floats());
++    off_k       = off_la + round16(cap * d.H_v);
++    off_u       = off_k  + round16(cap * d.H_k * d.dk);
++    slot_floats = off_u  + round16(cap * d.H_v * d.dv);
++
++    const size_t bytes = (size_t) np * slot_floats * sizeof(float);
++    float * p = static_cast<float *>(std::aligned_alloc(64, (bytes + 63) & ~(size_t) 63));
++    if (p == nullptr) {
++        throw std::bad_alloc();
++    }
++    std::memset(p, 0, bytes);
++    mem.reset(p);
++
++    lens.assign(np, 0);
++    pends.assign(np, 0);
++
++    s0kq.resize((size_t) 2 * d.W * d.dv);
++    w.resize(cap);
++    gk.resize((size_t) d.H_k * d.W * cap);
++    gq.resize((size_t) d.H_k * d.W * cap);
++    ret.resize(d.dv);
++    coef.resize((size_t) cap * d.dv + cap);
++}
++
++llama_gdn_kvbuffer::~llama_gdn_kvbuffer() = default;
++
++float * llama_gdn_kvbuffer::base(int s) { return slot(s); }
++const float * llama_gdn_kvbuffer::base(int s) const { return slot(s); }
++
++void llama_gdn_kvbuffer::verify(int s, const llama_gdn_kvbuffer_tok * tok, int n_tok, float * o) {
++    if (s < 0 || s >= np || n_tok < 0 || n_tok > d.W || lens[s] > d.m - 1) {
++        throw std::runtime_error("llama_gdn_kvbuffer::verify: slot/width/len out of range");
++    }
++    const kernels & kr = K();
++    const int   L  = lens[s], dk = d.dk, dv = d.dv, cap = d.cap();
++    const float sc = d.sc();
++
++    // candidate k factors (shared by all value heads of a k head)
++    for (int t = 0; t < n_tok; ++t) {
++        for (int hk = 0; hk < d.H_k; ++hk) {
++            std::memcpy(kf(s, L + t, hk), tok[t].k + (size_t) hk * dk, (size_t) dk * sizeof(float));
++        }
++    }
++    // Gram rows per k head: gk[hk][t][j] = k_j . k_{L+t}, gq[hk][t][j] = k_j . q_t, j <= L+t
++    for (int hk = 0; hk < d.H_k; ++hk) {
++        for (int t = 0; t < n_tok; ++t) {
++            const int p = L + t;
++            const float * kt = kf(s, p, hk);
++            const float * qt = tok[t].q + (size_t) hk * dk;
++            float * gkr = &gk[((size_t) hk * d.W + t) * cap];
++            float * gqr = &gq[((size_t) hk * d.W + t) * cap];
++            for (int j = 0; j <= p; ++j) {
++                const float * kj = kf(s, j, hk);
++                gkr[j] = kr.dot(kj, kt, dk);
++                gqr[j] = kr.dot(kj, qt, dk);
++            }
++        }
++    }
++
++    const float * vecs[2 * 64];
++    for (int h = 0; h < d.H_v; ++h) {
++        const int hk = h % d.H_k;
++        const float * S = base(s) + (size_t) h * dv * dk;
++
++        // the single S_0 read of this verify: S_0^T [k_0..k_{n-1} | q_0..q_{n-1}] -> s0k | s0q (contiguous)
++        for (int t = 0; t < n_tok; ++t) {
++            vecs[t]         = kf(s, L + t, hk);
++            vecs[n_tok + t] = tok[t].q + (size_t) hk * dk;
++        }
++        kr.multidot(S, dv, dk, vecs, 2 * n_tok, s0kq.data());
++        const float * s0k = s0kq.data();
++        const float * s0q = s0kq.data() + (size_t) n_tok * dv;
++
++        // suffix decays of the committed prefix, term by term (bounded, no cumulative-product ratio)
++        float D = 0.0f;
++        for (int j = L - 1; j >= 0; --j) {
++            w[j] = D;
++            D += lg(s, j, h);
++        }
++        for (int t = 0; t < n_tok; ++t) {
++            const int   p = L + t;
++            const float g = tok[t].g[h];
++            lg(s, p, h) = g;
++            D += g;
++            for (int j = 0; j < p; ++j) {
++                w[j] += g;
++            }
++            w[p] = 0.0f;
++            const float * gkr = &gk[((size_t) hk * d.W + t) * cap];
++            const float * gqr = &gq[((size_t) hk * d.W + t) * cap];
++
++            // retrieval alpha_p S_{p-1}^T k_p
++            const float eD = std::exp(D);
++            const float * sk = &s0k[(size_t) t * dv];
++            for (int c = 0; c < dv; ++c) {
++                ret[c] = eD * sk[c];
++            }
++            for (int j = 0; j < p; ++j) {
++                kr.axpy(ret.data(), std::exp(w[j]) * gkr[j], uf(s, j, h), dv);
++            }
++            const float   b  = tok[t].beta[h];
++            const float * v  = tok[t].v + (size_t) h * dv;
++            float *       up = uf(s, p, h);
++            for (int c = 0; c < dv; ++c) {
++                up[c] = b * (v[c] - ret[c]);
++            }
++
++            // output from the stored candidate factors
++            float * oh = o + ((size_t) t * d.H_v + h) * dv;
++            const float * sq = &s0q[(size_t) t * dv];
++            for (int c = 0; c < dv; ++c) {
++                oh[c] = eD * sq[c];
++            }
++            for (int j = 0; j <= p; ++j) {
++                kr.axpy(oh, std::exp(w[j]) * gqr[j], uf(s, j, h), dv);
++            }
++            for (int c = 0; c < dv; ++c) {
++                oh[c] *= sc;
++            }
++        }
++    }
++    pends[s] = n_tok;
++}
++
++void llama_gdn_kvbuffer::accept(int s, int a) {
++    if (s < 0 || s >= np || a < 0 || a > pends[s]) {
++        throw std::runtime_error("llama_gdn_kvbuffer::accept: a out of range");
++    }
++    lens[s] += a;
++    pends[s] = 0;
++}
++
++void llama_gdn_kvbuffer::materialize(int s, float * out) const {
++    const kernels & kr = K();
++    const int L = lens[s], dk = d.dk, dv = d.dv;
++    std::vector<float> cu((size_t) L * dv + 1);
++    std::vector<float> cj(L + 1);
++    std::vector<const float *> kp(L + 1);
++    for (int h = 0; h < d.H_v; ++h) {
++        const int hk = h % d.H_k;
++        float D = 0.0f;
++        for (int j = L - 1; j >= 0; --j) {
++            cj[j] = std::exp(D);
++            D += lg(s, j, h);
++        }
++        for (int j = 0; j < L; ++j) {
++            const float * u = uf(s, j, h);
++            for (int c = 0; c < dv; ++c) {
++                cu[(size_t) j * dv + c] = cj[j] * u[c];
++            }
++            kp[j] = kf(s, j, hk);
++        }
++        kr.fold_rows(out + (size_t) h * dv * dk, base(s) + (size_t) h * dv * dk, dv, dk, std::exp(D), kp.data(), cu.data(), L);
++    }
++}
++
++void llama_gdn_kvbuffer::fold(int s) {
++    if (lens[s] == 0) {
++        pends[s] = 0;
++        return;
++    }
++    // in place: every output row only reads its own S_0 row and the factors (no full-S temporary)
++    materialize(s, base(s));
++    lens[s]  = 0;
++    pends[s] = 0;
++    ++n_folds;
++}
++
++bool llama_gdn_kvbuffer::maybe_fold(int s) {
++    if (lens[s] >= d.m) {
++        fold(s);
++        return true;
++    }
++    return false;
++}
++
++void llama_gdn_kvbuffer::clear(int s) {
++    std::memset(slot(s), 0, slot_floats * sizeof(float));
++    lens[s]  = 0;
++    pends[s] = 0;
++}
++
++void llama_gdn_kvbuffer::clear_all() {
++    for (int s = 0; s < np; ++s) {
++        clear(s);
++    }
++}
++
++void llama_gdn_kvbuffer::copy(int s_src, int s_dst) {
++    if (s_src == s_dst) {
++        return;
++    }
++    std::memcpy(slot(s_dst), slot(s_src), slot_floats * sizeof(float));
++    lens[s_dst]  = lens[s_src];
++    pends[s_dst] = 0;
++}
++
++size_t llama_gdn_kvbuffer::save_size(int s) const {
++    return KVB_HDR_N * sizeof(uint32_t) + (d.state_floats() + (size_t) lens[s] * d.factor_floats()) * sizeof(float);
++}
++
++void llama_gdn_kvbuffer::save(int s, std::vector<uint8_t> & out) const {
++    out.resize(save_size(s));
++    uint8_t * p = out.data();
++    auto put = [&](const void * src, size_t n) { std::memcpy(p, src, n); p += n; };
++    const uint32_t hdr[KVB_HDR_N] = { KVB_MAGIC, KVB_VERSION, (uint32_t) d.H_k, (uint32_t) d.H_v, (uint32_t) d.dk,
++                                      (uint32_t) d.dv, (uint32_t) d.m, (uint32_t) d.W, (uint32_t) lens[s] };
++    put(hdr, sizeof(hdr));
++    put(base(s), d.state_floats() * sizeof(float));
++    for (int j = 0; j < lens[s]; ++j) {
++        put(&slot(s)[off_la + (size_t) j * d.H_v], (size_t) d.H_v * sizeof(float));
++        put(kf(s, j, 0), (size_t) d.H_k * d.dk * sizeof(float));
++        put(uf(s, j, 0), (size_t) d.H_v * d.dv * sizeof(float));
++    }
++}
++
++bool llama_gdn_kvbuffer::load(int s, const uint8_t * data, size_t size) {
++    if (s < 0 || s >= np || size < KVB_HDR_N * sizeof(uint32_t)) {
++        return false;
++    }
++    uint32_t hdr[KVB_HDR_N];
++    std::memcpy(hdr, data, sizeof(hdr));
++    if (hdr[0] != KVB_MAGIC || hdr[1] != KVB_VERSION || (int) hdr[2] != d.H_k || (int) hdr[3] != d.H_v ||
++        (int) hdr[4] != d.dk || (int) hdr[5] != d.dv || (int) hdr[8] > d.m - 1 + d.W) {
++        return false;
++    }
++    const int L = (int) hdr[8];
++    if (size != sizeof(hdr) + (d.state_floats() + (size_t) L * d.factor_floats()) * sizeof(float)) {
++        return false;
++    }
++    clear(s);
++    const uint8_t * p = data + sizeof(hdr);
++    auto get = [&](void * dst, size_t n) { std::memcpy(dst, p, n); p += n; };
++    get(base(s), d.state_floats() * sizeof(float));
++    for (int j = 0; j < L; ++j) {
++        get(&slot(s)[off_la + (size_t) j * d.H_v], (size_t) d.H_v * sizeof(float));
++        get(kf(s, j, 0), (size_t) d.H_k * d.dk * sizeof(float));
++        get(uf(s, j, 0), (size_t) d.H_v * d.dv * sizeof(float));
++    }
++    lens[s] = L; // may be >= m (saved before the deferred fold): the caller folds before the next verify
++    return true;
++}
+diff --git a/src/llama-gdn-kvbuffer.h b/src/llama-gdn-kvbuffer.h
+new file mode 100644
+index 000000000..78e3f67bd
+--- /dev/null
++++ b/src/llama-gdn-kvbuffer.h
+@@ -0,0 +1,111 @@
++#pragma once
++
++// [GDN-KVBUFFER-VERIFY-AND-FOLD-1] host-side factor-buffer (KVBuffer) engine for gated delta net recurrent state.
++//
++// Recurrence (llama.cpp gated_delta_net, non-KDA; decay BEFORE retrieval):
++//   alpha_t = exp(g_t),  u_t = beta_t * (v_t - alpha_t * S_{t-1}^T k_t),  S_t = alpha_t S_{t-1} + k_t u_t^T,
++//   o_t = scale * S_t^T q_t
++// State layout matches the ggml op: per value head a [d_v rows][d_k] block (row c holds S[:, c]), heads contiguous.
++//
++// Each slot keeps a frozen FP32 base S_0 plus a ring of committed (log_alpha, k, u) factors:
++//   S_p = exp(w_{p,-1}) S_0 + sum_{j<=p} exp(w_{p,j}) k_j u_j^T,   w_{p,j} = sum_{r=j+1}^{p} log_alpha_r <= 0
++// verify() evaluates up to W draft tokens against S_0 + factors (one read of S_0, never written), accept(a) keeps
++// the first a candidates in O(1) (no full-S snapshot copy), and fold() applies all len factors to S_0 in one
++// rank-len pass once len >= m (deferred fold).
++//
++// Opt-in: LLAMA_GDN_KVBUFFER=1 (default 0), LLAMA_GDN_KVBUFFER_M in {4, 8, 16, 22, 32} (default 16).
++
++#include <cstddef>
++#include <cstdint>
++#include <memory>
++#include <vector>
++
++bool     llama_gdn_kvbuffer_enabled();   // LLAMA_GDN_KVBUFFER=1
++int      llama_gdn_kvbuffer_m_from_env(); // LLAMA_GDN_KVBUFFER_M, default 16, invalid values fall back to 16
++bool     llama_gdn_kvbuffer_has_avx512(); // runtime-dispatched SIMD path in use
++
++struct llama_gdn_kvbuffer_dims {
++    int   H_k   = 16;
++    int   H_v   = 32;
++    int   dk    = 128;
++    int   dv    = 128;
++    int   W     = 8;    // max verify width
++    int   m     = 16;   // fold threshold
++    float scale = 0.0f; // 0 -> 1/sqrt(dk)
++
++    int    cap() const { return m - 1 + W; } // len <= m-1 before a verify, fold once len >= m after accept
++    float  sc()  const;
++    size_t state_floats() const { return (size_t) H_v * dk * dv; }
++    size_t factor_floats() const { return (size_t) H_v + (size_t) H_k * dk + (size_t) H_v * dv; }
++    size_t slot_bytes() const { return (state_floats() + (size_t) cap() * factor_floats()) * sizeof(float); }
++};
++
++// one token of one sequence: q,k [H_k][dk], v [H_v][dv], g (log alpha) and beta [H_v]
++struct llama_gdn_kvbuffer_tok {
++    const float * q;
++    const float * k;
++    const float * v;
++    const float * g;
++    const float * beta;
++};
++
++class llama_gdn_kvbuffer {
++public:
++    llama_gdn_kvbuffer(const llama_gdn_kvbuffer_dims & d, int n_slots);
++    ~llama_gdn_kvbuffer();
++
++    const llama_gdn_kvbuffer_dims & dims() const { return d; }
++    int n_slots() const { return np; }
++
++    // base state of a slot ([H_v][dv][dk]); writing it is only valid while len(slot) == 0
++    float *       base(int s);
++    const float * base(int s) const;
++
++    int len (int s) const { return lens[s]; }
++    int pend(int s) const { return pends[s]; }
++
++    // verify n_tok <= W tokens against S_0 + committed factors; o: [n_tok][H_v][dv]. Writes candidates only.
++    void verify(int s, const llama_gdn_kvbuffer_tok * tok, int n_tok, float * o);
++    // keep candidates 0..a-1 (a in [0, pend]); O(1)
++    void accept(int s, int a);
++    // dense state S_len into out ([H_v][dv][dk]); S_0 untouched
++    void materialize(int s, float * out) const;
++    // S_0 <- S_len, len <- 0
++    void fold(int s);
++    bool maybe_fold(int s);
++
++    void clear(int s);
++    void clear_all();
++    void copy(int s_src, int s_dst);
++
++    // byte-exact checkpoint of S_0 + committed factors (pending candidates dropped)
++    void   save(int s, std::vector<uint8_t> & out) const;
++    bool   load(int s, const uint8_t * data, size_t size);
++    size_t save_size(int s) const;
++
++    size_t pool_bytes() const { return (size_t) np * d.slot_bytes(); }
++    uint64_t n_folds = 0;
++
++private:
++    llama_gdn_kvbuffer_dims d;
++    int np;
++
++    struct aligned_free { void operator()(float * p) const; };
++    std::unique_ptr<float, aligned_free> mem; // [np][S_0 | la[cap][H_v] | k[cap][H_k][dk] | u[cap][H_v][dv]]
++    size_t off_la = 0, off_k = 0, off_u = 0, slot_floats = 0;
++
++    std::vector<int> lens;
++    std::vector<int> pends;
++
++    // scratch (verify is single-threaded per engine)
++    std::vector<float> s0kq, w, gk, gq, ret, coef;
++
++    float *       slot(int s)       { return mem.get() + (size_t) s * slot_floats; }
++    const float * slot(int s) const { return mem.get() + (size_t) s * slot_floats; }
++    float &       lg(int s, int j, int h)        { return slot(s)[off_la + (size_t) j * d.H_v + h]; }
++    float         lg(int s, int j, int h)  const { return slot(s)[off_la + (size_t) j * d.H_v + h]; }
++    float *       kf(int s, int j, int hk)       { return slot(s) + off_k + ((size_t) j * d.H_k + hk) * d.dk; }
++    const float * kf(int s, int j, int hk) const { return slot(s) + off_k + ((size_t) j * d.H_k + hk) * d.dk; }
++    float *       uf(int s, int j, int h)        { return slot(s) + off_u + ((size_t) j * d.H_v + h) * d.dv; }
++    const float * uf(int s, int j, int h)  const { return slot(s) + off_u + ((size_t) j * d.H_v + h) * d.dv; }
++};
+diff --git a/src/llama-memory-recurrent.cpp b/src/llama-memory-recurrent.cpp
+index 32cfc7943..b83e020e1 100644
+--- a/src/llama-memory-recurrent.cpp
++++ b/src/llama-memory-recurrent.cpp
+@@ -356,6 +356,36 @@ llama_memory_recurrent::llama_memory_recurrent(
+     cells.clear();
+     cells.resize(mem_size);
+ 
++    // [GDN-KVBUFFER-VERIFY-AND-FOLD-1] opt-in factor-buffer pools (default OFF: nothing is allocated)
++    if (llama_gdn_kvbuffer_enabled()) {
++        const bool arch_ok = model.arch == LLM_ARCH_QWEN3NEXT || model.arch == LLM_ARCH_QWEN35 ||
++                             model.arch == LLM_ARCH_QWEN35MOE || model.arch == LLM_ARCH_QWEN4EXP;
++        const uint32_t H_v = hparams.ssm_dt_rank;
++        const uint32_t H_k = hparams.ssm_n_group;
++        if (arch_ok && type_s == GGML_TYPE_F32 && H_v > 0 && H_k > 0 && H_v % H_k == 0 && hparams.ssm_d_inner % H_v == 0 &&
++            (size_t) hparams.ssm_d_state * hparams.ssm_d_inner == hparams.n_embd_s()) {
++            llama_gdn_kvbuffer_dims kd;
++            kd.H_k = (int) H_k;
++            kd.H_v = (int) H_v;
++            kd.dk  = (int) hparams.ssm_d_state;
++            kd.dv  = (int) (hparams.ssm_d_inner / H_v);
++            kd.W   = (int) std::max<uint32_t>(1, std::min<uint32_t>(64, n_rs_seq + 1));
++            kd.m   = llama_gdn_kvbuffer_m_from_env();
++            gdn_kvb.resize(n_layer);
++            size_t bytes = 0;
++            for (int il = 0; il < n_layer; ++il) {
++                if (hparams.is_recr(il) && !(filter && !filter(il))) {
++                    gdn_kvb[il] = std::make_unique<llama_gdn_kvbuffer>(kd, (int) mem_size);
++                    bytes += gdn_kvb[il]->pool_bytes();
++                }
++            }
++            LLAMA_LOG_INFO("%s: LLAMA_GDN_KVBUFFER = 1 (m = %d, W = %d, H_k = %d, H_v = %d, d_k = %d, d_v = %d, avx512 = %d): host pool %.2f MiB\n",
++                    __func__, kd.m, kd.W, kd.H_k, kd.H_v, kd.dk, kd.dv, (int) llama_gdn_kvbuffer_has_avx512(), bytes / (1024.0 * 1024.0));
++        } else {
++            LLAMA_LOG_WARN("%s: LLAMA_GDN_KVBUFFER is set but this model/state type has no GDN state, ignoring\n", __func__);
++        }
++    }
++
+     // define a comparator for the buft -> ctx map to ensure that the order is well-defined:
+     struct ggml_backend_buft_comparator {
+         bool operator()(const ggml_backend_buffer_type_t & lhs, const ggml_backend_buffer_type_t & rhs) const {
+@@ -489,6 +519,11 @@ llama_memory_recurrent::llama_memory_recurrent(
+ }
+ 
+ void llama_memory_recurrent::clear(bool data) {
++    for (auto & kvb : gdn_kvb) {
++        if (kvb) {
++            kvb->clear_all();
++        }
++    }
+     for (int32_t i = 0; i < (int32_t) size; ++i) {
+         cells[i].pos = -1;
+         cells[i].seq_id.clear();
+diff --git a/src/llama-memory-recurrent.h b/src/llama-memory-recurrent.h
+index b1b313f59..d6a780e62 100644
+--- a/src/llama-memory-recurrent.h
++++ b/src/llama-memory-recurrent.h
+@@ -3,6 +3,7 @@
+ #include "llama-batch.h"
+ #include "llama-graph.h"
+ #include "llama-memory.h"
++#include "llama-gdn-kvbuffer.h"
+ 
+ #include <atomic>
+ #include <map>
+@@ -201,6 +202,13 @@ public:
+     std::vector<ggml_tensor *> spv_l;
+     std::vector<ggml_tensor *> spgb_l;
+ 
++    // [GDN-KVBUFFER-VERIFY-AND-FOLD-1] opt-in (LLAMA_GDN_KVBUFFER=1) host factor-buffer pools, one per GDN layer
++    // (nullptr for non-GDN layers), one slot per cell. Empty when OFF: no behavior change.
++    std::vector<std::unique_ptr<llama_gdn_kvbuffer>> gdn_kvb;
++    llama_gdn_kvbuffer * gdn_kvbuffer(int32_t il) const {
++        return il >= 0 && (size_t) il < gdn_kvb.size() ? gdn_kvb[il].get() : nullptr;
++    }
++
+ private:
+     //const llama_model & model;
+     const llama_hparams & hparams;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c683c85f3..a4eda1604 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -187,6 +187,8 @@ llama_build_and_test(test-qwen4-hc-alloc-guard.cpp) # QWEN4-HC-OVERLAP-AND-ALLOC
+ llama_build_and_test(test-hip-ple-pinned.cpp) # LLAMA_PLE_PINNED mapped-host GET_ROWS parity (skips without ROCm)
+ llama_build(test-multiseq-ubatch.cpp)
+ llama_build(test-recurrent-state-rollback.cpp get-model.cpp)
++llama_build_and_test(test-gdn-kvbuffer-cpu.cpp ARGS --bench-iters 100)
++target_include_directories(test-gdn-kvbuffer-cpu PRIVATE ${PROJECT_SOURCE_DIR}/src)
+ llama_build(test-kshift-probe.cpp)
+ target_include_directories(test-kshift-probe PRIVATE ${PROJECT_SOURCE_DIR}/src)
+ llama_build(test-recurrent-rollback-guards.cpp get-model.cpp)
+diff --git a/tests/test-gdn-kvbuffer-cpu.cpp b/tests/test-gdn-kvbuffer-cpu.cpp
+new file mode 100644
+index 000000000..685211ddf
+--- /dev/null
++++ b/tests/test-gdn-kvbuffer-cpu.cpp
+@@ -0,0 +1,465 @@
++// [GDN-KVBUFFER-VERIFY-AND-FOLD-1] unit test + Zen 5 microbenchmark for the host factor-buffer engine
++// (src/llama-gdn-kvbuffer.{h,cpp}).
++//
++//   parity    : KVBuffer verify/accept/fold vs dense FP32 S (ggml gated_delta_net op order), 1024 accepted steps,
++//               m in {4, 8, 16, 22, 32}, max |o| and |S| drift <= 1e-5
++//   rollback  : W = 8, every accepted length j = 0..8 vs the unspeculated prefix (<= 1e-6) and vs dense (<= 1e-5)
++//   isolation : np in {1, 4, 8}, interleaved verify/accept/fold, 0 changed bytes in untouched slots
++//   save/load : byte-exact roundtrip mid-buffer + bit-exact continuation, also into a fresh engine
++//   bench     : W = 4 / 8 verify latency, deferred fold (full flush) p50/p99, pool bytes vs full snapshots
++//
++// usage: test-gdn-kvbuffer-cpu [--no-bench] [--bench-iters N]
++
++#include "llama-gdn-kvbuffer.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <random>
++#include <string>
++#include <vector>
++
++using dims_t = llama_gdn_kvbuffer_dims;
++using tok_t  = llama_gdn_kvbuffer_tok;
++
++static int g_fail = 0;
++
++#define CHECK(cond, ...) do { if (!(cond)) { ++g_fail; std::printf("  FAIL: "); std::printf(__VA_ARGS__); std::printf("\n"); } } while (0)
++
++// ---------------------------------------------------------------------------------------------------------------
++// dense FP32 reference, same layout and op order as ggml_compute_forward_gated_delta_net (non-KDA):
++//   S *= exp(g); delta_c = (v_c - S[c].k) * beta; S[c] += delta_c k; o_c = scale * S[c].q
++// ---------------------------------------------------------------------------------------------------------------
++struct dense_ref {
++    dims_t d;
++    std::vector<float> S; // [H_v][dv][dk]
++    explicit dense_ref(const dims_t & dd) : d(dd), S(dd.state_floats(), 0.0f) {}
++
++    void step(const tok_t & t, float * o) {
++        const float sc = d.sc();
++        for (int h = 0; h < d.H_v; ++h) {
++            const int hk = h % d.H_k;
++            float * s = &S[(size_t) h * d.dv * d.dk];
++            const float * k = t.k + (size_t) hk * d.dk;
++            const float * q = t.q + (size_t) hk * d.dk;
++            const float * v = t.v + (size_t) h * d.dv;
++            const float a = std::exp(t.g[h]), b = t.beta[h];
++            for (size_t x = 0; x < (size_t) d.dv * d.dk; ++x) s[x] *= a;
++            for (int c = 0; c < d.dv; ++c) {
++                float * row = s + (size_t) c * d.dk;
++                float sum = 0.0f;
++                for (int i = 0; i < d.dk; ++i) sum += row[i] * k[i];
++                const float delta = (v[c] - sum) * b;
++                for (int i = 0; i < d.dk; ++i) row[i] += delta * k[i];
++            }
++            float * oh = o + (size_t) h * d.dv;
++            for (int c = 0; c < d.dv; ++c) {
++                const float * row = s + (size_t) c * d.dk;
++                float sum = 0.0f;
++                for (int i = 0; i < d.dk; ++i) sum += row[i] * q[i];
++                oh[c] = sum * sc;
++            }
++        }
++    }
++};
++
++// ---------------------------------------------------------------------------------------------------------------
++// token generator: L2-normalized q/k per head (as qwen35 does before the op), v ~ U(-1,1),
++// beta = sigmoid(N(0,1)), g = log alpha ~ U(-0.3, -0.001)
++// ---------------------------------------------------------------------------------------------------------------
++struct tok_buf {
++    std::vector<float> q, k, v, g, beta;
++    tok_t view() const { return { q.data(), k.data(), v.data(), g.data(), beta.data() }; }
++};
++
++static tok_buf make_tok(const dims_t & d, std::mt19937 & rng) {
++    std::normal_distribution<float>       nd(0.0f, 1.0f);
++    std::uniform_real_distribution<float> uv(-1.0f, 1.0f), ug(-0.3f, -0.001f);
++    tok_buf t;
++    t.q.resize((size_t) d.H_k * d.dk);
++    t.k.resize((size_t) d.H_k * d.dk);
++    t.v.resize((size_t) d.H_v * d.dv);
++    t.g.resize(d.H_v);
++    t.beta.resize(d.H_v);
++    for (auto * vec : { &t.q, &t.k }) {
++        for (int hk = 0; hk < d.H_k; ++hk) {
++            float * x = vec->data() + (size_t) hk * d.dk;
++            double n2 = 0.0;
++            for (int i = 0; i < d.dk; ++i) { x[i] = nd(rng); n2 += (double) x[i] * x[i]; }
++            const float inv = (float) (1.0 / std::sqrt(n2 + 1e-6));
++            for (int i = 0; i < d.dk; ++i) x[i] *= inv;
++        }
++    }
++    for (auto & x : t.v) x = uv(rng);
++    for (auto & x : t.g) x = ug(rng);
++    for (auto & x : t.beta) x = 1.0f / (1.0f + std::exp(-nd(rng)));
++    return t;
++}
++
++static std::vector<tok_buf> make_toks(const dims_t & d, std::mt19937 & rng, int n) {
++    std::vector<tok_buf> r;
++    for (int i = 0; i < n; ++i) r.push_back(make_tok(d, rng));
++    return r;
++}
++static std::vector<tok_t> views(const std::vector<tok_buf> & b) {
++    std::vector<tok_t> r;
++    for (const auto & x : b) r.push_back(x.view());
++    return r;
++}
++
++static float max_abs_diff(const float * a, const float * b, size_t n) {
++    float m = 0.0f;
++    for (size_t i = 0; i < n; ++i) m = std::max(m, std::fabs(a[i] - b[i]));
++    return m;
++}
++
++static std::vector<float> materialized(const llama_gdn_kvbuffer & e, int s) {
++    std::vector<float> out(e.dims().state_floats());
++    e.materialize(s, out.data());
++    return out;
++}
++
++// ---------------------------------------------------------------------------------------------------------------
++// 1. parity vs dense over 1024 accepted steps
++// ---------------------------------------------------------------------------------------------------------------
++static void test_parity(const dims_t & base_d, int n_steps, const char * tag) {
++    std::printf("[parity %s] H_k=%d H_v=%d d_k=%d d_v=%d W=%d, %d accepted steps\n", tag, base_d.H_k, base_d.H_v, base_d.dk, base_d.dv, base_d.W, n_steps);
++    for (int m : { 4, 8, 16, 22, 32 }) {
++        dims_t d = base_d;
++        d.m = m;
++        llama_gdn_kvbuffer e(d, 1);
++        dense_ref ref(d);
++        std::mt19937 rng(1234 + m);
++        std::uniform_int_distribution<int> un(1, d.W);
++        std::vector<float> o((size_t) d.W * d.H_v * d.dv), oref((size_t) d.H_v * d.dv);
++        float err_o = 0.0f, err_s = 0.0f;
++        int done = 0, rounds = 0;
++        while (done < n_steps) {
++            const int n = std::min(un(rng), d.W);
++            auto toks = make_toks(d, rng, n);
++            auto tv   = views(toks);
++            e.verify(0, tv.data(), n, o.data());
++            int a = std::uniform_int_distribution<int>(0, n)(rng);
++            a = std::min(a, n_steps - done);
++            for (int t = 0; t < a; ++t) {
++                ref.step(tv[t], oref.data());
++                err_o = std::max(err_o, max_abs_diff(&o[(size_t) t * d.H_v * d.dv], oref.data(), oref.size()));
++            }
++            e.accept(0, a);
++            e.maybe_fold(0);
++            done += a;
++            if (++rounds % 16 == 0) {
++                err_s = std::max(err_s, max_abs_diff(materialized(e, 0).data(), ref.S.data(), ref.S.size()));
++            }
++        }
++        err_s = std::max(err_s, max_abs_diff(materialized(e, 0).data(), ref.S.data(), ref.S.size()));
++        e.fold(0);
++        err_s = std::max(err_s, max_abs_diff(e.base(0), ref.S.data(), ref.S.size()));
++        const bool ok = err_o <= 1e-5f && err_s <= 1e-5f;
++        std::printf("  m=%2d: rounds=%4d folds=%3llu max|o-o_dense|=%.3e max|S-S_dense|=%.3e %s\n", m, rounds,
++                (unsigned long long) e.n_folds, err_o, err_s, ok ? "OK" : "FAIL");
++        CHECK(ok, "parity m=%d", m);
++    }
++}
++
++// ---------------------------------------------------------------------------------------------------------------
++// 2. accepted-length rollback for every j = 0..W at W = 8
++// ---------------------------------------------------------------------------------------------------------------
++static void test_rollback(dims_t d) {
++    d.W = 8;
++    d.m = 16;
++    std::printf("[rollback] W=%d m=%d, committed prefix len=5, every j=0..%d\n", d.W, d.m, d.W);
++    std::mt19937 rng(777);
++    llama_gdn_kvbuffer e(d, 2);
++    dense_ref ref(d);
++    std::vector<float> o((size_t) d.W * d.H_v * d.dv), oB(o.size()), oref((size_t) d.H_v * d.dv);
++
++    // prefix: 20 tokens -> fold once at 16, then 4 + 1 committed factors (len = 5)
++    {
++        auto toks = make_toks(d, rng, 20);
++        auto tv   = views(toks);
++        for (int i = 0; i < 20; i += 4) {
++            const int n = std::min(4, 20 - i);
++            e.verify(0, &tv[i], n, o.data());
++            e.accept(0, n);
++            e.maybe_fold(0);
++            for (int t = 0; t < n; ++t) ref.step(tv[i + t], oref.data());
++        }
++        e.verify(0, &tv[0], 1, o.data()); // one more distinct-ish factor
++        e.accept(0, 1);
++        ref.step(tv[0], oref.data());
++    }
++    std::printf("  prefix len=%d folds=%llu\n", e.len(0), (unsigned long long) e.n_folds);
++    std::vector<uint8_t> prefix;
++    e.save(0, prefix);
++    const dense_ref ref0 = ref;
++
++    auto draft = make_toks(d, rng, d.W);
++    auto dv    = views(draft);
++    auto cont  = make_toks(d, rng, 4);
++    auto cv    = views(cont);
++
++    for (int j = 0; j <= d.W; ++j) {
++        // A: speculate W, accept j
++        e.load(0, prefix.data(), prefix.size());
++        e.verify(0, dv.data(), d.W, o.data());
++        e.accept(0, j);
++        // B: unspeculated prefix (only the j accepted tokens ever verified)
++        e.load(1, prefix.data(), prefix.size());
++        if (j > 0) e.verify(1, dv.data(), j, oB.data());
++        e.accept(1, j);
++
++        const auto SA = materialized(e, 0), SB = materialized(e, 1);
++        const float err_spec = max_abs_diff(SA.data(), SB.data(), SA.size());
++        float err_o = j > 0 ? max_abs_diff(o.data(), oB.data(), (size_t) j * d.H_v * d.dv) : 0.0f;
++
++        dense_ref r = ref0;
++        for (int t = 0; t < j; ++t) r.step(dv[t], oref.data());
++        const float err_dense = max_abs_diff(SA.data(), r.S.data(), SA.size());
++
++        // continuation after the rollback (both must keep agreeing, incl. across a fold)
++        std::vector<float> o2A(o.size()), o2B(o.size());
++        e.maybe_fold(0); e.maybe_fold(1);
++        e.verify(0, cv.data(), 4, o2A.data()); e.accept(0, 4); e.fold(0);
++        e.verify(1, cv.data(), 4, o2B.data()); e.accept(1, 4); e.fold(1);
++        err_o = std::max(err_o, max_abs_diff(o2A.data(), o2B.data(), (size_t) 4 * d.H_v * d.dv));
++        const float err_cont = max_abs_diff(e.base(0), e.base(1), d.state_floats());
++
++        const bool ok = err_spec <= 1e-6f && err_o <= 1e-6f && err_cont <= 1e-6f && err_dense <= 1e-5f;
++        std::printf("  j=%d: |S_spec-S_prefix|=%.3e |o_spec-o_prefix|=%.3e |S_cont|=%.3e |S-S_dense|=%.3e %s\n",
++                j, err_spec, err_o, err_cont, err_dense, ok ? "OK" : "FAIL");
++        CHECK(ok, "rollback j=%d", j);
++    }
++}
++
++// ---------------------------------------------------------------------------------------------------------------
++// 3. multi-seq isolation
++// ---------------------------------------------------------------------------------------------------------------
++static void test_isolation(dims_t d) {
++    d.W = 8;
++    d.m = 8;
++    for (int np : { 1, 4, 8 }) {
++        llama_gdn_kvbuffer e(d, np);
++        std::vector<dense_ref> refs(np, dense_ref(d));
++        std::vector<std::mt19937> rngs;
++        for (int s = 0; s < np; ++s) rngs.emplace_back(100 + s);
++        std::mt19937 sched(4242);
++        std::vector<float> o((size_t) d.W * d.H_v * d.dv), oref((size_t) d.H_v * d.dv);
++        std::vector<std::vector<uint8_t>> before(np), after(np);
++        size_t contaminated = 0, checks = 0;
++        float err = 0.0f;
++        for (int round = 0; round < 48 * np; ++round) {
++            const int s = std::uniform_int_distribution<int>(0, np - 1)(sched);
++            for (int x = 0; x < np; ++x) if (x != s) e.save(x, before[x]);
++            const int n = std::uniform_int_distribution<int>(1, d.W)(rngs[s]);
++            auto toks = make_toks(d, rngs[s], n);
++            auto tv   = views(toks);
++            e.verify(s, tv.data(), n, o.data());
++            const int a = std::uniform_int_distribution<int>(0, n)(rngs[s]);
++            for (int t = 0; t < a; ++t) {
++                refs[s].step(tv[t], oref.data());
++                err = std::max(err, max_abs_diff(&o[(size_t) t * d.H_v * d.dv], oref.data(), oref.size()));
++            }
++            e.accept(s, a);
++            e.maybe_fold(s);
++            for (int x = 0; x < np; ++x) {
++                if (x == s) continue;
++                e.save(x, after[x]);
++                ++checks;
++                if (before[x].size() != after[x].size()) { contaminated += std::max(before[x].size(), after[x].size()); continue; }
++                for (size_t b = 0; b < before[x].size(); ++b) contaminated += before[x][b] != after[x][b];
++            }
++        }
++        for (int s = 0; s < np; ++s) err = std::max(err, max_abs_diff(materialized(e, s).data(), refs[s].S.data(), refs[s].S.size()));
++        const bool ok = contaminated == 0 && err <= 1e-5f;
++        std::printf("[isolation] np=%d: %zu cross-slot checks, contaminated bytes=%zu, max per-slot drift vs dense=%.3e %s\n",
++                np, checks, contaminated, err, ok ? "OK" : "FAIL");
++        CHECK(ok, "isolation np=%d", np);
++    }
++}
++
++// ---------------------------------------------------------------------------------------------------------------
++// 4. save/load
++// ---------------------------------------------------------------------------------------------------------------
++static void test_save_load(dims_t d) {
++    d.W = 8;
++    d.m = 16;
++    std::mt19937 rng(9);
++    llama_gdn_kvbuffer e(d, 3);
++    std::vector<float> o((size_t) d.W * d.H_v * d.dv), o2(o.size());
++    for (int r = 0; r < 5; ++r) { // len = 15 after: 4*3 + 3 (no fold yet)
++        const int n = r < 4 ? 3 : 3;
++        auto toks = make_toks(d, rng, n);
++        auto tv   = views(toks);
++        e.verify(0, tv.data(), n, o.data());
++        e.accept(0, n);
++        e.maybe_fold(0);
++    }
++    // leave dangling candidates (must not be serialized)
++    auto junk = make_toks(d, rng, 4);
++    auto jv   = views(junk);
++    e.verify(0, jv.data(), 4, o.data());
++
++    std::vector<uint8_t> A, B, C;
++    e.save(0, A);
++    e.copy(0, 1); // untouched clone
++    // disturb slot 0 heavily, then restore
++    for (int r = 0; r < 3; ++r) { e.verify(0, jv.data(), 4, o.data()); e.accept(0, 1); e.maybe_fold(0); }
++    const bool loaded = e.load(0, A.data(), A.size());
++    e.save(0, B);
++    llama_gdn_kvbuffer e2(d, 1);
++    const bool loaded2 = e2.load(0, A.data(), A.size());
++    e2.save(0, C);
++    const bool bytes_ok = loaded && loaded2 && A == B && A == C;
++
++    // bit-exact continuation: restored slot 0, clone slot 1, fresh engine
++    auto cont = make_toks(d, rng, 6);
++    auto cv   = views(cont);
++    std::vector<float> o3(o.size());
++    e.verify(0, cv.data(), 6, o.data());  e.accept(0, 6); e.fold(0);
++    e.verify(1, cv.data(), 6, o2.data()); e.accept(1, 6); e.fold(1);
++    e2.verify(0, cv.data(), 6, o3.data()); e2.accept(0, 6); e2.fold(0);
++    const size_t no = (size_t) 6 * d.H_v * d.dv;
++    const bool cont_ok = std::memcmp(o.data(), o2.data(), no * 4) == 0 && std::memcmp(o.data(), o3.data(), no * 4) == 0 &&
++                         std::memcmp(e.base(0), e.base(1), d.state_floats() * 4) == 0 &&
++                         std::memcmp(e.base(0), e2.base(0), d.state_floats() * 4) == 0;
++    // corrupt header / size must be rejected
++    std::vector<uint8_t> bad = A; bad[0] ^= 1;
++    const bool reject_ok = !e2.load(0, bad.data(), bad.size()) && !e2.load(0, A.data(), A.size() - 4);
++    const bool ok = bytes_ok && cont_ok && reject_ok;
++    std::printf("[save/load] len=%d, %zu bytes: roundtrip byte-exact=%d (same engine) =%d (fresh engine), "
++                "continuation bit-exact=%d, bad blobs rejected=%d %s\n",
++            15, A.size(), (int) (loaded && A == B), (int) (loaded2 && A == C), (int) cont_ok, (int) reject_ok, ok ? "OK" : "FAIL");
++    CHECK(ok, "save/load");
++}
++
++// ---------------------------------------------------------------------------------------------------------------
++// 5. microbenchmark (single thread)
++// ---------------------------------------------------------------------------------------------------------------
++using clk = std::chrono::steady_clock;
++static double us_since(clk::time_point t0) { return std::chrono::duration<double, std::micro>(clk::now() - t0).count(); }
++
++struct stats { double mean = 0, p50 = 0, p99 = 0; size_t n = 0; };
++static stats summarize(std::vector<double> v) {
++    stats s;
++    s.n = v.size();
++    if (v.empty()) return s;
++    std::sort(v.begin(), v.end());
++    for (double x : v) s.mean += x;
++    s.mean /= v.size();
++    s.p50 = v[v.size() / 2];
++    s.p99 = v[std::min(v.size() - 1, (size_t) std::ceil(0.99 * v.size()) - 1)];
++    return s;
++}
++
++static void bench(int H_v, int iters) {
++    for (int W : { 4, 8 }) {
++        dims_t d;
++        d.H_k = 16; d.H_v = H_v; d.dk = 128; d.dv = 128; d.W = W; d.m = 16;
++        std::mt19937 rng(31337);
++        auto pool = make_toks(d, rng, 64);
++        auto pv   = views(pool);
++        std::vector<float> o((size_t) W * d.H_v * d.dv), o1((size_t) d.H_v * d.dv);
++
++        // KVBuffer: verify W, accept a ~ U[0, W] (mean acceptance W/2), deferred fold when len >= m
++        llama_gdn_kvbuffer e(d, 1);
++        std::vector<double> t_verify, t_fold, t_round;
++        std::mt19937 ra(5);
++        for (int it = 0; it < iters + 16; ++it) {
++            const int off = (it * 7) % (64 - W);
++            auto t0 = clk::now();
++            e.verify(0, &pv[off], W, o.data());
++            const double tv = us_since(t0);
++            const int a = std::uniform_int_distribution<int>(0, W)(ra);
++            auto t1 = clk::now();
++            e.accept(0, a);
++            const bool folded = e.maybe_fold(0);
++            const double tf = us_since(t1);
++            if (it >= 16) {
++                t_verify.push_back(tv);
++                if (folded) t_fold.push_back(tf);
++                t_round.push_back(tv + tf);
++            }
++        }
++        // full flush at the worst-case length (cap = m-1+W committed factors)
++        std::vector<double> t_flush;
++        for (int it = 0; it < std::max(8, iters / 8); ++it) {
++            e.fold(0);
++            int f = 0;
++            while (e.len(0) < d.m - 1) { // m-1 committed, then one full-width accepted verify -> len = cap
++                const int n = std::min(W, d.m - 1 - e.len(0));
++                e.verify(0, &pv[(f++ * 5) % (64 - W)], n, o.data());
++                e.accept(0, n);
++            }
++            e.verify(0, &pv[(f * 5) % (64 - W)], W, o.data());
++            e.accept(0, W);
++            auto t0 = clk::now();
++            e.fold(0);
++            t_flush.push_back(us_since(t0));
++        }
++
++        // baseline: dense sequential W-token step writing a full-S snapshot per token + rollback copy
++        dense_ref ref(d);
++        std::vector<float> snaps((size_t) W * d.state_floats());
++        std::vector<double> t_base;
++        std::mt19937 rb(5);
++        for (int it = 0; it < iters + 16; ++it) {
++            const int off = (it * 7) % (64 - W);
++            const int a = std::uniform_int_distribution<int>(0, W)(rb);
++            auto t0 = clk::now();
++            for (int t = 0; t < W; ++t) {
++                ref.step(pv[off + t], o1.data());
++                std::memcpy(&snaps[(size_t) t * d.state_floats()], ref.S.data(), d.state_floats() * 4);
++            }
++            if (a > 0 && a < W) std::memcpy(ref.S.data(), &snaps[(size_t) (a - 1) * d.state_floats()], d.state_floats() * 4);
++            const double tb = us_since(t0);
++            if (it >= 16) t_base.push_back(tb);
++        }
++
++        const stats sv = summarize(t_verify), sf = summarize(t_fold), sr = summarize(t_round), sb = summarize(t_base), sfl = summarize(t_flush);
++        const double S_bytes   = (double) d.state_floats() * 4;
++        const double pool_b    = (double) d.slot_bytes();
++        const double snap_b    = (double) (1 + W) * S_bytes; // live + W rollback planes (n_rs_seq = W)
++        std::printf("[bench] H_k=16 H_v=%d d=128 W=%d m=%d avx512=%d (%d rounds, 1 thread)\n", H_v, W, d.m, (int) llama_gdn_kvbuffer_has_avx512(), iters);
++        std::printf("  kvbuffer verify       : mean %8.1f us  p50 %8.1f  p99 %8.1f\n", sv.mean, sv.p50, sv.p99);
++        std::printf("  deferred fold (%4zu)  : mean %8.1f us  p50 %8.1f  p99 %8.1f\n", sf.n, sf.mean, sf.p50, sf.p99);
++        std::printf("  full flush (len=%2d)   : mean %8.1f us  p50 %8.1f  p99 %8.1f\n", d.cap(), sfl.mean, sfl.p50, sfl.p99);
++        std::printf("  kvbuffer round (v+f)  : mean %8.1f us  p50 %8.1f  p99 %8.1f\n", sr.mean, sr.p50, sr.p99);
++        std::printf("  dense+snapshot round  : mean %8.1f us  p50 %8.1f  p99 %8.1f  (speedup mean %.2fx)\n", sb.mean, sb.p50, sb.p99, sb.mean / sr.mean);
++        std::printf("  state bytes/slot/layer: kvbuffer %.2f MiB (S_0 %.2f + %d factors x %.1f KiB) vs full snapshots %.2f MiB (%.2fx)\n",
++                pool_b / 1048576.0, S_bytes / 1048576.0, d.cap(), d.factor_floats() * 4 / 1024.0, snap_b / 1048576.0, snap_b / pool_b);
++    }
++}
++
++int main(int argc, char ** argv) {
++    bool do_bench = true;
++    int  iters    = 400;
++    for (int i = 1; i < argc; ++i) {
++        const std::string a = argv[i];
++        if (a == "--no-bench") do_bench = false;
++        else if (a == "--bench-iters" && i + 1 < argc) iters = std::atoi(argv[++i]);
++    }
++    std::printf("test-gdn-kvbuffer-cpu: avx512 kernels=%d, LLAMA_GDN_KVBUFFER enabled=%d, M=%d\n",
++            (int) llama_gdn_kvbuffer_has_avx512(), (int) llama_gdn_kvbuffer_enabled(), llama_gdn_kvbuffer_m_from_env());
++
++    dims_t small;
++    small.H_k = 2; small.H_v = 4; small.dk = 128; small.dv = 128; small.W = 8;
++    test_parity(small, 1024, "small");
++    dims_t real;
++    real.H_k = 16; real.H_v = 48; real.dk = 128; real.dv = 128; real.W = 8;
++    test_parity(real, 128, "qwen-geometry");
++    test_rollback(small);
++    test_isolation(small);
++    test_save_load(small);
++    test_save_load(real);
++
++    if (do_bench) {
++        bench(32, iters);
++        bench(48, iters);
++    }
++    std::printf("%s (%d failures)\n", g_fail == 0 ? "ALL PASSED" : "FAILED", g_fail);
++    return g_fail == 0 ? 0 : 1;
++}
+-- 
+2.56.0
+

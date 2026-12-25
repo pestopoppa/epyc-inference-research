@@ -1,0 +1,54 @@
+{
+  "task_id": "GDN-KVBUFFER-VERIFY-AND-FOLD-1",
+  "stage": "zen5_cpu_libllama_engine_and_microbench",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-gdn-kvbuffer-cpu-20261225@716d51607",
+  "base_commit": "eb237a79b",
+  "env_toggles": [
+    "LLAMA_GDN_KVBUFFER=0 (default OFF; =1 ON)",
+    "LLAMA_GDN_KVBUFFER_M=16 (4/8/16/22/32)"
+  ],
+  "parity": {
+    "steps_1024_all_m": "PASS (worst output drift 2.0e-8, worst S drift 1.0e-7 vs dense S; Qwen H_k=16 H_v=48 d=128 128 steps PASS)",
+    "rollback_w8_j0_to_8": "PASS (0.0 err vs unspeculated prefix; <= 6e-8 vs dense S)",
+    "multi_seq_isolation_np148": "PASS (3,264 cross-slot checks, 0 bytes changed)",
+    "save_load_roundtrip": "PASS (bit-exact same & fresh engine + corrupt-data rejection)",
+    "ctest_recurrent_state_rollback": "PASS (qwen35 & nemotron-h, toggle 0 & 1)"
+  },
+  "zen5_1t_microbench_m16": {
+    "hv32_w4": {
+      "verify_p50_us": 133,
+      "verify_p99_us": 175,
+      "flush_p99_us": 475,
+      "mem_mib": 2.45,
+      "snapshot_mem_mib": 10.0,
+      "mem_reduction_x": 4.1
+    },
+    "hv32_w8": {
+      "verify_p50_us": 286,
+      "verify_p99_us": 363,
+      "flush_p99_us": 582,
+      "mem_mib": 2.54,
+      "snapshot_mem_mib": 18.0,
+      "mem_reduction_x": 7.1
+    },
+    "hv48_w4": {
+      "verify_p50_us": 198,
+      "verify_p99_us": 258,
+      "flush_p99_us": 719,
+      "mem_mib": 3.6,
+      "snapshot_mem_mib": 15.0,
+      "mem_reduction_x": 4.2
+    },
+    "hv48_w8": {
+      "verify_p50_us": 429,
+      "verify_p99_us": 556,
+      "flush_p99_us": 868,
+      "mem_mib": 3.72,
+      "snapshot_mem_mib": 27.0,
+      "mem_reduction_x": 7.3
+    }
+  },
+  "scope_note": "libllama engine + runtime-dispatched AVX-512 verify/fold kernels + llama_memory_recurrent pool lifecycle landed; live graph-op wiring & MI210 HIP kernel remain open to close [x]."
+}
