@@ -1,0 +1,30 @@
+{
+  "task_id": "DF2-DRAFT-SHARED-COMPUTE-BUF-1",
+  "stage": "cpu_safe_prototype_and_live_parity",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "llama_cpp_branch": "s2-v14-df2-shared-buf-20261225@93ab7d3c7",
+  "base_commit": "eb237a79b",
+  "env_toggle": "LLAMA_SHARE_COMPUTE_BUFFERS=0 (default OFF; =1 ON)",
+  "diff_summary": "9 files (+311/-6 LOC) + tests/test-shared-compute-buf.cpp: generation-counter invalidation on shared buffer grow, stale-graph rebuild guard, PP/OPT-146 multi-slot/sched_catchup fail-closed guards, llama_attach_shared_compute_buffers C API wired into common/speculative.cpp",
+  "unit_test": {
+    "binary": "test-shared-compute-buf",
+    "status": "ALL PASS (0 warnings)",
+    "gen_invalidation": "child grew gen 1->2, parent marked stale & rebuilt once, unchanged graph reused 4x",
+    "interleaved_parity": "11/11 bit-exact",
+    "compute_buf_peak_bytes_off": 98304,
+    "compute_buf_peak_bytes_on": 65536,
+    "compute_buf_saved_pct": 33.3
+  },
+  "live_cpu_parity_qwen4_dflash2": {
+    "model": "Qwen4-35B-A3B-Q8_0 + DFlash2-BF16 (16T CPU, c=4096, np=1, T=0)",
+    "log_confirmed": "common_speculative_init_result: draft context shares the target compute buffers",
+    "greedy_parity": "2/2 bit-exact (True)",
+    "draft_acceptance_off": "19/26",
+    "draft_acceptance_on": "19/26",
+    "rss_anon_kb_off": 1072176,
+    "rss_anon_kb_on": 1076004,
+    "cpu_rss_note": "CPU compute buffers are small (~3.7 MiB delta noise); primary target is MI210 VRAM (~0.65-1.8 GiB/server)"
+  },
+  "next_gate": "S1 MI210 HIP graph-capture invalidation guard + live VRAM savings & greedy/acceptance parity receipt to close [x] DF2-DRAFT-SHARED-COMPUTE-BUF-1"
+}

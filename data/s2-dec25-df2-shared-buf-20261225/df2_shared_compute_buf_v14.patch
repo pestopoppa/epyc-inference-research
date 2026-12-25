@@ -1,0 +1,690 @@
+From 93ab7d3c76dc060d58717d36433cec92a7d00ed8 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 25 Dec 2026 01:11:25 +0000
+Subject: [PATCH] sched(spec): safe draft/target compute-buffer sharing with
+ generation invalidation behind LLAMA_SHARE_COMPUTE_BUFFERS
+ (DF2-DRAFT-SHARED-COMPUTE-BUF-1)
+
+---
+ common/speculative.cpp            |   8 ++
+ ggml/include/ggml-alloc.h         |   8 ++
+ ggml/include/ggml-backend.h       |   7 ++
+ ggml/src/ggml-alloc.c             | 166 +++++++++++++++++++++++++++++-
+ ggml/src/ggml-backend.cpp         |  24 +++++
+ include/llama.h                   |   6 ++
+ src/llama-context.cpp             |  85 ++++++++++++++-
+ src/llama-context.h               |  10 ++
+ tests/CMakeLists.txt              |   3 +
+ tests/test-shared-compute-buf.cpp | 154 +++++++++++++++++++++++++++
+ 10 files changed, 465 insertions(+), 6 deletions(-)
+ create mode 100644 tests/test-shared-compute-buf.cpp
+
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 53f7beb96..b90dbf0a2 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -4642,6 +4642,10 @@ common_speculative_init_result::common_speculative_init_result(
+             LOG_ERR("%s: failed to create MTP context\n", __func__);
+             return;
+         }
++        // DF2-DRAFT-SHARED-COMPUTE-BUF-1: no-op unless LLAMA_SHARE_COMPUTE_BUFFERS=1
++        if (ctx_tgt != nullptr && llama_attach_shared_compute_buffers(ctx_dft, ctx_tgt)) {
++            LOG_INF("%s: draft context shares the target compute buffers\n", __func__);
++        }
+ 
+         pimpl->context.reset(ctx_dft);
+     } else if (spec_mtp) {
+@@ -4654,6 +4658,10 @@ common_speculative_init_result::common_speculative_init_result(
+             LOG_ERR("%s: failed to create MTP context\n", __func__);
+             return;
+         }
++        // DF2-DRAFT-SHARED-COMPUTE-BUF-1: no-op unless LLAMA_SHARE_COMPUTE_BUFFERS=1
++        if (ctx_tgt != nullptr && llama_attach_shared_compute_buffers(ctx_dft, ctx_tgt)) {
++            LOG_INF("%s: draft context shares the target compute buffers\n", __func__);
++        }
+ 
+         pimpl->context.reset(ctx_dft);
+     }
+diff --git a/ggml/include/ggml-alloc.h b/ggml/include/ggml-alloc.h
+index a7926a21a..44b5beb95 100644
+--- a/ggml/include/ggml-alloc.h
++++ b/ggml/include/ggml-alloc.h
+@@ -73,6 +73,14 @@ GGML_API bool ggml_gallocr_alloc_graph(ggml_gallocr_t galloc, struct ggml_cgraph
+ 
+ GGML_API size_t ggml_gallocr_get_buffer_size(ggml_gallocr_t galloc, int buffer_id);
+ 
++// DF2-DRAFT-SHARED-COMPUTE-BUF-1: share the compute buffers of src with dst (same buffer types required)
++// the users must never run concurrently; buffers only grow, and every grow bumps a generation counter:
++// tensors allocated under an older generation are stale and their graph must be rebuilt/re-allocated
++GGML_API bool     ggml_gallocr_share_buffers(ggml_gallocr_t dst, ggml_gallocr_t src);
++GGML_API uint64_t ggml_gallocr_get_generation(ggml_gallocr_t galloc);
++GGML_API bool     ggml_gallocr_buffers_stale(ggml_gallocr_t galloc);
++GGML_API bool     ggml_gallocr_is_shared(ggml_gallocr_t galloc);
++
+ // Utils
+ // Create a buffer and allocate all the tensors in a ggml_context
+ // ggml_backend_alloc_ctx_tensors_from_buft_size returns the size of the buffer that would be allocated by ggml_backend_alloc_ctx_tensors_from_buft
+diff --git a/ggml/include/ggml-backend.h b/ggml/include/ggml-backend.h
+index 56c966821..553ac5792 100644
+--- a/ggml/include/ggml-backend.h
++++ b/ggml/include/ggml-backend.h
+@@ -351,6 +351,13 @@ extern "C" {
+     GGML_API ggml_backend_buffer_type_t ggml_backend_sched_get_buffer_type(ggml_backend_sched_t sched, ggml_backend_t backend);
+     GGML_API size_t                     ggml_backend_sched_get_buffer_size(ggml_backend_sched_t sched, ggml_backend_t backend);
+ 
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: dst uses the compute buffers of src (never run both concurrently)
++    // stale == another sharer grew the buffers since this sched's last allocation: rebuild + re-allocate the graph
++    GGML_API bool                 ggml_backend_sched_share_buffers(ggml_backend_sched_t dst, ggml_backend_sched_t src);
++    GGML_API bool                 ggml_backend_sched_buffers_shared(ggml_backend_sched_t sched);
++    GGML_API bool                 ggml_backend_sched_buffers_stale(ggml_backend_sched_t sched);
++    GGML_API uint64_t             ggml_backend_sched_buffers_generation(ggml_backend_sched_t sched);
++
+     GGML_API void                 ggml_backend_sched_set_tensor_backend(ggml_backend_sched_t sched, struct ggml_tensor * node, ggml_backend_t backend);
+     GGML_API ggml_backend_t       ggml_backend_sched_get_tensor_backend(ggml_backend_sched_t sched, struct ggml_tensor * node);
+ 
+diff --git a/ggml/src/ggml-alloc.c b/ggml/src/ggml-alloc.c
+index fa0f095d6..cf73471c5 100644
+--- a/ggml/src/ggml-alloc.c
++++ b/ggml/src/ggml-alloc.c
+@@ -507,8 +507,112 @@ struct ggml_gallocr {
+ 
+     struct leaf_alloc * leaf_allocs; // [n_leafs]
+     int n_leafs;
++
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: compute buffers shared with other allocators (NULL = private)
++    struct ggml_gallocr_pool * pool;
++    uint64_t pool_gen; // pool generation at this allocator's last successful reserve
++};
++
++// a refcounted set of compute buffers shared by allocators that never run concurrently
++// generation is bumped every time a buffer is replaced: tensors allocated before are stale
++struct ggml_gallocr_pool {
++    int n_buffers;
++    ggml_backend_buffer_type_t * bufts; // [n_buffers]
++    struct vbuffer ** buffers;          // [n_buffers]
++    uint64_t generation;
++    int refcount;
+ };
+ 
++static void ggml_gallocr_pool_free_buffers(struct vbuffer ** buffers, int n) {
++    for (int i = 0; i < n; i++) {
++        bool freed = false;
++        for (int j = 0; j < i; j++) {
++            if (buffers[j] == buffers[i]) { freed = true; break; }
++        }
++        if (!freed) {
++            ggml_vbuffer_free(buffers[i]);
++        }
++        buffers[i] = NULL;
++    }
++}
++
++static void ggml_gallocr_pool_sync(ggml_gallocr_t galloc) {
++    if (galloc->pool != NULL) {
++        for (int i = 0; i < galloc->n_buffers; i++) {
++            galloc->buffers[i] = galloc->pool->buffers[i];
++        }
++    }
++}
++
++// allocate a buffer large enough for both the allocator plan and the previous shared buffer
++static struct vbuffer * ggml_vbuffer_alloc_grow(ggml_backend_buffer_type_t buft, const struct ggml_dyn_tallocr * talloc, struct vbuffer * prev) {
++    struct vbuffer * buf = (struct vbuffer *)calloc(1, sizeof(struct vbuffer));
++    if (buf == NULL) {
++        return NULL;
++    }
++    for (int n = 0; n < GGML_VBUFFER_MAX_CHUNKS; n++) {
++        size_t want = n < talloc->n_chunks ? talloc->chunks[n]->max_size : 0;
++        size_t prev_size = prev ? ggml_vbuffer_chunk_size(prev, n) : 0;
++        size_t size = want > prev_size ? want : prev_size;
++        if (n >= talloc->n_chunks && prev_size == 0) {
++            break;
++        }
++        buf->chunks[n] = ggml_backend_buft_alloc_buffer(buft, size);
++        if (buf->chunks[n] == NULL) {
++            ggml_vbuffer_free(buf);
++            return NULL;
++        }
++        ggml_backend_buffer_set_usage(buf->chunks[n], GGML_BACKEND_BUFFER_USAGE_COMPUTE);
++    }
++    return buf;
++}
++
++bool ggml_gallocr_share_buffers(ggml_gallocr_t dst, ggml_gallocr_t src) {
++    if (dst == NULL || src == NULL || dst == src || dst->pool != NULL || dst->n_buffers != src->n_buffers) {
++        return false;
++    }
++    for (int i = 0; i < src->n_buffers; i++) {
++        if (dst->bufts[i] != src->bufts[i]) {
++            return false;
++        }
++    }
++    if (src->pool == NULL) {
++        struct ggml_gallocr_pool * pool = (struct ggml_gallocr_pool *)calloc(1, sizeof(struct ggml_gallocr_pool));
++        GGML_ASSERT(pool != NULL);
++        pool->n_buffers  = src->n_buffers;
++        pool->bufts      = (ggml_backend_buffer_type_t *)calloc(src->n_buffers, sizeof(ggml_backend_buffer_type_t));
++        pool->buffers    = (struct vbuffer **)calloc(src->n_buffers, sizeof(struct vbuffer *));
++        GGML_ASSERT(pool->bufts != NULL && pool->buffers != NULL);
++        for (int i = 0; i < src->n_buffers; i++) {
++            pool->bufts[i]   = src->bufts[i];
++            pool->buffers[i] = src->buffers[i]; // ownership moves to the pool
++        }
++        pool->generation = 1;
++        pool->refcount   = 1;
++        src->pool     = pool;
++        src->pool_gen = pool->generation;
++    }
++    // drop the private buffers of dst: everything it allocated before is stale
++    ggml_gallocr_pool_free_buffers(dst->buffers, dst->n_buffers);
++    dst->pool = src->pool;
++    dst->pool->refcount++;
++    dst->pool_gen = 0;
++    ggml_gallocr_pool_sync(dst);
++    return true;
++}
++
++uint64_t ggml_gallocr_get_generation(ggml_gallocr_t galloc) {
++    return galloc->pool ? galloc->pool->generation : 0;
++}
++
++bool ggml_gallocr_buffers_stale(ggml_gallocr_t galloc) {
++    return galloc->pool != NULL && galloc->pool_gen != galloc->pool->generation;
++}
++
++bool ggml_gallocr_is_shared(ggml_gallocr_t galloc) {
++    return galloc->pool != NULL;
++}
++
+ ggml_gallocr_t ggml_gallocr_new_n(ggml_backend_buffer_type_t * bufts, int n_bufs) {
+     ggml_gallocr_t galloc = (ggml_gallocr_t)calloc(1, sizeof(struct ggml_gallocr));
+     GGML_ASSERT(galloc != NULL);
+@@ -554,6 +658,21 @@ void ggml_gallocr_free(ggml_gallocr_t galloc) {
+         return;
+     }
+ 
++    if (galloc->pool != NULL) {
++        // shared buffers belong to the pool: the last user frees them
++        struct ggml_gallocr_pool * pool = galloc->pool;
++        for (int i = 0; i < galloc->n_buffers; i++) {
++            galloc->buffers[i] = NULL;
++        }
++        if (--pool->refcount == 0) {
++            ggml_gallocr_pool_free_buffers(pool->buffers, pool->n_buffers);
++            free(pool->buffers);
++            free(pool->bufts);
++            free(pool);
++        }
++        galloc->pool = NULL;
++    }
++
+     for (int i = 0; i < galloc->n_buffers; i++) {
+         if (galloc->buffers != NULL) {
+             // skip if already freed
+@@ -983,6 +1102,49 @@ static bool ggml_gallocr_reserve_n_impl(
+         }
+     }
+ 
++    if (galloc->pool != NULL) {
++        // shared buffers: grow only (never shrink below another user's plan), never free on a size query
++        ggml_gallocr_pool_sync(galloc);
++        if (no_alloc) {
++            return true;
++        }
++        struct ggml_gallocr_pool * pool = galloc->pool;
++        for (int i = 0; i < galloc->n_buffers; i++) {
++            bool dup = false;
++            for (int j = 0; j < i; j++) {
++                if (galloc->buf_tallocs[j] == galloc->buf_tallocs[i]) {
++                    galloc->buffers[i] = pool->buffers[i] = galloc->buffers[j];
++                    dup = true;
++                    break;
++                }
++            }
++            if (dup) {
++                continue;
++            }
++            bool realloc = galloc->buffers[i] == NULL;
++            for (int c = 0; c < galloc->buf_tallocs[i]->n_chunks; c++) {
++                size_t cur_chunk_size = galloc->buffers[i] ? ggml_vbuffer_chunk_size(galloc->buffers[i], c) : 0;
++                if (ggml_dyn_tallocr_max_size(galloc->buf_tallocs[i], c) > cur_chunk_size) {
++                    realloc = true;
++                }
++            }
++            if (realloc) {
++                struct vbuffer * prev = galloc->buffers[i];
++                struct vbuffer * buf  = ggml_vbuffer_alloc_grow(galloc->bufts[i], galloc->buf_tallocs[i], prev);
++                // free the previous buffer before failing too: a failed grow leaves the slot empty (the next reserve retries)
++                ggml_vbuffer_free(prev);
++                galloc->buffers[i] = pool->buffers[i] = buf;
++                pool->generation++; // every tensor allocated in prev (by any pool user) is now stale
++                if (buf == NULL) {
++                    GGML_LOG_ERROR("%s: failed to grow shared %s buffer\n", __func__, ggml_backend_buft_name(galloc->bufts[i]));
++                    return false;
++                }
++            }
++        }
++        galloc->pool_gen = pool->generation;
++        return true;
++    }
++
+     // reallocate buffers if needed
+     for (int i = 0; i < galloc->n_buffers; i++) {
+         // if the buffer type is used multiple times, we reuse the same buffer
+@@ -1132,7 +1294,8 @@ static bool ggml_gallocr_needs_realloc(ggml_gallocr_t galloc, struct ggml_cgraph
+ }
+ 
+ bool ggml_gallocr_alloc_graph(ggml_gallocr_t galloc, struct ggml_cgraph * graph) {
+-    if (ggml_gallocr_needs_realloc(galloc, graph)) {
++    ggml_gallocr_pool_sync(galloc);
++    if (ggml_gallocr_buffers_stale(galloc) || ggml_gallocr_needs_realloc(galloc, graph)) {
+         if (galloc->n_buffers == 1) {
+ #ifndef NDEBUG
+             GGML_LOG_DEBUG("%s: reallocating buffers automatically\n", __func__);
+@@ -1182,6 +1345,7 @@ bool ggml_gallocr_alloc_graph(ggml_gallocr_t galloc, struct ggml_cgraph * graph)
+ size_t ggml_gallocr_get_buffer_size(ggml_gallocr_t galloc, int buffer_id) {
+     GGML_ASSERT(buffer_id >= 0 && buffer_id < galloc->n_buffers);
+ 
++    ggml_gallocr_pool_sync(galloc);
+     if (galloc->buffers[buffer_id] == NULL) {
+         return 0;
+     }
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 8c53e04f4..2e3b3313c 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -2393,6 +2393,30 @@ ggml_backend_buffer_type_t ggml_backend_sched_get_buffer_type(ggml_backend_sched
+     return sched->bufts[backend_index];
+ }
+ 
++bool ggml_backend_sched_share_buffers(ggml_backend_sched_t dst, ggml_backend_sched_t src) {
++    GGML_ASSERT(dst && src);
++    if (dst->n_copies > 1 || src->n_copies > 1) {
++        return false; // pipeline parallelism keeps several graph copies in flight
++    }
++    if (!ggml_gallocr_share_buffers(dst->galloc, src->galloc)) {
++        return false;
++    }
++    dst->is_alloc = false;
++    return true;
++}
++
++bool ggml_backend_sched_buffers_shared(ggml_backend_sched_t sched) {
++    return ggml_gallocr_is_shared(sched->galloc);
++}
++
++bool ggml_backend_sched_buffers_stale(ggml_backend_sched_t sched) {
++    return ggml_gallocr_buffers_stale(sched->galloc);
++}
++
++uint64_t ggml_backend_sched_buffers_generation(ggml_backend_sched_t sched) {
++    return ggml_gallocr_get_generation(sched->galloc);
++}
++
+ size_t ggml_backend_sched_get_buffer_size(ggml_backend_sched_t sched, ggml_backend_t backend) {
+     GGML_ASSERT(sched);
+     int backend_index = ggml_backend_sched_backend_id(sched, backend);
+diff --git a/include/llama.h b/include/llama.h
+index 6f5c39b8f..c5cbd7435 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -1244,6 +1244,12 @@ extern "C" {
+     // and is not necessary to call it explicitly in most cases
+     LLAMA_API void llama_synchronize(struct llama_context * ctx);
+ 
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: let child (e.g. a speculative draft context) reuse the compute buffers of
++    // parent (the target). Only active with env LLAMA_SHARE_COMPUTE_BUFFERS=1 (default 0: no-op, returns false).
++    // Both contexts must be used from the same thread (never concurrently) and parent must outlive child.
++    // Refused (false) with pipeline parallelism, LLAMA_GRAPH_CACHE_SLOTS>1 or mismatched buffer types.
++    LLAMA_API bool llama_attach_shared_compute_buffers(struct llama_context * child, struct llama_context * parent);
++
+     // Token logits obtained from the last call to llama_decode()
+     // The logits for which llama_batch.logits[i] != 0 are stored contiguously
+     // in the order they have appeared in the batch.
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 480ac82a5..356df3336 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -669,6 +669,15 @@ static bool llama_device_accept_enabled(); // AK-GAP-1-SAMPLE, defined below
+ static bool llama_lazy_verify_argmax_enabled(); // OPT-195, defined below
+ 
+ llama_context::~llama_context() {
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: unlink; the pool itself is refcounted in ggml-alloc
++    if (share_parent) {
++        share_parent->share_child = nullptr;
++        share_parent = nullptr;
++    }
++    if (share_child) {
++        share_child->share_parent = nullptr;
++        share_child = nullptr;
++    }
+     if (graph_cache_slots > 1) {
+         LLAMA_LOG_INFO("%s: graph cache [OPT-146]: slots = %u, prev reused = %d, cache hits = %d, cache misses = %d\n",
+                 __func__, graph_cache_slots, n_reused, n_graph_cache_hits, n_graph_cache_miss);
+@@ -840,6 +849,18 @@ void llama_context::sched_reserve() {
+     sched.reset(ggml_backend_sched_new(backend_ptrs.data(), backend_buft.data(), backend_ptrs.size(), max_nodes, cparams.pipeline_parallel, cparams.op_offload));
+     ggml_backend_sched_set_copy_callback(sched.get(), sched_copy_experts, this);
+ 
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: a child joins the parent's buffer pool before its worst-case reserve,
++    // so the reserve grows the shared buffers once to max(parent, child)
++    if (share_parent != nullptr) {
++        const bool ok = !cparams.pipeline_parallel && graph_cache_slots <= 1 && share_parent->sched &&
++                        ggml_backend_sched_share_buffers(sched.get(), share_parent->sched.get());
++        if (!ok) {
++            LLAMA_LOG_WARN("%s: LLAMA_SHARE_COMPUTE_BUFFERS: cannot share with the parent context, using private buffers\n", __func__);
++            share_parent->share_child = nullptr;
++            share_parent = nullptr;
++        }
++    }
++
+     llama_memory_context_ptr mctx;
+     if (memory) {
+         LLAMA_LOG_DEBUG("%s: reserving full memory module\n", __func__);
+@@ -2057,6 +2078,13 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         synchronize();
+         logits_lazy_flush();
+     }
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: the peer's work in the shared buffers must be finished before we overwrite them
++    if (share_parent) {
++        share_parent->synchronize();
++    }
++    if (share_child) {
++        share_child->synchronize();
++    }
+     if (getenv("GGML_FUSED_DUMP_GLAYERS") != NULL && ubatch.token != nullptr && ubatch.n_tokens == 1) {
+         fprintf(stderr, "process_ubatch: ubatch.token[0]=%d (0x%x) pos=%lld n_tokens=%lld\n",
+                 ubatch.token[0], (unsigned) ubatch.token[0], (long long) ubatch.pos[0], (long long) ubatch.n_tokens);
+@@ -2093,7 +2121,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         kvq_dump->on_ubatch_begin();
+     }
+ 
+-    if (llama_fused_decode_env_enabled() && !kvq_dump && !cparams.rs_replay /* [RS-REPLAY] fused decode bypasses the replay graph */ && !moe_cache && model.supports_fused_decode() && model.exl3_aux.empty() &&
++    if (llama_fused_decode_env_enabled() && !kvq_dump && !shared_compute_buffers_active() && !cparams.rs_replay /* [RS-REPLAY] fused decode bypasses the replay graph */ && !moe_cache && model.supports_fused_decode() && model.exl3_aux.empty() &&
+             gtype == LLM_GRAPH_TYPE_DEFAULT && !cparams.embeddings_nextn &&
+             ubatch.n_tokens == 1 && ubatch.n_seqs == 1 && ubatch.token != nullptr &&
+             llama_fused_decode_prev_logits_ok(res->get_logits(), model.vocab.n_tokens())) {
+@@ -2174,10 +2202,17 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         gparams.sched = sched.get(); // likewise for the active scheduler
+     }
+ 
+-    if (cache_hit) {
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1: a sharer grew (replaced) the shared buffers since this graph was allocated:
++    // its tensors point into freed memory, so can_reuse is overridden and the graph is rebuilt + re-allocated
++    const bool share_stale = sched && ggml_backend_sched_buffers_stale(sched.get());
++    if (share_stale) {
++        n_share_stale_rebuilds++;
++    }
++
++    if (cache_hit && !share_stale) {
+         ggml_backend_sched_set_eval_callback(sched.get(), cparams.cb_eval, cparams.cb_eval_user_data);
+         n_graph_cache_hits++;
+-    } else if (!graph_reuse_disable &&
++    } else if (!share_stale && !graph_reuse_disable &&
+                ((active_reuse_verdict == 1 && llama_cpu_sched_output_fast()) || res->can_reuse(gparams))) {
+         //LLAMA_LOG_DEBUG("%s: reusing previous graph\n", __func__);
+ 
+@@ -3161,10 +3196,11 @@ int llama_context::decode(const llama_batch & batch_inp) {
+             // rebuild leaves logits_lazy_t pointing at a tensor that no longer has n_outputs rows -> OOB read).
+             // Lazy only when this ubatch is the whole batch, i.e. the LAST (and only) ubatch of the decode.
+             const bool last_ubatch = n_tokens_prev == 0 && (int64_t) ubatch.n_tokens == (int64_t) n_tokens_all;
+-            const bool lazy = llama_device_accept_enabled() && argmax_valid && res->t_argmax != nullptr &&
++            // DF2-DRAFT-SHARED-COMPUTE-BUF-1: no deferred reads from shared buffers (the peer may overwrite them)
++            const bool lazy = !shared_compute_buffers_active() && llama_device_accept_enabled() && argmax_valid && res->t_argmax != nullptr &&
+                               n_outputs_prev == 0 && n_outputs == n_outputs_all && last_ubatch;
+             // OPT-195: same last/only-ubatch guards, no device argmax needed; host-resident logits only
+-            const bool lazy_host = !lazy && llama_lazy_verify_argmax_enabled() && n_outputs > 1 &&
++            const bool lazy_host = !lazy && !shared_compute_buffers_active() && llama_lazy_verify_argmax_enabled() && n_outputs > 1 &&
+                                    n_outputs_prev == 0 && n_outputs == n_outputs_all && last_ubatch &&
+                                    llama_logits_tensor_host_rows(t_logits, n_vocab) &&
+                                    ggml_nrows(t_logits) >= n_outputs;
+@@ -5653,6 +5689,45 @@ void llama_set_warmup(llama_context * ctx, bool warmup) {
+     ctx->set_warmup(warmup);
+ }
+ 
++bool llama_context::shared_compute_buffers_active() const {
++    return sched && ggml_backend_sched_buffers_shared(sched.get());
++}
++
++static bool llama_share_compute_buffers_env() {
++    const char * env = getenv("LLAMA_SHARE_COMPUTE_BUFFERS");
++    return env != nullptr && atoi(env) == 1;
++}
++
++bool llama_context::attach_shared_compute_buffers(llama_context * parent) {
++    if (!llama_share_compute_buffers_env() || parent == nullptr || parent == this ||
++            share_parent || share_child || parent->share_parent || parent->share_child ||
++            cparams.pipeline_parallel || parent->cparams.pipeline_parallel ||
++            graph_cache_slots > 1 || parent->graph_cache_slots > 1 || !parent->sched || sched_catchup || parent->sched_catchup) {
++        return false;
++    }
++    // no deferred reads may survive into the shared buffers
++    synchronize();
++    logits_lazy_flush();
++    parent->synchronize();
++    parent->logits_lazy_flush();
++
++    share_parent = parent;
++    parent->share_child = this;
++    sched_need_reserve = true;
++    sched_reserve(); // re-creates our scheduler inside the parent's pool (or unlinks on failure)
++    const bool ok = share_parent != nullptr && shared_compute_buffers_active();
++    if (ok) {
++        // the parent's graph may now be stale (pool grown): its next ubatch rebuilds it
++        LLAMA_LOG_INFO("%s: LLAMA_SHARE_COMPUTE_BUFFERS=1: sharing compute buffers with the parent context (generation %llu)\n",
++                __func__, (unsigned long long) ggml_backend_sched_buffers_generation(sched.get()));
++    }
++    return ok;
++}
++
++bool llama_attach_shared_compute_buffers(llama_context * child, llama_context * parent) {
++    return child != nullptr && child->attach_shared_compute_buffers(parent);
++}
++
+ void llama_synchronize(llama_context * ctx) {
+     ctx->synchronize();
+ }
+diff --git a/src/llama-context.h b/src/llama-context.h
+index 0f65d4368..efe3d2de4 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -68,6 +68,11 @@ struct llama_context {
+     //   - etc.
+     void sched_reserve();
+ 
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1 (LLAMA_SHARE_COMPUTE_BUFFERS=1): this (child, e.g. a draft context) reuses
++    // the compute buffers of parent; the parent must outlive the child. returns true when sharing is active
++    bool attach_shared_compute_buffers(llama_context * parent);
++    bool shared_compute_buffers_active() const;
++
+     void synchronize();
+ 
+     const llama_model   & get_model()   const;
+@@ -427,6 +432,11 @@ private:
+ 
+     ggml_backend_sched_ptr sched;
+ 
++    // DF2-DRAFT-SHARED-COMPUTE-BUF-1 links (both null unless LLAMA_SHARE_COMPUTE_BUFFERS=1 and attached)
++    llama_context * share_parent = nullptr; // set on the child
++    llama_context * share_child  = nullptr; // set on the parent
++    int64_t n_share_stale_rebuilds = 0;
++
+     bool sched_need_reserve = true;
+ 
+     ggml_backend_t backend_cpu = nullptr;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c683c85f3..7c9180df8 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -751,6 +751,9 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     # Needs non-public ggml{,-backend}-impl.h
+     llama_build_and_test(test-alloc.cpp)
+ 
++    # DF2-DRAFT-SHARED-COMPUTE-BUF-1 parent/child scheduler compute-buffer sharing (LLAMA_SHARE_COMPUTE_BUFFERS)
++    llama_build_and_test(test-shared-compute-buf.cpp)
++
+     # AK-ASM-H13b hc seam fusion planner (host-only header from ggml-cuda; runs on the CPU backend)
+     llama_build_and_test(test-hc-fuse-plan.cpp)
+     # C26-GDN-SUBLAYER planner + C7R buffer-lifetime guard (host-only header from ggml-cuda; runs on CPU)
+diff --git a/tests/test-shared-compute-buf.cpp b/tests/test-shared-compute-buf.cpp
+new file mode 100644
+index 000000000..de28e7ba4
+--- /dev/null
++++ b/tests/test-shared-compute-buf.cpp
+@@ -0,0 +1,154 @@
++// DF2-DRAFT-SHARED-COMPUTE-BUF-1: parent (target) / child (draft) scheduler compute-buffer sharing.
++// Emulates the llama_context reuse protocol: a graph is reused (no rebuild/alloc) unless the scheduler
++// reports its shared buffers as stale (generation bumped by a sharer's grow) -> can_reuse is forced false.
++#include "ggml.h"
++#include "ggml-alloc.h"
++#include "ggml-backend.h"
++#include "ggml-cpu.h"
++#include "llama.h"
++
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++
++static int n_fail = 0;
++#define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); n_fail++; } else { printf("  ok: %s\n", #c); } } while (0)
++
++struct side {
++    ggml_backend_sched_t sched = nullptr;
++    ggml_context * ctx = nullptr;
++    ggml_cgraph * gf = nullptr;
++    ggml_tensor * a = nullptr, * b = nullptr, * out = nullptr;
++    int64_t n = 0;
++    int n_build = 0, n_reuse = 0, n_stale = 0;
++
++    void build(int64_t n_) {
++        if (ctx) ggml_free(ctx);
++        ggml_init_params ip = { ggml_tensor_overhead()*64 + ggml_graph_overhead(), nullptr, true };
++        ctx = ggml_init(ip);
++        n = n_;
++        a = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n); ggml_set_input(a);
++        b = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n); ggml_set_input(b);
++        ggml_tensor * c = ggml_mul(ctx, a, b);
++        ggml_tensor * d = ggml_add(ctx, c, a);
++        ggml_tensor * e = ggml_sqr(ctx, d);
++        ggml_tensor * f = ggml_add(ctx, e, ggml_scale(ctx, c, 0.25f));
++        out = ggml_scale(ctx, f, 0.5f); ggml_set_output(out);
++        gf = ggml_new_graph(ctx);
++        ggml_build_forward_expand(gf, out);
++        ggml_backend_sched_reset(sched);
++        GGML_ASSERT(ggml_backend_sched_alloc_graph(sched, gf));
++        n_build++;
++    }
++
++    // one "ubatch": reuse the previous graph if the size matches and the buffers are not stale
++    std::vector<float> run(int64_t n_, int seed) {
++        const bool stale = ggml_backend_sched_buffers_stale(sched);
++        if (stale) n_stale++;
++        if (gf && n == n_ && !stale) { n_reuse++; } else { build(n_); }
++        std::vector<float> va(n), vb(n), r(n);
++        for (int64_t i = 0; i < n; i++) { va[i] = 0.001f*(float)((i*7 + seed) % 997) - 0.3f; vb[i] = 0.002f*(float)((i*13 + 3*seed) % 503) - 0.5f; }
++        ggml_backend_tensor_set(a, va.data(), 0, n*sizeof(float));
++        ggml_backend_tensor_set(b, vb.data(), 0, n*sizeof(float));
++        GGML_ASSERT(ggml_backend_sched_graph_compute(sched, gf) == GGML_STATUS_SUCCESS);
++        ggml_backend_tensor_get(out, r.data(), 0, n*sizeof(float));
++        return r;
++    }
++    ~side() { if (ctx) ggml_free(ctx); }
++};
++
++static size_t buf_size(ggml_backend_sched_t s, ggml_backend_t be) { return ggml_backend_sched_get_buffer_size(s, be); }
++
++struct step { int who; int64_t n; int seed; }; // who: 0 parent, 1 child
++
++static std::vector<std::vector<float>> run_seq(bool share, ggml_backend_t be_p, ggml_backend_t be_c, const std::vector<step> & seq,
++                                               size_t & bytes, side & P, side & C, bool verbose_checks) {
++    P.sched = ggml_backend_sched_new(&be_p, nullptr, 1, 2048, false, false);
++    C.sched = ggml_backend_sched_new(&be_c, nullptr, 1, 2048, false, false);
++    std::vector<std::vector<float>> outs;
++    // parent allocates first (target context is created before the draft)
++    outs.push_back(P.run(seq[0].n, seq[0].seed));
++    if (share) {
++        CHECK(ggml_backend_sched_share_buffers(C.sched, P.sched));
++        CHECK(ggml_backend_sched_buffers_shared(P.sched) && ggml_backend_sched_buffers_shared(C.sched));
++        CHECK(!ggml_backend_sched_share_buffers(C.sched, P.sched)); // double attach refused
++    }
++    size_t peak = 0;
++    for (size_t i = 1; i < seq.size(); i++) {
++        side & S = seq[i].who == 0 ? P : C;
++        const uint64_t g0 = ggml_backend_sched_buffers_generation(P.sched);
++        const bool p_stale_before = ggml_backend_sched_buffers_stale(P.sched);
++        outs.push_back(S.run(seq[i].n, seq[i].seed));
++        if (share && verbose_checks && seq[i].who == 1 && ggml_backend_sched_buffers_generation(P.sched) != g0) {
++            printf("  child grew the shared buffer at step %zu (gen %llu -> %llu)\n", i,
++                   (unsigned long long) g0, (unsigned long long) ggml_backend_sched_buffers_generation(P.sched));
++            CHECK(!p_stale_before);
++            CHECK(ggml_backend_sched_buffers_stale(P.sched));  // parent's can_reuse must now be forced false
++            CHECK(!ggml_backend_sched_buffers_stale(C.sched));
++        }
++        size_t cur = share ? buf_size(P.sched, be_p) : buf_size(P.sched, be_p) + buf_size(C.sched, be_c);
++        if (cur > peak) peak = cur;
++    }
++    bytes = peak;
++    return outs;
++}
++
++int main() {
++    ggml_backend_t be_p = ggml_backend_cpu_init();
++    ggml_backend_t be_c = ggml_backend_cpu_init();
++    ggml_backend_cpu_set_n_threads(be_p, 2);
++    ggml_backend_cpu_set_n_threads(be_c, 2);
++
++    // interleaved parent -> child -> parent; the child grows past the parent at step 4 (generation bump)
++    const std::vector<step> seq = {
++        {0, 4096, 1}, {1, 1024, 2}, {0, 4096, 3}, {1, 1024, 4}, {1, 8192, 5}, {0, 4096, 6},
++        {1, 8192, 7}, {0, 4096, 8}, {0, 4096, 9}, {1, 1024, 10}, {0, 4096, 11},
++    };
++
++    printf("[1] LLAMA_SHARE_COMPUTE_BUFFERS=0 (private buffers)\n");
++    size_t bytes_off = 0, bytes_on = 0;
++    std::vector<std::vector<float>> off, on;
++    {
++        side P, C;
++        off = run_seq(false, be_p, be_c, seq, bytes_off, P, C, false);
++        CHECK(!ggml_backend_sched_buffers_shared(P.sched) && !ggml_backend_sched_buffers_stale(P.sched));
++        CHECK(ggml_backend_sched_buffers_generation(P.sched) == 0);
++        ggml_backend_sched_free(P.sched); ggml_backend_sched_free(C.sched);
++    }
++    printf("[2] LLAMA_SHARE_COMPUTE_BUFFERS=1 (shared parent/child pool)\n");
++    {
++        side P, C;
++        on = run_seq(true, be_p, be_c, seq, bytes_on, P, C, true);
++        printf("  parent: builds=%d reuses=%d stale-forced=%d | child: builds=%d reuses=%d stale-forced=%d\n",
++               P.n_build, P.n_reuse, P.n_stale, C.n_build, C.n_reuse, C.n_stale);
++        CHECK(P.n_stale >= 1);   // generation invalidation hit the parent's graph reuse
++        CHECK(P.n_reuse >= 1);   // reuse still works when nothing was grown
++        CHECK(buf_size(P.sched, be_p) == buf_size(C.sched, be_c)); // one physical buffer
++        // free order: child after parent (refcounted pool), then a fresh private sched still works
++        ggml_backend_sched_free(P.sched);
++        std::vector<float> r = C.run(1024, 99);
++        CHECK(r.size() == 1024);
++        ggml_backend_sched_free(C.sched);
++    }
++
++    printf("[3] bit-exact parity across %zu interleaved steps\n", seq.size());
++    bool same = off.size() == on.size();
++    for (size_t i = 0; same && i < off.size(); i++) {
++        same = off[i].size() == on[i].size() && memcmp(off[i].data(), on[i].data(), off[i].size()*sizeof(float)) == 0;
++        if (!same) fprintf(stderr, "  mismatch at step %zu\n", i);
++    }
++    CHECK(same);
++
++    printf("[4] compute-buffer bytes: private peak = %zu, shared peak = %zu, saved = %zu (%.1f%%)\n",
++           bytes_off, bytes_on, bytes_off - bytes_on, 100.0*(double)(bytes_off - bytes_on)/(double)bytes_off);
++    CHECK(bytes_on < bytes_off);
++
++    printf("[5] C API gate\n");
++    CHECK(!llama_attach_shared_compute_buffers(nullptr, nullptr));
++
++    ggml_backend_free(be_p);
++    ggml_backend_free(be_c);
++    printf(n_fail == 0 ? "ALL PASS\n" : "FAILED (%d)\n", n_fail);
++    return n_fail == 0 ? 0 : 1;
++}
+-- 
+2.56.0
+
