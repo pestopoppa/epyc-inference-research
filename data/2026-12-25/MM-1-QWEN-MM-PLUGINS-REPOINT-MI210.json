@@ -1,0 +1,227 @@
+{
+  "schema": "epyc.mm1_qwen_mm_plugins_repoint.v1",
+  "row": "MM-1",
+  "date_utc": "2026-12-25T08:52:33.564629+00:00",
+  "repo": "https://github.com/QwenLM/Qwen-MM-Plugins",
+  "head": "c7f2c01b77dffe99368eb521deb932624186d9aa",
+  "security_review": {
+    "repo": "QwenLM/Qwen-MM-Plugins",
+    "head": "c7f2c01b77dffe99368eb521deb932624186d9aa",
+    "verdict": "PASS-with-notes (no injection/exfil/unsafe shell found in reviewed files; targeted review, not exhaustive)",
+    "reviewed": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "install.sh (grep)",
+      "api/.mcp.json",
+      "api/skill/SKILL.md",
+      "core/skill/SKILL.md",
+      "src/shared/api_openai.py",
+      "src/shared/env.py",
+      "api vl/{vision_chat,ocr,grounding}.py"
+    ],
+    "notes": [
+      "Default endpoint https://dashscope.aliyuncs.com/compatible-mode/v1, model qwen3.7-plus; pass base_url+model for local llama-server",
+      "Key guard: DASHSCOPE_API_KEY sent only if URL origin == DASHSCOPE_BASE_URL origin; explicit local base_url gets 'EMPTY'",
+      "Config default ~/.qwen-mm-plugins; QWEN_MM_CONFIG_DIR overrides",
+      "install.sh writes home dir and curl|sh installs uv: DO NOT RUN",
+      "Serper lives in separate search package (issue #7 separation present on HEAD)",
+      "api .mcp.json pins tag qwen-mm-plugins-api-v1.4.0, not @main; editable local install avoids it",
+      "Large local images upload to DashScope temp OSS only for DashScope endpoints; dry_run avoids network",
+      "core renderers (subprocess use) not audited; not needed for api tools"
+    ]
+  },
+  "server": {
+    "binary": "/mnt/raid0/llm/tmp/s1_builds/v14_super_hip/bin/llama-server",
+    "version": "v14@3be46ad2a (build 11551)",
+    "model": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+    "mmproj": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/mmproj-Qwen3-VL-30B-A3B-Instruct-F16.gguf",
+    "hip_device": 0,
+    "port": 18325,
+    "vram_mib": 20488.0,
+    "kfd_procs": 3
+  },
+  "env_repoint": {
+    "DASHSCOPE_BASE_URL": "http://127.0.0.1:18325/v1",
+    "DASHSCOPE_API_KEY_set": false,
+    "QWEN_MM_CONFIG_DIR": "/mnt/raid0/llm/tmp/s1_mm1/cfg",
+    "home_qwen_mm_plugins_created": false,
+    "resolved_base_url": "http://127.0.0.1:18325/v1",
+    "resolved_api_key": "EMPTY",
+    "resolved_default_model": "qwen3.7-plus"
+  },
+  "tool_verdicts": {
+    "vision_chat": {
+      "status": "works",
+      "failing_call": null,
+      "notes": "Works cleanly via env-only DASHSCOPE_BASE_URL repoint with no API key (resolves key='EMPTY', default model='qwen3.7-plus' accepted by llama-server); vl_high_resolution_images optional_extra_body handled cleanly."
+    },
+    "ocr": {
+      "status": "works",
+      "failing_call": null,
+      "notes": "Works cleanly via env-only repoint with no API key on both synthetic and real ocrbench images; default prompt is Chinese (extracted English text accurately anyway; explicit English prompt also works)."
+    },
+    "grounding": {
+      "status": "works",
+      "failing_call": null,
+      "synthetic_detections_count": 3,
+      "chartqa_detections_count": 2,
+      "notes": "Sends optional_extra_body={'enable_thinking': False} (droppable on 400/422) and Chinese JSON bbox_2d (0-1000) prompt; return_img=True draws annotated boxes locally via PIL."
+    }
+  },
+  "cases": [
+    {
+      "case_id": "vc_dry_run",
+      "tool": "vision_chat",
+      "args": {
+        "images": [
+          "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png"
+        ],
+        "text": "List the shapes.",
+        "dry_run": true
+      },
+      "wall_s": 0.002,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "{\n  \"base_url\": \"http://127.0.0.1:18325/v1\",\n  \"request\": {\n    \"model\": \"qwen3.7-plus\",\n    \"messages\": [\n      {\n        \"role\": \"user\",\n        \"content\": [\n          {\n            \"type\": \"image_url\",\n            \"image_url\": {\n              \"url\": \"<base64 image, 6482 chars>\"\n            }\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"List the shapes.\"\n          }\n        ]\n      }\n    ],\n    \"max_tokens\": 2048\n  }\n}"
+    },
+    {
+      "case_id": "vc_synthetic_env_only",
+      "tool": "vision_chat",
+      "args": {
+        "images": [
+          "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png"
+        ],
+        "text": "Read the exact text in this image and list the colored shapes concisely.",
+        "temperature": 0.0,
+        "max_tokens": 256
+      },
+      "wall_s": 1.285,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "{\n  \"id\": \"chatcmpl-TnKyDY7D2kqzg1vaTKNnUMn1W3Hyix8L\",\n  \"choices\": [\n    {\n      \"finish_reason\": \"stop\",\n      \"index\": 0,\n      \"logprobs\": null,\n      \"message\": {\n        \"content\": \"INVOICE 4821 TOTAL 129.50 USD\\nRed rectangle, blue circle, green triangle\",\n        \"refusal\": null,\n        \"role\": \"assistant\",\n        \"annotations\": null,\n        \"audio\": null,\n        \"function_call\": null,\n        \"tool_calls\": null\n      }\n    }\n  ],\n  \"created\": 1798188746,\n  \"model\": \"/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf\",\n  \"object\": \"chat.completion\",\n  \"service_tier\": null,\n  \"system_fingerprint\": \"b11551-3be46ad2a\",\n  \"usage\": {\n    \"completion_tokens\": 26,\n    \"prompt_tokens\": 286,\n    \"total_tokens\": 312,\n    \"completion_tokens_details\": null,\n    \"prompt_tokens_details\": {\n      \"audio_tokens\": null,\n      \"cached_tokens\": 0\n    }\n  },\n  \"timings\": {\n    \"cache_n\": 0,\n    \"prompt_n\": 286,\n    \"prompt_ms\": 326.859"
+    },
+    {
+      "case_id": "vc_chartqa_env_only",
+      "tool": "vision_chat",
+      "args": {
+        "images": [
+          "/workspace/repos/epyc-orchestrator/benchmarks/images/vl/chartqa/chart_test_0000.png"
+        ],
+        "text": "Describe what this chart shows and state the largest value.",
+        "temperature": 0.0,
+        "max_tokens": 256
+      },
+      "wall_s": 2.17,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "{\n  \"id\": \"chatcmpl-ly4IgxIZ4wXoAxrxGNpQbRpn7Ni0xU7E\",\n  \"choices\": [\n    {\n      \"finish_reason\": \"length\",\n      \"index\": 0,\n      \"logprobs\": null,\n      \"message\": {\n        \"content\": \"This bar chart, titled \\\"Long-term price index in food commodities, 1850-2015, World, 1934,\\\" displays the price index for various food commodities. The index is measured relative to real prices in 1900, which is set as the baseline of 100. The data covers the period from 1850 to 2015, with the prices being measured in the year 1934.\\n\\nThe chart shows the relative price of each commodity in 1934 compared to its price in 1900. A value greater than 100 indicates that the price in 1934 was higher than in 1900, while a value less than 100 indicates a lower price.\\n\\nThe commodities are listed in descending order of their price index in 1934. The values are as follows:\\n- Lamb: 103.7\\n- Corn: 103.13\\n- Barley: 102.46\\n- Rye: 87.37\\n- Beef: 85.27\\n- Wheat: 83.73\",\n        \"refusal\": null,\n        \"role\":"
+    },
+    {
+      "case_id": "vc_hires_hint_fallback",
+      "tool": "vision_chat",
+      "args": {
+        "images": [
+          "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png"
+        ],
+        "text": "What is the invoice number?",
+        "temperature": 0.0,
+        "max_tokens": 128,
+        "vl_high_resolution_images": true
+      },
+      "wall_s": 0.469,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "{\n  \"id\": \"chatcmpl-lCe4lwFfZJenpRcKJuztog1xnybH0bV6\",\n  \"choices\": [\n    {\n      \"finish_reason\": \"stop\",\n      \"index\": 0,\n      \"logprobs\": null,\n      \"message\": {\n        \"content\": \"Based on the image provided, the invoice number is located in the top-left corner of the document.\\n\\nThe text in that area reads:\\n`INVOICE 4821 TOTAL 129.50 USD`\\n\\nTherefore, the invoice number is **4821**.\",\n        \"refusal\": null,\n        \"role\": \"assistant\",\n        \"annotations\": null,\n        \"audio\": null,\n        \"function_call\": null,\n        \"tool_calls\": null\n      }\n    }\n  ],\n  \"created\": 1798188749,\n  \"model\": \"/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf\",\n  \"object\": \"chat.completion\",\n  \"service_tier\": null,\n  \"system_fingerprint\": \"b11551-3be46ad2a\",\n  \"usage\": {\n    \"completion_tokens\": 59,\n    \"prompt_tokens\": 276,\n    \"total_tokens\": 335,\n    \"completion_tokens_details\": null,\n    \"prompt_tokens_details\": {\n      "
+    },
+    {
+      "case_id": "ocr_synthetic_default_prompt",
+      "tool": "ocr",
+      "args": {
+        "image_path": "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png"
+      },
+      "wall_s": 0.186,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "INVOICE 4821 TOTAL 129.50 USD"
+    },
+    {
+      "case_id": "ocr_synthetic_en_prompt",
+      "tool": "ocr",
+      "args": {
+        "image_path": "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png",
+        "prompt": "Extract all visible text verbatim."
+      },
+      "wall_s": 0.163,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "INVOICE 4821 TOTAL 129.50 USD"
+    },
+    {
+      "case_id": "ocr_ocrbench_default_prompt",
+      "tool": "ocr",
+      "args": {
+        "image_path": "/workspace/repos/epyc-orchestrator/benchmarks/images/vl/ocrbench/ocr_0000.png"
+      },
+      "wall_s": 0.142,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "Centric"
+    },
+    {
+      "case_id": "ocr_ocrbench_en_prompt",
+      "tool": "ocr",
+      "args": {
+        "image_path": "/workspace/repos/epyc-orchestrator/benchmarks/images/vl/ocrbench/ocr_0000.png",
+        "prompt": "Extract all visible text verbatim."
+      },
+      "wall_s": 0.062,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "Centric"
+    },
+    {
+      "case_id": "ground_synthetic_shapes",
+      "tool": "grounding",
+      "args": {
+        "image_path": "/mnt/raid0/llm/tmp/s1_mm1/synthetic_test.png",
+        "prompt": "the red rectangle, the blue ellipse, and the green triangle",
+        "return_img": true
+      },
+      "wall_s": 1.151,
+      "is_error": false,
+      "n_blocks": 2,
+      "n_image_blocks": 1,
+      "response_preview": "{\n  \"image\": \"synthetic_test.png\",\n  \"image_size\": {\n    \"width\": 640,\n    \"height\": 400\n  },\n  \"detections\": [\n    {\n      \"label\": \"the red rectangle\",\n      \"bbox_pixel\": [\n        56,\n        103,\n        220,\n        219\n      ],\n      \"bbox_normalized\": [\n        88,\n        258,\n        343,\n        548\n      ]\n    },\n    {\n      \"label\": \"the blue ellipse\",\n      \"bbox_pixel\": [\n        297,\n        120,\n        439,\n        259\n      ],\n      \"bbox_normalized\": [\n        464,\n        300,\n        686,\n        648\n      ]\n    },\n    {\n      \"label\": \"the green triangle\",\n      \"bbox_pixel\": [\n        493,\n        198,\n        580,\n        298\n      ],\n      \"bbox_normalized\": [\n        770,\n        496,\n        907,\n        744\n      ]\n    }\n  ],\n  \"raw_response\": \"```json\\n[\\n\\t{\\\"label\\\": \\\"the red rectangle\\\", \\\"bbox_2d\\\": [88, 258, 343, 548]}, \\n\\t{\\\"label\\\": \\\"the blue ellipse\\\", \\\"bbox_2d\\\": [464, 300, 686, 648]}, \\n\\t{\\\"label\\\": \\\"the green triangle\\\", \\\"bbox_2d\\\": [770,"
+    },
+    {
+      "case_id": "ground_chartqa_title_bars",
+      "tool": "grounding",
+      "args": {
+        "image_path": "/workspace/repos/epyc-orchestrator/benchmarks/images/vl/chartqa/chart_test_0000.png",
+        "prompt": "the chart title and the plot area",
+        "return_img": false
+      },
+      "wall_s": 0.676,
+      "is_error": false,
+      "n_blocks": 1,
+      "n_image_blocks": 0,
+      "response_preview": "{\n  \"image\": \"chart_test_0000.png\",\n  \"image_size\": {\n    \"width\": 850,\n    \"height\": 600\n  },\n  \"detections\": [\n    {\n      \"label\": \"the chart title\",\n      \"bbox_pixel\": [\n        10,\n        7,\n        754,\n        47\n      ],\n      \"bbox_normalized\": [\n        12,\n        12,\n        887,\n        79\n      ]\n    },\n    {\n      \"label\": \"the plot area\",\n      \"bbox_pixel\": [\n        11,\n        70,\n        830,\n        543\n      ],\n      \"bbox_normalized\": [\n        13,\n        116,\n        976,\n        905\n      ]\n    }\n  ],\n  \"raw_response\": \"```json\\n[\\n\\t{\\\"label\\\": \\\"the chart title\\\", \\\"bbox_2d\\\": [12, 12, 887, 79]},\\n\\t{\\\"label\\\": \\\"the plot area\\\", \\\"bbox_2d\\\": [13, 116, 976, 905]}\\n]\\n```\"\n}"
+    }
+  ],
+  "other_repo_tools_audit": {
+    "issue_7_serper_separation": "LANDED on HEAD c7f2c01b: Serper moved to separate search package; api/vl/{vision_chat,ocr,grounding} have zero Serper or cloud-only calls for normal inline images (<10 MB base64).",
+    "cloud_bound_paths_identified": [
+      "api/dashscope native-REST tools (image/video generation via api_dashscope.py) are DashScope cloud-bound.",
+      "Oversized local images (>10 MB base64) attempt DashScope temporary OSS upload only when dashscope_upload.is_available(base_url, api_key) is True (False for local loopback + key='EMPTY', so falls back to inline)."
+    ],
+    "manifest_pin_check": "src/capabilities/api/.mcp.json pins tag qwen-mm-plugins-api-v1.4.0; local editable install used with zero home-dir mutation."
+  }
+}
