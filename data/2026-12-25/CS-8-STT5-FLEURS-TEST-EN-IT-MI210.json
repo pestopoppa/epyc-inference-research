@@ -1,0 +1,352 @@
+{
+  "schema": "epyc.cs8_stt5.fleurs_test_en_it.mi210.v1",
+  "row": "CS-8.STT5 (held-out FLEURS test en_us + it_it once-touched)",
+  "date_utc": "2026-12-25T12:31:04Z",
+  "datasets": {
+    "en_us": {
+      "n": 647,
+      "audio_s": 6387.9
+    },
+    "it_it": {
+      "n": 865,
+      "audio_s": 12676.3
+    }
+  },
+  "arms": {
+    "whisper_turbo_forced": {
+      "wer": {
+        "en_us": 6.181,
+        "it_it": 2.977
+      },
+      "ci95_wer": {
+        "en_us": [
+          5.64,
+          6.753
+        ],
+        "it_it": [
+          2.648,
+          3.327
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": null,
+        "it_it": null
+      },
+      "empty": {
+        "en_us": 0,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.0164,
+        "it_it": 0.0144
+      },
+      "vram_mib": {
+        "en_us": 2490.0,
+        "it_it": 2490.0
+      },
+      "decision": null
+    },
+    "whisper_turbo_auto": {
+      "wer": {
+        "en_us": 6.181,
+        "it_it": 2.977
+      },
+      "ci95_wer": {
+        "en_us": [
+          5.64,
+          6.753
+        ],
+        "it_it": [
+          2.648,
+          3.327
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          0.0,
+          0.0
+        ],
+        "it_it": [
+          0.0,
+          0.0
+        ]
+      },
+      "empty": {
+        "en_us": 0,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.0249,
+        "it_it": 0.0207
+      },
+      "vram_mib": {
+        "en_us": 2492.0,
+        "it_it": 2492.0
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.0,
+            0.0
+          ],
+          "it": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "parakeet_v3_q8_tc": {
+      "wer": {
+        "en_us": 6.692,
+        "it_it": 3.348
+      },
+      "ci95_wer": {
+        "en_us": [
+          6.12,
+          7.293
+        ],
+        "it_it": [
+          2.999,
+          3.704
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          0.18182899061509986,
+          0.863786521949705
+        ],
+        "it_it": [
+          0.11152258648934936,
+          0.6292166292047406
+        ]
+      },
+      "empty": {
+        "en_us": 0,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.012,
+        "it_it": 0.0099
+      },
+      "vram_mib": {
+        "en_us": 1316.6,
+        "it_it": 1554.7
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.182,
+            0.864
+          ],
+          "it": [
+            0.112,
+            0.629
+          ]
+        }
+      }
+    },
+    "parakeet_v3_f16_tc": {
+      "wer": {
+        "en_us": 6.678,
+        "it_it": 3.363
+      },
+      "ci95_wer": {
+        "en_us": [
+          6.105,
+          7.279
+        ],
+        "it_it": [
+          3.015,
+          3.716
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          0.16862410364797498,
+          0.854587814368064
+        ],
+        "it_it": [
+          0.13355260963758495,
+          0.6452184504394927
+        ]
+      },
+      "empty": {
+        "en_us": 0,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.0113,
+        "it_it": 0.01
+      },
+      "vram_mib": {
+        "en_us": 1688.7,
+        "it_it": 1802.0
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.169,
+            0.855
+          ],
+          "it": [
+            0.134,
+            0.645
+          ]
+        }
+      }
+    },
+    "parakeet_v3_f16_crisp": {
+      "wer": {
+        "en_us": 6.692,
+        "it_it": 3.353
+      },
+      "ci95_wer": {
+        "en_us": [
+          6.124,
+          7.305
+        ],
+        "it_it": [
+          3.003,
+          3.709
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          0.17253874294830468,
+          0.8566937266101786
+        ],
+        "it_it": [
+          0.1146930723412828,
+          0.642012432869533
+        ]
+      },
+      "empty": {
+        "en_us": 0,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.0196,
+        "it_it": 0.0157
+      },
+      "vram_mib": {
+        "en_us": 2840.3,
+        "it_it": 3122.3
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            0.173,
+            0.857
+          ],
+          "it": [
+            0.115,
+            0.642
+          ]
+        }
+      }
+    },
+    "parakeet_unified_en_q8_tc": {
+      "wer": {
+        "en_us": 5.946
+      },
+      "ci95_wer": {
+        "en_us": [
+          5.391,
+          6.516
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          -0.5500890963304493,
+          0.07585853910720604
+        ]
+      },
+      "empty": {
+        "en_us": 0
+      },
+      "rtf": {
+        "en_us": 0.0103
+      },
+      "vram_mib": {
+        "en_us": 1246.6
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": true,
+        "ci": {
+          "en": [
+            -0.55,
+            0.076
+          ]
+        }
+      }
+    },
+    "nemotron35_q8_tc_r13": {
+      "wer": {
+        "en_us": 11.574,
+        "it_it": 6.2
+      },
+      "ci95_wer": {
+        "en_us": [
+          10.563,
+          12.68
+        ],
+        "it_it": [
+          5.664,
+          6.763
+        ]
+      },
+      "delta_vs_base_pp": {
+        "en_us": [
+          4.502663009183271,
+          6.371637080683702
+        ],
+        "it_it": [
+          2.773681832605105,
+          3.6749473726710065
+        ]
+      },
+      "empty": {
+        "en_us": 2,
+        "it_it": 0
+      },
+      "rtf": {
+        "en_us": 0.0225,
+        "it_it": 0.0171
+      },
+      "vram_mib": {
+        "en_us": 1290.6,
+        "it_it": 1340.6
+      },
+      "decision": {
+        "advances": false,
+        "upper_lt0_en_or_it": false,
+        "no_gate_lang_lower_gt_1pp": false,
+        "ci": {
+          "en": [
+            4.503,
+            6.372
+          ],
+          "it": [
+            2.774,
+            3.675
+          ]
+        }
+      }
+    }
+  }
+}
