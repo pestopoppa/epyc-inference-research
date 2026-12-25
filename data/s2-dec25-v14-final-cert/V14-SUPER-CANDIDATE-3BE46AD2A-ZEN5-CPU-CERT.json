@@ -1,0 +1,59 @@
+{
+  "schema": "epyc.v14.cpu_cert_receipt.v1",
+  "date": "2026-12-25",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "fork/experimental/v14-super-candidate-20261225",
+  "commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "commit_short": "3be46ad2a",
+  "hardware_partition": "AMD EPYC 9655 Node 1 cores 24-31 (HIP_VISIBLE_DEVICES=-1; 48-95 and GPUs untouched)",
+  "build_flags": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "GGML_HIP": "OFF",
+    "GGML_CUDA": "OFF",
+    "GGML_IQK_FLASH_ATTENTION": "ON",
+    "LLAMA_LLGUIDANCE": "ON",
+    "LLAMA_LLGUIDANCE_SOURCE_DIR": "/mnt/raid0/llm/kernels/inputs/llguidance-v1.0.1-d795912/src",
+    "march": "znver5"
+  },
+  "llguidance_check": {
+    "libllama_common_llg_symbols": 46,
+    "test_grammar_llguidance": "PASS"
+  },
+  "unit_suites": {
+    "total_passed": 16,
+    "total_failed": 0,
+    "test-hc-mixes-q8-fused": "PASS (224/224 ok, worst_rel=0.001081)",
+    "test-moer-extract": "PASS (sched_splits=1, nan=0, extract_us=4.0)",
+    "test-tinyblas-n67-parity": "PASS (6720/6720, 2326320 floats memcmp=0)",
+    "test-rope-1m-precision-cpu": "PASS (312/312, fp64 worst=3.866e-7 <= 1e-5)",
+    "test-q10-iqk-bench": "PASS (worst_nmse=7.915e-14, 2.11x-3.25x)",
+    "test-shared-compute-buf": "PASS (33.3% compute buffer saved)",
+    "test-df2-compact-vocab": "PASS (0.0 max_abs_err across f16/bf16/q4_K/q6_K/f32)",
+    "test-moe-cache-swiglu-order": "PASS",
+    "test-gdn-kvbuffer-cpu": "PASS (0 failures, 12.29x round speedup, 7.25x state savings)",
+    "test-kv-cache-dsv4-interleave": "PASS (q8_0+f16, max|d|=0)",
+    "test-chat": "PASS",
+    "test-muse-glimmer-phasea": "PASS",
+    "test-lever-registry": "PASS (358 registered levers, ids 0..357)",
+    "test-kpf-rs1-state-hash --ns-selftest": "PASS",
+    "test-recurrent-state-rollback": "PASS (ns_pad 160/160, 0 failures)",
+    "test-grammar-llguidance": "PASS"
+  },
+  "test_backend_ops_cpu": {
+    "GET_ROWS": "121/121",
+    "ROPE": "448/448",
+    "MUL_MAT": "2044/2044",
+    "MUL_MAT_ID": "1087/1087",
+    "FLASH_ATTN_EXT": "6116/6116",
+    "SSM_CONV": "66/66",
+    "GATED_DELTA_NET": "329/329",
+    "total_ops_passed": 10211,
+    "total_ops_failed": 0
+  },
+  "live_smoke_4t": {
+    "model": "Qwen3-0.6B-Q2_K.gguf",
+    "pp128_tok_s": 615.82,
+    "tg32_tok_s": 140.37
+  },
+  "verdict": "CERTIFIED_PASS_ZEN5_CPU_AND_LLGUIDANCE"
+}
