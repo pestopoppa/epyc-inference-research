@@ -1,0 +1,2108 @@
+{
+  "task_id": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1",
+  "stage": 1,
+  "verdict": "DROP",
+  "status": "complete",
+  "thresholds": {
+    "mean_kld_nats": 0.1,
+    "coder_net_losses": 1,
+    "general_net_losses": 3
+  },
+  "run_directory": "/content/q38fn_work/run-20261225T083558Z",
+  "comparison": "Matched nominal 3.5 transformer bpw; compares released artifacts with distinct allocations.",
+  "host_shard_policy": "Required GGUF split, shared on disk, CPU tensor override and lazy mmap",
+  "backend": {
+    "upstream": "https://github.com/ggml-org/llama.cpp.git",
+    "revision": "0fd7adf8e96a15903f4d77e452b23c9eddfe1151",
+    "threads": 8,
+    "gpu_layers": 999,
+    "build": "CUDA",
+    "server_sha256": "08a85533977cc8138cefc889343d9184e19c4b616cb8ff4c43e5155b25a03061",
+    "probe_sha256": "8b95661b4c7885f79c62be1331a6bf4206c486c60813fdf30cc222a2416cd778"
+  },
+  "selection_salt": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1/stage1/v1",
+  "inference": {
+    "temperature": 0.0,
+    "seed": 0,
+    "context": 2048
+  },
+  "datasets": {
+    "humaneval": {
+      "url": "https://huggingface.co/datasets/openai/openai_humaneval/resolve/7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544/openai_humaneval/test-00000-of-00001.parquet",
+      "sha256": "2f2871a15fbc95b6c683043359f4ed8e144c5a1c4f24f25f66bc51f598dfcfb6",
+      "rows": [
+        138,
+        93,
+        3,
+        139,
+        140,
+        103,
+        120,
+        75,
+        6,
+        131,
+        150,
+        25,
+        14,
+        161,
+        159,
+        154,
+        153,
+        49,
+        60,
+        102,
+        57,
+        23,
+        51,
+        141,
+        136,
+        160,
+        16,
+        95,
+        54,
+        38
+      ]
+    },
+    "mmlu": {
+      "url": "https://huggingface.co/datasets/cais/mmlu/resolve/c30699e8356da336a370243923dbaf21066bb9fe/all/test-00000-of-00001.parquet",
+      "sha256": "74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7",
+      "rows": [
+        9191,
+        13182,
+        8959,
+        4456,
+        8445,
+        3782,
+        431,
+        8723,
+        9118,
+        13622,
+        5057,
+        11267,
+        13512,
+        8472,
+        2497
+      ]
+    },
+    "gsm8k": {
+      "url": "https://huggingface.co/datasets/openai/gsm8k/resolve/740312add88f781978c0658806c59bc2815b9866/main/test-00000-of-00001.parquet",
+      "sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+      "rows": [
+        319,
+        552,
+        199,
+        1228,
+        4,
+        503,
+        1030,
+        557,
+        109,
+        226,
+        370,
+        1226,
+        869,
+        420,
+        539
+      ]
+    }
+  },
+  "models": {
+    "unpruned": {
+      "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+      "revision": "c3e6af47c7b11706ce9e81bf93044468c696c2aa",
+      "rung": "IQ3_S",
+      "experts": 512,
+      "core_bytes": 54817524224,
+      "core_sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3",
+      "core_file": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "host_file": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
+      "host_bytes": 28800138432,
+      "host_sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113",
+      "total_bytes": 83617662656,
+      "core_url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/c3e6af47c7b11706ce9e81bf93044468c696c2aa/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "host_url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/c3e6af47c7b11706ce9e81bf93044468c696c2aa/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
+      "architecture": "qwen4exp",
+      "tokenizer_sha256": "b6937cf7a79a04d3dea556b444988e3040326903cf84927d040b24386fcc91c2",
+      "active_experts": 10,
+      "core_type_counts": {
+        "Q6_K": 129,
+        "BF16": 484,
+        "F32": 292,
+        "IQ4_XS": 45,
+        "Q4_K": 47,
+        "IQ4_NL": 86,
+        "IQ3_XXS": 34,
+        "Q5_K": 35,
+        "Q2_0": 9,
+        "IQ2_S": 40,
+        "F16": 1,
+        "IQ3_S": 20,
+        "Q8_0": 1
+      },
+      "host_type_counts": {
+        "IQ4_NL": 1
+      },
+      "host_tensor_shape": [
+        160,
+        320001536
+      ],
+      "expert_types_by_layer": {
+        "0": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "1": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "2": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "3": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "4": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "5": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "6": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "7": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "8": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "9": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "10": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "11": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "12": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "13": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "14": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "15": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "16": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "17": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "18": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "19": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "20": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "21": {
+          "down": "Q2_0",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "22": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "23": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "24": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "25": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "26": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "27": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "28": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "29": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "30": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "31": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "32": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "33": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "34": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "35": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "36": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "37": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "38": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "39": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "40": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "41": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "42": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "43": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "44": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "45": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "46": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "47": {
+          "down": "IQ4_NL",
+          "gate": "IQ4_XS",
+          "up": "IQ4_XS"
+        }
+      }
+    },
+    "pruned": {
+      "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF",
+      "revision": "9f47b00b7e93105076cd26ec6bb67c5c2db96d04",
+      "rung": "IQ1_M",
+      "experts": 256,
+      "core_bytes": 29608446496,
+      "core_sha256": "bfa3644db4adfff072fc946c20994f2909d2cf89879d83f80a4c811d4016c211",
+      "core_file": "IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.gguf",
+      "host_file": "IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf",
+      "host_bytes": 28800138432,
+      "host_sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113",
+      "total_bytes": 58408584928,
+      "core_url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF/resolve/9f47b00b7e93105076cd26ec6bb67c5c2db96d04/IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.gguf",
+      "host_url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF/resolve/9f47b00b7e93105076cd26ec6bb67c5c2db96d04/IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf",
+      "architecture": "qwen4exp",
+      "tokenizer_sha256": "b6937cf7a79a04d3dea556b444988e3040326903cf84927d040b24386fcc91c2",
+      "active_experts": 10,
+      "core_type_counts": {
+        "Q6_K": 129,
+        "BF16": 484,
+        "F32": 292,
+        "IQ4_XS": 45,
+        "Q4_K": 47,
+        "IQ4_NL": 86,
+        "IQ3_XXS": 34,
+        "Q5_K": 35,
+        "Q2_0": 9,
+        "IQ2_S": 40,
+        "F16": 1,
+        "IQ3_S": 20,
+        "Q8_0": 1
+      },
+      "host_type_counts": {
+        "IQ4_NL": 1
+      },
+      "host_tensor_shape": [
+        160,
+        320001536
+      ],
+      "expert_types_by_layer": {
+        "0": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "1": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "2": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "3": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "4": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "5": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "6": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "7": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "8": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "9": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "10": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "11": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "12": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "13": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "14": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "15": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "16": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "17": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "18": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "19": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "20": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "21": {
+          "down": "Q2_0",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "22": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "23": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "24": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "25": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "26": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "27": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "28": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "29": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "30": {
+          "down": "Q2_0",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "31": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "32": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "33": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "34": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "35": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "36": {
+          "down": "Q2_0",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "37": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "38": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "39": {
+          "down": "IQ4_NL",
+          "gate": "IQ2_S",
+          "up": "IQ2_S"
+        },
+        "40": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "41": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "42": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "43": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "44": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "45": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_S",
+          "up": "IQ3_S"
+        },
+        "46": {
+          "down": "IQ4_NL",
+          "gate": "IQ3_XXS",
+          "up": "IQ3_XXS"
+        },
+        "47": {
+          "down": "IQ4_NL",
+          "gate": "IQ4_XS",
+          "up": "IQ4_XS"
+        }
+      }
+    }
+  },
+  "stdlib_holdout": {
+    "bisect": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/bisect.py",
+      "sha256": "f1cf7b85fc36b5da249813fc5ab97d9464f8cc1bc817f7146206fa2713e35999"
+    },
+    "copy": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/copy.py",
+      "sha256": "15154fde290d6e65b5007905689a47a9a5a724822c5e06eec35d9ffbb2a3aa69"
+    },
+    "difflib": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/difflib.py",
+      "sha256": "000f99f04cf8fd967753ed9929be6d5025e006437e0ef19b65e3303072538b74"
+    },
+    "fractions": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/fractions.py",
+      "sha256": "7a95f1c506c9ac4b2277df5f2bdd9d61cc67b520c45021a5a961939770221ef6"
+    },
+    "graphlib": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/graphlib.py",
+      "sha256": "1cfcffd2270ce6b96f300671a88932a3873438d7eb74004431852439fcdd976a"
+    },
+    "heapq": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/heapq.py",
+      "sha256": "f2d644de141a488db66fc13608a794ef5f2d33162299f6751ea92c3cb0b4c9ea"
+    },
+    "pathlib/__init__": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/pathlib/__init__.py",
+      "sha256": "042a4d0a5e1ef66778daa86dc269af205bd42d06e793e53d8b99dff4c45928ca"
+    },
+    "statistics": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/statistics.py",
+      "sha256": "b7558385a2005432c0ae74a222866316bf4f9c3ed448555659e7014b1077173a"
+    }
+  },
+  "distribution": {
+    "reload_order": [
+      "unpruned",
+      "pruned",
+      "unpruned",
+      "pruned"
+    ],
+    "aa_ceiling_nats": 0.0001,
+    "aa": {
+      "unpruned": {
+        "max_kld": 0.0,
+        "bit_exact": true
+      },
+      "pruned": {
+        "max_kld": 0.0,
+        "bit_exact": true
+      }
+    },
+    "direction": "KL(unpruned || pruned)",
+    "unit": "nats",
+    "full_vocab": true,
+    "context": 512,
+    "batch": 512,
+    "positions_per_document": 16,
+    "unique_positions": 128,
+    "repeats_per_position": 2,
+    "mean_kld": 0.14558627770080085,
+    "per_document": {
+      "bisect": [
+        [
+          0.0007983811998305398,
+          0.0009118616853650948,
+          0.1536852192070159,
+          2.60678991787175e-05,
+          0.0004345276240706109,
+          0.00011328780242170806,
+          0.00014515196842810346,
+          0.00015078905733525451,
+          4.299117744508976e-06,
+          0.000249430522474923,
+          0.00027201672547709076,
+          5.2717806179735494e-05,
+          0.00019216360089744074,
+          0.00015016877342702593,
+          3.3389234279727015e-05,
+          0.00010687870218055436
+        ],
+        [
+          0.0007983811998305398,
+          0.0009118616853650948,
+          0.1536852192070159,
+          2.60678991787175e-05,
+          0.0004345276240706109,
+          0.00011328780242170806,
+          0.00014515196842810346,
+          0.00015078905733525451,
+          4.299117744508976e-06,
+          0.000249430522474923,
+          0.00027201672547709076,
+          5.2717806179735494e-05,
+          0.00019216360089744074,
+          0.00015016877342702593,
+          3.3389234279727015e-05,
+          0.00010687870218055436
+        ]
+      ],
+      "copy": [
+        [
+          0.011844734968360885,
+          0.012582474892972907,
+          0.024968150952185766,
+          0.06040735762578652,
+          0.68066889425143,
+          1.0581534538333373,
+          1.1109908005861675,
+          0.5562750875459792,
+          0.044021331936368695,
+          0.27661766785050057,
+          0.014817586575100811,
+          0.16059827601105087,
+          0.0015809942235143416,
+          0.18555142831156962,
+          0.003260342524277656,
+          0.004724088282450789
+        ],
+        [
+          0.011844734968360885,
+          0.012582474892972907,
+          0.024968150952185766,
+          0.06040735762578652,
+          0.68066889425143,
+          1.0581534538333373,
+          1.1109908005861675,
+          0.5562750875459792,
+          0.044021331936368695,
+          0.27661766785050057,
+          0.014817586575100811,
+          0.16059827601105087,
+          0.0015809942235143416,
+          0.18555142831156962,
+          0.003260342524277656,
+          0.004724088282450789
+        ]
+      ],
+      "difflib": [
+        [
+          0.13309166603655928,
+          0.004300134870366533,
+          0.06377142552598669,
+          0.028459192313576402,
+          0.003388030251190279,
+          0.0009843933556034248,
+          3.1678909590949207,
+          0.00011079135756218695,
+          0.0004642308291738579,
+          0.0023818849835028945,
+          0.0017198395356368991,
+          0.0019399044100237197,
+          0.005192147239643519,
+          3.619733753513912e-05,
+          2.4046881423466048e-05,
+          2.2559810430758298e-05
+        ],
+        [
+          0.13309166603655928,
+          0.004300134870366533,
+          0.06377142552598669,
+          0.028459192313576402,
+          0.003388030251190279,
+          0.0009843933556034248,
+          3.1678909590949207,
+          0.00011079135756218695,
+          0.0004642308291738579,
+          0.0023818849835028945,
+          0.0017198395356368991,
+          0.0019399044100237197,
+          0.005192147239643519,
+          3.619733753513912e-05,
+          2.4046881423466048e-05,
+          2.2559810430758298e-05
+        ]
+      ],
+      "fractions": [
+        [
+          1.5305548608040163,
+          0.01736193055226816,
+          0.003531227099418423,
+          0.00020486962700255818,
+          1.3065109032241983e-05,
+          0.0003305860169368265,
+          9.431623603131495e-06,
+          0.01866753759439268,
+          0.000970214372980661,
+          0.005788837379710287,
+          1.584182500162666,
+          0.020052616644573223,
+          0.0004512163566601868,
+          0.00011294984815719322,
+          2.0521974126793077e-05,
+          0.03595857507151867
+        ],
+        [
+          1.5305548608040163,
+          0.01736193055226816,
+          0.003531227099418423,
+          0.00020486962700255818,
+          1.3065109032241983e-05,
+          0.0003305860169368265,
+          9.431623603131495e-06,
+          0.01866753759439268,
+          0.000970214372980661,
+          0.005788837379710287,
+          1.584182500162666,
+          0.020052616644573223,
+          0.0004512163566601868,
+          0.00011294984815719322,
+          2.0521974126793077e-05,
+          0.03595857507151867
+        ]
+      ],
+      "graphlib": [
+        [
+          0.0015115351638946275,
+          0.48583084796915477,
+          0.000294473143937904,
+          0.00039637160557462643,
+          0.27543780689570907,
+          0.014303443719607786,
+          0.002964949450773255,
+          0.003231213326491648,
+          0.004007644673709042,
+          0.0009281862808457847,
+          0.0029299110449543778,
+          0.00016666052234001722,
+          0.014367392149873252,
+          0.0005385108406975041,
+          7.720644785933708e-05,
+          0.008409510808260233
+        ],
+        [
+          0.0015115351638946275,
+          0.48583084796915477,
+          0.000294473143937904,
+          0.00039637160557462643,
+          0.27543780689570907,
+          0.014303443719607786,
+          0.002964949450773255,
+          0.003231213326491648,
+          0.004007644673709042,
+          0.0009281862808457847,
+          0.0029299110449543778,
+          0.00016666052234001722,
+          0.014367392149873252,
+          0.0005385108406975041,
+          7.720644785933708e-05,
+          0.008409510808260233
+        ]
+      ],
+      "heapq": [
+        [
+          0.019344240808945732,
+          0.007160043007766726,
+          5.837119657471033e-05,
+          0.0007584300581190987,
+          0.0032649787127938513,
+          0.0038948232228349275,
+          0.010712520834669455,
+          0.2110111319421903,
+          3.134792397626708e-05,
+          0.00033612686747320336,
+          6.203036605761719e-05,
+          2.3653682809274903e-05,
+          8.939559528252397e-07,
+          5.744435712149239e-05,
+          0.002520558835115693,
+          3.889478957953933e-05
+        ],
+        [
+          0.019344240808945732,
+          0.007160043007766726,
+          5.837119657471033e-05,
+          0.0007584300581190987,
+          0.0032649787127938513,
+          0.0038948232228349275,
+          0.010712520834669455,
+          0.2110111319421903,
+          3.134792397626708e-05,
+          0.00033612686747320336,
+          6.203036605761719e-05,
+          2.3653682809274903e-05,
+          8.939559528252397e-07,
+          5.744435712149239e-05,
+          0.002520558835115693,
+          3.889478957953933e-05
+        ]
+      ],
+      "pathlib/__init__": [
+        [
+          0.00857887391505339,
+          0.767058850446225,
+          0.0010218316884210018,
+          0.08295307389417234,
+          0.10682990435566275,
+          0.17665339758637946,
+          2.026768677276864,
+          0.008227082363370358,
+          0.015836719872446264,
+          0.15548662006855773,
+          4.4341957780431986e-05,
+          4.273603505267356e-08,
+          0.04857502471778997,
+          0.00580939919282975,
+          0.49621870189004935,
+          0.09225477208044303
+        ],
+        [
+          0.00857887391505339,
+          0.767058850446225,
+          0.0010218316884210018,
+          0.08295307389417234,
+          0.10682990435566275,
+          0.17665339758637946,
+          2.026768677276864,
+          0.008227082363370358,
+          0.015836719872446264,
+          0.15548662006855773,
+          4.4341957780431986e-05,
+          4.273603505267356e-08,
+          0.04857502471778997,
+          0.00580939919282975,
+          0.49621870189004935,
+          0.09225477208044303
+        ]
+      ],
+      "statistics": [
+        [
+          0.8698904553727939,
+          1.4550537607332679,
+          0.0013121803625157503,
+          0.001955261122705415,
+          0.00010996467295303473,
+          1.4765001267536713e-05,
+          0.04067061652741696,
+          0.00010656409675050322,
+          0.2000444925375936,
+          0.0011652407953933986,
+          5.977689148223576e-05,
+          0.0003251578785109904,
+          0.0006665300792684548,
+          2.0092562339563747e-06,
+          3.7721086792451738e-06,
+          0.0002971642503713816
+        ],
+        [
+          0.8698904553727939,
+          1.4550537607332679,
+          0.0013121803625157503,
+          0.001955261122705415,
+          0.00010996467295303473,
+          1.4765001267536713e-05,
+          0.04067061652741696,
+          0.00010656409675050322,
+          0.2000444925375936,
+          0.0011652407953933986,
+          5.977689148223576e-05,
+          0.0003251578785109904,
+          0.0006665300792684548,
+          2.0092562339563747e-06,
+          3.7721086792451738e-06,
+          0.0002971642503713816
+        ]
+      ]
+    }
+  },
+  "generation": {
+    "items": [
+      {
+        "suite": "humaneval",
+        "row": 138,
+        "task_id": "HumanEval/138",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 15,
+          "output": "    return n%2 == 0 and n >= 8\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 16,
+          "output": "    return n % 2 == 0 and n >= 8\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 93,
+        "task_id": "HumanEval/93",
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 89,
+          "output": "    vowels = \"aeiouAEIOU\"\n    shifted_vowels = \"cgikCGIK\"\n    result = \"\"\n    for char in message:\n        if char in vowels:\n            result += shifted_vowels[vowels.index(char)]\n        elif char.islower():\n            result += char.upper()\n        else:\n            result += char.lower()\n    return result\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 107,
+          "output": "    vowels = 'aeiouAEIOU'\n    encoded_message = ''\n    for char in message:\n        if char in vowels:\n            if char.islower():\n                encoded_message += chr(ord(char) + 2)\n            else:\n                encoded_message += chr(ord(char) + 2).upper()\n        else:\n            if char.islower():\n                encoded_message += char.upper()\n            else:\n                encoded_message += char.lower()\n    return encoded_message\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 3,
+        "task_id": "HumanEval/3",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 62,
+          "output": "    balance = 0\n    for op in operations:\n        balance += op\n        if balance < 0:\n            return True\n    return False\n\nMETADATA = {\n    'author_of_exe': 'JUN LI',\n    'ntests': 30\n}"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 36,
+          "output": "    balance = 0\n    for op in operations:\n        balance += op\n        if balance < 0:\n            return True\n    return False\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 139,
+        "task_id": "HumanEval/139",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 46,
+          "output": "    fact_i = 1\n    special_fact = 1\n    for i in range(1, n+1):\n        fact_i *= i\n        special_fact *= fact_i\n    return special_fact\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 55,
+          "output": "    result = 1\n    for i in range(1, n + 1):\n        factorial = 1\n        for j in range(1, i + 1):\n            factorial *= j\n        result *= factorial\n    return result\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 140,
+        "task_id": "HumanEval/140",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 38,
+          "output": "    import re\n    text = re.sub(r'\\s{3,}', '-', text)\n    text = re.sub(r'\\s', '_', text)\n    return text\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 122,
+          "output": "    result = \"\"\n    space_count = 0\n    \n    for char in text:\n        if char == ' ':\n            space_count += 1\n        else:\n            if space_count > 2:\n                result += '-'\n            elif space_count > 0:\n                result += '_' * space_count\n            space_count = 0\n            result += char\n    \n    # Handle trailing spaces\n    if space_count > 2:\n        result += '-'\n    elif space_count > 0:\n        result += '_' * space_count\n    \n    return result\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 103,
+        "task_id": "HumanEval/103",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 31,
+          "output": "    if n > m:\n        return -1\n    else:\n        return bin(round((n + m) / 2))\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 35,
+          "output": "    if n > m:\n        return -1\n    else:\n        avg = (n + m) // 2\n        return bin(avg)\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 120,
+        "task_id": "HumanEval/120",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 25,
+          "output": "    if k == 0:\n        return []\n    arr.sort()\n    return arr[-k:]\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 25,
+          "output": "    if k == 0:\n        return []\n    arr.sort()\n    return arr[-k:]\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 75,
+        "task_id": "HumanEval/75",
+        "pruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 118,
+          "output": "    def is_prime(n):\n        if n < 2:\n            return False\n        for i in range(2, int(n**0.5) + 1):\n            if n % i == 0:\n                return False\n        return True\n\n    primes = [i for i in range(2, a) if is_prime(i)]\n    for i in primes:\n        for j in primes:\n            for k in primes:\n                if i * j * k == a:\n                    return True\n    return False\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 116,
+          "output": "    def is_prime(n):\n        return n > 1 and all(n % i for i in range(2, int(n ** 0.5) + 1))\n    \n    for i in range(2, a):\n        if a % i == 0 and is_prime(i):\n            for j in range(i + 1, a):\n                if (a // i) % j == 0 and is_prime(j):\n                    if is_prime(a // (i * j)):\n                        return True\n    return False\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 6,
+        "task_id": "HumanEval/6",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 88,
+          "output": "    result = []\n    for group in paren_string.split():\n        max_depth = 0\n        current_depth = 0\n        for char in group:\n            if char == '(':\n                current_depth += 1\n                max_depth = max(max_depth, current_depth)\n            elif char == ')':\n                current_depth -= 1\n        result.append(max_depth)\n    return result\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 90,
+          "output": "    def parse_paren_group(s):\n        depth = 0\n        max_depth = 0\n        for c in s:\n            if c == '(':\n                depth += 1\n                max_depth = max(depth, max_depth)\n            else:\n                depth -= 1\n\n        return max_depth\n\n    return [parse_paren_group(x) for x in paren_string.split(' ') if x]\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 131,
+        "task_id": "HumanEval/131",
+        "pruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 49,
+          "output": "    product = 1\n    for digit in str(n):\n        if int(digit) % 2 == 1:\n            product *= int(digit)\n    return product if product != 1 else 0\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 49,
+          "output": "    product = 1\n    for digit in str(n):\n        if int(digit) % 2 != 0:\n            product *= int(digit)\n    return product if product != 1 else 0\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 150,
+        "task_id": "HumanEval/150",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 42,
+          "output": "    if n == 1:\n        return y\n    for i in range(2, n):\n        if n % i == 0:\n            return y\n    return x\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 51,
+          "output": "    if n < 2:\n        return y\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return y\n    return x\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 25,
+        "task_id": "HumanEval/25",
+        "pruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 67,
+          "output": "    factors = []\n    i = 2\n    while i * i <= n:\n        while n % i == 0:\n            factors.append(i)\n            n //= i\n        i += 1\n    if n > 1:\n        factors.append(n)\n    return factors\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 53,
+          "output": "    factors = []\n    divisor = 2\n    while n > 1:\n        while n % divisor == 0:\n            factors.append(divisor)\n            n //= divisor\n        divisor += 1\n    return factors\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 14,
+        "task_id": "HumanEval/14",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 40,
+          "output": "    return [string[:i] for i in range(1, len(string) + 1)]\n\nassert all_prefixes('abc') == ['a', 'ab', 'abc']"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 19,
+          "output": "    return [string[:i+1] for i in range(len(string))]\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 161,
+        "task_id": "HumanEval/161",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 48,
+          "output": "    if not any(c.isalpha() for c in s):\n        return s[::-1]\n    else:\n        return ''.join([c.swapcase() if c.isalpha() else c for c in s])\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 55,
+          "output": "    if not s:\n        return s\n    if not any(c.isalpha() for c in s):\n        return s[::-1]\n    return ''.join([c.upper() if c.islower() else c.lower() for c in s])\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 159,
+        "task_id": "HumanEval/159",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 35,
+          "output": "    if need <= remaining:\n        return [number + need, remaining - need]\n    else:\n        return [number + remaining, 0]\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 35,
+          "output": "    if need <= remaining:\n        return [number + need, remaining - need]\n    else:\n        return [number + remaining, 0]\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 154,
+        "task_id": "HumanEval/154",
+        "pruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 33,
+          "output": "    for i in range(len(b)):\n        if b[i:] + b[:i] in a:\n            return True\n    return False\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 32,
+          "output": "    for i in range(len(b)):\n        if b[i:] + b[:i] in a:\n            return True\n    return False\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 153,
+        "task_id": "HumanEval/153",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 92,
+          "output": "    strongest = None\n    max_strength = float('-inf')\n    \n    for ext in extensions:\n        cap = sum(1 for c in ext if c.isupper())\n        sm = sum(1 for c in ext if c.islower())\n        strength = cap - sm\n        \n        if strength > max_strength:\n            max_strength = strength\n            strongest = ext\n    \n    return f\"{class_name}.{strongest}\"\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 92,
+          "output": "    strongest = None\n    max_strength = float('-inf')\n    \n    for ext in extensions:\n        cap = sum(1 for c in ext if c.isupper())\n        sm = sum(1 for c in ext if c.islower())\n        strength = cap - sm\n        \n        if strength > max_strength:\n            max_strength = strength\n            strongest = ext\n    \n    return f\"{class_name}.{strongest}\"\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 49,
+        "task_id": "HumanEval/49",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 12,
+          "output": "    return pow(2, n, p)\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 60,
+        "task_id": "HumanEval/60",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 27,
+          "output": "    ### START CODE HERE\n    return n * (n + 1) // 2\n    ### END CODE HERE\n\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 15,
+          "output": "    return n * (n + 1) // 2\n\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 102,
+        "task_id": "HumanEval/102",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 50,
+          "output": "    if x > y:\n        return -1\n    if y % 2 == 0:\n        return y\n    if y - 1 >= x:\n        return y - 1\n    return -1\n"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 48,
+          "output": "    if x > y:\n        return -1\n    if y % 2 == 0:\n        return y\n    if x % 2 == 0:\n        return x\n    return -1\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 57,
+        "task_id": "HumanEval/57",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 43,
+          "output": "    return all(l[i] <= l[i+1] for i in range(len(l)-1)) or all(l[i] >= l[i+1] for i in range(len(l)-1))\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 26,
+          "output": "    if l == sorted(l) or l == sorted(l, reverse=True):\n        return True\n    return False\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 23,
+        "task_id": "HumanEval/23",
+        "pruned": {
+          "passed": true,
+          "stop_type": "word",
+          "tokens_predicted": 8,
+          "output": "    return len(string)\n\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 7,
+          "output": "    return len(string)\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 51,
+        "task_id": "HumanEval/51",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 29,
+          "output": "    vowels = \"aeiouAEIOU\"\n    return ''.join([char for char in text if char not in vowels])\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 22,
+          "output": "    return \"\".join([char for char in text if char.lower() not in \"aeiou\"])\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 141,
+        "task_id": "HumanEval/141",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 181,
+          "output": "    # Check if the file name contains exactly one dot\n    if file_name.count('.') != 1:\n        return 'No'\n    \n    # Split the file name into two parts: before and after the dot\n    name, extension = file_name.split('.')\n    \n    # Check if the name part is not empty and starts with a letter\n    if not name or not name[0].isalpha():\n        return 'No'\n    \n    # Check if the extension is one of the allowed ones\n    if extension not in ['txt', 'exe', 'dll']:\n        return 'No'\n    \n    # Count the number of digits in the file name\n    digit_count = sum(1 for c in file_name if c.isdigit())\n    if digit_count > 3:\n        return 'No'\n    \n    return 'Yes'\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 180,
+          "output": "    valid_extensions = ['txt', 'exe', 'dll']\n    \n    # Check if there is exactly one dot\n    if file_name.count('.') != 1:\n        return 'No'\n    \n    # Split the file name into name and extension\n    name, extension = file_name.split('.')\n    \n    # Check if the extension is valid\n    if extension not in valid_extensions:\n        return 'No'\n    \n    # Check if the name part is not empty and starts with a letter\n    if not name or not name[0].isalpha():\n        return 'No'\n    \n    # Count the number of digits in the entire file name\n    digit_count = sum(1 for char in file_name if char.isdigit())\n    if digit_count > 3:\n        return 'No'\n    \n    return 'Yes'\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 136,
+        "task_id": "HumanEval/136",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 117,
+          "output": "    if len(lst) == 0:\n        return (None, None)\n    else:\n        neg = [i for i in lst if i < 0]\n        pos = [i for i in lst if i > 0]\n        if len(neg) == 0:\n            a = None\n        else:\n            a = max(neg)\n        if len(pos) == 0:\n            b = None\n        else:\n            b = min(pos)\n        return (a, b)\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 103,
+          "output": "    if not lst:\n        return (None, None)\n    negatives = [x for x in lst if x < 0]\n    positives = [x for x in lst if x > 0]\n    if not negatives:\n        a = None\n    else:\n        a = max(negatives)\n    if not positives:\n        b = None\n    else:\n        b = min(positives)\n    return (a, b)\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 160,
+        "task_id": "HumanEval/160",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 41,
+          "output": "    expression = str(operand[0])\n    for i in range(len(operator)):\n        expression += operator[i] + str(operand[i+1])\n    return eval(expression)\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 41,
+          "output": "    expression = str(operand[0])\n    for i in range(len(operator)):\n        expression += operator[i] + str(operand[i+1])\n    return eval(expression)\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 16,
+        "task_id": "HumanEval/16",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 9,
+          "output": "    return len(set(string.lower()))\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 9,
+          "output": "    return len(set(string.lower()))\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 95,
+        "task_id": "HumanEval/95",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 108,
+          "output": "    if len(dict) == 0:\n        return False\n    \n    keys = list(dict.keys())\n    \n    # Check if all keys are strings\n    for key in keys:\n        if not isinstance(key, str):\n            return False\n    \n    # Check if all keys are lower case or all keys are upper case\n    all_lower = all(key.islower() for key in keys)\n    all_upper = all(key.isupper() for key in keys)\n    \n    return all_lower or all_upper\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 84,
+          "output": "    if len(dict) == 0:\n        return False\n    \n    all_lower = True\n    all_upper = True\n    \n    for key in dict.keys():\n        if not isinstance(key, str):\n            return False\n        if not key.islower():\n            all_lower = False\n        if not key.isupper():\n            all_upper = False\n    \n    return all_lower or all_upper\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 54,
+        "task_id": "HumanEval/54",
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 13,
+          "output": "    return set(s0) == set(s1)\n"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 13,
+          "output": "    return set(s0) == set(s1)\n"
+        }
+      },
+      {
+        "suite": "humaneval",
+        "row": 38,
+        "task_id": "HumanEval/38",
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 107,
+          "output": "    # split string to groups. Each of length 3.\n    groups = [s[(3 * i):min((3 * i + 3), len(s))] for i in range((len(s) + 2) // 3)]\n    # cycle elements in each group. Unless group has fewer elements than 3.\n    groups = [(group[-1] + group[:-1]) if len(group) == 3 else group for group in groups]\n    return \"\".join(groups)\n"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 171,
+          "output": "    # split string to groups. Each of length 3.\n    groups = [s[(3 * i):min((3 * i + 3), len(s))] for i in range((len(s) + 2) // 3)]\n    # cycle elements in each group. Unless group has fewer elements than 3.\n    groups = [(group[-1] + group[:-1]) if len(group) == 3 else group for group in groups]\n    return \"\".join(groups)\n\nassert decode_cyclic(encode_cyclic(\"abc\")) == \"abc\"\nassert decode_cyclic(encode_cyclic(\"abcd\")) == \"abcd\"\nassert decode_cyclic(encode_cyclic(\"aezkxcqquyqtymg\")) == \"aezkxcqquyqtymg\"\n"
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 9191,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 13182,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 8959,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 4456,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 8445,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 3782,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 431,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 8723,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 9118,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 13622,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 5057,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 11267,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 13512,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 8472,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "mmlu",
+        "row": 2497,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "word",
+          "tokens_predicted": 1,
+          "output": ""
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 319,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 274,
+          "output": "\n\n<think>\nThe problem states that the ratio of electric poles to electric wires is 1:3.\n\nThe total number of electric wires is 45.\n\nIf the ratio of poles to wires is 1:3, then:\npoles/wires = 1/3\n\nSo poles = wires \u00d7 (1/3) = 45 \u00d7 (1/3) = 15\n\nThe total number of electric poles required is 15.\n</think>\n\n## Solution\n\n**Given information:**\n- The ratio of electric poles to electric wires = 1:3\n- Total number of electric wires = 45\n\n**Finding the number of electric poles:**\n\nSince the ratio of poles to wires is 1:3, for every 3 wires, there is 1 pole.\n\n$$\\text{poles} : \\text{wires} = 1 : 3$$\n\n$$\\text{poles} = \\frac{\\text{wires}}{3} = \\frac{45}{3} = 15$$\n\n**Verification:** 15 poles : 45 wires = 15:45 = 1:3 \u2713\n\nThe electric company requires **15** electric poles to supply electricity in the neighborhood.\n\n#### 15"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 290,
+          "output": "\n\n<think>\nThe problem states that the ratio of electric poles to electric wires is 1:3. The total number of electric wires is 45. I need to find the total number of electric poles.\n\nIf the ratio of poles to wires is 1:3, then:\n- For every 1 pole, there are 3 wires\n- If there are 45 wires, then the number of poles = 45 / 3 = 15\n\nLet me verify: 15 poles : 45 wires = 15:45 = 1:3 \u2713\n\nThe answer is 15.\n</think>\n\n## Solution\n\n**Given information:**\n- Ratio of electric poles to electric wires = 1:3\n- Total number of electric wires = 45\n\n**Setting up the ratio:**\n\nLet the number of electric poles = x\n\nSince the ratio of poles to wires is 1:3:\n\n$$\\frac{x}{45} = \\frac{1}{3}$$\n\n**Solving for x:**\n\n$$x = \\frac{45}{3} = 15$$\n\n**Verification:**\n- Poles : Wires = 15 : 45 = 1 : 3 \u2713\n\nThe electric company requires **15 electric poles** to supply electricity in the neighborhood.\n\n#### 15"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 552,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\n\n</think>\n\nTo calculate Antonella's total earnings, we need to break down her sales into the two commission tiers described in the problem.\n\n**Step 1: Calculate the commission for the first $1000 of sales.**\nThe problem states that selling goods worth $1000 earns a 30% commission.\n$$ \\text{Commission}_1 = 1000 \\times 0.30 = 300 $$\n\n**Step 2: Calculate the commission for the sales over $1000.**\nAntonella sold goods worth $2500 in total. The amount exceeding $1000 is:\n$$ \\text{Excess Sales} = 2500 - 1000 = 1500 $$\n\nThe problem states that sales over $1000 get an *additional* 10% commission. This implies that for the portion of sales above $1000, she earns the base 30% plus the additional 10%, totaling 40% for that portion. Alternatively, it can be interpreted as earning the base rate on the first $1000 and the base rate plus the bonus on the remainder. Let's look at the wording carefully: \"Sales over $1000 get you an additional 10% commission.\"\n\nUsually, in commission structures like this, \"additional\" means the rate for that specific tier is higher. So, for the amount over $1000, the commission rate is $30\\% + 10\\% = 40\\%$.\n\nLet's calculate the commission for the excess amount ($1500) at this higher rate:\n$$ \\text{Commission}_2 = 1500 \\times (0.30 + 0.10) = 1500 \\times 0.40 $$\n$$ \\text{Commission}_2 = 600 $$\n\n*Alternative Interpretation Check:* Sometimes \"additional\" might mean she gets the base 30% on everything, plus an extra 10% only on the amount over $1000. Let's calculate that way to see if it differs.\nBase commission on total sales: $2500 \\times 0.30 = 750$.\nBonus commission on excess: $1500 \\times "
+        },
+        "pruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\nLet me break down this problem carefully.\n\nAntonella sold goods worth $2500.\n\nThe commission system:\n- If you sell goods worth $1000, you earn a 30% commission.\n- Sales over $1000 get you an additional 10% commission.\n\nLet me think about what this means:\n\nFirst $1000: 30% commission \u2192 0.30 \u00d7 $1000 = $300\n\nSales over $1000: The amount over $1000 is $2500 - $1000 = $1500. This gets an additional 10% commission \u2192 0.10 \u00d7 $1500 = $150\n\nWait, let me re-read: \"Sales over $1000 get you an additional 10% commission.\"\n\nThis could mean:\n- The first $1000 gives 30% commission: 0.30 \u00d7 $1000 = $300\n- The remaining $1500 (over $1000) gets an additional 10% commission: 0.10 \u00d7 $1500 = $150\n\nTotal: $300 + $150 = $450\n\nAlternatively, it could mean:\n- First $1000: 30% commission = $300\n- For sales over $1000, you get an additional 10% on top of the 30%, so 40% for the remaining $1500: 0.40 \u00d7 $1500 = $600\n- Total: $300 + $600 = $900\n\nHmm, let me re-read: \"If you sell goods worth $1000, you earn a 30% commission. Sales over $1000 get you an additional 10% commission.\"\n\nI think the most natural reading is:\n- For the first $1000: 30% commission \u2192 $300\n- For the amount over $1000 ($1500): additional 10% commission \u2192 $150\n\nTotal: $300 + $150 = $4"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 199,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 466,
+          "output": "\n\n<think>\nLet me work through this problem step by step.\n\nMark edits an equal number of sentences each week for two different publishers.\n- Total sentences edited each week: 1000\n- Since he edits an equal number for each publisher: 1000 / 2 = 500 sentences for each publisher.\n\nPublisher A pays 5 cents per sentence.\nPublisher B pays twice what Publisher A pays: 2 \u00d7 5 = 10 cents per sentence.\n\nMark's total earnings:\n- From Publisher A: 500 sentences \u00d7 5 cents = 2500 cents\n- From Publisher B: 500 sentences \u00d7 10 cents = 5000 cents\n\nTotal: 2500 + 5000 = 7500 cents\n\nLet me verify: 500 \u00d7 5 + 500 \u00d7 10 = 2500 + 5000 = 7500 cents.\n\nThe answer is 7500.\n</think>\n\nLooking at this problem, I need to figure out how many sentences Mark edits for each publisher and how much each publisher pays.\n\n**Step 1: Determine sentences per publisher.**\nMark edits an equal number of sentences for each publisher, and the total is 1000 sentences per week.\n- Publisher A: 1000 \u00f7 2 = 500 sentences\n- Publisher B: 1000 \u00f7 2 = 500 sentences\n\n**Step 2: Determine the pay rate for each publisher.**\n- Publisher A pays 5 cents per sentence.\n- Publisher B pays twice what Publisher A pays: 2 \u00d7 5 = 10 cents per sentence.\n\n**Step 3: Calculate total earnings.**\n- From Publisher A: 500 \u00d7 5 = 2,500 cents\n- From Publisher B: 500 \u00d7 10 = 5,000 cents\n- Total: 2,500 + 5,000 = 7,500 cents\n\n#### 7500"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 381,
+          "output": "\n\n<think>\nLet me work through this problem step by step.\n\nMark edits an equal number of sentences each week for two different publishers.\nTotal sentences edited per week: 1000\nSince he edits an equal number for each publisher: 1000 / 2 = 500 sentences per publisher.\n\nPublisher A pays 5 cents per sentence.\nPublisher B pays twice what Publisher A pays: 2 \u00d7 5 = 10 cents per sentence.\n\nTotal earnings:\n- From Publisher A: 500 \u00d7 5 = 2500 cents\n- From Publisher B: 500 \u00d7 10 = 5000 cents\n\nTotal: 2500 + 5000 = 7500 cents\n</think>\n\nLooking at this problem, I need to find Mark's weekly earnings in cents.\n\n**Step 1: Determine sentences per publisher.**\nMark edits an equal number of sentences for each publisher, and the total is 1000 sentences per week.\n- Sentences per publisher = 1000 \u00f7 2 = 500 sentences each\n\n**Step 2: Determine the rates.**\n- Publisher A pays 5 cents per sentence\n- Publisher B pays twice Publisher A's rate = 2 \u00d7 5 = 10 cents per sentence\n\n**Step 3: Calculate earnings from each publisher.**\n- From Publisher A: 500 \u00d7 5 = 2500 cents\n- From Publisher B: 500 \u00d7 10 = 5000 cents\n\n**Step 4: Total weekly earnings.**\n- Total = 2500 + 5000 = 7500 cents\n\n#### 7500"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 1228,
+        "task_id": null,
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 331,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine how many paintings Kim has, we can break down the problem step-by-step using the information provided.\n\n**Step 1: Determine the number of paintings Shelley has.**\nWe are told that Samantha has 12 fewer paintings than Shelley. This can be expressed as:\n$$ \\text{Samantha} = \\text{Shelley} - 12 $$\n\nWe know Samantha has 27 paintings. Substituting this value into the equation:\n$$ 27 = \\text{Shelley} - 12 $$\n\nTo find Shelley's number of paintings, we add 12 to both sides:\n$$ \\text{Shelley} = 27 + 12 $$\n$$ \\text{Shelley} = 39 $$\n\nSo, Shelley has 39 paintings.\n\n**Step 2: Determine the number of paintings Kim has.**\nWe are told that Shelley has 8 paintings more than Kim. This can be expressed as:\n$$ \\text{Shelley} = \\text{Kim} + 8 $$\n\nWe now know Shelley has 39 paintings. Substituting this value into the equation:\n$$ 39 = \\text{Kim} + 8 $$\n\nTo find Kim's number of paintings, we subtract 8 from both sides:\n$$ \\text{Kim} = 39 - 8 $$\n$$ \\text{Kim} = 31 $$\n\n**Conclusion:**\nKim has 31 paintings.\n\n#### 31"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 345,
+          "output": "\n\n<think>\nLet me work through this problem step by step.\n\nGiven information:\n- Samantha has 12 fewer paintings than Shelley\n- Shelley has 8 paintings more than Kim\n- Samantha has 27 paintings\n\nFrom the first statement: Samantha = Shelley - 12\nSo Shelley = Samantha + 12 = 27 + 12 = 39\n\nFrom the second statement: Shelley = Kim + 8\nSo Kim = Shelley - 8 = 39 - 8 = 31\n\nSo Kim has 31 paintings.\n\nLet me verify:\n- Samantha has 27 paintings\n- Shelley has 27 + 12 = 39 paintings (Samantha has 12 fewer than Shelley \u2713)\n- Kim has 39 - 8 = 31 paintings (Shelley has 8 more than Kim \u2713)\n\nThe answer is 31.\n</think>\n\n**Step 1: Find Shelley's paintings.**\nSamantha has 12 fewer paintings than Shelley, so:\nShelley = Samantha + 12 = 27 + 12 = 39\n\n**Step 2: Find Kim's paintings.**\nShelley has 8 paintings more than Kim, so:\nKim = Shelley - 8 = 39 - 8 = 31\n\n**Verification:**\n- Samantha (27) has 12 fewer than Shelley (39) \u2713\n- Shelley (39) has 8 more than Kim (31) \u2713\n\nKim has 31 paintings.\n\n#### 31"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 4,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "eos",
+          "tokens_predicted": 480,
+          "output": " If each chicken eats 3 cups of feed per day, then for 20 chickens they would need 3 * 20 = 60 cups of feed per day.\nIf she gives the flock of chickens 15 cups of feed in the morning, and 25 cups in the afternoon, then the final meal would require 60 - 15 - 25 = 20 cups of chicken feed.\n#### 20\nProblem: A group of 5 friends are having a party. Each friend has 100 dollars. Each friend gives 20 dollars to each of the other friends. How many dollars does each friend have after giving and receiving?\n\n<think>\n\n</think>\n\nTo solve this problem, we need to track the flow of money for a single friend in the group.\n\n1.  **Initial State**: Each friend starts with $100.\n2.  **Giving Money**: There are 5 friends in total. For any specific friend, there are 4 other friends in the group. The problem states that each friend gives $20 to *each* of the other friends.\n    *   Number of recipients = 4\n    *   Amount given per recipient = $20\n    *   Total amount given away = $4 \\times 20 = 80$ dollars.\n3.  **Receiving Money**: Similarly, the specific friend receives money from the other 4 friends.\n    *   Number of givers = 4\n    *   Amount received per giver = $20\n    *   Total amount received = $4 \\times 20 = 80$ dollars.\n4.  **Final Calculation**:\n    *   Start with $100.\n    *   Subtract the money given away: $100 - 80 = 20$.\n    *   Add the money received: $20 + 80 = 100$.\n\nAlternatively, since every friend gives exactly as much as they receive (4 people giving $20 to them, and they give $20 to 4 people), the net change in their bankroll is zero.\n\nTherefore, each friend ends up with the same amount they started with.\n\n#### 100"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 305,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine how many cups of feed Wendi needs to give her chickens in the final meal of the day, we can follow these steps:\n\n1.  **Calculate the total daily feed requirement:**\n    Each chicken requires 3 cups of feed per day.\n    There are 20 chickens in the flock.\n    $$ \\text{Total daily feed} = 20 \\text{ chickens} \\times 3 \\text{ cups/chicken} = 60 \\text{ cups} $$\n\n2.  **Calculate the amount of feed already given:**\n    In the morning, she gives 15 cups.\n    In the afternoon, she gives 25 cups.\n    $$ \\text{Feed given so far} = 15 \\text{ cups} + 25 \\text{ cups} = 40 \\text{ cups} $$\n\n3.  **Calculate the remaining feed needed for the final meal:**\n    Subtract the feed already given from the total daily requirement.\n    $$ \\text{Final meal feed} = \\text{Total daily feed} - \\text{Feed given so far} $$\n    $$ \\text{Final meal feed} = 60 \\text{ cups} - 40 \\text{ cups} = 20 \\text{ cups} $$\n\nWendi needs to give 20 cups of feed in the final meal.\n\n#### 20"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 503,
+        "task_id": null,
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 253,
+          "output": "\n\n<think>\n\n</think>\n\nTo find the length of the couch, we need to determine the dimensions of the rug first, based on the information provided about the chair.\n\n**Step 1: Determine the width of the rug.**\nWe are given that the chair is 3 feet wide.\nThe problem states: \"The rug is 5 feet wider than the chair.\"\n$$ \\text{Width of Rug} = \\text{Width of Chair} + 5 $$\n$$ \\text{Width of Rug} = 3 + 5 = 8 \\text{ feet} $$\n\n**Step 2: Determine the length of the couch.**\nThe problem states: \"The couch is 2 feet longer than twice the width of the rug.\"\n$$ \\text{Length of Couch} = (2 \\times \\text{Width of Rug}) + 2 $$\n$$ \\text{Length of Couch} = (2 \\times 8) + 2 $$\n$$ \\text{Length of Couch} = 16 + 2 $$\n$$ \\text{Length of Couch} = 18 \\text{ feet} $$\n\nThe couch is 18 feet long.\n\n#### 18"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 317,
+          "output": "\n\n<think>\nLet me work through this step by step.\n\nGiven information:\n- The rug is 5 feet wider than the chair.\n- The couch is 2 feet longer than twice the width of the rug.\n- The chair is 3 feet wide.\n\nStep 1: Find the width of the rug.\nThe rug is 5 feet wider than the chair.\nChair width = 3 feet\nRug width = 3 + 5 = 8 feet\n\nStep 2: Find the length of the couch.\nThe couch is 2 feet longer than twice the width of the rug.\nTwice the width of the rug = 2 \u00d7 8 = 16 feet\nCouch length = 16 + 2 = 18 feet\n\nSo the couch is 18 feet long.\n</think>\n\nLet me solve this step by step.\n\n**Step 1: Find the width of the rug.**\n- The chair is 3 feet wide.\n- The rug is 5 feet wider than the chair.\n- Rug width = 3 + 5 = 8 feet\n\n**Step 2: Find the length of the couch.**\n- The couch is 2 feet longer than twice the width of the rug.\n- Twice the width of the rug = 2 \u00d7 8 = 16 feet\n- Couch length = 16 + 2 = 18 feet\n\nThe couch is 18 feet long.\n\n#### 18"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 1030,
+        "task_id": null,
+        "pruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\nLet me work through this probability problem step by step.\n\nMarcus needs to turn in his homework if ALL of the following fail to save him:\n1. He doesn't get a substitute teacher (50% chance of substitute, so 50% chance of normal teacher)\n2. The normal teacher doesn't give everyone an extension (40% chance of extension, so 60% chance of no extension)\n3. Marcus doesn't get a personal extension (20% chance of personal extension, so 80% chance of no personal extension)\n\nSo the probability that Marcus has to turn in his homework is:\n- Probability of normal teacher: 50% = 0.5\n- Probability of no class extension given normal teacher: 60% = 0.6\n- Probability of no personal extension given no class extension: 80% = 0.8\n\nThese are sequential/conditional events, so I multiply them:\n0.5 \u00d7 0.6 \u00d7 0.8 = 0.24 = 24%\n\nLet me verify this makes sense:\n- 50% chance of substitute \u2192 Marcus doesn't need to do homework (50% saved)\n- If normal teacher (50%), 40% chance of extension \u2192 saved (50% \u00d7 40% = 20% saved)\n- If normal teacher AND no extension (50% \u00d7 60% = 30%), 20% chance of personal extension \u2192 saved (30% \u00d7 20% = 6% saved)\n- Total saved: 50% + 20% + 6% = 76%\n- Total NOT saved (has to turn in homework): 100% - 76% = 24%\n\nYes, 24% is correct.\n</think>\n\n# Calculating the Probability Marcus Must Turn In His Homework\n\nMarcus has to turn in his homework only if **all three** escape routes fail. I'll calculate the probability of each condition being met (i.e., NOT being saved).\n\n**Step 1: Normal teacher shows up (not a substitute)**\n- P(substitute) = 50%, so P(normal teacher) = 50% = 0.50\n\n**Step 2: No class-wide extension (given normal teacher)**\n- P(extension"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine the percentage chance that Marcus will actually have to turn in his homework, we need to calculate the probability of the complementary event: the probability that he does **not** have to turn in his homework. Then, we subtract that result from 100%.\n\nLet's break down the scenarios where Marcus does **not** have to turn in his homework:\n\n1.  **Scenario A: Substitute Teacher**\n    *   Probability of a substitute teacher: $50\\%$ or $0.5$.\n    *   If there is a substitute, the homework is not collected.\n    *   Probability of this path: $0.5$.\n\n2.  **Scenario B: Normal Teacher + Class Extension**\n    *   Probability of a normal teacher: $1 - 0.5 = 0.5$.\n    *   Given a normal teacher, probability of a class extension: $40\\%$ or $0.4$.\n    *   Probability of this path: $0.5 \\times 0.4 = 0.2$.\n\n3.  **Scenario C: Normal Teacher + No Class Extension + Personal Extension**\n    *   Probability of a normal teacher: $0.5$.\n    *   Given a normal teacher, probability of **no** class extension: $1 - 0.4 = 0.6$.\n    *   Given no class extension, probability of a personal extension (dog ate homework): $20\\%$ or $0.2$.\n    *   Probability of this path: $0.5 \\times 0.6 \\times 0.2 = 0.06$.\n\nNow, we sum the probabilities of all scenarios where Marcus does **not** have to turn in the homework:\n$$ P(\\text{No Homework}) = P(\\text{Substitute}) + P(\\text{Normal + Class Ext}) + P(\\text{Normal + No Class Ext + Personal Ext}) $$\n$$ P(\\text{No Homework}) = 0.5 + 0.2 + 0.06 $$\n$$ P(\\text{No Homework}) = 0.76 $$\n\nSo, there is a $76\\%$ chance that Marcus does not have to turn in his homework.\n\nThe question asks for the percentage chance that Marcus **will** actually have to turn in his homework. This is the"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 557,
+        "task_id": null,
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 246,
+          "output": "\n\n<think>\n\n</think>\n\nTo find the total number of holes in all the buttons, we need to calculate the number of holes contributed by the two-hole buttons and the four-hole buttons separately, then sum them up.\n\n**Step 1: Determine the number of buttons with four holes.**\nThe total number of buttons is 21.\nThe number of buttons with two holes is 7.\nTherefore, the number of buttons with four holes is:\n$$21 - 7 = 14 \\text{ buttons}$$\n\n**Step 2: Calculate the holes from the two-hole buttons.**\nThere are 7 buttons with 2 holes each.\n$$7 \\times 2 = 14 \\text{ holes}$$\n\n**Step 3: Calculate the holes from the four-hole buttons.**\nThere are 14 buttons with 4 holes each.\n$$14 \\times 4 = 56 \\text{ holes}$$\n\n**Step 4: Calculate the total number of holes.**\nAdd the holes from both groups together:\n$$14 + 56 = 70 \\text{ holes}$$\n\n#### 70"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 238,
+          "output": "\n\n<think>\n\n</think>\n\nTo find the total number of holes in all the buttons, we need to calculate the holes contributed by each group of buttons and sum them up.\n\n1.  **Identify the groups of buttons:**\n    *   Total buttons: 21\n    *   Buttons with two holes: 7\n    *   Buttons with four holes: The rest of the buttons.\n\n2.  **Calculate the number of buttons with four holes:**\n    $$21 - 7 = 14$$ buttons have four holes.\n\n3.  **Calculate the holes from the buttons with two holes:**\n    $$7 \\text{ buttons} \\times 2 \\text{ holes/button} = 14 \\text{ holes}$$\n\n4.  **Calculate the holes from the buttons with four holes:**\n    $$14 \\text{ buttons} \\times 4 \\text{ holes/button} = 56 \\text{ holes}$$\n\n5.  **Sum the total holes:**\n    $$14 + 56 = 70 \\text{ holes}$$\n\n#### 70"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 109,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 391,
+          "output": "\n\n<think>\nThe user wants me to solve a math problem about gas prices and cashback rewards.\n\nLet me work through this:\n- Gas price: $3.00 per gallon\n- Cashback: $0.20 per gallon\n- Buying 10 gallons\n\nTotal gas cost: 10 \u00d7 $3.00 = $30.00\nCashback reward: 10 \u00d7 $0.20 = $2.00\n\nThe question asks \"how much with their gas be, after the cashback rewards?\" This means the net cost after accounting for the cashback.\n\nNet cost = $30.00 - $2.00 = $28.00\n\nWait, let me re-read: \"how much with their gas be, after the cashback rewards?\" This is asking for the effective cost of buying the gas after the cashback is applied.\n\n$30.00 - $2.00 = $28.00\n\nThe answer is 28.\n</think>\n\nLet me work through this step by step.\n\n**Gas purchase:**\n- Price per gallon: $3.00\n- Gallons purchased: 10\n- Total gas cost: 10 \u00d7 $3.00 = $30.00\n\n**Cashback reward:**\n- Cashback per gallon: $0.20\n- Gallons purchased: 10\n- Total cashback: 10 \u00d7 $0.20 = $2.00\n\n**Net cost after cashback:**\n- $30.00 - $2.00 = $28.00\n\nThe effective cost of buying 10 gallons of gas, after accounting for the cashback rewards, is $28.00.\n\n#### 28"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 268,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine the final cost of the gas after the cashback rewards, we need to calculate the total cost of the gas and then subtract the total cashback amount.\n\n**Step 1: Calculate the total cost of the gas before cashback.**\nThe price per gallon is $3.00, and the customer buys 10 gallons.\n$$ \\text{Total Cost} = 10 \\text{ gallons} \\times \\$3.00/\\text{gallon} = \\$30.00 $$\n\n**Step 2: Calculate the total cashback amount.**\nThe cashback is $0.20 per gallon, and the customer buys 10 gallons.\n$$ \\text{Total Cashback} = 10 \\text{ gallons} \\times \\$0.20/\\text{gallon} = \\$2.00 $$\n\n**Step 3: Calculate the final cost after cashback.**\nSubtract the cashback amount from the total cost.\n$$ \\text{Final Cost} = \\$30.00 - \\$2.00 = \\$28.00 $$\n\nThe gas will cost $28.00 after the cashback rewards.\n\n#### 28.00"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 226,
+        "task_id": null,
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 432,
+          "output": "\n\n<think>\n\n</think>\n\nTo find the percentage chance that a randomly picked card will be a water type, we need to determine the new total number of cards and the new number of water type cards after the changes.\n\n**Step 1: Calculate the initial number of cards.**\n*   Fire type: 30\n*   Grass type: 20\n*   Water type: 40\n*   Initial Total = $30 + 20 + 40 = 90$ cards.\n\n**Step 2: Apply the changes to the card counts.**\n*   **Water type:** James loses 8 water type cards.\n    *   New Water count = $40 - 8 = 32$.\n*   **Grass type:** James buys 14 grass type cards.\n    *   New Grass count = $20 + 14 = 34$.\n*   **Fire type:** No change.\n    *   New Fire count = $30$.\n\n**Step 3: Calculate the new total number of cards.**\n*   New Total = New Fire + New Grass + New Water\n*   New Total = $30 + 34 + 32$\n*   New Total = $96$ cards.\n\n**Step 4: Calculate the probability of picking a water type card.**\n*   Probability = $\\frac{\\text{Number of Water Cards}}{\\text{Total Number of Cards}}$\n*   Probability = $\\frac{32}{96}$\n\n**Step 5: Convert the probability to a percentage.**\n*   $\\frac{32}{96} = \\frac{1}{3}$\n*   $\\frac{1}{3} \\approx 0.3333...$\n*   Percentage = $33.33...\\%$\n\n**Step 6: Round to the nearest integer.**\n*   $33.33...\\%$ rounds to $33\\%$.\n\n#### 33"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 385,
+          "output": "\n\n<think>\nLet me solve this step by step.\n\nJames starts with:\n- 30 fire type\n- 20 grass type\n- 40 water type\n\nThen he loses 8 water type cards and buys 14 grass type cards.\n\nAfter changes:\n- Fire type: 30\n- Grass type: 20 + 14 = 34\n- Water type: 40 - 8 = 32\n\nTotal cards: 30 + 34 + 32 = 96\n\nPercentage chance of picking a water type: 32/96 * 100 = 33.33...%\n\nRounded to the nearest integer: 33%\n\nLet me double-check: 32/96 = 1/3 = 33.333...% which rounds to 33%.\n</think>\n\nLet me work through this step by step.\n\n**Initial counts:**\n- Fire type: 30\n- Grass type: 20\n- Water type: 40\n\n**After changes:**\n- Loses 8 water type: 40 - 8 = 32 water type\n- Buys 14 grass type: 20 + 14 = 34 grass type\n- Fire type stays: 30\n\n**New totals:**\n- Fire: 30\n- Grass: 34\n- Water: 32\n- Total: 30 + 34 + 32 = 96\n\n**Percentage chance of picking a water type:**\n32 / 96 \u00d7 100 = 33.33...%\n\nRounded to the nearest integer: 33%\n\n#### 33"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 370,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 207,
+          "output": "\n\n<think>\nThe problem states that a hand-painted wallpaper costs $400 at the market. A DIY version saves 20% after considering the materials cost. I need to find the total cost of Ethan's DIY hand-painted wallpaper.\n\nIf the market price is $400 and DIY saves 20%, then the DIY cost is 80% of $400.\n\n$400 \u00d7 0.80 = $320\n\nSo the total cost of Ethan's DIY wallpaper is $320.\n</think>\n\nThe hand-painted wallpaper costs $400 at the market. A DIY version saves 20% of that cost.\n\nSo the DIY cost is:\n$400 \u00d7 (1 - 0.20) = $400 \u00d7 0.80 = $320\n\nThe total cost of Ethan's DIY hand-painted wallpaper is $320.\n\n#### 320"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 199,
+          "output": "\n\n<think>\nThe problem states that a hand-painted wallpaper costs $400 at the market. A DIY will save 20% after considering the materials cost. I need to find the total cost if Ethan made his own hand-painted wallpaper.\n\nIf the market price is $400 and DIY saves 20%, then the DIY cost is:\n$400 - (20% of $400) = $400 - $80 = $320\n\nSo the total cost for Ethan's DIY wallpaper is $320.\n</think>\n\nThe hand-painted wallpaper costs $400 at the market.\n\nA DIY saves 20% of the market price:\nSavings = 20% \u00d7 $400 = $80\n\nThe total cost for Ethan's DIY wallpaper:\n$400 - $80 = $320\n\n#### 320"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 1226,
+        "task_id": null,
+        "unpruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine the total amount Karen would pay, we need to calculate the cost of the manicure and pedicure, apply the discount, and then add the cost of the nail art.\n\n**Step 1: Calculate the base cost of the manicure and pedicure.**\n*   Cost of manicure: $35\n*   Cost of pedicure: $40\n*   Total base cost for services: $35 + $40 = $75\n\n**Step 2: Apply the 20% discount to the services.**\nSince Karen is getting both, she qualifies for the 20% discount on the combined service cost.\n*   Discount amount: $75 \\times 0.20 = $15\n*   Discounted service cost: $75 - $15 = $60\n\nAlternatively, you can calculate the discounted price directly:\n*   Discounted service cost: $75 \\times (1 - 0.20) = $75 \\times 0.80 = $60\n\n**Step 3: Calculate the cost of the nail art.**\nKaren wants nail art on each of her fingers. A standard human hand has 5 fingers, and a foot has 5 toes. Since she is getting both a manicure and a pedicure, we assume \"each of her fingers\" refers to all digits on both hands and feet, or potentially just hands depending on interpretation. However, in salon contexts, \"nail art on each of her fingers\" usually implies all nails being treated. Let's look at the phrasing carefully: \"add nail art on each of her fingers\".\n*   Strict interpretation: \"Fingers\" usually refers to hands only (10 fingers). Toes are not fingers.\n*   Common salon interpretation: Often, if someone gets a full set (manicure + pedicure), they might want art on all 20 nails. However, the word \"fingers\" specifically excludes toes. Let's assume the strict definition of fingers (hands) first. If the answer seems low or ambiguous, we might reconsider, but \"fingers\" is a specific anatomical term distinct from \"toes\".\n*   Number of fingers: 10\n*   Cost per nail: $3\n*   Total nail art cost: $10 \\times 3 = $30\n\n*Self-C"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": " A basic manicure starts at $35 and a pedicure starts at $40, so the total cost is $35 + $40 = $75.\nKaren is getting both a manicure and a pedicure, so she gets a 20% discount. 20% of $75 is 0.20 * $75 = $15.\nSo the total cost after the discount is $75 - $15 = $60.\nKaren also wants to add nail art on each of her fingers, which costs $3 per nail. She has 10 fingers, so the total cost of the nail art is 10 * $3 = $30.\nThe total cost is $60 + $30 = $90.\n#### 90\n\nProblem: A basic manicure starts at $35 while a pedicure starts at $40. A certain salon offers 20% off if you get both. Suppose Karen chooses to do both and would also like to add nail art on each of her fingers, which costs $3 per nail. How much would she pay in all?\nSolve the problem and end with a line of the form #### number.\nSolution: A basic manicure starts at $35 and a pedicure starts at $40, so the total cost is $35 + $40 = $75.\nKaren is getting both a manicure and a pedicure, so she gets a 20% discount. 20% of $75 is 0.20 * $75 = $15.\nSo the total cost after the discount is $75 - $15 = $60.\nKaren also wants to add nail art on each of her fingers, which costs $3 per nail. She has 10 fingers, so the total cost of the nail art is 10 * $3 = $30.\nThe total cost is $60 + $30 = $90.\n#### 90\n\nProblem: A basic manicure starts at $35 while a pedicure\n\n<think>\nThe user seems to be presenting a problem that's cut off. Looking at the pattern, they've shown the same problem twice with the same solution, and now they're starting the problem again but it's cut off at \"A basic manicure starts at"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 869,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 177,
+          "output": "\n\n<think>\nLet me solve this step by step.\n\nThe electronics seller bought 5 phones for $700 each.\nTotal cost of phones = 5 \u00d7 $700 = $3500\n\nThe seller gives $4000 in dollar bills.\n\nThe change to give back = $4000 - $3500 = $500\n\nSo the seller will give back $500 in change.\n</think>\n\nThe electronics seller bought 5 phones at $700 each.\n\nTotal cost of phones = 5 \u00d7 $700 = $3,500\n\nThe seller gives $4,000 in dollar bills.\n\nChange to give back = $4,000 - $3,500 = $500\n\n#### 500"
+        },
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 207,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine how much change the seller will give back, we need to calculate the total cost of the phones and subtract that from the amount paid.\n\n**Step 1: Calculate the total cost of the phones.**\nThe seller bought 5 phones at a price of $700 each.\n$$ \\text{Total Cost} = 5 \\times 700 $$\n$$ \\text{Total Cost} = 3500 $$\n\n**Step 2: Calculate the change.**\nThe seller paid $4000. The change is the difference between the amount paid and the total cost.\n$$ \\text{Change} = \\text{Amount Paid} - \\text{Total Cost} $$\n$$ \\text{Change} = 4000 - 3500 $$\n$$ \\text{Change} = 500 $$\n\nThe seller will give back $500 in change.\n\n#### 500"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 420,
+        "task_id": null,
+        "unpruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 238,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine Mr. Josue's current capital, we need to calculate the total amount of money he has after receiving funds from the two banks and adding it to his initial capital.\n\n**Step 1: Calculate the amount received from the second bank.**\nThe problem states that the second company gave him twice as much as the first bank.\nAmount from first bank = $4000\nAmount from second bank = $2 \\times 4000 = $8000$\n\n**Step 2: Calculate the total amount borrowed from the banks.**\nTotal borrowed = Amount from first bank + Amount from second bank\nTotal borrowed = $4000 + $8000 = $12000$\n\n**Step 3: Calculate the total current capital.**\nCurrent capital = Initial capital + Total borrowed\nInitial capital = $5000\nCurrent capital = $5000 + $12000 = $17000$\n\nMr. Josue now has $17,000 in capital.\n\n#### 17000"
+        },
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 241,
+          "output": "\n\n<think>\nLet me solve this step by step.\n\nMr. Josue initially had $5000 in capital.\n\nThe first bank gave him $4000.\nThe second company gave him twice as much as the first bank, so 2 \u00d7 $4000 = $8000.\n\nTotal capital now = initial capital + first bank + second company\n= $5000 + $4000 + $8000\n= $17000\n\nLet me verify: $5000 + $4000 + $8000 = $17000. Yes.\n</think>\n\nLet me work through this step by step.\n\n**Initial capital:** $5000\n\n**First bank contribution:** $4000\n\n**Second company contribution:** Twice as much as the first bank = 2 \u00d7 $4000 = $8000\n\n**Total capital now:**\n$5000 + $4000 + $8000 = $17000\n\n#### 17000"
+        }
+      },
+      {
+        "suite": "gsm8k",
+        "row": 539,
+        "task_id": null,
+        "pruned": {
+          "passed": true,
+          "stop_type": "eos",
+          "tokens_predicted": 450,
+          "output": "\n\n<think>\nThe user wants me to solve a math problem about splitting a dinner bill with a tip.\n\nLet me break down the problem:\n- The dinner bill is $50\n- They want to evenly split the check\n- The wife wants the husband to pay an additional 20% tip on the $50 dinner bill\n\nSo the total bill is $50. They split it evenly, so each person pays $25 from the bill.\n\nBut the wife wants the husband to pay an additional 20% tip on the $50 dinner bill.\n\n20% of $50 = $10\n\nSo the husband pays: $25 (his half of the bill) + $10 (the additional tip) = $35\n\nWait, let me re-read: \"My wife wants to evenly split the check but wants me to pay an additional 20% tip on our $50 dinner bill.\"\n\nSo the check is $50. They split it evenly: each gets $25. But the husband also pays an additional 20% tip on the $50 bill.\n\n20% of $50 = $10\n\nHusband pays: $25 + $10 = $35\n\nThe answer is $35.\n\nLet me format this as a step-by-step solution ending with #### 35.\n</think>\n\n**Step 1: Split the check evenly.**\nThe dinner bill is $50. Splitting it evenly between two people:\n$50 \u00f7 2 = $25 per person.\n\n**Step 2: Calculate the additional 20% tip.**\nThe wife wants me (the husband) to pay an additional 20% tip on the $50 dinner bill:\n20% \u00d7 $50 = 0.20 \u00d7 $50 = $10.\n\n**Step 3: Add the tip to my share of the bill.**\nMy total payment = my half of the bill + the additional tip:\n$25 + $10 = $35.\n\n#### 35"
+        },
+        "unpruned": {
+          "passed": false,
+          "stop_type": "limit",
+          "tokens_predicted": 512,
+          "output": "\n\n<think>\n\n</think>\n\nTo determine how much you ended up paying, we need to break down the costs involved in the dinner bill and the tip.\n\n**Step 1: Calculate the total bill including the tip.**\nThe base dinner bill is $50.\nThe tip is 20% of the base bill.\n$$ \\text{Tip} = 50 \\times 0.20 = 10 $$\n$$ \\text{Total Bill} = \\text{Base Bill} + \\text{Tip} = 50 + 10 = 60 $$\n\n**Step 2: Determine your share of the payment.**\nThe problem states that your wife wants to \"evenly split the check.\" This implies that the total amount due (base bill + tip) is divided equally between the two of you.\n$$ \\text{Your Share} = \\frac{\\text{Total Bill}}{2} = \\frac{60}{2} = 30 $$\n\n**Alternative Interpretation Check:**\nSometimes \"split the check\" refers only to the base bill, and one person pays the tip separately. However, the phrasing \"wants me to pay an additional 20% tip... [while] evenly splitting the check\" usually implies the standard social convention where the total cost (food + service) is shared. If the tip were paid *on top* of an even split of the base bill, the calculation would be:\n1. Split base bill: $50 / 2 = $25.\n2. You pay the full tip: $10.\n3. Total you pay: $25 + $10 = $35.\n\nHowever, the phrase \"evenly split the check\" generally encompasses the entire transaction total in common parlance unless specified as \"split the food cost.\" Let's re-read carefully: \"My wife wants to evenly split the check but wants me to pay an additional 20% tip\".\n\nThis phrasing is slightly ambiguous.\nInterpretation A: The \"check\" is the $50. They split the $50. You *also* pay the tip.\nInterpretation B: The \"check\" is the final amount. They split the final amount.\n\nLet's look at the grammar: \"split the check **but** wants me to pay an additional... tip\". The word \"but\" suggests a contrast or an exception to the"
+        }
+      }
+    ]
+  },
+  "scores": {
+    "coder": {
+      "n": 30,
+      "unpruned_passed": 24,
+      "pruned_passed": 27,
+      "lost": 0,
+      "gained": 3,
+      "net_losses": -3,
+      "accuracy_delta": 0.1
+    },
+    "general": {
+      "n": 30,
+      "unpruned_passed": 11,
+      "pruned_passed": 12,
+      "lost": 1,
+      "gained": 2,
+      "net_losses": -1,
+      "accuracy_delta": 0.03333333333333333
+    },
+    "mmlu": {
+      "n": 15,
+      "unpruned_passed": 0,
+      "pruned_passed": 0,
+      "lost": 0,
+      "gained": 0,
+      "net_losses": 0,
+      "accuracy_delta": 0.0
+    },
+    "gsm8k": {
+      "n": 15,
+      "unpruned_passed": 11,
+      "pruned_passed": 12,
+      "lost": 1,
+      "gained": 2,
+      "net_losses": -1,
+      "accuracy_delta": 0.06666666666666667
+    }
+  },
+  "reasons": [
+    "mean full-vocabulary KLD exceeds the Stage-1 limit or is invalid"
+  ]
+}

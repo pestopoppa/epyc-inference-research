@@ -1,0 +1,32 @@
+{
+  "task": "QUANT-RCO-PRIOR-AND-Q38FN-CODER-1",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "elapsed_s": 1956.2,
+  "cu_spent_v4": 7.8,
+  "cu_balance_after": 1844.07,
+  "aa_bit_exact": {
+    "unpruned": 0.0,
+    "pruned": 0.0
+  },
+  "mean_kld_nats": 0.14558627770080085,
+  "humaneval_n30": {
+    "unpruned": 24,
+    "pruned": 27,
+    "lost": 0,
+    "gained": 3,
+    "delta_pp": 10.0
+  },
+  "gsm8k_n15": {
+    "unpruned": 11,
+    "pruned": 12,
+    "lost": 1,
+    "gained": 2,
+    "delta_pp": 6.67
+  },
+  "mmlu_n15": {
+    "unpruned": 0,
+    "pruned": 0,
+    "caveat": "both arms 0/15 under MC parser"
+  },
+  "stage1_gate_verdict": "DROP (mean_kld 0.1456 > 0.10 nats despite +10.0 pp HumanEval & +6.7 pp GSM8K win)"
+}
