@@ -697,7 +697,7 @@ def main(argv=None):
     modes.add_argument("--dry-run", action="store_true", help="Print the plan without loading data or GPU libraries")
     modes.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--cu-per-hour", type=float, default=DEFAULT_CU_PER_HOUR,
                         help="Estimated runtime billing rate in Colab compute units per hour")
     parser.add_argument("--epochs", type=int, default=2)
@@ -708,6 +708,8 @@ def main(argv=None):
     validate_sweep_config(DECADE_CONFIG, DECADE_LAMBDAS, 0.07)
     raw_args = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(raw_args)
+    if args.output is None:
+        args.output = DECADE_OUTPUT if args.preset == "decade" else OUTPUT
     if not math.isfinite(args.cu_per_hour) or args.cu_per_hour <= 0:
         parser.error("Use a positive finite CU rate")
     if args.epochs < 1 or args.batch_size < 2:
