@@ -22,9 +22,12 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from . import agentv_forum_lineage as agentv
+from . import kda_isolated_judge as kda
 from .loop import stage_receipts as sr
 
 DEFAULT_GRAPH_VERSION = 1
@@ -834,6 +837,102 @@ def execute_source_build_through_stage_runner(
 
 
 @dataclass(frozen=True)
+class KdaVerification:
+    """Trusted judge setup with an ID that binds its candidate and inputs."""
+
+    verification_id: str
+    dtype: str
+    verify: Callable[[], bool]
+    settle_seconds: float | None = None
+
+    @classmethod
+    def isolated(
+        cls, verification_id: str, candidate: str | Path, reference: kda.Reference,
+        public_shapes: Sequence[kda.Shape], holdout_shapes: Sequence[kda.Shape],
+        dtype: str, *, timeout: float = 5.0,
+    ) -> KdaVerification:
+        return cls(verification_id, dtype, lambda: kda.evaluate_candidate_isolated(
+            candidate, reference, public_shapes, holdout_shapes, dtype, timeout=timeout,
+        ))
+
+    @classmethod
+    def graph_replay(
+        cls, verification_id: str, graph: kda.ReplayGraph,
+        base: Sequence[kda.Scalar], perturbed: Sequence[kda.Scalar],
+        reference: Callable[[Sequence[kda.Scalar]], Sequence[kda.Scalar]],
+        dtype: str, *, settle_seconds: float = 5.0,
+    ) -> KdaVerification:
+        return cls(verification_id, dtype, lambda: kda.verify_perturbed_replay(
+            graph, base, perturbed, reference, dtype,
+        ), settle_seconds)
+
+
+@dataclass(frozen=True)
+class CampaignVerificationTurn:
+    """Campaign judge and accounting inputs supplied by the verification owner.
+
+    The caller owns the run ledger and supplies measured speedup evidence and
+    previously verified Git ancestry. Change the verification ID when changing
+    the candidate, reference, or verification inputs.
+    """
+
+    judge: KdaVerification
+    forum: agentv.RunScopedForum
+    ledger: agentv.GpuCreditLedger
+    worker_id: str
+    hypothesis_key: str
+    parents: Mapping[str, str | None]
+    verified_speedups: Mapping[str, int | float | str | Decimal]
+    speedup_ratio: float
+    verification_cost: int | float | str | Decimal
+    queue_depth: int = 0
+
+    def _correctness(self, original: sr.StageFn, inputs: Mapping[str, Any]) -> dict[str, Any]:
+        rtol, atol = kda.DTYPE_TOLERANCES[self.judge.dtype]
+        sha = self.forum.commit_sha
+        speedups = dict(self.verified_speedups)
+        speedup = Decimal(str(self.speedup_ratio))
+        rewards = agentv.compute_lineage_rewards(dict(self.parents), {**speedups, sha: speedup})
+        debit = self.ledger.run_verification(
+            self.verification_cost, verification_queue_depth=self.queue_depth,
+        )
+        seconds = self.judge.settle_seconds
+        settled = None if seconds is None else kda.thermal_settle(seconds)
+        passed = self.judge.verify()
+        witness = original(inputs) if passed else {"witness_status": "fail"}
+        post = self.forum.post(
+            worker_id=self.worker_id,
+            hypothesis_key=self.hypothesis_key,
+            status="passed" if passed else "failed",
+            speedup_ratio=self.speedup_ratio if passed else 0,
+            parent_sha=self.parents[sha],
+        )
+        return {
+            **witness,
+            "campaign_verification": {
+                "passed": passed,
+                "dtype": self.judge.dtype,
+                "rtol": rtol,
+                "atol": atol,
+                "thermal_settle_s": settled,
+                "verification_debit": str(debit),
+                "lineage_rewards": {commit: str(reward) for commit, reward in rewards.items()}
+                if passed else {},
+                "forum_post": post,
+            },
+        }
+
+
+def _after_campaign_verification(execute: Callable[..., Any]) -> Callable[..., Any]:
+    def guarded(inputs: Mapping[str, Any], *args: Any) -> Any:
+        if not inputs["correctness"]["campaign_verification"]["passed"]:
+            return {"status": "skipped", "reason": "candidate failed campaign verification"}
+        return execute(inputs, *args)
+
+    return guarded
+
+
+@dataclass(frozen=True)
 class LiveStageExecutors:
     """Explicit wiring of the nine canonical stages to real live executors & recovery owners."""
 
@@ -900,6 +999,7 @@ class LiveCampaignStageController:
         seed: Mapping[str, Any] | None = None,
         recover: bool = False,
         recovery_fns: Mapping[str, sr.RecoveryFn] | None = None,
+        verification_turn: CampaignVerificationTurn | None = None,
     ) -> sr.IterationOutcome:
         """Execute or resume one iteration on the current versioned stage graph."""
         if isinstance(executors, LiveStageExecutors):
@@ -911,6 +1011,39 @@ class LiveCampaignStageController:
         else:
             stage_map = dict(executors)
             effective_recovery = recovery_fns if recover else None
+        if verification_turn is not None:
+            turn = verification_turn
+            if "correctness" not in self.graph.stages:
+                raise ValueError("campaign verification requires a correctness stage")
+            if turn.forum.campaign_id != self.controller.resolved.campaign_id:
+                raise ValueError("verification forum belongs to a different campaign")
+            if turn.judge.dtype not in kda.DTYPE_TOLERANCES:
+                raise ValueError("unsupported judge dtype")
+            if not turn.judge.verification_id:
+                raise ValueError("verification configuration ID is required")
+            seed = {**(seed or {}), "campaign_verification": {
+                "configuration": turn.judge.verification_id,
+                "dtype": turn.judge.dtype,
+                "settle_seconds": turn.judge.settle_seconds,
+                "hypothesis": turn.forum.replay_id(turn.hypothesis_key),
+                "worker": turn.worker_id,
+                "cost": str(turn.verification_cost),
+                "queue_depth": turn.queue_depth,
+                "parents": dict(turn.parents),
+                "verified_speedups": {sha: str(value) for sha, value in turn.verified_speedups.items()},
+                "speedup_ratio": turn.speedup_ratio,
+            }}
+            correctness = stage_map["correctness"]
+            stage_map["correctness"] = lambda inputs: turn._correctness(correctness, inputs)
+            effective_recovery = dict(effective_recovery or {})
+            # An interrupted verification may have already spent credits or posted.
+            effective_recovery.pop("correctness", None)
+            downstream = self.graph.stages[self.graph.stages.index("correctness") + 1:]
+            for stage in downstream:
+                if stage in stage_map:
+                    stage_map[stage] = _after_campaign_verification(stage_map[stage])
+                if stage in effective_recovery:
+                    effective_recovery[stage] = _after_campaign_verification(effective_recovery[stage])
         return self.stage_runner.run(
             iteration,
             stage_map,
@@ -958,8 +1091,10 @@ class LiveCampaignStageController:
 __all__ = [
     "ASSIGNMENT_SCHEMA",
     "CLASSIFICATION_SCHEMA",
+    "CampaignVerificationTurn",
     "DEFAULT_GRAPH_VERSION",
     "FULL_CAMPAIGN_STAGES",
+    "KdaVerification",
     "LiveCampaignStageController",
     "LiveStageExecutors",
     "PLANNER_STAGE_SCHEMA",

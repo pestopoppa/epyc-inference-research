@@ -13,6 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from . import agentv_forum_lineage as agentv
+from . import kda_isolated_judge as kda
 from . import stage_runner_wiring as wiring
 from .execution import worktree
 from .loop import (
@@ -36,7 +38,7 @@ from .loop.test_profile_preparation_runtime import (
     _start as _start_profile_runtime,
     _unresolved_settlement as _fail_profile_settlement,
 )
-from .loop.test_serving_preparation_execution import (
+from .loop_test_support.serving_preparation_execution_fixtures import (
     _observation_configuration as _cal_obs_config,
     install_observation_fixture as _install_cal_obs,
     make_requests as _make_cal_requests,
@@ -1597,3 +1599,109 @@ def test_live_source_build_accounted_planner_without_receipt_stays_fenced_never_
     finally:
         _close_build_box(box)
 
+
+
+def _verification_campaign(tmp_path):
+    controller = SimpleNamespace(
+        store=tmp_path,
+        resolved=SimpleNamespace(campaign_id="campaign"),
+        config_digest="config",
+        config_generation=1,
+    )
+    return wiring.LiveCampaignStageController(controller=controller)
+
+
+def _verification_turn(tmp_path, judge):
+    return wiring.CampaignVerificationTurn(
+        judge=judge,
+        forum=agentv.RunScopedForum(tmp_path / "forum.jsonl", "campaign", "child"),
+        ledger=agentv.GpuCreditLedger(20, 5),
+        worker_id="verifier",
+        hypothesis_key="reverse",
+        parents={"root": None, "child": "root"},
+        verified_speedups={"root": "1.25"},
+        speedup_ratio=1.5,
+        verification_cost=2,
+        queue_depth=2,
+    )
+
+
+@pytest.mark.parametrize("cached", [True, False])
+def test_campaign_isolated_judge_gates_candidate(tmp_path, cached):
+    candidate = tmp_path / "candidate.py"
+    source = "def kernel(shape, values, dtype):\n    return values[::-1]\n"
+    if cached:
+        source = (
+            "cached = None\n"
+            "def kernel(shape, values, dtype):\n"
+            "    global cached\n"
+            "    if cached is None:\n"
+            "        cached = values[::-1]\n"
+            "    return cached\n"
+        )
+    candidate.write_text(source, encoding="utf-8")
+    visited = []
+
+    def reference(shape, values, dtype):
+        visited.append(shape)
+        return values[::-1]
+
+    judge = wiring.KdaVerification.isolated(
+        "reverse-v1", candidate, reference, [(2,)], [(3,)], "fp32",
+    )
+    turn = _verification_turn(tmp_path, judge)
+    campaign = _verification_campaign(tmp_path)
+    stages = {stage: lambda _: {"status": "executed"} for stage in campaign.graph.stages}
+    result = campaign.run_iteration("turn", stages, verification_turn=turn)
+
+    assert visited == ([(2,), (2,)] if cached else [(2,), (2,), (3,), (3,)])
+    verification = result.outputs["correctness"]["campaign_verification"]
+    assert verification["passed"] is (not cached)
+    assert result.outputs["classification"]["status"] == ("skipped" if cached else "executed")
+    assert turn.forum.list_posts()[0]["status"] == ("failed" if cached else "passed")
+    if cached:
+        assert verification["lineage_rewards"] == {}
+
+
+def test_campaign_graph_verification_accounts_once_on_receipt_replay(tmp_path, monkeypatch):
+    events = []
+
+    class Graph:
+        def overwrite_input(self, values):
+            self.values = values
+
+        def replay(self):
+            events.append("launch")
+            return self.values
+
+    def settle(seconds):
+        events.append("settle")
+        return seconds
+
+    monkeypatch.setattr(kda, "thermal_settle", settle)
+    judge = wiring.KdaVerification.graph_replay(
+        "graph-v1", Graph(), (1,), (2,), tuple, "int8", settle_seconds=6,
+    )
+    turn = _verification_turn(tmp_path, judge)
+    stages = {stage: lambda _: {} for stage in wiring.FULL_CAMPAIGN_STAGES}
+    outcome = _verification_campaign(tmp_path).run_iteration(
+        "turn", stages, verification_turn=turn,
+    )
+    verification = outcome.outputs["correctness"]["campaign_verification"]
+    assert verification["thermal_settle_s"] == 6
+    assert (verification["rtol"], verification["atol"]) == kda.DTYPE_TOLERANCES["int8"]
+    assert verification["verification_debit"] == "3.00"
+    assert turn.ledger.verification_spent == 3
+    assert turn.ledger.remaining == 17
+    assert verification["lineage_rewards"] == {"root": "0.25", "child": "0.25"}
+    assert turn.forum.best_verified_post() == verification["forum_post"]
+    assert verification["forum_post"]["parent_sha"] == "root"
+
+    replay = _verification_campaign(tmp_path).run_iteration(
+        "turn", stages, verification_turn=turn,
+    )
+    assert replay.replayed == wiring.FULL_CAMPAIGN_STAGES
+    assert replay.outputs == outcome.outputs
+    assert turn.ledger.verification_spent == 3
+    assert turn.forum.list_posts() == [verification["forum_post"]]
+    assert events == ["settle", "launch", "launch"]
