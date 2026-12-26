@@ -1,0 +1,209 @@
+{
+ "schema": "epyc.dm_lora_v4.ekfac_prune_manifest.v1",
+ "source_receipt": "epyc-inference-research@d04dbf51a:data/s4-colab-wave7-t2-knowline/KNOWLINE-LAPLACE-EKFAC-1.json",
+ "source_train_sha256": "081776b6c467d73d422118901e9bb4db3f7cba74f45c6cef7eee08c77584b4e6",
+ "sign_agreement": "16/16",
+ "damping_spearman": 0.9677,
+ "damping_spearman_pairs": {
+  "lambda/3 vs lambda": 0.9677,
+  "lambda vs 3*lambda": 0.9204,
+  "lambda/3 vs 3*lambda": 0.8427
+ },
+ "audited_rows": [
+  {
+   "sample_index": 222,
+   "task_id": "omniscience_Psychology_0500",
+   "edge": "pre_routing",
+   "ekfac_score": 15.2974,
+   "target_label": {
+    "route_tier": "architect_consult",
+    "thinking_tier": "deep"
+   },
+   "disposition": "PRUNE_EXTREME_OUTLIER",
+   "rationale": "Score ~15x the next row; factual-recall question routed architect_consult/deep, a label the single-row spike makes suspect. Dominates curvature-weighted influence."
+  },
+  {
+   "sample_index": 2,
+   "task_id": "aime_2024-I-2",
+   "edge": "pre_routing",
+   "ekfac_score": 4.0442,
+   "target_label": {
+    "route_tier": "architect_consult",
+    "thinking_tier": "deep"
+   },
+   "disposition": "PRUNE_EXTREME_OUTLIER",
+   "rationale": "Score >=2.0. Problem is solvable (xy=25) and oracle_role is worker_fast, yet label is architect_consult/deep: route label contradicts oracle role."
+  },
+  {
+   "sample_index": 185,
+   "task_id": "physreason_cal_problem_01420_sq1",
+   "edge": "pre_routing",
+   "ekfac_score": 2.5656,
+   "target_label": {
+    "route_tier": "architect_consult",
+    "thinking_tier": "deep"
+   },
+   "disposition": "PRUNE_EXTREME_OUTLIER",
+   "rationale": "Score >=2.0 spike; architect_consult/deep label on a single-subquestion physics calc whose oracle_role differs; treated as label noise."
+  },
+  {
+   "sample_index": 6,
+   "task_id": "t4_tool_compaction_80271202",
+   "edge": "pre_routing",
+   "ekfac_score": 0.4496,
+   "target_label": {
+    "route_tier": "uncertain",
+    "thinking_tier": "concise"
+   },
+   "disposition": "REVIEW_OR_DOWNWEIGHT",
+   "rationale": "Moderate score; uncertain/concise label on tool-output compaction is plausible but ambiguous; downweight."
+  },
+  {
+   "sample_index": 127,
+   "task_id": "t4_dispatch_scoping_d970f737:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.437,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "REVIEW_OR_DOWNWEIGHT",
+   "rationale": "Moderate score; finalize on a structured dispatch plan; correctness not verifiable offline; downweight."
+  },
+  {
+   "sample_index": 31,
+   "task_id": "zeroscrolls_summ_screen_fd_75",
+   "edge": "pre_routing",
+   "ekfac_score": 0.4286,
+   "target_label": {
+    "route_tier": "uncertain",
+    "thinking_tier": "concise"
+   },
+   "disposition": "REVIEW_OR_DOWNWEIGHT",
+   "rationale": "Moderate score; long-document summarization routed uncertain/concise; borderline label; downweight."
+  },
+  {
+   "sample_index": 199,
+   "task_id": "ma_comp_001:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.4217,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Verified: 7^13 mod 97 = 38, candidate '#### 38' is correct, so finalize is valid."
+  },
+  {
+   "sample_index": 226,
+   "task_id": "zeroscrolls_space_digest_460:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.4211,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "REVIEW_OR_DOWNWEIGHT",
+   "rationale": "Moderate score; long-context counting task, finalize correctness unverified; downweight."
+  },
+  {
+   "sample_index": 69,
+   "task_id": "real_suite_v1_0002:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.4187,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "REVIEW_OR_DOWNWEIGHT",
+   "rationale": "Moderate score; code-generation finalize not executed here; downweight."
+  },
+  {
+   "sample_index": 177,
+   "task_id": "olympiadbench_algebra_2438:architect_general",
+   "edge": "post_specialist",
+   "ekfac_score": 0.3757,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Verified: f(3)=15, f(9)=33; candidate boxed 33 is correct, finalize valid."
+  },
+  {
+   "sample_index": 120,
+   "task_id": "sv_HE-R_HumanEval/120::sol0:architect_general",
+   "edge": "post_specialist",
+   "ekfac_score": 0.361,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Code-verifier finalize with metadata consistent; hard but legitimate."
+  },
+  {
+   "sample_index": 9,
+   "task_id": "ruler_niah_4096_37:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.3533,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Needle-in-haystack finalize, metadata consistent; legitimate hard long-context example."
+  },
+  {
+   "sample_index": 63,
+   "task_id": "ruler_niah_4096_5:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.314,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Needle-in-haystack finalize, metadata consistent; legitimate hard long-context example."
+  },
+  {
+   "sample_index": 155,
+   "task_id": "ma_esc_014",
+   "edge": "fast_worker_gate",
+   "ekfac_score": 0.2852,
+   "target_label": {
+    "decision": "yes"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "fast_worker_gate yes with oracle_role worker_fast: label consistent."
+  },
+  {
+   "sample_index": 138,
+   "task_id": "sv_HE-R_HumanEval/159::sol3:architect_general",
+   "edge": "post_specialist",
+   "ekfac_score": 0.2578,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Code-verifier finalize, metadata consistent; legitimate."
+  },
+  {
+   "sample_index": 245,
+   "task_id": "tulving_Udefault_Sdefault_seed0_ch-001_q0291:coder_escalation",
+   "edge": "post_specialist",
+   "ekfac_score": 0.2489,
+   "target_label": {
+    "decision": "finalize"
+   },
+   "disposition": "KEEP_HARD_VALID",
+   "rationale": "Long narrative QA finalize, metadata consistent; legitimate."
+  }
+ ],
+ "prune_keys": [
+  {
+   "task_id": "omniscience_Psychology_0500",
+   "edge": "pre_routing"
+  },
+  {
+   "task_id": "aime_2024-I-2",
+   "edge": "pre_routing"
+  },
+  {
+   "task_id": "physreason_cal_problem_01420_sq1",
+   "edge": "pre_routing"
+  }
+ ]
+}

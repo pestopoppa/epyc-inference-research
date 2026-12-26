@@ -1,2 +1,4 @@
 fea350a5617b6e7fa0fa9a7872cedbc20c13b92bc348685fa15aae184721f142  ./KNOWLINE-LAPLACE-EKFAC-1.json
 60d2b46b64177b45d616b75004159c9c17950c0628b7aee62528e888a3680608  ./forward_only_temp_head.json
+bfad5944dce488a6c1dadfcebdd8723ed38f99b102d6f8bced1064f0d0d96c83  ./ekfac_top16_dm_lora_v4_prune_manifest.json
+3fb97bbefd87346fe092ebb93ec1b7f35ccd6d0fd5d74f39312fe9363a2001a3  ./ekfac_top16_audit.md
