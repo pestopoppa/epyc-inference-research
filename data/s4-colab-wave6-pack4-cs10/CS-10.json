@@ -1,0 +1,147 @@
+{
+  "experiment": "CS-10",
+  "plan": {
+    "models": [
+      "stepfun-ai/Step-Audio-2-mini",
+      "Qwen/Qwen3-Omni-30B-A3B-Instruct"
+    ],
+    "audio": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav",
+    "step_source": "76e272b56c3917a8d7188f18bbb5a65dfc8a0845",
+    "arms": [
+      "native_tool_call",
+      "ta4_text_append",
+      "omni_audio_conditioned",
+      "omni_plain"
+    ]
+  },
+  "results": {
+    "step": {
+      "revision": "e36fdd5d71e0ea22f09dd94bbab9bfc544ca1e36",
+      "input_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+      "items": [
+        {
+          "id": "jfk_a",
+          "native_tool": {
+            "text": "And so my fellow Americans ask not.",
+            "parsed_call": null,
+            "preamble_audio": null,
+            "first_audio_token_s": null,
+            "tool_marker_s": null,
+            "dispatch_s": null,
+            "estimated_playback_start_s": null,
+            "dispatch_relative_to_playback_start_s": null
+          },
+          "injection": {
+            "boundary": null,
+            "injected": false,
+            "baseline_text": "<\u82f1\u8bed>And so my fellow Americans ask not.",
+            "post_boundary_text": "",
+            "exact_value": false,
+            "uses_oracle_content": false,
+            "audio": null
+          }
+        },
+        {
+          "id": "jfk_b",
+          "native_tool": {
+            "text": "What your country can do for you, ask what you can do for your country.",
+            "parsed_call": null,
+            "preamble_audio": null,
+            "first_audio_token_s": null,
+            "tool_marker_s": null,
+            "dispatch_s": null,
+            "estimated_playback_start_s": null,
+            "dispatch_relative_to_playback_start_s": null
+          },
+          "injection": {
+            "boundary": null,
+            "injected": false,
+            "baseline_text": "<\u82f1\u8bed>What your country can do for you, ask what you can do for your country.",
+            "post_boundary_text": "",
+            "exact_value": false,
+            "uses_oracle_content": false,
+            "audio": null
+          }
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "preamble_before_call": 0,
+        "injections": 0,
+        "exact_retention": 0,
+        "uses_oracle_content": 0
+      }
+    },
+    "omni": {
+      "revision": "26291f793822fb6be9555850f06dfe95f2d7e695",
+      "input_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+      "oracle": "The confirmation code is BIRCH-7419. Your package is ready for collection.",
+      "items": [
+        {
+          "id": "jfk_a",
+          "plain": {
+            "first_audio_s": 2.119502127999965,
+            "first_audio_frames": 8,
+            "full_audio_s": 7.021604464999996,
+            "wav": "jfk_a_omni_plain.wav",
+            "prosody": {
+              "duration_s": 6.136875,
+              "rms": 0.03928261995315552,
+              "quiet_frame_fraction": 0.16666666666666666,
+              "voiced_fraction": 0.8368055555555556,
+              "median_f0_hz": 151.06592630451914,
+              "f0_p90_minus_p10_hz": 76.28394006976147
+            }
+          },
+          "audio_conditioned": {
+            "first_audio_s": 1.5260653760000196,
+            "first_audio_frames": 8,
+            "full_audio_s": 5.520685818000004,
+            "wav": "jfk_a_omni_audio_conditioned.wav",
+            "prosody": {
+              "duration_s": 5.016875,
+              "rms": 0.05027466639876366,
+              "quiet_frame_fraction": 0.1228813559322034,
+              "voiced_fraction": 0.8940677966101694,
+              "median_f0_hz": 165.6928815515041,
+              "f0_p90_minus_p10_hz": 85.65439862406916
+            }
+          }
+        },
+        {
+          "id": "jfk_b",
+          "plain": {
+            "first_audio_s": 1.016977097999984,
+            "first_audio_frames": 8,
+            "full_audio_s": 5.939803955000002,
+            "wav": "jfk_b_omni_plain.wav",
+            "prosody": {
+              "duration_s": 6.136875,
+              "rms": 0.03928261995315552,
+              "quiet_frame_fraction": 0.16666666666666666,
+              "voiced_fraction": 0.8368055555555556,
+              "median_f0_hz": 151.06592630451914,
+              "f0_p90_minus_p10_hz": 76.28394006976147
+            }
+          },
+          "audio_conditioned": {
+            "first_audio_s": 1.414794406999988,
+            "first_audio_frames": 8,
+            "full_audio_s": 5.609711226999991,
+            "wav": "jfk_b_omni_audio_conditioned.wav",
+            "prosody": {
+              "duration_s": 5.336875,
+              "rms": 0.0534607470035553,
+              "quiet_frame_fraction": 0.17131474103585656,
+              "voiced_fraction": 0.8207171314741036,
+              "median_f0_hz": 157.29923159850802,
+              "f0_p90_minus_p10_hz": 75.48095237462891
+            }
+          }
+        }
+      ]
+    }
+  },
+  "status": "ok",
+  "elapsed_seconds": 351.814261476
+}
