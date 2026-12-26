@@ -26,6 +26,11 @@ BUNDLE = Path("/content/jepa_a_bundle.tar.gz")
 OUTPUT = Path("/content/w7_t6_sigreg_sweep_out.tar.gz")
 RECEIPT = "JEPA-ESCALATION-SIGREG-SWEEP-1.json"
 CHECKPOINT = "escalation_ranker_best.pt"
+DECADE_PILOT = "COLAB-JEPA-ESCALATION-SIGREG-DECADE-1"
+DECADE_LAMBDAS = (0.03, 0.06, 0.1, 0.2, 0.3)
+DECADE_RECEIPT = "JEPA-ESCALATION-SIGREG-DECADE-1.json"
+DECADE_OUTPUT = Path("/content/w7b_t1_sigreg_decade_out.tar.gz")
+DECADE_CHECKPOINT = "escalation_ranker_decade_best.pt"
 INPUTS = (
     "dm_counterfactual_v3_dropin_train.jsonl",
     "dm_counterfactual_v3_dropin_val.jsonl",
@@ -44,18 +49,25 @@ DEFAULT_CONFIG = {
     "min_erank_ratio": 0.11,
     "production_8000_mutation": False,
 }
+DECADE_CONFIG = {
+    "lambdas": DECADE_LAMBDAS,
+    "budget_cap_cu": 0.25,
+    "min_auroc_gain": 0.07,
+    "min_erank_ratio": 0.11,
+    "production_8000_mutation": False,
+}
 
 
-def validate_sweep_config(cfg):
+def validate_sweep_config(cfg, expected_lambdas=LAMBDAS, min_auroc_floor=0.05):
     """Raise ValueError for configurations outside the fixed sweep protocol."""
     lambdas = cfg.get("lambdas")
     if (not isinstance(lambdas, (list, tuple))
             or any(type(value) not in (int, float) for value in lambdas)
-            or tuple(lambdas) != LAMBDAS):
-        raise ValueError("The exact six SIGReg lambdas are required in sweep order")
+            or tuple(lambdas) != expected_lambdas):
+        raise ValueError(f"The exact {len(expected_lambdas)} SIGReg lambdas are required in sweep order")
     for key, low, high in (
         ("budget_cap_cu", 0.0, 0.25),
-        ("min_auroc_gain", 0.05, 1.0),
+        ("min_auroc_gain", min_auroc_floor, 1.0),
         ("min_erank_ratio", 0.11, 1.0),
     ):
         value = cfg.get(key)
@@ -320,7 +332,13 @@ def _teacher_checksum(model):
     return digest.hexdigest()
 
 
-def _gpu_worker(bundle, directory, epochs, batch_size):
+def _gpu_worker(bundle, directory, epochs, batch_size, preset="baseline"):
+    decade = preset == "decade"
+    config = DECADE_CONFIG if decade else DEFAULT_CONFIG
+    lambdas = DECADE_LAMBDAS if decade else LAMBDAS
+    pilot = DECADE_PILOT if decade else PILOT
+    checkpoint_name = DECADE_CHECKPOINT if decade else CHECKPOINT
+    receipt_name = DECADE_RECEIPT if decade else RECEIPT
     train, heldout, overlap = _read_splits(bundle)
     # Imports and optional installation happen inside the wall-clock-limited worker.
     import torch
@@ -453,8 +471,8 @@ def _gpu_worker(bundle, directory, epochs, batch_size):
     for original, wrong in zip(skill_order, skill_order[1:] + skill_order[:1]):
         permutation[original] = wrong
     query_indices = list(range(len(targets)))
-    for strength in LAMBDAS:
-        print(f"{PILOT} training lambda={strength:g}", flush=True)
+    for strength in lambdas:
+        print(f"{pilot} training lambda={strength:g}", flush=True)
         torch.manual_seed(42)
         rng = random.Random(42)
         student = copy.deepcopy(teacher)
@@ -531,7 +549,9 @@ def _gpu_worker(bundle, directory, epochs, batch_size):
             },
         }
         sweep_rows.append(row)
-        verdict = select_pareto_verdict(sweep_rows)
+        verdict = select_pareto_verdict(
+            sweep_rows, min_auroc_gain=config["min_auroc_gain"],
+            min_erank_ratio=config["min_erank_ratio"])
         if verdict["best_lambda"] == strength:
             torch.save({
                 "base_model": MODEL,
@@ -549,9 +569,9 @@ def _gpu_worker(bundle, directory, epochs, batch_size):
 
     after = _teacher_checksum(teacher)
     receipt = {
-        "pilot": PILOT,
+        "pilot": pilot,
         "frozen_split": FROZEN_SPLIT,
-        "config": DEFAULT_CONFIG,
+        "config": config,
         "teacher": MODEL,
         "teacher_revision": revision,
         "teacher_sha_before": before,
@@ -572,18 +592,24 @@ def _gpu_worker(bundle, directory, epochs, batch_size):
         **verdict,
     }
     if before == after and verdict["decision"] == "UNIFIED_PARETO_CHECKPOINT":
-        (directory / STAGED_CHECKPOINT).replace(directory / CHECKPOINT)
-    (directory / RECEIPT).write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")
+        (directory / STAGED_CHECKPOINT).replace(directory / checkpoint_name)
+    (directory / receipt_name).write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")
 
 
 def _run_colab(args):
+    decade = args.preset == "decade"
+    config = DECADE_CONFIG if decade else DEFAULT_CONFIG
+    lambdas = DECADE_LAMBDAS if decade else LAMBDAS
+    pilot = DECADE_PILOT if decade else PILOT
+    checkpoint_name = DECADE_CHECKPOINT if decade else CHECKPOINT
+    receipt_name = DECADE_RECEIPT if decade else RECEIPT
     started = time.monotonic()
     stop = threading.Event()
-    run_limit = min(WALL_SECONDS, DEFAULT_CONFIG["budget_cap_cu"] * 3600 / args.cu_per_hour)
+    run_limit = min(WALL_SECONDS, config["budget_cap_cu"] * 3600 / args.cu_per_hour)
 
     def heartbeat():
         while not stop.wait(20):
-            print(f"{PILOT} heartbeat elapsed={time.monotonic() - started:.0f}s", flush=True)
+            print(f"{pilot} heartbeat elapsed={time.monotonic() - started:.0f}s", flush=True)
 
     def interrupted(_signum, _frame):
         raise KeyboardInterrupt
@@ -594,15 +620,16 @@ def _run_colab(args):
     try:
         with tempfile.TemporaryDirectory(prefix="jepa-sigreg-") as directory_name:
             directory = Path(directory_name)
-            receipt_path = directory / RECEIPT
+            receipt_path = directory / receipt_name
             worker = None
-            receipt = {"pilot": PILOT, "frozen_split": FROZEN_SPLIT, "config": DEFAULT_CONFIG}
+            receipt = {"pilot": pilot, "frozen_split": FROZEN_SPLIT, "config": config}
             exit_code = 1
             try:
                 worker = subprocess.Popen(
                     [sys.executable, str(Path(__file__).resolve()), "--worker", directory_name,
                      "--bundle", str(args.bundle),
-                     "--epochs", str(args.epochs), "--batch-size", str(args.batch_size)],
+                     "--epochs", str(args.epochs), "--batch-size", str(args.batch_size),
+                     "--preset", args.preset],
                     start_new_session=True,
                 )
                 remaining = run_limit - PACK_RESERVE_SECONDS - (time.monotonic() - started)
@@ -611,10 +638,10 @@ def _run_colab(args):
                 receipt = json.loads(receipt_path.read_text())
                 if receipt["teacher_sha_before"] != receipt["teacher_sha_after"]:
                     raise RuntimeError("Frozen teacher checksum changed")
-                if tuple(row["lambda"] for row in receipt["sweep_rows"]) != LAMBDAS:
+                if tuple(row["lambda"] for row in receipt["sweep_rows"]) != lambdas:
                     raise RuntimeError("Worker did not complete all sweep arms")
                 if receipt["decision"] == "UNIFIED_PARETO_CHECKPOINT" and not (
-                    directory / CHECKPOINT
+                    directory / checkpoint_name
                 ).is_file():
                     raise RuntimeError("Selected checkpoint is missing")
                 exit_code = 0
@@ -633,7 +660,7 @@ def _run_colab(args):
                     worker.wait()
                 elapsed = time.monotonic() - started
                 receipt["wall_seconds"] = elapsed
-                checkpoint = directory / CHECKPOINT
+                checkpoint = directory / checkpoint_name
                 receipt["estimated_cu"] = elapsed * args.cu_per_hour / 3600
                 receipt["cu_per_hour_assumption"] = args.cu_per_hour
                 if elapsed >= run_limit:
@@ -648,13 +675,13 @@ def _run_colab(args):
                     archive_path = Path(archive_file.name)
                 try:
                     with tarfile.open(archive_path, "w:gz", compresslevel=1) as archive:
-                        archive.add(receipt_path, arcname=RECEIPT)
+                        archive.add(receipt_path, arcname=receipt_name)
                         if decision == "UNIFIED_PARETO_CHECKPOINT":
-                            archive.add(checkpoint, arcname=CHECKPOINT)
+                            archive.add(checkpoint, arcname=checkpoint_name)
                     os.replace(archive_path, args.output)
                 finally:
                     archive_path.unlink(missing_ok=True)
-                print(f"{PILOT} {decision} {args.output}", flush=True)
+                print(f"{pilot} {decision} {args.output}", flush=True)
             return exit_code
     finally:
         stop.set()
@@ -675,7 +702,10 @@ def main(argv=None):
                         help="Estimated runtime billing rate in Colab compute units per hour")
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--preset", choices=("baseline", "decade"),
+                        default=os.environ.get("COLAB_SWEEP_PRESET", "baseline"))
     validate_sweep_config(DEFAULT_CONFIG)
+    validate_sweep_config(DECADE_CONFIG, DECADE_LAMBDAS, 0.07)
     raw_args = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(raw_args)
     if not math.isfinite(args.cu_per_hour) or args.cu_per_hour <= 0:
@@ -683,28 +713,29 @@ def main(argv=None):
     if args.epochs < 1 or args.batch_size < 2:
         parser.error("Use positive epochs and a batch size of at least two")
     if args.worker is not None:
-        _gpu_worker(args.bundle, args.worker, args.epochs, args.batch_size)
+        _gpu_worker(args.bundle, args.worker, args.epochs, args.batch_size, args.preset)
     elif args.colab_run or (not raw_args and args.bundle.is_file()):
         return _run_colab(args)
     else:
         print(json.dumps({
-            "pilot": PILOT,
+            "pilot": DECADE_PILOT if args.preset == "decade" else PILOT,
             "mode": "dry-run" if args.dry_run else "plan",
             "model": MODEL,
             "frozen_split": FROZEN_SPLIT,
-            **DEFAULT_CONFIG,
+            **(DECADE_CONFIG if args.preset == "decade" else DEFAULT_CONFIG),
             "baseline": "frozen_baseline",
             "control": "shuffled_goal_control",
             "inputs": INPUTS,
             "bundle": str(args.bundle),
-            "output": str(args.output),
-            "receipt": RECEIPT,
-            "checkpoint": CHECKPOINT,
+            "output": str(args.output if args.output != OUTPUT else (
+                DECADE_OUTPUT if args.preset == "decade" else OUTPUT)),
+            "receipt": DECADE_RECEIPT if args.preset == "decade" else RECEIPT,
+            "checkpoint": DECADE_CHECKPOINT if args.preset == "decade" else CHECKPOINT,
             "epochs": args.epochs,
             "batch_size": args.batch_size,
             "wall_cap_seconds": WALL_SECONDS,
             "cu_per_hour_assumption": args.cu_per_hour,
-            "estimated_budget_seconds": DEFAULT_CONFIG["budget_cap_cu"] * 3600 / args.cu_per_hour,
+            "estimated_budget_seconds": (DECADE_CONFIG if args.preset == "decade" else DEFAULT_CONFIG)["budget_cap_cu"] * 3600 / args.cu_per_hour,
             "max_overlap_exclusive": OVERLAP_LIMIT,
             "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
         }, indent=2))
