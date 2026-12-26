@@ -30,6 +30,9 @@ def _load(name, path):
     return mod
 
 
+packing_metrics = _load("colab_packing_npo_metrics", _HERE / "colab_packing_npo_metrics.py")
+
+
 def _gates_mod():
     return _load("colab_distill_dwc_cdopd", _HERE / "colab_distill_dwc_cdopd.py")
 
@@ -315,7 +318,8 @@ def _lr_at(step, total, lr, warmup):
 
 
 def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum, opt, losses, nll_bits,
-               prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None, teacher_logprobs_fn=None):
+               prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None, teacher_logprobs_fn=None,
+               *, packed_forward=None, packing_max_tokens=4096, packing_alignment=1):
     import torch
     dev = _model_device(pm)
     pm.train()
@@ -324,22 +328,43 @@ def _run_steps(pm, tok, rows, arm, start, end, total, lr, beta, lam, grad_accum,
         for g in opt.param_groups:
             g["lr"] = _lr_at(step, total, lr, warm)
         kl_stats = []
-        for j in range(grad_accum):
-            ids, labels = _tokenize_row(tok, rows[(step * grad_accum + j) % len(rows)])
-            nll = _masked_nll(pm, ids, labels, dev)
-            vals = nll.detach().tolist()
-            if not vals:
-                continue
-            w = _arm_weights(arm, vals, beta, lam, prl_kappa, prl_logp_threshold)
-            row = rows[(step * grad_accum + j) % len(rows)]
-            if kl_drift_monitor is not None and teacher_logprobs_fn is not None:
-                s_lp = [-v for v in vals]
-                kl_stats.append(compute_teacher_student_kl_stats(s_lp, list(teacher_logprobs_fn(row, s_lp))))
-            wt = torch.tensor(w, device=nll.device, dtype=nll.dtype)
-            loss = (nll * wt).mean() / grad_accum
-            loss.backward()
-            losses.append(float(loss.detach()) * grad_accum)
-            nll_bits.extend(v / math.log(2) for v in vals)
+        step_rows = [rows[(step * grad_accum + j) % len(rows)] for j in range(grad_accum)]
+        examples = [_tokenize_row(tok, row) for row in step_rows]
+        counts = [sum(label != -100 for label in labels[1:]) for _, labels in examples]
+        if packed_forward is None:
+            groups = ([(i, _masked_nll(pm, ids, labels, dev))]
+                      for i, (ids, labels) in enumerate(examples) if counts[i])
+        else:
+            def packed_groups():
+                for layout, supervision in packing_metrics.iter_packed_supervision(
+                        examples, packing_max_tokens, packing_alignment):
+                    nlls = packing_metrics.packed_token_nll(pm, layout, supervision, packed_forward)
+                    yield [(sample, nll) for (sample, _, _), nll in zip(supervision, nlls)]
+
+            groups = packed_groups()
+        step_losses, step_bits = {}, {}
+        for group in groups:
+            weighted, masks = [], []
+            for sample, nll in group:
+                vals = nll.detach().tolist()
+                if not vals:
+                    continue
+                w = _arm_weights(arm, vals, beta, lam, prl_kappa, prl_logp_threshold)
+                if kl_drift_monitor is not None and teacher_logprobs_fn is not None:
+                    s_lp = [-v for v in vals]
+                    teacher = list(teacher_logprobs_fn(step_rows[sample], s_lp))
+                    kl_stats.append(compute_teacher_student_kl_stats(s_lp, teacher))
+                wt = torch.tensor(w, device=nll.device, dtype=nll.dtype)
+                values = nll * wt
+                weighted.append(values)
+                masks.append([True] * len(vals))
+                step_losses[sample] = float(values.detach().mean())
+                step_bits[sample] = [v / math.log(2) for v in vals]
+            if weighted:
+                packing_metrics.compute_token_mean_loss(weighted, masks, counts).backward()
+        for sample in sorted(step_losses):
+            losses.append(step_losses[sample])
+            nll_bits.extend(step_bits[sample])
         torch.nn.utils.clip_grad_norm_([p for p in pm.parameters() if p.requires_grad], 1.0)
         opt.step()
         opt.zero_grad(set_to_none=True)
@@ -356,7 +381,9 @@ def _make_opt(pm, lr):
 
 def train_arm_lora(model, tok, train_rows, arm, seed, total_steps, lora_r=16, lr=1e-4, beta=0.5, lam=1.0,
                    grad_accum=4, out_dir=None, prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None,
-                   teacher_logprobs_fn=None):
+                   teacher_logprobs_fn=None, *, packed_forward=None, packing_max_tokens=4096,
+                   packing_alignment=1, training_metrics=None):
+    """Train a distillation arm with optional THD backend and held-out telemetry."""
     if arm not in ("dwc", "cd_opd", "prl"):
         raise ValueError(f"unsupported arm {arm}")
     _enforce_guard(beta, lam)
@@ -365,7 +392,9 @@ def train_arm_lora(model, tok, train_rows, arm, seed, total_steps, lora_r=16, lr
     opt = _make_opt(pm, lr)
     losses, bits = [], []
     _run_steps(pm, tok, train_rows, arm, 0, total_steps, total_steps, lr, beta, lam, grad_accum, opt, losses, bits,
-               prl_kappa, prl_logp_threshold, kl_drift_monitor, teacher_logprobs_fn)
+               prl_kappa, prl_logp_threshold, kl_drift_monitor, teacher_logprobs_fn,
+               packed_forward=packed_forward, packing_max_tokens=packing_max_tokens,
+               packing_alignment=packing_alignment)
     if out_dir is not None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         pm.save_pretrained(str(out_dir))
@@ -374,6 +403,8 @@ def train_arm_lora(model, tok, train_rows, arm, seed, total_steps, lora_r=16, lr
     if kl_drift_monitor is not None:
         rec["kl_drift_summary"] = kl_drift_monitor.summary()
         rec["kl_drift_history"] = list(kl_drift_monitor.history)
+    if training_metrics is not None:
+        packing_metrics.attach_colab_training_metrics(rec, **training_metrics)
     return pm, rec
 
 
@@ -427,7 +458,8 @@ def run_es_v3_arm(model, tok, eval_subset, lora_r=16, pop_size=30, sigma=0.001, 
 
 def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=1e-4, beta=0.5, lam=1.0,
                             grad_accum=1, prl_kappa=1.0, prl_logp_threshold=-2.0, kl_drift_monitor=None,
-                            teacher_logprobs_fn=None):
+                            teacher_logprobs_fn=None, *, packed_forward=None, packing_max_tokens=4096,
+                            packing_alignment=1):
     import tempfile
     import torch
     _enforce_guard(beta, lam)
@@ -452,8 +484,10 @@ def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=
     reset_rng()
     opt = _make_opt(pm, lr)
     ref_losses = []
-    prl_kw = {"prl_kappa": prl_kappa, "prl_logp_threshold": prl_logp_threshold}
-    _run_steps(pm, *args, 0, 20, 20, lr, beta, lam, grad_accum, opt, ref_losses, [], **prl_kw,
+    step_kwargs = dict(prl_kappa=prl_kappa, prl_logp_threshold=prl_logp_threshold,
+                       packed_forward=packed_forward, packing_max_tokens=packing_max_tokens,
+                       packing_alignment=packing_alignment)
+    _run_steps(pm, *args, 0, 20, 20, lr, beta, lam, grad_accum, opt, ref_losses, [], **step_kwargs,
                kl_drift_monitor=kl_drift_monitor, teacher_logprobs_fn=teacher_logprobs_fn)
     ref = state(pm)
 
@@ -461,7 +495,7 @@ def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=
     reset_rng()
     opt = _make_opt(pm, lr)
     res_losses = []
-    _run_steps(pm, *args, 0, 10, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **prl_kw)
+    _run_steps(pm, *args, 0, 10, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **step_kwargs)
     with tempfile.TemporaryDirectory() as d:
         ck = Path(d) / "ck.pt"
         torch.save({
@@ -479,7 +513,7 @@ def run_20step_resume_smoke(model, tok, train_rows, arm, seed=42, lora_r=16, lr=
     torch.set_rng_state(blob["rng"])
     if blob["cuda_rng"] is not None and torch.cuda.is_available():
         torch.cuda.set_rng_state_all(blob["cuda_rng"])
-    _run_steps(pm, *args, 10, 20, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **prl_kw)
+    _run_steps(pm, *args, 10, 20, 20, lr, beta, lam, grad_accum, opt, res_losses, [], **step_kwargs)
     res = state(pm)
     diff = max(float((ref[k] - res[k]).abs().max()) for k in ref) if ref else 0.0
     d_0_9 = max(abs(a - b) for a, b in zip(ref_losses[:10], res_losses[:10])) if len(ref_losses) >= 10 else 0.0

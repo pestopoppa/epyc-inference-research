@@ -16,6 +16,7 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colab_common as cc  # noqa: E402
+import colab_packing_npo_metrics as packing_metrics  # noqa: E402
 
 MODEL = "PelaAI/KnowLine-4B-Gen5.5"
 EDGES = ("ingress", "post_frontdoor", "phase_a", "post_specialist")
@@ -254,7 +255,11 @@ def make_plan(args, hashes):
             "smoke_resume": {"steps": 20, "interrupt_at": 10}}
 
 
-def train(args, data, plan, questions=None, on_adapter_ready=None):
+def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_forward=None,
+          packing_max_tokens=8192, packing_alignment=1, training_metrics=None):
+    """Optionally supply a THD forward backend and held-out receipt telemetry."""
+    packing_binding = ({"packing": [packing_max_tokens, packing_alignment]}
+                       if packed_forward is not None else {})
     # Heavy dependencies are deliberately imported only after the Colab guard.
     import torch
     from datasets import Dataset
@@ -330,6 +335,8 @@ def train(args, data, plan, questions=None, on_adapter_ready=None):
 
     def collator(features):
         labels = [f.pop("labels") for f in features]
+        if packed_forward is not None:
+            labels = [[-100, *label[1:]] if label else [] for label in labels]
         batch = tokenizer.pad(features, return_tensors="pt")
         width = batch["input_ids"].shape[1]
         batch["labels"] = torch.tensor([([-100] * (width - len(label)) + label
@@ -361,7 +368,7 @@ def train(args, data, plan, questions=None, on_adapter_ready=None):
         root = args.drive_ckpt_dir / name
         binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
                               "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
-                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format}, sort_keys=True)
+                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format, **packing_binding}, sort_keys=True)
         binding_path = root / "binding.json"
         if (Path(spec["adapter_dir"]) / "adapter_model.safetensors").is_file() and binding_path.exists() and binding_path.read_text() == binding:
             print(f"\n=== [DM-LORA] SKIP ALREADY-TRAINED ADAPTER={name} ({spec['adapter_dir']}) ===", flush=True)
@@ -386,6 +393,22 @@ def train(args, data, plan, questions=None, on_adapter_ready=None):
         class MaskedLMTrainer(Trainer):
             def compute_loss(self, mdl, inputs, return_outputs=False, num_items_in_batch=None):
                 labels = inputs.get("labels")
+                if labels is not None and packed_forward is not None:
+                    examples = [
+                        (ids[mask].tolist(), targets[mask].tolist())
+                        for ids, targets, mask in zip(inputs["input_ids"], labels,
+                                                      inputs["attention_mask"].bool())
+                    ]
+                    counts = [sum(label != -100 for _, targets in examples for label in targets[1:])]
+                    if num_items_in_batch is not None:
+                        counts = [int(num_items_in_batch)]
+                    losses = []
+                    for layout, supervision in packing_metrics.iter_packed_supervision(
+                            examples, packing_max_tokens, packing_alignment):
+                        losses.extend(packing_metrics.packed_token_nll(mdl, layout, supervision, packed_forward))
+                    loss = packing_metrics.compute_token_mean_loss(
+                        losses, [[True] * values.numel() for values in losses], counts)
+                    return (loss, None) if return_outputs else loss
                 if labels is None or not args.mask_loss_assistant_only:
                     return super().compute_loss(mdl, inputs, return_outputs=return_outputs,
                                                 num_items_in_batch=num_items_in_batch)
@@ -413,15 +436,18 @@ def train(args, data, plan, questions=None, on_adapter_ready=None):
                 data_seed=args.seed, save_strategy="no", save_total_limit=cc.KEEP_GENERATIONS,
                 logging_steps=50,
                 report_to="none", max_steps=max_steps, bf16=True)
-            return MaskedLMTrainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
-                           data_collator=collator, callbacks=[TimedCheckpoint(stop_at)])
+            trainer = MaskedLMTrainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
+                                      data_collator=collator, callbacks=[TimedCheckpoint(stop_at)])
+            if packed_forward is not None:
+                trainer.model_accepts_loss_kwargs = True
+            return trainer
         if args.smoke_resume:
             # Trainer persists optimizer, scheduler, sampler progress and RNG with each checkpoint.
             smoke = args.drive_ckpt_dir / "smoke" / name
             marker = smoke / "passed.json"
             smoke_binding = json.dumps({"data": plan["dataset_sha256"], "spec": spec,
                                         "seed": args.seed, "lr": args.lr, "mask": args.mask_loss_assistant_only,
-                                        "format": args.prompt_format}, sort_keys=True)
+                                        "format": args.prompt_format, **packing_binding}, sort_keys=True)
             if marker.exists() and marker.read_text() != smoke_binding:
                 raise ValueError(f"smoke binding mismatch: {smoke}")
             if not marker.exists():
@@ -478,12 +504,16 @@ def train(args, data, plan, questions=None, on_adapter_ready=None):
         gc.collect()
         torch.cuda.empty_cache()
     if questions is None:
-        evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM)
+        evaluate_models(args, data, plan, tokenizer, torch, AutoModelForCausalLM,
+                        training_metrics=training_metrics)
+    elif training_metrics is not None:
+        receipt = packing_metrics.attach_colab_training_metrics({}, **training_metrics)
+        cc.write_atomic(args.out_dir / "training_receipt.json", json.dumps(receipt, indent=2).encode())
     cc.write_atomic(args.out_dir / "dm_lora_manifest.json", json.dumps(
         {"base_model": MODEL, "exports": exports, "llama_server": plan["llama_server"]}, indent=2).encode())
 
 
-def evaluate_models(args, data, plan, tokenizer, torch, model_class):
+def evaluate_models(args, data, plan, tokenizer, torch, model_class, *, training_metrics=None):
     from peft import PeftModel
 
     def token_ids(text):
@@ -569,6 +599,8 @@ def evaluate_models(args, data, plan, tokenizer, torch, model_class):
                         if (edge == "ingress" and rows) else None
                     ),
                 }
+    if training_metrics is not None:
+        packing_metrics.attach_colab_training_metrics(receipt, **training_metrics)
     cc.write_atomic(args.out_dir / "training_receipt.json", json.dumps(receipt, indent=2).encode())
 
 
