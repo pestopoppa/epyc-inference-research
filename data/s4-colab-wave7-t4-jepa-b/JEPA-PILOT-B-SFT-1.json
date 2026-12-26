@@ -1,0 +1,1397 @@
+{
+  "pilot": "COLAB-JEPA-PILOT-B-AUX-SFT-1",
+  "config": {
+    "arms": {
+      "untouched_base": {},
+      "plain_sft": {
+        "step_budget": 300,
+        "seed": 42
+      },
+      "jepa_aux_sft": {
+        "step_budget": 300,
+        "seed": 42
+      }
+    },
+    "budget_cap_g4_hours": 1.0,
+    "overlap_ngram": 13,
+    "overlap_limit": 0.02,
+    "online_view": "context",
+    "target_view": "answer",
+    "predictor_layers": 2,
+    "ema_decay": 0.996,
+    "jepa_lambda": 0.25
+  },
+  "backbone": "Qwen/Qwen3-1.7B",
+  "overlap_13token": 0.0,
+  "raw_overlap_13token_before_decontam": 0.021505376344086023,
+  "train_decontaminated_dropped": 149,
+  "train_count": 825,
+  "arms": {
+    "untouched_base": {
+      "accuracy": 0.4222222222222222,
+      "correct": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accuracy_by_dataset": {
+        "gsm8k": 0.625,
+        "mbpp_code_qa": 0.016666666666666666
+      },
+      "ppl": 21.93781967809538,
+      "ppl_tokens": 65000,
+      "spectral": {
+        "context": {
+          "effective_rank": 123.86605816755024,
+          "top_singular_ratio": 0.08034834220202827,
+          "centered_rms": 0.4632433123514333,
+          "effective_rank_ratio": 0.6919891517740236,
+          "collapsed": false
+        },
+        "answer": {
+          "effective_rank": 84.6926742951813,
+          "top_singular_ratio": 0.13220357062460827,
+          "centered_rms": 0.861374037055423,
+          "effective_rank_ratio": 0.47314343181665536,
+          "collapsed": false
+        }
+      }
+    },
+    "plain_sft": {
+      "accuracy": 0.43333333333333335,
+      "correct": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accuracy_by_dataset": {
+        "gsm8k": 0.5416666666666666,
+        "mbpp_code_qa": 0.21666666666666667
+      },
+      "ppl": 17.503482555705844,
+      "ppl_tokens": 65000,
+      "spectral": {
+        "context": {
+          "effective_rank": 122.11070898747815,
+          "top_singular_ratio": 0.08795779449307181,
+          "centered_rms": 0.4142636075959518,
+          "effective_rank_ratio": 0.682182731773621,
+          "collapsed": false
+        },
+        "answer": {
+          "effective_rank": 78.82322779125568,
+          "top_singular_ratio": 0.1556863782327652,
+          "centered_rms": 0.8244531850090184,
+          "effective_rank_ratio": 0.4403532278841099,
+          "collapsed": false
+        }
+      }
+    },
+    "jepa_aux_sft": {
+      "accuracy": 0.4666666666666667,
+      "correct": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accuracy_by_dataset": {
+        "gsm8k": 0.55,
+        "mbpp_code_qa": 0.3
+      },
+      "ppl": 17.46481845114053,
+      "ppl_tokens": 65000,
+      "spectral": {
+        "context": {
+          "effective_rank": 122.71298412472532,
+          "top_singular_ratio": 0.08784535231266921,
+          "centered_rms": 0.4126323678173386,
+          "effective_rank_ratio": 0.6855473973448342,
+          "collapsed": false
+        },
+        "answer": {
+          "effective_rank": 80.71086479659881,
+          "top_singular_ratio": 0.1501584763092113,
+          "centered_rms": 0.8363971643604415,
+          "effective_rank_ratio": 0.4508986860145185,
+          "collapsed": false
+        },
+        "predictor": {
+          "effective_rank": 92.7444839321938,
+          "top_singular_ratio": 0.07483417853371226,
+          "centered_rms": 0.06620689529029442,
+          "effective_rank_ratio": 0.5181256085597419,
+          "collapsed": false
+        }
+      }
+    }
+  },
+  "eval_items": [
+    {
+      "dataset": "gsm8k",
+      "id": 1309
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 228
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 51
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 563
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 501
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 457
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 285
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 209
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1116
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 178
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1209
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 864
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 65
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 61
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 191
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 447
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 476
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1034
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1232
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 54
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1149
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 407
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 859
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 451
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 919
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1206
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 569
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 13
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 326
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 865
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 696
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 318
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 440
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 689
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 189
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 778
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 198
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 735
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 704
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1236
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 541
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 88
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 940
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1098
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 255
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 775
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 161
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1130
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 600
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1287
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1266
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 740
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1182
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 393
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 142
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 93
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 466
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 592
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 163
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 206
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 928
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1301
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 747
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 333
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 758
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 727
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 429
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 546
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 146
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1247
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1300
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 350
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1093
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 334
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 946
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 777
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 552
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1310
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1140
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 449
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 664
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 114
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 469
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 646
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 821
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 548
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 135
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 432
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1161
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 644
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 435
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1022
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 810
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1316
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 939
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 292
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 542
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 505
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1103
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 538
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1197
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 877
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1195
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 817
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 741
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 283
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1043
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1010
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 186
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 96
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 224
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 313
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1285
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 327
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1221
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 130
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 788
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 781
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 1220
+    },
+    {
+      "dataset": "gsm8k",
+      "id": 958
+    },
+    {
+      "dataset": "mbpp",
+      "id": 338
+    },
+    {
+      "dataset": "mbpp",
+      "id": 68
+    },
+    {
+      "dataset": "mbpp",
+      "id": 23
+    },
+    {
+      "dataset": "mbpp",
+      "id": 390
+    },
+    {
+      "dataset": "mbpp",
+      "id": 151
+    },
+    {
+      "dataset": "mbpp",
+      "id": 136
+    },
+    {
+      "dataset": "mbpp",
+      "id": 125
+    },
+    {
+      "dataset": "mbpp",
+      "id": 82
+    },
+    {
+      "dataset": "mbpp",
+      "id": 388
+    },
+    {
+      "dataset": "mbpp",
+      "id": 63
+    },
+    {
+      "dataset": "mbpp",
+      "id": 357
+    },
+    {
+      "dataset": "mbpp",
+      "id": 467
+    },
+    {
+      "dataset": "mbpp",
+      "id": 290
+    },
+    {
+      "dataset": "mbpp",
+      "id": 55
+    },
+    {
+      "dataset": "mbpp",
+      "id": 313
+    },
+    {
+      "dataset": "mbpp",
+      "id": 227
+    },
+    {
+      "dataset": "mbpp",
+      "id": 27
+    },
+    {
+      "dataset": "mbpp",
+      "id": 26
+    },
+    {
+      "dataset": "mbpp",
+      "id": 58
+    },
+    {
+      "dataset": "mbpp",
+      "id": 122
+    },
+    {
+      "dataset": "mbpp",
+      "id": 130
+    },
+    {
+      "dataset": "mbpp",
+      "id": 269
+    },
+    {
+      "dataset": "mbpp",
+      "id": 319
+    },
+    {
+      "dataset": "mbpp",
+      "id": 24
+    },
+    {
+      "dataset": "mbpp",
+      "id": 298
+    },
+    {
+      "dataset": "mbpp",
+      "id": 112
+    },
+    {
+      "dataset": "mbpp",
+      "id": 377
+    },
+    {
+      "dataset": "mbpp",
+      "id": 343
+    },
+    {
+      "dataset": "mbpp",
+      "id": 370
+    },
+    {
+      "dataset": "mbpp",
+      "id": 225
+    },
+    {
+      "dataset": "mbpp",
+      "id": 123
+    },
+    {
+      "dataset": "mbpp",
+      "id": 240
+    },
+    {
+      "dataset": "mbpp",
+      "id": 312
+    },
+    {
+      "dataset": "mbpp",
+      "id": 153
+    },
+    {
+      "dataset": "mbpp",
+      "id": 425
+    },
+    {
+      "dataset": "mbpp",
+      "id": 456
+    },
+    {
+      "dataset": "mbpp",
+      "id": 14
+    },
+    {
+      "dataset": "mbpp",
+      "id": 399
+    },
+    {
+      "dataset": "mbpp",
+      "id": 423
+    },
+    {
+      "dataset": "mbpp",
+      "id": 92
+    },
+    {
+      "dataset": "mbpp",
+      "id": 368
+    },
+    {
+      "dataset": "mbpp",
+      "id": 185
+    },
+    {
+      "dataset": "mbpp",
+      "id": 90
+    },
+    {
+      "dataset": "mbpp",
+      "id": 121
+    },
+    {
+      "dataset": "mbpp",
+      "id": 501
+    },
+    {
+      "dataset": "mbpp",
+      "id": 401
+    },
+    {
+      "dataset": "mbpp",
+      "id": 183
+    },
+    {
+      "dataset": "mbpp",
+      "id": 205
+    },
+    {
+      "dataset": "mbpp",
+      "id": 60
+    },
+    {
+      "dataset": "mbpp",
+      "id": 194
+    },
+    {
+      "dataset": "mbpp",
+      "id": 444
+    },
+    {
+      "dataset": "mbpp",
+      "id": 187
+    },
+    {
+      "dataset": "mbpp",
+      "id": 320
+    },
+    {
+      "dataset": "mbpp",
+      "id": 146
+    },
+    {
+      "dataset": "mbpp",
+      "id": 424
+    },
+    {
+      "dataset": "mbpp",
+      "id": 33
+    },
+    {
+      "dataset": "mbpp",
+      "id": 384
+    },
+    {
+      "dataset": "mbpp",
+      "id": 246
+    },
+    {
+      "dataset": "mbpp",
+      "id": 285
+    },
+    {
+      "dataset": "mbpp",
+      "id": 74
+    }
+  ],
+  "bootstrap": {
+    "jepa_minus_base": {
+      "delta": 0.044444444444444446,
+      "ci_low": -0.03333333333333333,
+      "ci_high": 0.12777777777777777
+    },
+    "jepa_minus_sft": {
+      "delta": 0.03333333333333333,
+      "ci_low": -0.016666666666666666,
+      "ci_high": 0.08333333333333333
+    },
+    "clears_3pp_both": false
+  },
+  "g4_hours": 0.06420053849611111,
+  "decision": "STOP_NO_PROMOTE",
+  "wall_seconds": 231.12193858600003
+}
