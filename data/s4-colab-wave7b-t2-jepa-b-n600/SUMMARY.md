@@ -9,5 +9,5 @@
 - **Paired Bootstrap (1,000 resamples):**
   - **Overall (`n=600`):** `jepa_minus_base = +14.00 pp` (95% CI `[+9.50, +18.33]`), `jepa_minus_sft = +3.83 pp` (95% CI `[+0.83, +6.83]`) — **BOTH lower 95% CIs strictly `> 0` and BOTH point gains `>= +3 pp`!**
   - **Per-stratum mechanism:** On GSM8K (`n=360`), `plain_sft` suffered `-3.89 pp` forgetting (`57.78% -> 53.89%`) while `jepa_aux_sft` preserved & lifted math to `59.17%` (`+5.28 pp` vs `plain_sft`, 95% CI `[+0.83, +9.72]` strictly `> 0`!); on MBPP (`n=240`), `jepa_aux_sft` also edged `plain_sft` (`34.17%` vs `32.50%`, `+1.67 pp`).
-- **Promotion Adapter (local staging, excluded from git):** `/mnt/raid0/llm/tmp/colab_results/w7b_t2_jepa_b_n600_20261226/adapter/adapter_model.safetensors` (`67 MB`, SHA-256 `168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d`).
+- **Promoted proof adapter:** `/mnt/raid0/llm/models/lora/jepa-aux-sft-qwen3-1p7b-n600/adapter_model.safetensors` (`67 MB`, SHA-256 `168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d`).
 - **Verdict:** **`GO_PROMOTE`** — strictly cleared all pre-registered `n>=600` accuracy, CI, PPL, rank, and zero-overlap gates.

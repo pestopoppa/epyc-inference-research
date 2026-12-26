@@ -11,12 +11,18 @@ import subprocess
 import sys
 import time
 import warnings
+from dataclasses import asdict
 from pathlib import Path
 from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colab_common as cc  # noqa: E402
 import colab_packing_npo_metrics as packing_metrics  # noqa: E402
+
+from jepa_aux_sft_mixin import (  # noqa: E402
+    VIEW_NAMES, WIKITEXT2_TOKENS, JepaAuxTrainer, add_jepa_aux_cli_args,
+    evaluate_jepa_guardrails, jepa_aux_config_from_args, wikitext2_perplexity,
+)
 
 MODEL = "PelaAI/KnowLine-4B-Gen5.5"
 EDGES = ("ingress", "post_frontdoor", "phase_a", "post_specialist")
@@ -221,7 +227,13 @@ def parse_args(argv=None):
     p.add_argument("--skip-gguf-export", action="store_true")
     p.add_argument("--base-gguf", type=Path, default=BASE_GGUF)
     p.add_argument("--convert-script", type=Path, default=Path("llama.cpp/convert_lora_to_gguf.py"))
-    return p.parse_args(argv)
+    add_jepa_aux_cli_args(p)
+    args = p.parse_args(argv)
+    try:
+        jepa_aux_config_from_args(args)
+    except ValueError as exc:
+        p.error(str(exc))
+    return args
 
 
 def make_plan(args, hashes):
@@ -242,7 +254,9 @@ def make_plan(args, hashes):
                           "export_command": [sys.executable, str(args.convert_script), str(path),
                                              "--outfile", str(gguf), "--outtype", "f16"]}
     paths = {k: Path(v["gguf"]) for k, v in adapters.items()}
-    return {"base_model": MODEL, "dataset_sha256": hashes, "seed": args.seed,
+    cfg = jepa_aux_config_from_args(args)
+    return {**({"jepa_aux": asdict(cfg)} if cfg.enabled else {}),
+            "base_model": MODEL, "dataset_sha256": hashes, "seed": args.seed,
             "epochs": args.epochs, "learning_rate": args.lr, "adapters": adapters,
             "mask_loss_assistant_only": args.mask_loss_assistant_only,
             "prompt_format": args.prompt_format, "skip_gguf_export": args.skip_gguf_export,
@@ -258,6 +272,10 @@ def make_plan(args, hashes):
 def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_forward=None,
           packing_max_tokens=8192, packing_alignment=1, training_metrics=None):
     """Optionally supply a THD forward backend and held-out receipt telemetry."""
+    cfg = jepa_aux_config_from_args(args)
+    if cfg.enabled and packed_forward is not None:
+        raise ValueError("JEPA requires the padded trainer path")
+    jepa_binding = {"jepa_aux": asdict(cfg)} if cfg.enabled else {}
     packing_binding = ({"packing": [packing_max_tokens, packing_alignment]}
                        if packed_forward is not None else {})
     # Heavy dependencies are deliberately imported only after the Colab guard.
@@ -271,6 +289,13 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    if cfg.enabled:
+        from datasets import load_dataset
+
+        wiki = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
+        wiki_tokens = tokenizer.encode("\n\n".join(wiki["text"]), add_special_tokens=False)
+        wiki_tokens = wiki_tokens[:WIKITEXT2_TOKENS + 1]
+
     def encode_row(row):
         if args.prompt_format == "native_knowline":
             def tokenize(text):
@@ -283,7 +308,7 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
                 )
                 ids, labels = encode_native_knowline_tokens(
                     tokenize(prefix), [(tokenize(cue), tokenize(key)) for cue, key in pairs],
-                    args.mask_loss_assistant_only,
+                    args.mask_loss_assistant_only or cfg.enabled,
                 )
                 if len(ids) <= 2048:
                     break
@@ -303,7 +328,7 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
             if ids[:len(prompt)] != prompt:
                 raise ValueError("prompt tokenization is not a prefix of completion")
             return finish_encoding(ids, mask_prompt_labels(ids, len(prompt)))
-        elif isinstance(row.get("text"), str) and not args.mask_loss_assistant_only:
+        elif isinstance(row.get("text"), str) and not (args.mask_loss_assistant_only or cfg.enabled):
             ids = tokenizer(row["text"], add_special_tokens=False)["input_ids"]
             return finish_encoding(ids, ids)
         else:
@@ -327,21 +352,30 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
 
     def finish_encoding(ids, labels):
         ids, labels = ids[:2048], labels[:2048]
+        aux_fields = {"jepa_answer_labels": list(labels)} if cfg.enabled else {}
         if not args.mask_loss_assistant_only:
             labels = list(ids)
         if not any(label != -100 for label in labels):
             raise ValueError("training row has no unmasked assistant tokens after truncation")
-        return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels}
+        return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels, **aux_fields}
 
     def collator(features):
+        features = [dict(feature) for feature in features]
         labels = [f.pop("labels") for f in features]
+        if cfg.enabled:
+            answer_labels = [f.pop("jepa_answer_labels") for f in features]
         if packed_forward is not None:
             labels = [[-100, *label[1:]] if label else [] for label in labels]
         batch = tokenizer.pad(features, return_tensors="pt")
         width = batch["input_ids"].shape[1]
-        batch["labels"] = torch.tensor([([-100] * (width - len(label)) + label
-            if tokenizer.padding_side == "left" else label + [-100] * (width - len(label)))
-            for label in labels], dtype=torch.long)
+        def pad_labels(rows):
+            return torch.tensor([([-100] * (width - len(label)) + label
+                if tokenizer.padding_side == "left" else label + [-100] * (width - len(label)))
+                for label in rows], dtype=torch.long)
+
+        batch["labels"] = pad_labels(labels)
+        if cfg.enabled:
+            batch["jepa_answer_labels"] = pad_labels(answer_labels)
         return batch
 
     class TimedCheckpoint(TrainerCallback):
@@ -359,7 +393,23 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
                 control.should_save = control.should_training_stop = True
             return control
 
+    class JepaCheckpoint(TrainerCallback):
+        def __init__(self, auxiliary):
+            self.auxiliary = auxiliary
+
+        def on_step_end(self, training_args, state, control, **kwargs):
+            if not self.accelerator.optimizer_step_was_skipped:
+                self.auxiliary.update_target()
+
+        def on_save(self, training_args, state, control, **kwargs):
+            path = Path(training_args.output_dir) / f"checkpoint-{state.global_step}" / "jepa_aux.pt"
+            pending = path.with_suffix(".pending")
+            torch.save(self.auxiliary.state_dict(), pending)
+            pending.replace(path)
+
     exports = {}
+    jepa_receipts = {}
+    base_ppl = None
     for name, spec in plan["adapters"].items():
         set_seed(args.seed)
         edges = tuple(data.keys()) if name == "multitask" else (name,)
@@ -368,9 +418,15 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
         root = args.drive_ckpt_dir / name
         binding = json.dumps({"base": MODEL, "hashes": plan["dataset_sha256"], "spec": spec,
                               "seed": args.seed, "epochs": args.epochs, "lr": args.lr,
-                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format, **packing_binding}, sort_keys=True)
+                              "mask": args.mask_loss_assistant_only, "format": args.prompt_format, **packing_binding, **jepa_binding}, sort_keys=True)
         binding_path = root / "binding.json"
+        guard_path = Path(spec["adapter_dir"]) / "jepa_aux_receipt.json"
         if (Path(spec["adapter_dir"]) / "adapter_model.safetensors").is_file() and binding_path.exists() and binding_path.read_text() == binding:
+            if cfg.enabled:
+                guard = json.loads(guard_path.read_text())
+                if guard.get("passed") is not True:
+                    raise ValueError(f"saved adapter failed JEPA guardrails: {name}")
+                jepa_receipts[name] = guard
             print(f"\n=== [DM-LORA] SKIP ALREADY-TRAINED ADAPTER={name} ({spec['adapter_dir']}) ===", flush=True)
             continue
         print(f"\n=== [DM-LORA] START ADAPTER={name} r={spec['config']['r']} train={len(rows)} val={len(val)} ===", flush=True)
@@ -382,6 +438,9 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
         model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16,
                                                      device_map={"": 0})
         model.config.use_cache = False
+        if cfg.enabled and base_ppl is None:
+            wiki_ids = torch.tensor(wiki_tokens, device=model.device)
+            base_ppl = wikitext2_perplexity(model.eval(), wiki_ids)
         model = get_peft_model(model, LoraConfig(**spec["config"]))
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         model.enable_input_require_grads()
@@ -392,6 +451,10 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
 
         class MaskedLMTrainer(Trainer):
             def compute_loss(self, mdl, inputs, return_outputs=False, num_items_in_batch=None):
+                answer_labels = None
+                if cfg.enabled:
+                    inputs = dict(inputs)
+                    answer_labels = inputs.pop("jepa_answer_labels")
                 labels = inputs.get("labels")
                 if labels is not None and packed_forward is not None:
                     examples = [
@@ -409,7 +472,7 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
                     loss = packing_metrics.compute_token_mean_loss(
                         losses, [[True] * values.numel() for values in losses], counts)
                     return (loss, None) if return_outputs else loss
-                if labels is None or not args.mask_loss_assistant_only:
+                if labels is None or (not args.mask_loss_assistant_only and answer_labels is None):
                     return super().compute_loss(mdl, inputs, return_outputs=return_outputs,
                                                 num_items_in_batch=num_items_in_batch)
                 base_inputs = {k: v for k, v in inputs.items() if k != "labels"}
@@ -426,18 +489,32 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
                 else:
                     denom = max(1, int(active_targets.numel()))
                 loss = loss / denom
+                if answer_labels is not None:
+                    loss = self.jepa_aux.loss(loss, mdl, base_inputs, answer_labels, hidden)
                 return (loss, None) if return_outputs else loss
 
-        def make_trainer(root, max_steps=-1, stop_at=None, batch_size=4, grad_accum=2):
+        def make_trainer(root, max_steps=-1, stop_at=None, batch_size=4, grad_accum=2, checkpoint=None):
+            callbacks = [TimedCheckpoint(stop_at)]
+            if cfg.enabled:
+                auxiliary = JepaAuxTrainer(model, cfg)
+                if checkpoint:
+                    auxiliary.load_state_dict(torch.load(Path(checkpoint) / "jepa_aux.pt",
+                                                         map_location="cpu", weights_only=True))
+                jepa_callback = JepaCheckpoint(auxiliary)
+                callbacks.append(jepa_callback)
             settings = TrainingArguments(output_dir=str(root), num_train_epochs=args.epochs,
                 learning_rate=args.lr, per_device_train_batch_size=batch_size,
                 gradient_accumulation_steps=grad_accum, **warmup_kw,
                 lr_scheduler_type="cosine", seed=args.seed,
                 data_seed=args.seed, save_strategy="no", save_total_limit=cc.KEEP_GENERATIONS,
                 logging_steps=50,
-                report_to="none", max_steps=max_steps, bf16=True)
+                report_to="none", max_steps=max_steps, bf16=True,
+                **({"remove_unused_columns": False} if cfg.enabled else {}))
             trainer = MaskedLMTrainer(model=model, args=settings, train_dataset=train_data, eval_dataset=val_data,
-                                      data_collator=collator, callbacks=[TimedCheckpoint(stop_at)])
+                                      data_collator=collator, callbacks=callbacks)
+            if cfg.enabled:
+                trainer.jepa_aux = auxiliary
+                jepa_callback.accelerator = trainer.accelerator
             if packed_forward is not None:
                 trainer.model_accepts_loss_kwargs = True
             return trainer
@@ -447,7 +524,7 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
             marker = smoke / "passed.json"
             smoke_binding = json.dumps({"data": plan["dataset_sha256"], "spec": spec,
                                         "seed": args.seed, "lr": args.lr, "mask": args.mask_loss_assistant_only,
-                                        "format": args.prompt_format, **packing_binding}, sort_keys=True)
+                                        "format": args.prompt_format, **packing_binding, **jepa_binding}, sort_keys=True)
             if marker.exists() and marker.read_text() != smoke_binding:
                 raise ValueError(f"smoke binding mismatch: {smoke}")
             if not marker.exists():
@@ -455,16 +532,19 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
                 first.train()
                 if first.state.global_step != 10:
                     raise RuntimeError("smoke did not interrupt at step 10")
-                second = make_trainer(smoke, 20, batch_size=1, grad_accum=1)
-                second.train(resume_from_checkpoint=str(smoke / "checkpoint-10"))
+                del first
+                if cfg.enabled:
+                    del model.jepa_predictor
+                checkpoint = str(smoke / "checkpoint-10")
+                second = make_trainer(smoke, 20, batch_size=1, grad_accum=1, checkpoint=checkpoint)
+                second.train(resume_from_checkpoint=checkpoint)
                 if second.state.global_step != 20:
                     raise RuntimeError("20-step resume smoke did not complete")
                 cc.write_atomic(marker, smoke_binding.encode())
+                del second
             # Smoke must not contaminate the actual run.
             if not marker.exists():
                 raise RuntimeError("resume smoke marker missing")
-            if "first" in locals():
-                del first, second
             del model
             model = None
             gc.collect()
@@ -481,10 +561,31 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
         cc.write_atomic(binding_path, binding.encode())
         from transformers.trainer_utils import get_last_checkpoint
         checkpoint = get_last_checkpoint(str(root))
-        trainer = make_trainer(root, max_steps=getattr(args, "max_steps", -1))
+        trainer = make_trainer(root, max_steps=getattr(args, "max_steps", -1), checkpoint=checkpoint)
         trainer.train(resume_from_checkpoint=checkpoint)
         if trainer.state.global_step < trainer.state.max_steps:
             raise RuntimeError("session stopped after checkpoint; resume to complete before export")
+        if cfg.enabled:
+            model.eval()
+            collected = {view: [] for view in VIEW_NAMES}
+            with torch.inference_mode():
+                for offset in range(0, len(val_data), 4):
+                    batch = collator([val_data[i] for i in range(offset, min(offset + 4, len(val_data)))])
+                    batch = {key: value.to(model.device) for key, value in batch.items()}
+                    answers = batch.pop("jepa_answer_labels")
+                    batch.pop("labels")
+                    views = trainer.jepa_aux.views(model, batch, answers)
+                    for view, embeds in views.items():
+                        collected[view].append(embeds.float().cpu())
+            guard = evaluate_jepa_guardrails(
+                {view: torch.cat(parts) for view, parts in collected.items() if parts},
+                base_ppl, wikitext2_perplexity(model, wiki_ids), cfg,
+            )
+            guard.update(config=asdict(cfg), wikitext2_tokens=WIKITEXT2_TOKENS)
+            cc.write_atomic(guard_path, json.dumps(guard, indent=2, allow_nan=False).encode())
+            if not guard["passed"]:
+                raise RuntimeError(f"JEPA guardrails failed for {name}: {guard['reasons']}")
+            jepa_receipts[name] = guard
         trainer.save_model(spec["adapter_dir"])
         tokenizer.save_pretrained(spec["adapter_dir"])
         if on_adapter_ready is not None:
@@ -510,7 +611,8 @@ def train(args, data, plan, questions=None, on_adapter_ready=None, *, packed_for
         receipt = packing_metrics.attach_colab_training_metrics({}, **training_metrics)
         cc.write_atomic(args.out_dir / "training_receipt.json", json.dumps(receipt, indent=2).encode())
     cc.write_atomic(args.out_dir / "dm_lora_manifest.json", json.dumps(
-        {"base_model": MODEL, "exports": exports, "llama_server": plan["llama_server"]}, indent=2).encode())
+        {"base_model": MODEL, "exports": exports, "llama_server": plan["llama_server"],
+         **({"jepa_aux_guardrails": jepa_receipts} if cfg.enabled else {})}, indent=2).encode())
 
 
 def evaluate_models(args, data, plan, tokenizer, torch, model_class, *, training_metrics=None):

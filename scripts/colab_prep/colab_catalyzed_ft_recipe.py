@@ -9,9 +9,14 @@ import json
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from numbers import Real
 from pathlib import Path
+
+if __package__:
+    from . import jepa_aux_sft_mixin as jepa
+else:
+    import jepa_aux_sft_mixin as jepa
 
 
 @dataclass(frozen=True)
@@ -28,8 +33,13 @@ class CatalyzedFTConfig:
     lambdas: tuple[float, ...] = (0.25, 0.5, 0.75, 1.0)
     include_direct_sft_control: bool = True
     seed: int = 42
+    jepa_aux: jepa.JepaAuxConfig | None = None
 
     def __post_init__(self):
+        if isinstance(self.jepa_aux, Mapping):
+            object.__setattr__(self, "jepa_aux", jepa.JepaAuxConfig(**self.jepa_aux))
+        if self.jepa_aux is not None and not isinstance(self.jepa_aux, jepa.JepaAuxConfig):
+            raise ValueError("jepa_aux must contain a JEPA configuration")
         if any(not isinstance(value, str) or not value.strip() for value in (
             self.target_model_id, self.target_revision, self.catalysis_dataset
         )):
@@ -284,7 +294,26 @@ def _select(direct, grid):
     return sorted(frontier), max(candidates, key=rank, default=None)
 
 
-def build_pareto_receipt(config, donor_prov, delta_prov, leakage_check, direct_sft_readout, lambda_readouts):
+def _recipe_config(config):
+    values = asdict(config)
+    if config.jepa_aux is None or not config.jepa_aux.enabled:
+        values.pop("jepa_aux")
+    return values
+
+
+def _check_jepa_receipts(guards):
+    if not isinstance(guards, Mapping) or set(guards) != {"donor_sft", "direct_sft"}:
+        raise ValueError("JEPA requires guardrail receipts for both SFT arms")
+    for guard in guards.values():
+        if type(guard["passed"]) is not bool or not isinstance(guard["reasons"], list) or (
+            guard["passed"] != (guard["collapsed"] is False and guard["ppl_ok"] is True and not guard["reasons"])
+        ):
+            raise ValueError("inconsistent JEPA guardrail status")
+    return all(guard["passed"] for guard in guards.values())
+
+
+def build_pareto_receipt(config, donor_prov, delta_prov, leakage_check, direct_sft_readout, lambda_readouts,
+                         *, jepa_guardrails=None):
     grid = {}
     for key, readout in lambda_readouts.items():
         lam = str(float(key))
@@ -295,7 +324,7 @@ def build_pareto_receipt(config, donor_prov, delta_prov, leakage_check, direct_s
         _check_readout(readout)
     frontier, recommended = _select(direct_sft_readout, grid)
     receipt = {
-        "config": {**asdict(config), "lambdas": list(config.lambdas)},
+        "config": {**_recipe_config(config), "lambdas": list(config.lambdas)},
         "donor_provenance": donor_prov,
         "delta_provenance": delta_prov,
         "leakage_check": leakage_check,
@@ -304,6 +333,10 @@ def build_pareto_receipt(config, donor_prov, delta_prov, leakage_check, direct_s
         "pareto_frontier": frontier,
         "recommended_lambda": recommended,
     }
+    if config.jepa_aux and config.jepa_aux.enabled:
+        receipt["jepa_aux_guardrails"] = jepa_guardrails
+        if not _check_jepa_receipts(jepa_guardrails):
+            receipt["recommended_lambda"] = None
     validate_catalyzed_receipt(receipt)
     return receipt
 
@@ -328,7 +361,11 @@ def validate_catalyzed_receipt(receipt):
             raise ValueError("readouts must cover the full configured lambda grid")
         for readout in (direct, *grid.values()):
             _check_readout(readout)
-        if _select(direct, grid) != (receipt["pareto_frontier"], receipt["recommended_lambda"]):
+        frontier, recommended = _select(direct, grid)
+        if config.jepa_aux and config.jepa_aux.enabled:
+            if not _check_jepa_receipts(receipt["jepa_aux_guardrails"]):
+                recommended = None
+        if (frontier, recommended) != (receipt["pareto_frontier"], receipt["recommended_lambda"]):
             raise ValueError("Pareto frontier or recommendation does not match readouts")
     except (KeyError, TypeError) as exc:
         raise ValueError("incomplete or malformed Catalyzed Finetuning receipt") from exc
@@ -343,23 +380,45 @@ def run_recipe(config, backend):
     data and settings. LoRA backends merge adapters into dense checkpoint weights
     before returning. evaluate(config, weights) returns task, retention and ppl
     on the same held-out sets in every arm. Weight inputs are read-only snapshots.
+
+    With JEPA enabled, sft_jepa(config, baseline, trainer_class) returns
+    (weights, held_out_views). The backend constructs trainer_class(model,
+    config.jepa_aux), combines losses through its loss method, updates the
+    target after optimizer steps, and collects its views on the held-out split.
+    wikitext2_ppl(config, weights) scores each arm and its starting checkpoint
+    using the same fixed WikiText-2 test tokens (see jepa.wikitext2_perplexity).
     """
+    cfg = config.jepa_aux
+    guards = {}
+    if cfg and cfg.enabled and not all(callable(getattr(backend, name, None))
+                                       for name in ("sft_jepa", "wikitext2_ppl")):
+        raise ValueError("JEPA backend requires sft_jepa and wikitext2_ppl")
+
+    def fit(baseline, arm):
+        if not cfg or not cfg.enabled:
+            return backend.sft(config, baseline)
+        weights, views = backend.sft_jepa(config, baseline, jepa.JepaAuxTrainer)
+        guards[arm] = jepa.evaluate_jepa_guardrails(
+            views, backend.wikitext2_ppl(config, baseline), backend.wikitext2_ppl(config, weights), cfg,
+        )
+        return weights
+
     train_keys, test_keys = backend.prepare(config)
     leakage = check_split_overlap(train_keys, test_keys)
     target = backend.load_target(config)
     donor_id, donor = backend.catalyze(config, target)
     donor_prov = build_donor_provenance(config, target, donor, donor_id, leakage)
-    sft = backend.sft(config, donor)
+    sft = fit(donor, "donor_sft")
     delta = compute_fp32_task_delta(donor, sft, donor_prov=donor_prov)
     delta_prov = _record_delta(sft, delta, donor_prov)
     del donor, sft
-    direct = backend.evaluate(config, backend.sft(config, target))
+    direct = backend.evaluate(config, fit(target, "direct_sft"))
     grid = {}
     for lam in config.lambdas:
         merged = apply_fp32_task_delta(target, delta, lam, donor_prov=donor_prov, delta_prov=delta_prov)
         grid[lam] = backend.evaluate(config, merged)
         del merged
-    return build_pareto_receipt(config, donor_prov, delta_prov, leakage, direct, grid)
+    return build_pareto_receipt(config, donor_prov, delta_prov, leakage, direct, grid, jepa_guardrails=guards)
 
 
 def main(argv=None):
@@ -373,20 +432,26 @@ def main(argv=None):
     parser.add_argument("--target-revision")
     parser.add_argument("--mode", choices=("full", "lora"))
     parser.add_argument("--backend", help="importable training/evaluation backend module for --run")
+    jepa.add_jepa_aux_cli_args(parser)
     args = parser.parse_args(argv)
     try:
         values = json.loads(args.config.read_text()) if args.config else {}
         for key in ("target_model_id", "target_revision", "mode"):
             if getattr(args, key) is not None:
                 values[key] = getattr(args, key)
+        cli_jepa = jepa.jepa_aux_config_from_args(args)
+        if args.jepa_aux or args.jepa_aux_lambda is not None:
+            values["jepa_aux"] = cli_jepa
         config = CatalyzedFTConfig(**values)
+        if args.jepa_ema_decay is not None and config.jepa_aux is not None:
+            config = replace(config, jepa_aux=replace(config.jepa_aux, jepa_ema_decay=cli_jepa.jepa_ema_decay))
         if args.run:
             if not args.backend:
                 parser.error("--run requires --backend")
             result = run_recipe(config, importlib.import_module(args.backend))
         else:
             result = {
-                "config": asdict(config),
+                "config": _recipe_config(config),
                 "stages": [
                     "check_task_split_overlap", "load_target", "train_catalyzed_donor",
                     "train_donor_sft", "record_fp32_task_delta", "train_direct_sft",
@@ -395,6 +460,8 @@ def main(argv=None):
                 ],
                 "readouts": ["task", "retention", "ppl"],
             }
+            if config.jepa_aux and config.jepa_aux.enabled:
+                result["stages"].insert(-1, "evaluate_jepa_rank_collapse_and_wikitext2_ppl")
         print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     except (ValueError, TypeError, ImportError, OSError) as exc:
         parser.error(str(exc))
