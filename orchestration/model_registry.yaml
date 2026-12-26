@@ -1047,9 +1047,9 @@ server_mode:
       upstream_ref: /mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta/tokenizer-compat/chat_template.jinja
       upstream_template_kind: local upstream compatibility snapshot
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       - /opt/rocm/lib
     device_draft: ROCm0
   qwen25_coder_32b_q4km:
@@ -1177,9 +1177,9 @@ server_mode:
     gpu_device: 1
     ngl: all
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       - /opt/rocm/lib
   reap_25b:
     deprecated: true
@@ -1300,9 +1300,9 @@ server_mode:
     gpu_device: 1
     device_draft: ROCm1
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin
       - /opt/rocm/lib
   architect_general:
     no_mmap: true
@@ -1372,9 +1372,9 @@ server_mode:
     ngl: 0
     chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261226-3be46ad2a-v14/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin
+      - /mnt/raid0/llm/kernels/builds/cpu-20261226-3be46ad2a-v14/bin
     # Optional alternate launch, NOT consumed by the launcher or compiler; the primary stays CPU-only above.
     thermal_safe_profiles:
       rocm1_dynamic_moe_cache:
