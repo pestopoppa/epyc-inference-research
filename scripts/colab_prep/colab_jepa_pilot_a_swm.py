@@ -395,10 +395,9 @@ def _gpu_worker(bundle, directory, started, epochs, batch_size):
         raise ValueError("Held-out data has no skills in the training goal bank")
     torch.manual_seed(42)
     device = torch.device("cuda:0")
-    teacher = AutoModel.from_pretrained(MODEL).float().to(device).requires_grad_(False).eval()
-    revision = teacher.config._commit_hash
-    if not revision:
-        raise RuntimeError("Could not resolve a reproducible BGE revision")
+    from huggingface_hub import HfApi
+    revision = HfApi().model_info(MODEL).sha
+    teacher = AutoModel.from_pretrained(MODEL, revision=revision).float().to(device).requires_grad_(False).eval()
     tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=revision)
     before = _teacher_checksum(teacher)
     width = teacher.config.hidden_size
