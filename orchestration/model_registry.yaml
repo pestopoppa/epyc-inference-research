@@ -1036,6 +1036,8 @@ server_mode:
         args: -ngl 99 -fa on -np 4 -c 1048576 --no-kv-unified -ctk q8_0 -ctv q8_0 --no-mmap --jinja --fit off  # PURE (no -md MTP); no --reasoning off (per-request via --jinja)
         receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
         draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
+        cdopd_lora: /mnt/raid0/llm/models/lora/cdopd-qwen4-w5-pure-e23-r32-seed44-f16.gguf
+        cdopd_lora_init_without_apply: true
     ngl: all
     chat_template:
       served_template_sha256: fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f
@@ -1079,17 +1081,17 @@ server_mode:
     chat_template_kwargs:
       enable_thinking: true
       reasoning_effort: medium
-    model_role: qwen38_flash_next_exl3_305bpw_local
+    model_role: qwen38_27b_q8_local
     alias_of: architect_critic
     description: "Coding escalation \u2014 Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0. 2026-07-31: MOVED off frontdoor's :8070 shared 35B process onto architect_general's :8083 GPU process; alias, launches no server of its own. 2026-09-27 ARCHSWAP: the :8083 host role is now architect_critic (same process, same model). Quality on this model NOT yet measured for the coder suite. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
     benchmark_date: null
     benchmark_score: null
-    model: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf
-    model_path: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf
+    model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+    model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
     kv_quant:
       k: q8_0
       v: q4_0
-    memory_gb: 78.5
+    memory_gb: 30.5
     tier: hot
     acceleration:
       type: none
@@ -1269,13 +1271,13 @@ server_mode:
       template_diff_reviewed: SIGNED reviewed_by="Daniele" reviewed_on=2026-10-24 diff=data/template_reviews/architect_critic.diff diff_sha256=cfdc36542b761d30ece2d0c65fc33be67cbbf776b833cb39a0b7b251162d6cbc upstream_sha256_12=c3cf9e34abf4 served_sha256_12=1443ea9ab4bb review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023
       base: froggeric v22.3 minus inline-tag scan plus Sharp terseness
       evidence: 'CT-1b A/B artifacts: /workspace/artifacts/chat-templates/epyc-qwen3x-v1/ab-cpu-20260821/ct1b-terse/ (measured on Qwen3.6-35B-A3B; UNMEASURED on this role''s Qwen3.8-27B). E-7: this role''s calibration stamps are voided by the template axis and must re-measure. NOTE this REPLACES the Unsloth-embedded template documented under the qwen38_27b_q8_local role row.'
-    model_role: qwen38_flash_next_exl3_305bpw_local
+    model_role: qwen38_27b_q8_local
     description: "System architecture \u2014 Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0), at MEDIUM reasoning effort as of 2026-09-22. 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0 (former rollback anchor qwen36_27b_mtp_q8_local; GGUF deleted 2026-10-20, anchor withdrawn). 2026-07-31: 122B vacated to the new architect_critic role. PRIMARY for the :8083 GPU process; coder_escalation AND, from 2026-09-22, ingest_long_context are aliases on it. n_ctx raised 65536 -> 196608 once worker_vision vacated the card."
     shared_with:
     - coder_escalation
     agent_file_compression_operating_point: none
-    model: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf
-    memory_gb: 78.5
+    model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+    memory_gb: 30.5
     tier: hot
     acceleration:
       type: speculative_decoding
@@ -2027,6 +2029,7 @@ worker_pool:
       threads: 16
       slots: 16
       ctx: 131072
+      context_length: 131072
       memory_gb: 1.0
       task_types: [boilerplate, transform, parallel_burst]
       description: "DEPRECATED 2026-05-06 — Simple transformations, boilerplate, parallel-burst. Canonical-recipe Q4 proxy: 4/20 (20%) on think+gen; too weak even for trivial tasks. Q8 GGUF not on disk."
@@ -2085,7 +2088,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -2267,23 +2270,20 @@ roles:
     tier: B
     description: "Coding escalation — Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). E-7 2026-08-22 at terse template 1443ea9ab4bb: math 85.0%, mmlu_pro 27.5%, gpqa_diamond 47.5%, cruxeval 22.5% (alias on architect_general's :8083; same stamps). 2026-07-31: MOVED off frontdoor. Alias on architect_general's :8083 process; NO LONGER the same model as frontdoor and no longer shares its GGUF mmap. Absorbs the eliminated architect_coding role. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
     model:
-      shard_sha256:
-        model-00002-of-00002.gguf: 1bd603333f5d980662bf3914ef4de33742f4adc7f3c1af17d638e69ccf17030f
-      name: Qwen3.8-Flash-Next-EXL3-3.05bpw
-      path: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: null
-      hf_revision: null
-      sha256: e78015c273eef0dadc7c53ea02e34fdfb1e66437a8277c1045c8d05befbd6002
-      quant: EXL3-3.05bpw
-      size_gb: 73.15
-      architecture: qwen4exp
-      ctx_max: 262144   # = GGUF n_ctx_train; the per-request cap on :8083 (STACKCHG-KVPOOL-20261003)
-      previous_model: "Qwen3.6-35B-A3B-MTP-Q8_0 (2026-07-31: role moved off frontdoor's shared :8070 35B process onto architect_general's :8083 GPU 27B). Prior: Qwen3-Coder-30B-A3B-Instruct-Q4_K_M (swapped 2026-05-06)."
+      name: Qwen3.8-27B-Q8_0
+      path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+      quant: Q8_0
+      size_gb: 27.05
+      architecture: qwen35
+      ctx_max: 262144
       use_chat_api: true
-      disable_thinking: false   # RI-23a 2026-09-29: the :8083 process thinks (medium); see server_mode.coder_escalation
+      disable_thinking: false
       reasoning: auto
       max_tokens_multiplier: 4
+      hf_repo: unsloth/Qwen3.8-27B-GGUF
+      hf_revision: 4ca720788d1e01f1bff70c033e0d0028fd02e502
+      sha256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348
+      uploader_class: allowlisted_requantizer
     candidate_roles:
     - coder
     - general
@@ -2436,7 +2436,7 @@ roles:
       path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
       uploader_class: allowlisted_requantizer
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       quant: Q4_K_M
       size_gb: 30.64
@@ -2549,7 +2549,7 @@ roles:
       use_chat_api: true
       size_gb: 403.3
       hf_repo: AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
-      hf_revision: main
+      hf_revision: 062e671a2b686ea5f3fd026eb17a03d326869178
       sha256: f7999b2a81cd6dd83cd993d4675e043b6769b1e3d0abca8545903116a9fac3ef
       shard_sha256:
         DeepSeek-V4.1-Flash-1214-AD-MXFP4-00002-of-00010.gguf: 6426e005ff89b1785bfa1d40e0db4dda2e2d6a60a504a77d588dd7b91129d351
@@ -2608,43 +2608,20 @@ roles:
       # This visibly violates runtime_defaults L360 ("production roles MUST upgrade to mild or
       # higher") — deliberately, because a visible violation beats an invisible false attestation.
     model:
-      shard_sha256:
-        model-00002-of-00002.gguf: 1bd603333f5d980662bf3914ef4de33742f4adc7f3c1af17d638e69ccf17030f
-      name: Qwen3.8-Flash-Next-EXL3-3.05bpw
-      path: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: null
-      hf_revision: null
-      sha256: e78015c273eef0dadc7c53ea02e34fdfb1e66437a8277c1045c8d05befbd6002
-      quant: EXL3-3.05bpw
-      size_gb: 73.15
-      architecture: qwen4exp
-      ctx_max: 262144   # = GGUF n_ctx_train; the per-request cap on :8083 (STACKCHG-KVPOOL-20261003)
+      name: Qwen3.8-27B-Q8_0
+      path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+      quant: Q8_0
+      size_gb: 27.05
+      architecture: qwen35
+      ctx_max: 262144
       use_chat_api: true
-      # ── 2026-09-22 (operator ruling C1): MEDIUM REASONING EFFORT ──────────────────
-      # The LEVEL itself lives in server_mode.architect_critic.chat_template_kwargs
-      # (`reasoning_effort: medium`), which is the deployment-time surface
-      # registry_loader.get_role_chat_template_kwargs() reads and the backends inject. These
-      # two keys are the SERVER-side half without which that kwarg cannot take effect:
-      # `disable_thinking: true` and a `--reasoning off` launch both suppress thinking before
-      # the template is ever consulted.
-      disable_thinking: false     # 2026-09-22: was true ("required for clean output on
-                                  # Qwen3.6"). That was a Qwen3.6-27B artifact fact and the
-                                  # role has served Qwen3.8-27B since 2026-08-20; it is
-                                  # re-opened by this change, not carried, and the coherence
-                                  # gate at production prompt length is the proof obligation.
-      reasoning: auto             # ⚠ THIS KEY ALREADY READ `auto` WHILE THE LIVE :8083 SERVER
-                                  # RAN `--reasoning off` (/proc/1531282/cmdline, 2026-09-22).
-                                  # That master-vs-compiled drift is PRE-EXISTING and is
-                                  # surfaced here, not created here — but it is now
-                                  # LOAD-BEARING: if the compiled value stays `off`, the
-                                  # medium effort setting is a silent no-op. Verify the
-                                  # compiled lean registry after `stack_change_pipeline update`.
+      disable_thinking: false
+      reasoning: auto
       max_tokens_multiplier: 4
-      # NOTE: huggingface_id and split_count DROPPED — this is a single local file with no HF
-      # sidecar (provenance: local_artifact_no_hf_sidecar_found, L8821). split_count: 3 on a
-      # single-file GGUF is a launch failure.
-      previous_model: "Qwen3.5-122B-A10B UD-Q4_K_M (2026-07-31: 122B vacated to the new architect_critic role, CPU :8074). Prior: Qwen3-235B-A22B-Q4_K_M (swapped 2026-03-19)."
+      hf_repo: unsloth/Qwen3.8-27B-GGUF
+      hf_revision: 4ca720788d1e01f1bff70c033e0d0028fd02e502
+      sha256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348
+      uploader_class: allowlisted_requantizer
     candidate_roles:
     - architect
     - general
@@ -5617,7 +5594,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -5672,7 +5649,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -5952,7 +5929,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -6013,7 +5990,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -11389,7 +11366,7 @@ roles:
       use_chat_api: true
       disable_thinking: true
       hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
-      hf_revision: null
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
       sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
       uploader_class: allowlisted_requantizer
       attention_layers: 10
@@ -11447,7 +11424,7 @@ roles:
       use_chat_api: true
       size_gb: 403.3
       hf_repo: AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
-      hf_revision: main
+      hf_revision: 062e671a2b686ea5f3fd026eb17a03d326869178
       sha256: f7999b2a81cd6dd83cd993d4675e043b6769b1e3d0abca8545903116a9fac3ef
       shard_sha256:
         DeepSeek-V4.1-Flash-1214-AD-MXFP4-00002-of-00010.gguf: 6426e005ff89b1785bfa1d40e0db4dda2e2d6a60a504a77d588dd7b91129d351
