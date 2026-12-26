@@ -141,3 +141,21 @@ SHA256SUMS, JSON receipt/schema.
   external tasks, <=60% hard baseline, held-out disjoint, >=2 seeds; G6 KLD <= A/A floor and <=0.005 on both devices,
   ABBA >=3, per-seed D3 >=150 paired tasks, >=10 pp gain with CI lower bound >=5 pp.
 - Colab fitting establishes no safety, quality or throughput claim; local S1/S2, A/A and D3 gates remain mandatory.
+
+## Catalyzed Finetuning
+
+Use [colab_catalyzed_ft_recipe.py](colab_catalyzed_ft_recipe.py) with
+`--plan --target-model-id MODEL --target-revision REV` for an offline plan.
+`--dry-run` emits the same JSON. Supply configuration overrides with
+`--config CONFIG.json` and select full SFT or LoRA with `--mode`.
+
+In Colab, use `--run --backend MODULE` with an importable backend implementing
+the split, training, and evaluation hooks documented in `run_recipe`. LoRA
+backends export dense weights with adapters merged. The recipe checks task
+split overlap, hashes the catalyzed donor and its FP32 task delta, evaluates a
+paired direct-SFT control and lambda grid, and emits held-out task, retention,
+and perplexity scores. Recommendations require Pareto improvement over the
+control on task and retention. Perplexity is reported and breaks score ties.
+
+The Qwen3-4B pilot (EIR@9d8f41854) measured gains of 12.0 percentage points on
+GSM8K and 2.0 on MMLU at lambda 0.5 versus direct SFT.
