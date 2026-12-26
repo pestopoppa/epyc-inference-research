@@ -1,0 +1,80 @@
+{
+  "transformers": "4.57.6",
+  "attn": "sdpa",
+  "diagnostic": {
+    "baseline": {
+      "n": 10,
+      "quality": 0.3,
+      "degenerate_rate": 0.0
+    },
+    "deltamem": {
+      "n": 10,
+      "quality": 0.5,
+      "degenerate_rate": 0.0
+    },
+    "failfast": false
+  },
+  "per_split": {
+    "Accurate_Retrieval": {
+      "baseline": {
+        "n": 109,
+        "quality": 0.23213876147256124,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "ratio": null,
+      "within_tol": null
+    },
+    "Test_Time_Learning": {
+      "baseline": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "deltamem": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "ratio": null,
+      "within_tol": null
+    },
+    "Long_Range_Understanding": {
+      "baseline": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "deltamem": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "ratio": null,
+      "within_tol": null
+    },
+    "Conflict_Resolution": {
+      "baseline": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "deltamem": {
+        "n": 0,
+        "quality": null,
+        "degenerate_rate": null
+      },
+      "ratio": null,
+      "within_tol": null
+    }
+  },
+  "mean_ratio": null,
+  "paper_ratio": 1.31,
+  "within_20pct_of_paper": null,
+  "wall_cap_hit": true,
+  "elapsed_s": 9004.329796552658
+}

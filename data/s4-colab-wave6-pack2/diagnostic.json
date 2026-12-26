@@ -1,0 +1,13 @@
+{
+  "baseline": {
+    "n": 10,
+    "quality": 0.3,
+    "degenerate_rate": 0.0
+  },
+  "deltamem": {
+    "n": 10,
+    "quality": 0.5,
+    "degenerate_rate": 0.0
+  },
+  "failfast": false
+}
