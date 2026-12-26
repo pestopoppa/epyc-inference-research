@@ -1,0 +1,4 @@
+9c515db9e1e7220cec4f88a6d2a2a9c6bca53f75f85b70f91e2109475c96a3c0  ./JEPA-PILOT-B-POWERED-N600-1.json
+cf9e35b68e3eb2c59d521be0ba624d50f8e9c613df7ee5bfe49ff1af94425810  ./adapter/README.md
+b28c91b18a55a3cdad24b78ddc4f5f3ebe27d19edadc812764495b3eac005194  ./adapter/adapter_config.json
+168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d  ./adapter/adapter_model.safetensors
