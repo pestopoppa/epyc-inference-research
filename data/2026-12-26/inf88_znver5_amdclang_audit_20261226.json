@@ -1,0 +1,322 @@
+{
+  "task": "INF88-ZNVER5-AMDCLANG-1DAY-AUDIT-1",
+  "execution": {
+    "gpu_execution": false,
+    "mode": "compile_to_assembly_only",
+    "target_gpu": "gfx90a"
+  },
+  "toolchains": {
+    "gcc": "gcc (Ubuntu 15.2.0-14ubuntu1~24~ppa1) 15.2.0",
+    "g++": "g++ (Ubuntu 15.2.0-14ubuntu1~24~ppa1) 15.2.0",
+    "amd_clang": "AMD clang version 18.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-6.2.0 24292 26466ce804ac523b398608f17388eb6d605a3f09)",
+    "hipcc": "HIP version: 6.2.41133-dd7f95766",
+    "clang_standalone": null,
+    "aocc": null
+  },
+  "absent_toolchains": [
+    "clang_standalone",
+    "aocc"
+  ],
+  "threshold_pct": 2.0,
+  "cpu_kernels": {
+    "gather": {
+      "gcc_znver4": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver4 -S",
+        "metrics": {
+          "instructions": 32,
+          "gather_instrs": 0,
+          "zmm_instrs": 0,
+          "ymm_instrs": 0,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 1,
+          "scalar_load_instrs": 2,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 1
+        }
+      },
+      "gcc_znver5": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver5 -S",
+        "metrics": {
+          "instructions": 32,
+          "gather_instrs": 0,
+          "zmm_instrs": 0,
+          "ymm_instrs": 0,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 1,
+          "scalar_load_instrs": 2,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 1
+        }
+      },
+      "gcc_avx512f": {
+        "ok": true,
+        "cmd": "g++ -O3 -mavx512f -S",
+        "metrics": {
+          "instructions": 32,
+          "gather_instrs": 0,
+          "zmm_instrs": 0,
+          "ymm_instrs": 0,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 1,
+          "scalar_load_instrs": 2,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 1
+        }
+      },
+      "amdclang_znver5": {
+        "ok": false,
+        "cmd": "/opt/rocm/llvm/bin/clang++ -O3 -march=znver5 -S",
+        "error": " ivybridge, core-avx-i, haswell, core-avx2, broadwell, skylake, skylake-avx512, skx, cascadelake, cooperlake, cannonlake, icelake-client, rocketlake, icelake-server, tigerlake, sapphirerapids, alderlake, raptorlake, meteorlake, arrowlake, arrowlake-s, lunarlake, gracemont, pantherlake, sierraforest, grandridge, graniterapids, graniterapids-d, emeraldrapids, clearwaterforest, knl, knm, k8, athlon64, athlon-fx, opteron, k8-sse3, athlon64-sse3, opteron-sse3, amdfam10, barcelona, btver1, btver2, bdver1, bdver2, bdver3, bdver4, znver1, znver2, znver3, znver4, x86-64, x86-64-v2, x86-64-v3, x86-64-v4",
+        "fallback_znver4": {
+          "ok": true,
+          "metrics": {
+            "instructions": 49,
+            "gather_instrs": 2,
+            "zmm_instrs": 4,
+            "ymm_instrs": 4,
+            "kmask_store_instrs": 0,
+            "vector_store_instrs": 2,
+            "scalar_store_instrs": 1,
+            "scalar_load_instrs": 1,
+            "packed_fp_add_fma": 2,
+            "scalar_fp_add_fma": 1
+          }
+        }
+      }
+    },
+    "reduction": {
+      "gcc_znver4": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver4 -S",
+        "metrics": {
+          "instructions": 121,
+          "gather_instrs": 0,
+          "zmm_instrs": 3,
+          "ymm_instrs": 15,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 0,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 31
+        }
+      },
+      "gcc_znver5": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver5 -S",
+        "metrics": {
+          "instructions": 121,
+          "gather_instrs": 0,
+          "zmm_instrs": 3,
+          "ymm_instrs": 15,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 0,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 31
+        }
+      },
+      "gcc_avx512f": {
+        "ok": true,
+        "cmd": "g++ -O3 -mavx512f -S",
+        "metrics": {
+          "instructions": 118,
+          "gather_instrs": 0,
+          "zmm_instrs": 3,
+          "ymm_instrs": 6,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 0,
+          "scalar_load_instrs": 7,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 31
+        }
+      },
+      "gcc_znver5_fastmath": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver5 -ffast-math -S",
+        "metrics": {
+          "instructions": 89,
+          "gather_instrs": 0,
+          "zmm_instrs": 4,
+          "ymm_instrs": 6,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 0,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 2,
+          "scalar_fp_add_fma": 3
+        }
+      },
+      "gcc_znver5_assoc": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver5 -fassociative-math -fno-signed-zeros -fno-trapping-math -S",
+        "metrics": {
+          "instructions": 89,
+          "gather_instrs": 0,
+          "zmm_instrs": 4,
+          "ymm_instrs": 6,
+          "kmask_store_instrs": 0,
+          "vector_store_instrs": 0,
+          "scalar_store_instrs": 0,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 2,
+          "scalar_fp_add_fma": 3
+        }
+      },
+      "amdclang_znver5": {
+        "ok": false,
+        "cmd": "/opt/rocm/llvm/bin/clang++ -O3 -march=znver5 -S",
+        "error": " ivybridge, core-avx-i, haswell, core-avx2, broadwell, skylake, skylake-avx512, skx, cascadelake, cooperlake, cannonlake, icelake-client, rocketlake, icelake-server, tigerlake, sapphirerapids, alderlake, raptorlake, meteorlake, arrowlake, arrowlake-s, lunarlake, gracemont, pantherlake, sierraforest, grandridge, graniterapids, graniterapids-d, emeraldrapids, clearwaterforest, knl, knm, k8, athlon64, athlon-fx, opteron, k8-sse3, athlon64-sse3, opteron-sse3, amdfam10, barcelona, btver1, btver2, bdver1, bdver2, bdver3, bdver4, znver1, znver2, znver3, znver4, x86-64, x86-64-v2, x86-64-v3, x86-64-v4",
+        "fallback_znver4": {
+          "ok": true,
+          "metrics": {
+            "instructions": 44,
+            "gather_instrs": 0,
+            "zmm_instrs": 0,
+            "ymm_instrs": 0,
+            "kmask_store_instrs": 0,
+            "vector_store_instrs": 0,
+            "scalar_store_instrs": 0,
+            "scalar_load_instrs": 9,
+            "packed_fp_add_fma": 0,
+            "scalar_fp_add_fma": 9
+          }
+        }
+      }
+    },
+    "masked_store": {
+      "gcc_znver4": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver4 -S",
+        "metrics": {
+          "instructions": 96,
+          "gather_instrs": 0,
+          "zmm_instrs": 5,
+          "ymm_instrs": 4,
+          "kmask_store_instrs": 4,
+          "vector_store_instrs": 3,
+          "scalar_store_instrs": 3,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 0
+        }
+      },
+      "gcc_znver5": {
+        "ok": true,
+        "cmd": "g++ -O3 -march=znver5 -S",
+        "metrics": {
+          "instructions": 96,
+          "gather_instrs": 0,
+          "zmm_instrs": 5,
+          "ymm_instrs": 4,
+          "kmask_store_instrs": 4,
+          "vector_store_instrs": 3,
+          "scalar_store_instrs": 3,
+          "scalar_load_instrs": 3,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 0
+        }
+      },
+      "gcc_avx512f": {
+        "ok": true,
+        "cmd": "g++ -O3 -mavx512f -S",
+        "metrics": {
+          "instructions": 166,
+          "gather_instrs": 0,
+          "zmm_instrs": 5,
+          "ymm_instrs": 0,
+          "kmask_store_instrs": 2,
+          "vector_store_instrs": 1,
+          "scalar_store_instrs": 15,
+          "scalar_load_instrs": 15,
+          "packed_fp_add_fma": 0,
+          "scalar_fp_add_fma": 0
+        }
+      },
+      "amdclang_znver5": {
+        "ok": false,
+        "cmd": "/opt/rocm/llvm/bin/clang++ -O3 -march=znver5 -S",
+        "error": " ivybridge, core-avx-i, haswell, core-avx2, broadwell, skylake, skylake-avx512, skx, cascadelake, cooperlake, cannonlake, icelake-client, rocketlake, icelake-server, tigerlake, sapphirerapids, alderlake, raptorlake, meteorlake, arrowlake, arrowlake-s, lunarlake, gracemont, pantherlake, sierraforest, grandridge, graniterapids, graniterapids-d, emeraldrapids, clearwaterforest, knl, knm, k8, athlon64, athlon-fx, opteron, k8-sse3, athlon64-sse3, opteron-sse3, amdfam10, barcelona, btver1, btver2, bdver1, bdver2, bdver3, bdver4, znver1, znver2, znver3, znver4, x86-64, x86-64-v2, x86-64-v3, x86-64-v4",
+        "fallback_znver4": {
+          "ok": true,
+          "metrics": {
+            "instructions": 67,
+            "gather_instrs": 0,
+            "zmm_instrs": 17,
+            "ymm_instrs": 5,
+            "kmask_store_instrs": 5,
+            "vector_store_instrs": 5,
+            "scalar_store_instrs": 1,
+            "scalar_load_instrs": 2,
+            "packed_fp_add_fma": 0,
+            "scalar_fp_add_fma": 0
+          }
+        }
+      }
+    }
+  },
+  "hip_kernels": {
+    "default": {
+      "ok": true,
+      "cmd": "/opt/rocm/llvm/bin/clang++ -x hip --cuda-device-only --offload-arch=gfx90a -O3 -S",
+      "metrics": {
+        "vgpr_count": 66,
+        "agpr_count": 0,
+        "sgpr_count": 29,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0,
+        "private_segment_fixed_size": 0,
+        "scratch_instrs": 0,
+        "buffer_spill_instrs": 0
+      }
+    },
+    "launch_bounds_256_2": {
+      "ok": true,
+      "cmd": "/opt/rocm/llvm/bin/clang++ -x hip --cuda-device-only --offload-arch=gfx90a -O3 -S",
+      "metrics": {
+        "vgpr_count": 66,
+        "agpr_count": 0,
+        "sgpr_count": 29,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0,
+        "private_segment_fixed_size": 0,
+        "scratch_instrs": 0,
+        "buffer_spill_instrs": 0
+      }
+    },
+    "early_inline_all": {
+      "ok": true,
+      "cmd": "/opt/rocm/llvm/bin/clang++ -x hip --cuda-device-only --offload-arch=gfx90a -O3 -S -mllvm -amdgpu-early-inline-all",
+      "metrics": {
+        "vgpr_count": 66,
+        "agpr_count": 0,
+        "sgpr_count": 29,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0,
+        "private_segment_fixed_size": 0,
+        "scratch_instrs": 0,
+        "buffer_spill_instrs": 0
+      }
+    }
+  },
+  "source_sha256": {
+    "cpu_gather": "b71d005a92154b61c18be5004f4e5a4a41d205edce310f3a4e58f95763d90b2e",
+    "cpu_reduction": "a68624dd19f2df7120d941ec17cf735335ea3d6f239f36e7b1f7f436b7ba8f1a",
+    "cpu_masked_store": "08839fbf83cc2aeba6b84c4314a869fd7ff371981062b3eaf606281981de6e43",
+    "hip_mmvq_like_default": "da16ae63ffe4690e663a412a3c167e261f9db4dd33192be603c1ba6ab31b5790",
+    "hip_mmvq_like_launch_bounds": "53e36b50cb9480ec2b4ecdf989cd7643543dec2f6b9461ba5f637fc2b60c24c1"
+  },
+  "classification": {
+    "classification": "CLEAN_CLOSE",
+    "findings": [],
+    "reason": "below 2% threshold; no newer AMD clang / AOCC present to diff against"
+  },
+  "reproducer": null
+}
