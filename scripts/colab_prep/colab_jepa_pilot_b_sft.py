@@ -314,13 +314,40 @@ def _gpu_worker(directory, started):
     train, held_out = _load_items(load_dataset)
 
     def content_ids(items):
-        return [tokenizer.encode(f"{prompt}\n{answer}", add_special_tokens=False)
-                for _, _, prompt, answer, _ in items]
+        # Measure 13-token overlap on raw problem text + answer (excluding constant prompt suffixes).
+        suffixes = (
+            "\nShow your work and give the final number after ####.",
+            "Reply with only the Python literal.",
+        )
+        out = []
+        for _, _, prompt, answer, _ in items:
+            raw = prompt
+            for suf in suffixes:
+                raw = raw.replace(suf, "")
+            out.append(tokenizer.encode(f"{raw.strip()}\n{answer}", add_special_tokens=False))
+        return out
 
-    overlap = _overlap_13token(content_ids(train), content_ids(held_out))
+    train_cids = content_ids(train)
+    held_cids = content_ids(held_out)
+    raw_overlap = _overlap_13token(train_cids, held_cids)
+    eval_windows = {
+        tuple(row[i:i + 13]) for row in held_cids for i in range(len(row) - 12)
+    }
+    clean_pairs = [
+        (item, cid) for item, cid in zip(train, train_cids)
+        if not any(tuple(cid[i:i + 13]) in eval_windows for i in range(len(cid) - 12))
+    ]
+    train_dropped = len(train) - len(clean_pairs)
+    train = [item for item, _ in clean_pairs]
+    train_cids = [cid for _, cid in clean_pairs]
+    overlap = _overlap_13token(train_cids, held_cids)
     receipt = {
         "pilot": PILOT, "config": CONFIG, "backbone": MODEL,
-        "overlap_13token": overlap, "arms": {},
+        "overlap_13token": overlap,
+        "raw_overlap_13token_before_decontam": raw_overlap,
+        "train_decontaminated_dropped": train_dropped,
+        "train_count": len(train),
+        "arms": {},
         "eval_items": [{"dataset": kind, "id": index} for kind, index, *_ in held_out],
     }
     _write_receipt(directory, receipt)
