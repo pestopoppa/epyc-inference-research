@@ -1,0 +1,364 @@
+{
+  "schema": "wave7.t1.subcuber_a100_screen.v2",
+  "experiment": "COLAB-RL-PACKING-AND-NPO-METRICS-1:subcuber_a100_screen",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": [
+    8,
+    0
+  ],
+  "gpu_arch": "ampere",
+  "torch_version": "2.14.1+cu130",
+  "cuda_version": "13.0",
+  "subcuber_commit": "3ede466bf9f24add310a173cd747cb5fc55dfc67",
+  "build_seconds": 149.18689894676208,
+  "elapsed_seconds": 238.79608988761902,
+  "cu_spent_v2": 0.29,
+  "shapes": [
+    {
+      "label": "sq_2048",
+      "M": 2048,
+      "N": 2048,
+      "K": 2048,
+      "torch_cublas_median_ms": 0.11059200018644333,
+      "cublas_f16_ms": 0.0818,
+      "cublaslt_f16_ms": 0.0927,
+      "best_cubic_kernel": "cublas_f16",
+      "best_cubic_ms": 0.0818,
+      "best_cubic_tflops": 210.07,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+      "best_subcuber_lvl1_ms": 0.1552,
+      "best_subcuber_lvl1_tflops": 110.67,
+      "speedup_vs_best_cubic": 0.5271,
+      "speedup_vs_cublas": 0.5271,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.0818,
+          "gflops": 210065.31
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.0927,
+          "gflops": 185315.35
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "3/-/-",
+          "avg_ms": 0.123,
+          "gflops": 139654.97
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 0.1878,
+          "gflops": 91478.82
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 0.1552,
+          "gflops": 110667.65
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 0.2505,
+          "gflops": 68571.72
+        }
+      ]
+    },
+    {
+      "label": "sq_4096",
+      "M": 4096,
+      "N": 4096,
+      "K": 4096,
+      "torch_cublas_median_ms": 0.6768640279769897,
+      "cublas_f16_ms": 0.6493,
+      "cublaslt_f16_ms": 0.6498,
+      "best_cubic_kernel": "cublas_f16",
+      "best_cubic_ms": 0.6493,
+      "best_cubic_tflops": 211.68,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+      "best_subcuber_lvl1_ms": 0.7023,
+      "best_subcuber_lvl1_tflops": 195.71,
+      "speedup_vs_best_cubic": 0.9245,
+      "speedup_vs_cublas": 0.9245,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.6493,
+          "gflops": 211677.64
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.6498,
+          "gflops": 211521.94
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "1/-/-",
+          "avg_ms": 0.6519,
+          "gflops": 210813.19
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 0.7023,
+          "gflops": 195709.73
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 0.704,
+          "gflops": 195235.24
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 0.8306,
+          "gflops": 165469.37
+        }
+      ]
+    },
+    {
+      "label": "sq_8192",
+      "M": 8192,
+      "N": 8192,
+      "K": 8192,
+      "torch_cublas_median_ms": 4.71449613571167,
+      "cublas_f16_ms": 4.8064,
+      "cublaslt_f16_ms": 3.9543,
+      "best_cubic_kernel": "cublaslt_f16",
+      "best_cubic_ms": 3.9543,
+      "best_cubic_tflops": 278.05,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+      "best_subcuber_lvl1_ms": 3.7189,
+      "best_subcuber_lvl1_tflops": 295.66,
+      "speedup_vs_best_cubic": 1.0633,
+      "speedup_vs_cublas": 1.2924,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 4.8064,
+          "gflops": 228760.73
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 3.9543,
+          "gflops": 278051.4
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "1/-/-",
+          "avg_ms": 4.7662,
+          "gflops": 230690.63
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 4.59,
+          "gflops": 239546.18
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 3.7189,
+          "gflops": 295655.47
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 4.8143,
+          "gflops": 228384.43
+        }
+      ]
+    },
+    {
+      "label": "prefill_q27_4k_proj",
+      "M": 4096,
+      "N": 5120,
+      "K": 5120,
+      "torch_cublas_median_ms": 0.7833600044250488,
+      "cublas_f16_ms": 0.7437,
+      "cublaslt_f16_ms": 0.953,
+      "best_cubic_kernel": "cublas_f16",
+      "best_cubic_ms": 0.7437,
+      "best_cubic_tflops": 288.76,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+      "best_subcuber_lvl1_ms": 0.8287,
+      "best_subcuber_lvl1_tflops": 259.14,
+      "speedup_vs_best_cubic": 0.8974,
+      "speedup_vs_cublas": 0.8974,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.7437,
+          "gflops": 288757.86
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 0.953,
+          "gflops": 225338.68
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "1/-/-",
+          "avg_ms": 0.9626,
+          "gflops": 223085.46
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 0.8287,
+          "gflops": 259142.28
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 1.0142,
+          "gflops": 211733.73
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 1.1095,
+          "gflops": 193547.52
+        }
+      ]
+    },
+    {
+      "label": "prefill_q27_4k_ffn",
+      "M": 4096,
+      "N": 13824,
+      "K": 5120,
+      "torch_cublas_median_ms": 2.5866239070892334,
+      "cublas_f16_ms": 2.5442,
+      "cublaslt_f16_ms": 2.5437,
+      "best_cubic_kernel": "cublaslt_f16",
+      "best_cubic_ms": 2.5437,
+      "best_cubic_tflops": 227.95,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+      "best_subcuber_lvl1_ms": 2.3793,
+      "best_subcuber_lvl1_tflops": 243.69,
+      "speedup_vs_best_cubic": 1.0691,
+      "speedup_vs_cublas": 1.0693,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 2.5442,
+          "gflops": 227896.25
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 2.5437,
+          "gflops": 227945.17
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "1/-/-",
+          "avg_ms": 2.556,
+          "gflops": 226849.32
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 2.4988,
+          "gflops": 232042.89
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 2.3793,
+          "gflops": 243693.95
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 2.6939,
+          "gflops": 215236.95
+        }
+      ]
+    },
+    {
+      "label": "prefill_q27_8k_proj",
+      "M": 8192,
+      "N": 5120,
+      "K": 5120,
+      "torch_cublas_median_ms": 1.8851840496063232,
+      "cublas_f16_ms": 1.8829,
+      "cublaslt_f16_ms": 1.8821,
+      "best_cubic_kernel": "cublaslt_f16",
+      "best_cubic_ms": 1.8821,
+      "best_cubic_tflops": 228.2,
+      "best_subcuber_lvl1_kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+      "best_subcuber_lvl1_ms": 1.889,
+      "best_subcuber_lvl1_tflops": 227.37,
+      "speedup_vs_best_cubic": 0.9963,
+      "speedup_vs_cublas": 0.9968,
+      "lvl0_kernels": [
+        {
+          "kernel": "cublas_f16",
+          "split": "1/-/-",
+          "avg_ms": 1.8829,
+          "gflops": 228108.34
+        },
+        {
+          "kernel": "cublaslt_f16",
+          "split": "1/-/-",
+          "avg_ms": 1.8821,
+          "gflops": 228199.34
+        },
+        {
+          "kernel": "ampere_f16_cutlass_128x256",
+          "split": "1/-/-",
+          "avg_ms": 1.9172,
+          "gflops": 224022.78
+        }
+      ],
+      "lvl1_kernels": [
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_max_fusion",
+          "split": "1/-/-",
+          "avg_ms": 1.8893,
+          "gflops": 227333.55
+        },
+        {
+          "kernel": "ampere_f16_sw_interleaved_presum_low_fusion",
+          "split": "1/-/-",
+          "avg_ms": 1.889,
+          "gflops": 227366.41
+        },
+        {
+          "kernel": "ampere_f16_sw_kernel_presum",
+          "split": "1/-/-",
+          "avg_ms": 2.0119,
+          "gflops": 213479.54
+        }
+      ]
+    }
+  ],
+  "max_speedup_lvl1_vs_best_cubic": 1.0691,
+  "max_speedup_lvl1_vs_cublas": 1.2924,
+  "triggers_gfx90a_hip_followup": true,
+  "gate": ">= 1.05x (>= 5%) FP16 speedup vs best cubic (cuBLAS/cuBLASLt/CUTLASS) on M,N,K >= 2048 triggers gfx90a HIP follow-up"
+}
