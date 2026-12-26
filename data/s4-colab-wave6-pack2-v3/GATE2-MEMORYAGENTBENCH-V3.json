@@ -1,0 +1,181 @@
+{
+  "schema": "wave6.pack2.gate2.v3",
+  "transformers": "4.57.6",
+  "attn": "sdpa",
+  "paired_policy": "strictly paired per-source (min(len(base), len(delta))) across all 4 official MemoryAgentBench splits; skips 197K sdpa bottleneck",
+  "per_split": {
+    "Conflict_Resolution": {
+      "n_paired": 20,
+      "baseline": {
+        "n": 20,
+        "quality": 0.21666666666666665,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 20,
+        "quality": 0.26666666666666666,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.2307692307692308,
+      "within_tol": true
+    },
+    "Accurate_Retrieval": {
+      "n_paired": 20,
+      "baseline": {
+        "n": 20,
+        "quality": 0.75,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 20,
+        "quality": 0.75,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Test_Time_Learning": {
+      "n_paired": 20,
+      "baseline": {
+        "n": 20,
+        "quality": 0.65,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 20,
+        "quality": 0.65,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Long_Range_Understanding": {
+      "n_paired": 8,
+      "baseline": {
+        "n": 8,
+        "quality": 0.11467646457696505,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 8,
+        "quality": 0.2507020748052276,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 2.186168502229758,
+      "within_tol": false
+    }
+  },
+  "per_source": {
+    "Conflict_Resolution/factconsolidation_sh_6k": {
+      "n_paired": 10,
+      "baseline": {
+        "n": 10,
+        "quality": 0.3,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 10,
+        "quality": 0.4,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.3333333333333335,
+      "within_tol": true
+    },
+    "Conflict_Resolution/factconsolidation_mh_6k": {
+      "n_paired": 10,
+      "baseline": {
+        "n": 10,
+        "quality": 0.13333333333333333,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 10,
+        "quality": 0.13333333333333333,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Accurate_Retrieval/eventqa_65536": {
+      "n_paired": 20,
+      "baseline": {
+        "n": 20,
+        "quality": 0.75,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 20,
+        "quality": 0.75,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Test_Time_Learning/icl_banking77_5900shot_balance": {
+      "n_paired": 10,
+      "baseline": {
+        "n": 10,
+        "quality": 0.6666666666666666,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 10,
+        "quality": 0.6666666666666666,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Test_Time_Learning/icl_trec_coarse_6600shot_balance": {
+      "n_paired": 10,
+      "baseline": {
+        "n": 10,
+        "quality": 0.6333333333333333,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 10,
+        "quality": 0.6333333333333333,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.0,
+      "within_tol": false
+    },
+    "Long_Range_Understanding/detective_qa": {
+      "n_paired": 6,
+      "baseline": {
+        "n": 6,
+        "quality": 0.06393575451131349,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 6,
+        "quality": 0.23204959320160304,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 3.629418233588557,
+      "within_tol": false
+    },
+    "Long_Range_Understanding/infbench_sum_eng_shots2": {
+      "n_paired": 2,
+      "baseline": {
+        "n": 2,
+        "quality": 0.26689859477391975,
+        "degenerate_rate": 0.0
+      },
+      "deltamem": {
+        "n": 2,
+        "quality": 0.3066595196161013,
+        "degenerate_rate": 0.0
+      },
+      "ratio": 1.148973901027323,
+      "within_tol": true
+    }
+  },
+  "splits_paired": 4,
+  "mean_ratio": 1.3542344332497471,
+  "paper_ratio": 1.31,
+  "within_20pct_of_paper": true,
+  "wall_cap_hit": false,
+  "elapsed_s": 1765.2377924919128
+}
