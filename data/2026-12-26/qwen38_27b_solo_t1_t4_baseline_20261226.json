@@ -1,0 +1,333 @@
+{
+  "meta": {
+    "role": "coder_escalation",
+    "allow_delegation": false,
+    "url": "http://localhost:8000",
+    "dry_run": false,
+    "t1_trial_id": 1929,
+    "t1_rotation": 89,
+    "t4_split": "all",
+    "code_sha": "62e962d2aa1298351228cda455fe7858ccd4ff55",
+    "source_dirty": false,
+    "ts_start": "2026-12-26T01:33:01.018338+00:00",
+    "ts_end": "2026-12-26T11:10:36.739074+00:00"
+  },
+  "tiers": {
+    "1": {
+      "quality": 2.0510204081632653,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.67,
+      "task_rate_qph": 108.67798991495359,
+      "goodput_qph": 72.81425324301891,
+      "reliability": 0.98,
+      "auroc": 0.784785748675975,
+      "eval_wall_s": 3312.5382635593414,
+      "n_questions": 100,
+      "route_counts": {
+        "coder_escalation": 100
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot89",
+        "dataset_content_sha256": "84183fa025fb274f376ac7c2591007e74c5e6a559ee6324e73f13bb2a20d8f4d",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 1,
+          "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot89",
+          "core_selection": "tier_stratified",
+          "seed": 42,
+          "requested_n": 100,
+          "n_questions": 100,
+          "full_batch_n_questions": 100,
+          "decision_excluded_partitions": [],
+          "base_core_questions": 100,
+          "base_audit_questions": 0,
+          "audit_policy": {
+            "enabled": false,
+            "requested_n": 10,
+            "every_n_trials": 1,
+            "shadow_only": true,
+            "active": false,
+            "actual_n": 0
+          },
+          "tier_mix_provenance": {
+            "tier_mix_policy": "equal_thirds_v1",
+            "tier_mix_targets": {
+              "1": 34,
+              "2": 33,
+              "3": 33
+            },
+            "tier_mix_shortfalls": {},
+            "requested_n": 100,
+            "drawn_n": 100,
+            "core_rotation_index": 89,
+            "core_rotation_trials": 20,
+            "base_seed": 42,
+            "effective_seed": 1425628832
+          }
+        },
+        "tier_mix_provenance": {
+          "tier_mix_policy": "equal_thirds_v1",
+          "tier_mix_targets": {
+            "1": 34,
+            "2": 33,
+            "3": 33
+          },
+          "tier_mix_shortfalls": {},
+          "requested_n": 100,
+          "drawn_n": 100,
+          "core_rotation_index": 89,
+          "core_rotation_trials": 20,
+          "base_seed": 42,
+          "effective_seed": 1425628832
+        }
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/qwen38_27b_20261226/run-_o56re09/t1/question_results.T1.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 100,
+        "completed_n": 100,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 100,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 100,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "ts_start": "2026-12-26T01:33:01.018356+00:00",
+      "ts_end": "2026-12-26T02:28:19.015876+00:00"
+    },
+    "2": {
+      "quality": 1.921276595744681,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.602,
+      "task_rate_qph": 116.73968837506371,
+      "goodput_qph": 70.27729240178836,
+      "reliability": 0.94,
+      "auroc": 0.7865497650828599,
+      "eval_wall_s": 15418.92072057724,
+      "n_questions": 500,
+      "route_counts": {
+        "coder_escalation": 500
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "legacy_pool_t2_seed_42_n500",
+        "dataset_content_sha256": "d0d59d894b8e4d43cf210dcabafab368e2667982dbe82a2fc0073ee19ece0298",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 2,
+          "core_id": "legacy_pool_t2_seed_42_n500",
+          "seed": 42,
+          "requested_n": 500,
+          "n_questions": 500,
+          "full_batch_n_questions": 500,
+          "decision_excluded_partitions": [],
+          "promotion_eval": false,
+          "promotion_policy": null,
+          "t1_core_exclusion_policy": {
+            "enabled": true,
+            "version": "t2-nonpromotion-excludes-t1-core-v1",
+            "source": "legacy_pool_seed",
+            "core_id": "legacy_pool_seed_42_n100",
+            "seed": 42,
+            "requested_n": 100,
+            "actual_n": 100,
+            "excluded_t1_core_qids": 200,
+            "caller_excluded_qids": 0,
+            "total_exclude_qids": 200,
+            "actual_t2_core_n": 500
+          }
+        }
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/qwen38_27b_20261226/run-_o56re09/t2/question_results.T2.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 500,
+        "completed_n": 500,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 500,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 500,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "ts_start": "2026-12-26T02:28:19.015882+00:00",
+      "ts_end": "2026-12-26T06:45:19.867465+00:00"
+    },
+    "3": {
+      "quality": 1.7658227848101267,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.58125,
+      "task_rate_qph": 110.37393077107455,
+      "goodput_qph": 64.15484726068709,
+      "reliability": 0.9875,
+      "auroc": 0.8640198511166253,
+      "eval_wall_s": 5218.623600482941,
+      "n_questions": 160,
+      "route_counts": {
+        "coder_escalation": 160
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "t3_hard_only_v1_seed_42_n160",
+        "dataset_content_sha256": "e35dc6af032d7af3e937847421d231ab2ffab215a63f6d7df07b6d2aae5d4bb0",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 3,
+          "core_id": "t3_hard_only_v1_seed_42_n160",
+          "seed": 42,
+          "requested_n": 160,
+          "n_questions": 160,
+          "pool_tier": 3
+        },
+        "t3_policy": {
+          "version": "t3-hard-only-v1",
+          "requested_n": 160,
+          "actual_n": 160,
+          "seed": 42,
+          "pool_tier": 3
+        }
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/qwen38_27b_20261226/run-_o56re09/t3/question_results.T3.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 160,
+        "completed_n": 160,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 160,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 160,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "ts_start": "2026-12-26T06:45:19.867473+00:00",
+      "ts_end": "2026-12-26T08:12:19.354861+00:00"
+    },
+    "4": {
+      "quality": 1.690909090909091,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.5195530726256983,
+      "task_rate_qph": 60.23925738467691,
+      "goodput_qph": 31.29749126689918,
+      "reliability": 0.9217877094972067,
+      "auroc": 0.3207885304659498,
+      "eval_wall_s": 10697.343028068542,
+      "n_questions": 179,
+      "route_counts": {
+        "coder_escalation": 179
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "",
+        "t4_policy": {
+          "version": "t4-live-work-v1",
+          "split": "all",
+          "requested_n": 180,
+          "seed": 42,
+          "dataset_sha256": "9166aa3abf7d10d2fc6049cf9b2958d3b0035b148bff8f3af65706a9024fd3f6",
+          "dataset_path": "/mnt/raid0/llm/data/eval/t4_live_work_v1/t4_v1.2.jsonl",
+          "actual_n": 179,
+          "per_archetype": {
+            "codebase_audit": {
+              "n": 30,
+              "passed": 15,
+              "pass_rate": 0.5,
+              "mean_score": 0.5
+            },
+            "diff_review": {
+              "n": 30,
+              "passed": 22,
+              "pass_rate": 0.7333333333333333,
+              "mean_score": 0.7333333333333333
+            },
+            "dispatch_scoping": {
+              "n": 30,
+              "passed": 19,
+              "pass_rate": 0.6333333333333333,
+              "mean_score": 0.6333333333333333
+            },
+            "log_forensics": {
+              "n": 30,
+              "passed": 28,
+              "pass_rate": 0.9333333333333333,
+              "mean_score": 0.9333333333333333
+            },
+            "pinned_bugfix": {
+              "n": 29,
+              "passed": 9,
+              "pass_rate": 0.3103448275862069,
+              "mean_score": 0.3103448275862069
+            },
+            "tool_compaction": {
+              "n": 30,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            }
+          },
+          "split_breakdown": {
+            "dev": {
+              "n": 119,
+              "passed": 66,
+              "pass_rate": 0.5546218487394958,
+              "mean_score": 0.5546218487394958
+            },
+            "holdout": {
+              "n": 60,
+              "passed": 27,
+              "pass_rate": 0.45,
+              "mean_score": 0.45
+            }
+          }
+        }
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/qwen38_27b_20261226/run-_o56re09/t4/question_results.T4-all.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 179,
+        "completed_n": 179,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 179,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 179,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "ts_start": "2026-12-26T08:12:19.354871+00:00",
+      "ts_end": "2026-12-26T11:10:36.739061+00:00"
+    }
+  }
+}
