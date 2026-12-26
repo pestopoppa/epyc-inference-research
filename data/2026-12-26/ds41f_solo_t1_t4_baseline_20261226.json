@@ -1,0 +1,484 @@
+{
+  "meta": {
+    "role": "architect_general",
+    "allow_delegation": false,
+    "url": "http://localhost:8000",
+    "dry_run": false,
+    "t1_trial_id": 1929,
+    "t1_rotation": 89,
+    "t4_split": "all",
+    "code_sha": "c43efd13785af19a962f14b529cfc7e1ee7a65d4",
+    "source_dirty": true,
+    "ts_start": "2026-12-26T08:51:46.320676+00:00",
+    "sampling_mode": "stratified_subset",
+    "subset_manifest": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
+    "subset_fraction_label": "1/3",
+    "ts_end": "2026-12-26T17:49:01.238803+00:00"
+  },
+  "tiers": {
+    "1": {
+      "quality": 1.824618,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.504,
+      "task_rate_qph": 25.05033,
+      "goodput_qph": 12.625367,
+      "reliability": 0.823529,
+      "auroc": 0.679144,
+      "eval_wall_s": 5280.68893,
+      "n_questions": 34,
+      "route_counts": {
+        "architect_general": 30,
+        "unknown": 4
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot89",
+        "dataset_content_sha256": "c8bb0c10c6d601f2bb45b5d458bb053d51a6b6c3228a53e9c5e0e0b38d0d9593",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 1,
+          "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot89",
+          "core_selection": "tier_stratified",
+          "seed": 42,
+          "requested_n": 100,
+          "n_questions": 100,
+          "full_batch_n_questions": 100,
+          "decision_excluded_partitions": [],
+          "base_core_questions": 100,
+          "base_audit_questions": 0,
+          "audit_policy": {
+            "enabled": false,
+            "requested_n": 10,
+            "every_n_trials": 1,
+            "shadow_only": true,
+            "active": false,
+            "actual_n": 0
+          },
+          "tier_mix_provenance": {
+            "tier_mix_policy": "equal_thirds_v1",
+            "tier_mix_targets": {
+              "1": 34,
+              "2": 33,
+              "3": 33
+            },
+            "tier_mix_shortfalls": {},
+            "requested_n": 100,
+            "drawn_n": 100,
+            "core_rotation_index": 89,
+            "core_rotation_trials": 20,
+            "base_seed": 42,
+            "effective_seed": 1425628832
+          }
+        },
+        "tier_mix_provenance": {
+          "tier_mix_policy": "equal_thirds_v1",
+          "tier_mix_targets": {
+            "1": 34,
+            "2": 33,
+            "3": 33
+          },
+          "tier_mix_shortfalls": {},
+          "requested_n": 100,
+          "drawn_n": 100,
+          "core_rotation_index": 89,
+          "core_rotation_trials": 20,
+          "base_seed": 42,
+          "effective_seed": 1425628832
+        },
+        "full_batch_dataset_content_sha256": "84183fa025fb274f376ac7c2591007e74c5e6a559ee6324e73f13bb2a20d8f4d"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t1/question_results.T1.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 34,
+        "completed_n": 34,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 34,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 34,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 1.821429,
+      "raw_subset_pass_rate": 0.5,
+      "raw_subset_task_rate_qph": 23.178794,
+      "raw_subset_goodput_qph": 11.589397,
+      "ci95": {
+        "quality": [
+          1.499315,
+          2.123971
+        ],
+        "pass_rate": [
+          0.390975,
+          0.60005
+        ],
+        "task_rate_qph": [
+          16.716766,
+          45.99381
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 34,
+        "full_n": 100,
+        "fraction": 0.34,
+        "manifest_path": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
+        "manifest_sha256": "ccf332586e9c0b668feb8e9421ed0c9490e61884840f80648e61e91593398d01",
+        "n_strata": 16,
+        "bootstrap_resamples": 10000
+      },
+      "ts_start": "2026-12-26T08:51:46.320701+00:00",
+      "ts_end": "2026-12-26T10:19:51.471228+00:00"
+    },
+    "2": {
+      "quality": 2.186422,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.632583,
+      "task_rate_qph": 28.747296,
+      "goodput_qph": 18.185043,
+      "reliability": 0.868263,
+      "auroc": 0.695452,
+      "eval_wall_s": 21072.042339,
+      "n_questions": 167,
+      "route_counts": {
+        "architect_general": 167
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "legacy_pool_t2_seed_42_n500",
+        "dataset_content_sha256": "e9c62488b8c448b9dc2b383b9dd0831c4188d9f631a00b508918d866a23e5875",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 2,
+          "core_id": "legacy_pool_t2_seed_42_n500",
+          "seed": 42,
+          "requested_n": 500,
+          "n_questions": 500,
+          "full_batch_n_questions": 500,
+          "decision_excluded_partitions": [],
+          "promotion_eval": false,
+          "promotion_policy": null,
+          "t1_core_exclusion_policy": {
+            "enabled": true,
+            "version": "t2-nonpromotion-excludes-t1-core-v1",
+            "source": "legacy_pool_seed",
+            "core_id": "legacy_pool_seed_42_n100",
+            "seed": 42,
+            "requested_n": 100,
+            "actual_n": 100,
+            "excluded_t1_core_qids": 200,
+            "caller_excluded_qids": 0,
+            "total_exclude_qids": 200,
+            "actual_t2_core_n": 500
+          }
+        },
+        "full_batch_dataset_content_sha256": "d0d59d894b8e4d43cf210dcabafab368e2667982dbe82a2fc0073ee19ece0298"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t2/question_results.T2.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 167,
+        "completed_n": 167,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 167,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 167,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 2.193103,
+      "raw_subset_pass_rate": 0.634731,
+      "raw_subset_task_rate_qph": 28.530694,
+      "raw_subset_goodput_qph": 18.109303,
+      "ci95": {
+        "quality": [
+          2.00949,
+          2.35864
+        ],
+        "pass_rate": [
+          0.578652,
+          0.684826
+        ],
+        "task_rate_qph": [
+          25.243652,
+          33.004846
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 167,
+        "full_n": 500,
+        "fraction": 0.334,
+        "manifest_path": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
+        "manifest_sha256": "ccf332586e9c0b668feb8e9421ed0c9490e61884840f80648e61e91593398d01",
+        "n_strata": 19,
+        "bootstrap_resamples": 10000
+      },
+      "ts_start": "2026-12-26T10:19:51.471238+00:00",
+      "ts_end": "2026-12-26T16:11:05.650730+00:00"
+    },
+    "3": {
+      "quality": 2.535211,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.1875,
+      "task_rate_qph": 68.526651,
+      "goodput_qph": 12.848747,
+      "reliability": 0.222222,
+      "auroc": 0.7,
+      "eval_wall_s": 2723.798219,
+      "n_questions": 54,
+      "route_counts": {
+        "architect_general": 54
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "t3_hard_only_v1_seed_42_n160",
+        "dataset_content_sha256": "f8baf222557e4892f190add797dbd7b64583ee28eae12838f2a406406b58685c",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 3,
+          "core_id": "t3_hard_only_v1_seed_42_n160",
+          "seed": 42,
+          "requested_n": 160,
+          "n_questions": 160,
+          "pool_tier": 3
+        },
+        "t3_policy": {
+          "version": "t3-hard-only-v1",
+          "requested_n": 160,
+          "actual_n": 160,
+          "seed": 42,
+          "pool_tier": 3
+        },
+        "full_batch_dataset_content_sha256": "e35dc6af032d7af3e937847421d231ab2ffab215a63f6d7df07b6d2aae5d4bb0"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t3/question_results.T3.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 54,
+        "completed_n": 54,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 54,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 54,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 2.5,
+      "raw_subset_pass_rate": 0.185185,
+      "raw_subset_task_rate_qph": 71.370926,
+      "raw_subset_goodput_qph": 13.216838,
+      "ci95": {
+        "quality": [
+          1.984615,
+          3.0
+        ],
+        "pass_rate": [
+          0.13125,
+          0.246875
+        ],
+        "task_rate_qph": [
+          55.079872,
+          86.701654
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 54,
+        "full_n": 160,
+        "fraction": 0.3375,
+        "manifest_path": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
+        "manifest_sha256": "ccf332586e9c0b668feb8e9421ed0c9490e61884840f80648e61e91593398d01",
+        "n_strata": 18,
+        "bootstrap_resamples": 10000
+      },
+      "ts_start": "2026-12-26T16:11:05.650741+00:00",
+      "ts_end": "2026-12-26T16:56:30.266023+00:00"
+    },
+    "4": {
+      "quality": 3.0,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.035116,
+      "task_rate_qph": 65.078944,
+      "goodput_qph": 2.285294,
+      "reliability": 0.033333,
+      "auroc": 0.0,
+      "eval_wall_s": 3150.908454,
+      "n_questions": 60,
+      "route_counts": {
+        "architect_general": 60
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "",
+        "t4_policy": {
+          "version": "t4-live-work-v1",
+          "split": "all",
+          "requested_n": 180,
+          "seed": 42,
+          "dataset_sha256": "9166aa3abf7d10d2fc6049cf9b2958d3b0035b148bff8f3af65706a9024fd3f6",
+          "dataset_path": "/mnt/raid0/llm/data/eval/t4_live_work_v1/t4_v1.2.jsonl",
+          "actual_n": 179,
+          "per_archetype": {
+            "codebase_audit": {
+              "n": 10,
+              "passed": 2,
+              "pass_rate": 0.2,
+              "mean_score": 0.2
+            },
+            "diff_review": {
+              "n": 10,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            },
+            "dispatch_scoping": {
+              "n": 10,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            },
+            "log_forensics": {
+              "n": 10,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            },
+            "pinned_bugfix": {
+              "n": 10,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            },
+            "tool_compaction": {
+              "n": 10,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            }
+          },
+          "split_breakdown": {
+            "dev": {
+              "n": 33,
+              "passed": 1,
+              "pass_rate": 0.030303,
+              "mean_score": 0.030303
+            },
+            "holdout": {
+              "n": 27,
+              "passed": 1,
+              "pass_rate": 0.037037,
+              "mean_score": 0.037037
+            }
+          }
+        },
+        "dataset_content_sha256": "2d90305452460a8cadcc10403cbe04ac8324e65fc65078ed2f12c63c5ea032c7",
+        "full_batch_dataset_content_sha256": "0204cc6aec51f861a2ce568b5e74ac530f62b642d9408f1324e6a8286b95c5c3"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t4/question_results.T4-all.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 60,
+        "completed_n": 60,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 60,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 60,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 3.0,
+      "raw_subset_pass_rate": 0.033333,
+      "raw_subset_task_rate_qph": 68.551658,
+      "raw_subset_goodput_qph": 2.285055,
+      "ci95": {
+        "quality": [
+          3.0,
+          3.0
+        ],
+        "pass_rate": [
+          0.0,
+          0.070231
+        ],
+        "task_rate_qph": [
+          50.366523,
+          105.210939
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 60,
+        "full_n": 179,
+        "fraction": 0.335196,
+        "manifest_path": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
+        "manifest_sha256": "ccf332586e9c0b668feb8e9421ed0c9490e61884840f80648e61e91593398d01",
+        "n_strata": 12,
+        "bootstrap_resamples": 10000
+      },
+      "ts_start": "2026-12-26T16:56:30.266032+00:00",
+      "ts_end": "2026-12-26T17:49:01.238791+00:00"
+    }
+  },
+  "tier_validity": {
+    "1": {
+      "valid": true,
+      "scored_n": 34,
+      "requested_n": 34,
+      "note": "100% clean 1/3 stratified T1 (rot89), 0 leaks"
+    },
+    "2": {
+      "valid": true,
+      "scored_n": 167,
+      "requested_n": 167,
+      "note": "100% clean 1/3 stratified T2 (Pareto reference tier), 0 leaks, 95% CI quality [2.009, 2.359], qph [25.24, 33.00]"
+    },
+    "3": {
+      "valid": false,
+      "scored_n": 14,
+      "requested_n": 54,
+      "circuit_open_n": 38,
+      "read_timeout_n": 2,
+      "note": "INVALIDATED by :8000 default_failure_threshold=3 circuit-open cascade after 600s timeouts (:8074 PID 2162747 remained healthy)"
+    },
+    "4": {
+      "valid": false,
+      "scored_n": 2,
+      "requested_n": 60,
+      "circuit_open_n": 54,
+      "read_timeout_n": 4,
+      "note": "INVALIDATED by :8000 circuit-open cascade (:8074 PID 2162747 remained healthy)"
+    }
+  }
+}
