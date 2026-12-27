@@ -138,9 +138,12 @@ def evaluate_reasoning_accuracy_guard(
     *,
     candidate_bpw: float | None = None,
     thresholds: GateThresholds | None = None,
+    stratified: bool = False,
 ) -> dict[str, Any]:
-    """QWER guard: flat length/cut-off counters miss wrong-answer collapse at <=3.5 bpw."""
+    """Check legacy labeled accuracy or require the full paired deep-reasoning panel."""
     th = thresholds or GateThresholds()
+    if stratified:
+        return evaluate_stratified_reasoning_accuracy(ref_records, cand_records, thresholds=th)
     requires = candidate_bpw is not None and candidate_bpw <= th.low_bit_bpw_threshold
 
     cand_by_id = {
@@ -2487,6 +2490,207 @@ def _safe_ratio(numerator: int, denominator: int) -> float | None:
     return None
 
 
+_REASONING_OUTCOMES = (
+    "exact_match", "incorrect", "runaway_repetition", "ceiling_truncation",
+    "malformed_output", "abstention",
+)
+_REQUIRED_REASONING_STRATA = ("short", "medium", "extended", "deep_chain")
+
+
+def _measured_reasoning_depth(record: dict[str, Any]) -> int | None:
+    usage = record.get("usage")
+    usage = usage if isinstance(usage, dict) else {}
+    details = usage.get("completion_tokens_details")
+    details = details if isinstance(details, dict) else {}
+    for value in (
+        record.get("reasoning_tokens"),
+        details.get("reasoning_tokens"),
+        record.get("completion_tokens"),
+        usage.get("completion_tokens"),
+        record.get("n_tokens"),
+    ):
+        if type(value) is int and value >= 0:
+            return value
+    response = record.get("response")
+    if isinstance(response, dict):
+        return _measured_reasoning_depth(response)
+    tokens = record.get("tokens")
+    return len(tokens) if isinstance(tokens, list) else None
+
+
+def _reasoning_ceiling_bin(cap: int | None) -> str:
+    if cap is None:
+        return "other"
+    if cap <= 8192:
+        return "short"
+    if 32000 <= cap < 65000:
+        return "medium"
+    if cap >= 65000:
+        return "extended"
+    return "other"
+
+
+def _reasoning_outcome(record: dict[str, Any], gold: Any, cap: int | None) -> str:
+    text = extract_response_text(record)
+    stop = _extract_stop_reason(record)
+    outcome = record.get("outcome")
+    if outcome == "runaway_repetition" or detect_loop_detail(record, text)["detected"]:
+        return "runaway_repetition"
+    if outcome == "ceiling_truncation" or _is_record_cut_off(
+        record, n_tokens=_extract_n_tokens(record, text), stop_reason=stop, max_tokens=cap
+    ):
+        return "ceiling_truncation"
+    if outcome in ("abstention", "malformed_output"):
+        return outcome
+    if record.get("abstained") is True or stop == "abstention":
+        return "abstention"
+    if _THINK_OPEN_TAG in text and not _extract_answer_region(text):
+        return "malformed_output"
+    if outcome in ("exact_match", "incorrect"):
+        return outcome
+    correct = _record_correctness(record)
+    if correct is not None:
+        return "exact_match" if correct else "incorrect"
+    for key in ("wrong", "is_wrong"):
+        if isinstance(record.get(key), bool):
+            return "incorrect" if record[key] else "exact_match"
+    if gold is not None and str(gold).strip():
+        wrong, extracted = evaluate_gold_answer(text, gold)
+        if extracted is not None:
+            return "incorrect" if wrong else "exact_match"
+    return "malformed_output"
+
+
+def _summarize_reasoning_pairs(
+    pairs: Sequence[dict[str, Any]], thresholds: GateThresholds,
+) -> dict[str, Any]:
+    ref_counts = dict.fromkeys(_REASONING_OUTCOMES, 0)
+    cand_counts = dict.fromkeys(_REASONING_OUTCOMES, 0)
+    deltas = []
+    for pair in pairs:
+        ref, cand = pair["ref_outcome"], pair["cand_outcome"]
+        ref_counts[ref] += 1
+        cand_counts[cand] += 1
+        deltas.append(int(cand == "exact_match") - int(ref == "exact_match"))
+    n = len(deltas)
+    delta = sum(deltas) / n if n else None
+    se = None
+    if n > 1:
+        se = 100 * math.sqrt(sum((d - delta) ** 2 for d in deltas) / (n * (n - 1)))
+    drop = -100 * delta if delta is not None else None
+    terminal = ("runaway_repetition", "ceiling_truncation")
+    terminal_increase = (
+        100 * sum(cand_counts[k] - ref_counts[k] for k in terminal) / n if n else None
+    )
+    if not n:
+        status = "NOT_CHECKED"
+    elif max(drop, terminal_increase) >= thresholds.accuracy_drop_fail_pp:
+        status = "FAIL"
+    elif max(drop, terminal_increase) >= thresholds.accuracy_drop_flag_pp:
+        status = "FLAG"
+    else:
+        status = "PASS"
+    return {
+        "status": status,
+        "n_scored": n,
+        "ref_outcomes": ref_counts,
+        "cand_outcomes": cand_counts,
+        "ref_accuracy_pct": 100 * ref_counts["exact_match"] / n if n else None,
+        "cand_accuracy_pct": 100 * cand_counts["exact_match"] / n if n else None,
+        "accuracy_delta_pp": 100 * delta if delta is not None else None,
+        "accuracy_drop_pp": drop,
+        "paired_se_pp": se,
+        "terminal_failure_increase_pp": terminal_increase,
+    }
+
+
+def evaluate_stratified_reasoning_accuracy(
+    ref_records: Sequence[dict[str, Any]],
+    cand_records: Sequence[dict[str, Any]],
+    *,
+    thresholds: GateThresholds | None = None,
+) -> dict[str, Any]:
+    """Pair by prompt ID and stratify by reference cap plus an overlapping actual-depth bin.
+
+    Reference caps use max_tokens or cap. Actual depth uses recorded reasoning or completion
+    token counts (or a token list). The deep_chain stratum spans 20,000–60,000 tokens inclusive.
+    Overall counts each reference prompt once. Missing candidates count as malformed and any
+    prompt coverage or declared ceiling mismatch fails the panel. Required strata must each
+    contain a usable reference answer. Accuracy loss and excess loop/cutoff rates use the
+    same percentage-point thresholds. Paired SE uses sample variance and is null for n < 2.
+    """
+    th = thresholds or GateThresholds()
+    ref_by_id = {_extract_prompt_id(record): record for record in ref_records}
+    cand_by_id = {_extract_prompt_id(record): record for record in cand_records}
+    if len(ref_by_id) != len(ref_records) or len(cand_by_id) != len(cand_records):
+        raise ValueError("duplicate reasoning prompt IDs")
+
+    per_prompt = []
+    cap_mismatches = []
+    for pid, ref in ref_by_id.items():
+        cand = cand_by_id.get(pid, {})
+        ref_cap = _resolve_record_max_tokens(ref, None)
+        cand_cap = _resolve_record_max_tokens(cand, None)
+        if ref_cap is not None and cand_cap is not None and cand_cap != ref_cap:
+            cap_mismatches.append(pid)
+        depth = _measured_reasoning_depth(ref)
+        gold = ref.get("gold_answer", ref.get("expected"))
+        per_prompt.append({
+            "prompt_id": pid,
+            "ceiling_bin": _reasoning_ceiling_bin(ref_cap),
+            "deep_chain": depth is not None and 20000 <= depth <= 60000,
+            "ref_max_tokens": ref_cap,
+            "ref_depth_tokens": depth,
+            "cand_depth_tokens": _measured_reasoning_depth(cand),
+            "ref_outcome": _reasoning_outcome(ref, gold, ref_cap),
+            "cand_outcome": _reasoning_outcome(cand, gold, cand_cap or ref_cap),
+        })
+
+    strata = {
+        name: _summarize_reasoning_pairs(
+            [pair for pair in per_prompt if pair["ceiling_bin"] == name], th
+        )
+        for name in ("short", "medium", "extended", "other")
+    }
+    strata["deep_chain"] = _summarize_reasoning_pairs(
+        [pair for pair in per_prompt if pair["deep_chain"]], th
+    )
+    missing = [
+        name for name in _REQUIRED_REASONING_STRATA
+        if not (strata[name]["ref_outcomes"]["exact_match"]
+                + strata[name]["ref_outcomes"]["incorrect"])
+    ]
+    overall = _summarize_reasoning_pairs(per_prompt, th)
+    failed = [name for name, result in {"overall": overall, **strata}.items()
+              if result["status"] == "FAIL"]
+    missing_ids = sorted(ref_by_id.keys() - cand_by_id.keys())
+    extra_ids = sorted(cand_by_id.keys() - ref_by_id.keys())
+    if missing:
+        status, reason = "FAIL", "missing_required_reasoning_strata"
+    elif missing_ids or extra_ids or cap_mismatches:
+        status, reason = "FAIL", "reasoning_pair_coverage_or_ceiling_mismatch"
+    elif failed:
+        status, reason = "FAIL", "stratified_reasoning_collapse"
+    elif any(result["status"] == "FLAG" for result in (overall, *strata.values())):
+        status, reason = "FLAG", "stratified_reasoning_drop_flagged"
+    else:
+        status, reason = "PASS", "ok"
+    return {
+        **overall,
+        "status": status,
+        "reason": reason,
+        "flag_pp": th.accuracy_drop_flag_pp,
+        "fail_pp": th.accuracy_drop_fail_pp,
+        "strata": strata,
+        "missing_required_strata": missing,
+        "failed_strata": failed,
+        "missing_candidate_ids": missing_ids,
+        "unexpected_candidate_ids": extra_ids,
+        "ceiling_mismatch_ids": cap_mismatches,
+        "per_prompt": per_prompt,
+    }
+
+
 def summarize_loopchk_arm(
     per_prompt: Sequence[dict[str, Any]],
     *,
@@ -2905,7 +3109,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     _add_score_arguments(p_score)
 
-    if raw_argv and raw_argv[0] not in ("analyze", "canary-demo", "score", "-h", "--help"):
+    p_guard = sub.add_parser(
+        "reasoning-guard", help="Require paired 8K/32K/65K+ and actual-depth reasoning coverage"
+    )
+    p_guard.add_argument("--candidate", type=Path, required=True, help="Candidate JSON/JSONL")
+    p_guard.add_argument("--reference", type=Path, help="High-precision reference JSON/JSONL")
+    p_guard.add_argument("--out", type=Path, help="Optional output receipt JSON path")
+
+    if raw_argv and raw_argv[0] not in (
+        "analyze", "canary-demo", "score", "reasoning-guard", "-h", "--help"
+    ):
         raw_argv = ["score", *raw_argv]
 
     args = ap.parse_args(raw_argv)
@@ -2913,6 +3126,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.cmd == "canary-demo":
         receipt = _run_canary_demo()
+    elif args.cmd == "reasoning-guard":
+        cand_recs, ref_recs = load_loopchk_inputs(args.candidate, args.reference)
+        receipt = evaluate_reasoning_accuracy_guard(ref_recs or [], cand_recs, stratified=True)
+        if receipt["status"] == "FAIL":
+            exit_code = 2
     elif args.cmd == "score":
         if args.dry_fixture:
             cap = args.max_tokens if args.max_tokens is not None else DEFAULT_MAX_TOKENS
