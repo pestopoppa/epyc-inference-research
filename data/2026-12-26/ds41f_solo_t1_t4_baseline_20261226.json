@@ -13,20 +13,25 @@
     "sampling_mode": "stratified_subset",
     "subset_manifest": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
     "subset_fraction_label": "1/3",
-    "ts_end": "2026-12-27T08:53:59.476860+00:00",
+    "ts_end": "2026-12-27T12:34:17.681599+00:00",
     "t3_t4_completion_code_sha": "40a37663e3f34b66e5fbd1fde905e15c6052f64c",
     "t3_t4_ts_start": "2026-12-27T03:01:52.180927+00:00",
     "t3_t4_ts_end": "2026-12-27T08:53:59.476860+00:00",
     "circuit_open_retries": 3,
     "circuit_open_wait_s": 35,
     "completion_status": "complete_t1_t4",
-    "completion_note": "T1+T2 clean from 2026-12-26 run-cdzeld32; T3+T4 clean completion from 2026-12-27 run-pl3_240e on epyc-orchestrator@40a37663e with --circuit-open-retries 3 --circuit-open-wait-s 35 (0 final circuit_open, 0 leaks across T1-T4; T3 46/54 scored [8 infra-failed: 3 read_timeout, 5 http_status], T4 39/60 scored [21 infra-failed: 16 http_status, 5 read_timeout]).",
+    "completion_note": "T1+T2 clean from 2026-12-26 run-cdzeld32; T3+T4 from 2026-12-27 run-pl3_240e (@40a37663e) merged with 29-item T3+T4 retry on fixed :8074 (@ac86af640, -tb 48 --threads-http 8, no prefill-budget-target-ms/OMP bind): +5/8 T3 recovered -> 51/54 scored (reliability 0.944444, 3 infra-failed), +7/21 T4 recovered -> 46/60 scored (reliability 0.766667, 14 infra-failed); total 298/315 scored across T1-T4, 0 leaks.",
     "raw_sidecar_sha256": {
       "t1": "bf2bd8f0998df8ac3e93463da08df61eac492435b9d706e076b60ee34eb8d0d3",
       "t2": "996b5a5d789662485d4ed4be09f9774dcfb52d9f73f62a5fa743eebdfd109ec7",
       "t3": "4876631fae71795cf91f6a0e7f990befd905724cfc9345aadd0c03e8c5235f4e",
-      "t4": "1ca5383e94f39a0d6bc113e8226a41795acfb8af4347f2487db7a35eca07452f"
-    }
+      "t4": "1ca5383e94f39a0d6bc113e8226a41795acfb8af4347f2487db7a35eca07452f",
+      "t3_retry_29": "caefd046f85280a6f864bfe0e93f90f7539ae0f1854ceccae631aef007394a33",
+      "t4_retry_29": "3f219162ca98a313ed7fcbf4b05033e5a3886f50f0dab31d13c642e20dfe712d"
+    },
+    "retry_29_code_sha": "ac86af640",
+    "retry_29_ts_start": "2026-12-27T10:00:45.642001+00:00",
+    "retry_29_ts_end": "2026-12-27T12:34:17.681599+00:00"
   },
   "tiers": {
     "1": {
@@ -149,7 +154,9 @@
         "bootstrap_resamples": 10000
       },
       "ts_start": "2026-12-26T08:51:46.320701+00:00",
-      "ts_end": "2026-12-26T10:19:51.471228+00:00"
+      "ts_end": "2026-12-26T10:19:51.471228+00:00",
+      "n_scored": 34,
+      "n_infra_failed": 0
     },
     "2": {
       "quality": 2.186422,
@@ -244,17 +251,19 @@
         "bootstrap_resamples": 10000
       },
       "ts_start": "2026-12-26T10:19:51.471238+00:00",
-      "ts_end": "2026-12-26T16:11:05.650730+00:00"
+      "ts_end": "2026-12-26T16:11:05.650730+00:00",
+      "n_scored": 167,
+      "n_infra_failed": 0
     },
     "3": {
-      "quality": 2.078571,
+      "quality": 1.98313,
       "quality_unmeasured_reason": "",
-      "pass_rate": 0.586042,
-      "task_rate_qph": 25.473124,
-      "goodput_qph": 14.928312,
-      "reliability": 0.851852,
+      "pass_rate": 0.620417,
+      "task_rate_qph": 28.133236,
+      "goodput_qph": 17.454328,
+      "reliability": 0.944444,
       "auroc": 0.832258,
-      "eval_wall_s": 7570.330145,
+      "eval_wall_s": 6847.001196,
       "n_questions": 54,
       "route_counts": {
         "architect_general": 54
@@ -283,7 +292,8 @@
         "full_batch_dataset_content_sha256": "e35dc6af032d7af3e937847421d231ab2ffab215a63f6d7df07b6d2aae5d4bb0"
       },
       "sidecars": [
-        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t3/question_results.T3.jsonl"
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t3/question_results.T3.jsonl",
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_29_retry_20261227/run-gq_8sgkm/t3/question_results.T3.jsonl"
       ],
       "sidecar_persistence": {
         "requested_n": 54,
@@ -301,22 +311,22 @@
         "completeness_basis": "all_append_and_fsync_calls_returned",
         "failure_reasons": []
       },
-      "raw_subset_quality": 2.021739,
-      "raw_subset_pass_rate": 0.574074,
-      "raw_subset_task_rate_qph": 25.679197,
-      "raw_subset_goodput_qph": 14.741761,
+      "raw_subset_quality": 1.941176,
+      "raw_subset_pass_rate": 0.611111,
+      "raw_subset_task_rate_qph": 28.391992,
+      "raw_subset_goodput_qph": 17.350661,
       "ci95": {
         "quality": [
-          1.895164,
-          2.271795
+          1.755902,
+          2.206215
         ],
         "pass_rate": [
-          0.51,
-          0.661667
+          0.544375,
+          0.695625
         ],
         "task_rate_qph": [
-          20.404634,
-          32.731928
+          22.305486,
+          36.091133
         ]
       },
       "sampling": {
@@ -332,17 +342,35 @@
       "circuit_open_count": 0,
       "circuit_recoveries": 0,
       "ts_start": "2026-12-27T03:01:52.180945+00:00",
-      "ts_end": "2026-12-27T05:08:06.982529+00:00"
+      "ts_end": "2026-12-27T05:08:06.982529+00:00",
+      "n_scored": 51,
+      "n_infra_failed": 3,
+      "infra_failure_reasons": {
+        "read_timeout": 2,
+        "http_status": 1
+      },
+      "retry_merge": {
+        "retried_n": 8,
+        "recovered_n": 5,
+        "recovered_correct_n": 2,
+        "still_infra_failed_n": 3,
+        "pre_retry_quality": 2.078571,
+        "pre_retry_reliability": 0.851852,
+        "retry_code_sha": "ac86af640",
+        "retry_ts_start": "2026-12-27T10:00:45.642020+00:00",
+        "retry_ts_end": "2026-12-27T10:34:24.342086+00:00",
+        "retry_sidecar_sha256": "caefd046f85280a6f864bfe0e93f90f7539ae0f1854ceccae631aef007394a33"
+      }
     },
     "4": {
-      "quality": 1.725642,
+      "quality": 1.790886,
       "quality_unmeasured_reason": "",
-      "pass_rate": 0.375366,
-      "task_rate_qph": 15.969021,
-      "goodput_qph": 5.994224,
-      "reliability": 0.65,
+      "pass_rate": 0.456549,
+      "task_rate_qph": 17.963226,
+      "goodput_qph": 8.201088,
+      "reliability": 0.766667,
       "auroc": 0.219251,
-      "eval_wall_s": 13552.4278,
+      "eval_wall_s": 11944.661841,
       "n_questions": 60,
       "route_counts": {
         "architect_general": 60
@@ -416,7 +444,8 @@
         "full_batch_dataset_content_sha256": "0204cc6aec51f861a2ce568b5e74ac530f62b642d9408f1324e6a8286b95c5c3"
       },
       "sidecars": [
-        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t4/question_results.T4-all.jsonl"
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t4/question_results.T4-all.jsonl",
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_29_retry_20261227/run-gq_8sgkm/t4/question_results.T4-all.jsonl"
       ],
       "sidecar_persistence": {
         "requested_n": 60,
@@ -434,22 +463,22 @@
         "completeness_basis": "all_append_and_fsync_calls_returned",
         "failure_reasons": []
       },
-      "raw_subset_quality": 1.692308,
-      "raw_subset_pass_rate": 0.366667,
-      "raw_subset_task_rate_qph": 15.938104,
-      "raw_subset_goodput_qph": 5.843971,
+      "raw_subset_quality": 1.76087,
+      "raw_subset_pass_rate": 0.45,
+      "raw_subset_task_rate_qph": 18.083392,
+      "raw_subset_goodput_qph": 8.137526,
       "ci95": {
         "quality": [
-          1.456837,
-          1.955144
+          1.536762,
+          2.022172
         ],
         "pass_rate": [
-          0.305001,
-          0.445597
+          0.373326,
+          0.539771
         ],
         "task_rate_qph": [
-          14.904411,
-          17.27029
+          16.689571,
+          19.516348
         ]
       },
       "sampling": {
@@ -465,7 +494,26 @@
       "circuit_open_count": 0,
       "circuit_recoveries": 0,
       "ts_start": "2026-12-27T05:08:06.982546+00:00",
-      "ts_end": "2026-12-27T08:53:59.476850+00:00"
+      "ts_end": "2026-12-27T08:53:59.476850+00:00",
+      "n_scored": 46,
+      "n_infra_failed": 14,
+      "infra_failure_reasons": {
+        "http_status": 9,
+        "read_timeout": 3,
+        "circuit_open": 2
+      },
+      "retry_merge": {
+        "retried_n": 21,
+        "recovered_n": 7,
+        "recovered_correct_n": 5,
+        "still_infra_failed_n": 14,
+        "pre_retry_quality": 1.725642,
+        "pre_retry_reliability": 0.65,
+        "retry_code_sha": "ac86af640",
+        "retry_ts_start": "2026-12-27T10:34:24.342103+00:00",
+        "retry_ts_end": "2026-12-27T12:34:17.681587+00:00",
+        "retry_sidecar_sha256": "3f219162ca98a313ed7fcbf4b05033e5a3886f50f0dab31d13c642e20dfe712d"
+      }
     }
   }
 }

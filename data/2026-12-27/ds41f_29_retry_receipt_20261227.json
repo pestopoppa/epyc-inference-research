@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "role": "architect_general",
+    "code_sha": "ac86af640",
+    "retry_of": "data/2026-12-26/ds41f_solo_t1_t4_baseline_20261226.json",
+    "manifest_path": "/mnt/raid0/llm/tmp/ds41f_29_retry_manifest_20261227.json",
+    "ts_start": "2026-12-27T10:00:45.642001+00:00",
+    "ts_end": "2026-12-27T12:34:17.681599+00:00"
+  },
+  "tiers": {
+    "3": {
+      "retried_n": 8,
+      "recovered_n": 5,
+      "recovered_correct_n": 2,
+      "recovered_quality": 1.2,
+      "still_infra_failed_n": 3,
+      "pre_retry_scored": "46/54",
+      "merged_scored": "51/54",
+      "pre_retry_reliability": 0.851852,
+      "merged_reliability": 0.944444,
+      "pre_retry_quality": 2.078571,
+      "merged_quality": 1.98313,
+      "merged_ci95_quality": [
+        1.755902,
+        2.206215
+      ],
+      "merged_pass_rate": 0.620417,
+      "merged_goodput_qph": 17.454328,
+      "remaining_infra_reasons": {
+        "read_timeout": 2,
+        "http_status": 1
+      },
+      "retry_sidecar_sha256": "caefd046f85280a6f864bfe0e93f90f7539ae0f1854ceccae631aef007394a33"
+    },
+    "4": {
+      "retried_n": 21,
+      "recovered_n": 7,
+      "recovered_correct_n": 5,
+      "recovered_quality": 2.142857,
+      "still_infra_failed_n": 14,
+      "pre_retry_scored": "39/60",
+      "merged_scored": "46/60",
+      "pre_retry_reliability": 0.65,
+      "merged_reliability": 0.766667,
+      "pre_retry_quality": 1.725642,
+      "merged_quality": 1.790886,
+      "merged_ci95_quality": [
+        1.536762,
+        2.022172
+      ],
+      "merged_pass_rate": 0.456549,
+      "merged_goodput_qph": 8.201088,
+      "remaining_infra_reasons": {
+        "http_status": 9,
+        "read_timeout": 3,
+        "circuit_open": 2
+      },
+      "retry_sidecar_sha256": "3f219162ca98a313ed7fcbf4b05033e5a3886f50f0dab31d13c642e20dfe712d"
+    }
+  }
+}
