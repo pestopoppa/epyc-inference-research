@@ -16,9 +16,13 @@ class JepaAuxConfig:
     min_feature_std: float = 1e-3
     proof_adapter_sha256: str = "168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d"
 
+    discrete_answer_labels: bool = False
+
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ValueError("enabled must be a boolean")
+        if type(self.discrete_answer_labels) is not bool:
+            raise ValueError("discrete_answer_labels must be a boolean")
         if not _finite(self.jepa_aux_lambda) or self.jepa_aux_lambda < 0:
             raise ValueError("jepa_aux_lambda must be finite and nonnegative")
         if not _finite(self.jepa_ema_decay) or not 0 < self.jepa_ema_decay < 1:
@@ -118,6 +122,8 @@ def evaluate_jepa_guardrails(views_embeds, base_ppl, candidate_ppl, cfg):
             rank_ratio = rank / min(matrix.shape[0] - 1, matrix.shape[1])
             collapsed = (rank < cfg.min_effective_rank or min_std < cfg.min_feature_std
                          or rms < 1e-3 or rank_ratio < 0.10 or top >= 0.90)
+            if name == "answer" and cfg.discrete_answer_labels:
+                collapsed = rank < 1.5 or min_std < cfg.min_feature_std
             views[name] = dict(samples=matrix.shape[0], effective_rank=rank, min_feature_std=min_std,
                                centered_rms=rms, top_singular_ratio=top,
                                effective_rank_ratio=rank_ratio, collapsed=collapsed)
@@ -151,7 +157,9 @@ class JepaAuxTrainer:
         self.ema_pairs = {
             name: (named[name], param) for name, param in model.named_parameters() if param.requires_grad
         }
-        width = model.config.hidden_size
+        width = getattr(model.config, "hidden_size", None) or getattr(
+            getattr(model.config, "text_config", None), "hidden_size", None
+        )
         self.predictor = torch.nn.Sequential(
             torch.nn.Linear(width, 256), torch.nn.GELU(), torch.nn.Linear(256, width)
         ).to(next(model.parameters()).device)
@@ -198,7 +206,7 @@ class JepaAuxTrainer:
         with torch.no_grad():
             tokens = pad_sequence([row[mask] for row, mask in zip(ids, answers, strict=True)], batch_first=True)
             mask = torch.arange(tokens.shape[1], device=tokens.device) < answers.sum(dim=1, keepdim=True)
-            hidden = self.decoder(self.target)(input_ids=tokens, attention_mask=mask,
+            hidden = self.decoder(self.target)(input_ids=tokens, attention_mask=mask.long(),
                                               use_cache=False).last_hidden_state
             answer_vec = (hidden.float() * mask.unsqueeze(-1)).sum(dim=1) / mask.sum(dim=1, keepdim=True)
         return dict(context=context_vec, answer=answer_vec, predictor=self.predictor(context_vec.float()))
