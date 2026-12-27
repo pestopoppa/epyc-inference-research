@@ -1,0 +1,98 @@
+{
+  "lever": "V141-KVQ-SEALKV-FOLD",
+  "model": "gemma-3-1b-it-Q8_0.gguf",
+  "corpus": "/mnt/raid0/llm/data/wiki.test.raw",
+  "heldout": [
+    32768,
+    65536
+  ],
+  "pin": "numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48 HIP_VISIBLE_DEVICES=-1",
+  "arms": {
+    "f16_ref": {
+      "rc": 0,
+      "sec": 5.9,
+      "mean_kld": null,
+      "ppl": 24.3814,
+      "same_top_p_pct": null,
+      "bms_active": false
+    },
+    "q4_1": {
+      "rc": 0,
+      "sec": 3.7,
+      "env": {},
+      "mean_kld": 0.061831,
+      "ppl": 24.176162,
+      "same_top_p_pct": 90.931,
+      "bms_active": false
+    },
+    "q4_0_plain": {
+      "rc": 0,
+      "sec": 4.5,
+      "env": {},
+      "mean_kld": 0.083766,
+      "ppl": 25.137373,
+      "same_top_p_pct": 89.069,
+      "bms_active": false
+    },
+    "q4_0_bms32": {
+      "rc": 0,
+      "sec": 3.6,
+      "env": {
+        "LLAMA_KV_SEALKV_BMS": "1",
+        "LLAMA_KV_SEALKV_BLOCK": "32"
+      },
+      "mean_kld": 0.017891,
+      "ppl": 24.181555,
+      "same_top_p_pct": 94.779,
+      "bms_active": false
+    },
+    "q4_1_norot": {
+      "rc": 0,
+      "sec": 4.1,
+      "env": {
+        "LLAMA_ATTN_ROT_K": "0"
+      },
+      "mean_kld": 0.105382,
+      "ppl": 25.448879,
+      "same_top_p_pct": 86.814,
+      "bms_active": false
+    },
+    "q4_0_bms32_norot": {
+      "rc": 0,
+      "sec": 5.3,
+      "env": {
+        "LLAMA_KV_SEALKV_BMS": "1",
+        "LLAMA_KV_SEALKV_BLOCK": "32",
+        "LLAMA_ATTN_ROT_K": "0"
+      },
+      "mean_kld": 0.033611,
+      "ppl": 24.914935,
+      "same_top_p_pct": 92.034,
+      "bms_active": false
+    }
+  },
+  "notes": "BMS arms: sealed blocks scored from fp16 mu + q4_0 residual (in-ubatch reconstruction), unsealed tail raw F32; non-FA only; KV bytes/row 160 vs q4_1 160 for d=256 is analytic",
+  "branch": "fork/experimental/v14.1-kvq-sealkv-20261227@bafb8084f",
+  "base": "v14@3be46ad2a",
+  "k10temp_post_c": 54.12,
+  "summary": {
+    "rot_q4_1_kld": 0.061831,
+    "rot_sealkv_b32_q4_0_kld": 0.017891,
+    "rot_kld_delta_pct": -71.064676,
+    "rot_same_top_p_delta_pp": 3.848,
+    "norot_q4_1_kld": 0.105382,
+    "norot_sealkv_b32_q4_0_kld": 0.033611,
+    "norot_kld_delta_pct": -68.105559,
+    "norot_same_top_p_delta_pp": 5.22,
+    "bytes_per_row_d256": {
+      "q4_1": 160.0,
+      "sealkv_b32_q4_0": 160.0
+    },
+    "unit_tests": {
+      "test_kvq_sealkv": "PASS",
+      "test_lever_registry": "PASS (360 levers)",
+      "gpu_libs": 0
+    },
+    "fold_decision": "GO (opt-in LLAMA_KV_SEALKV_BMS=0 default; live causal B=32 KLD beats matched q4_1 by -71.06% rot / -68.11% norot at 160 B/row)"
+  }
+}
