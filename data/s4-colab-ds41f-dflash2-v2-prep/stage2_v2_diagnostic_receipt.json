@@ -1,0 +1,60 @@
+{
+  "schema": "epyc.colab.ds41f_dflash2_v2_stage2_diag.v1",
+  "date_utc": "2026-12-27T23:31:00Z",
+  "session": "S4: Colab (8077427d-a552-4f90-b883-6d90b39c8a6f)",
+  "gpu": "NVIDIA A100-SXM4-80GB (A100-HM fallback after G4/H100 NO_RUNTIMES)",
+  "cu_billed": 42.19,
+  "balance_after_cu": 1591.52,
+  "active_assignments_after": 0,
+  "upload_verification": {
+    "shards_uploaded": 693,
+    "bytes_gib": 35.625,
+    "upload_wall_min": 159.6,
+    "validate_dump_v2": "PASS",
+    "crc32c_backend": "google_crc32c (8.14 GB/s; 600x speedup over pure-Python)"
+  },
+  "smoke_20_interrupt_at_10": {
+    "status": "PASS",
+    "resumed_at_step": 10,
+    "schema": "ds41f-dflash2-tapdump/2",
+    "crc32c_verified_shards": 693,
+    "zero_window_leak_verified": true,
+    "strict_assistant_only": true,
+    "gguf_verify": "PASS",
+    "val_nll_step20": 32.4759,
+    "val_accept_len_step20": 0.0127
+  },
+  "full_run_progress_before_vm_reap": {
+    "last_eval_step": 3500,
+    "train_wall_min": 15.0,
+    "vm_termination_cause": "Colab VM reaped at ~3.3h total lifetime (~90m IPython kernel idle while running over SSH)",
+    "val_curve": [
+      {"step": 500, "val_nll": 15.2328, "val_accept_len": 0.0127, "train_nll": 14.5637, "gnorm": 66.22},
+      {"step": 1000, "val_nll": 12.3059, "val_accept_len": 0.0181, "train_nll": 9.6508, "gnorm": 15.19},
+      {"step": 1500, "val_nll": 11.2776, "val_accept_len": 0.0435, "train_nll": 9.0211, "gnorm": 13.42},
+      {"step": 2000, "val_nll": 10.2545, "val_accept_len": 0.0616, "train_nll": 6.2511, "gnorm": 15.94},
+      {"step": 2500, "val_nll": 10.2626, "val_accept_len": 0.0580, "train_nll": 8.4665, "gnorm": 9.66},
+      {"step": 3000, "val_nll": 9.8900, "val_accept_len": 0.0543, "train_nll": 7.8522, "gnorm": 8.04},
+      {"step": 3500, "val_nll": 9.7204, "val_accept_len": 0.0870, "train_nll": 7.3870, "gnorm": 6.04}
+    ]
+  },
+  "root_cause_findings": {
+    "finding_1_massive_activation_sinks": {
+      "v1_no_bos_tap_rms": [0.099, 0.195, 0.662, 1.273, 2.378],
+      "v2_with_native_bos_t0_rms": [8.27, 26.63, 963.47, 7725.04, 9145.38],
+      "v2_early_prompt_sink_t2_rms": [0.16, 0.44, 224.22, 3412.87, 4466.20],
+      "v2_assistant_median_rms": [0.071, 0.216, 0.713, 1.412, 3.260],
+      "scale_ratio_tap4_sink_to_tap0_median": 128800,
+      "impact": "Without per-tap fc_norm (sealed v14 uses post-fc enc_norm only), massive-activation sink tokens (max 91,136 on layer 39) overwhelm early taps and drive gnorm=448 at step 5."
+    },
+    "finding_2_severe_data_starvation": {
+      "trainable_params": 1336997120,
+      "train_supervised_tokens": 248031,
+      "val_supervised_tokens": 16092,
+      "params_per_supervised_token": 5390.4,
+      "epochs_by_step_3500": 6.32,
+      "impact": "1.34B random-init drafter trained with 1-hot CE on 248K supervised tokens overfits train while unseen assistant val_nll stalls at 9.72 (val_accept_len=0.087)."
+    }
+  },
+  "decision": "PAUSED_FOR_S0_DECISION_BEFORE_ADDITIONAL_CU_SPEND"
+}

@@ -31,8 +31,89 @@ def _crc_table():
 
 _CRC_TABLE = _crc_table()
 
+try:
+    import google_crc32c as _google_crc32c  # type: ignore
+except Exception:
+    _google_crc32c = None
+
+
+def _load_native_crc32c():
+    """Compile a tiny C slicing-by-8 / SSE4.2 Castagnoli CRC32C helper on demand if gcc is present."""
+    if _google_crc32c is not None:
+        return None
+    import ctypes
+    import shutil
+    import subprocess
+    import tempfile
+
+    so_path = Path(tempfile.gettempdir()) / "_torchspec_crc32c.so"
+    if not so_path.is_file():
+        cc = shutil.which("gcc") or shutil.which("cc")
+        if not cc:
+            return None
+        c_src = r"""
+#include <stdint.h>
+#include <stddef.h>
+static uint32_t tbl[256];
+static int inited = 0;
+static void init_tbl(void) {
+    for (uint32_t i = 0; i < 256; ++i) {
+        uint32_t c = i;
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0x82F63B78u & -(c & 1u));
+        tbl[i] = c;
+    }
+    inited = 1;
+}
+uint32_t crc32c_buf(const uint8_t *p, size_t n) {
+    if (!inited) init_tbl();
+    uint32_t crc = 0xFFFFFFFFu;
+    size_t i = 0;
+#ifdef __SSE4_2__
+    uint64_t c64 = crc;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t v;
+        __builtin_memcpy(&v, p + i, 8);
+        c64 = __builtin_ia32_crc32di(c64, v);
+    }
+    crc = (uint32_t)c64;
+    for (; i < n; ++i) crc = __builtin_ia32_crc32qi(crc, p[i]);
+#else
+    for (; i < n; ++i) crc = tbl[(crc ^ p[i]) & 0xFFu] ^ (crc >> 8);
+#endif
+    return crc ^ 0xFFFFFFFFu;
+}
+"""
+        c_file = Path(tempfile.gettempdir()) / "_torchspec_crc32c.c"
+        c_file.write_text(c_src)
+        tmp_so = Path(str(so_path) + f".{os.getpid()}.tmp")
+        for flags in (["-O3", "-msse4.2", "-shared", "-fPIC"], ["-O3", "-shared", "-fPIC"]):
+            rc = subprocess.run([cc, *flags, str(c_file), "-o", str(tmp_so)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+            if rc == 0:
+                os.replace(tmp_so, so_path)
+                break
+        if not so_path.is_file():
+            return None
+    try:
+        lib = ctypes.CDLL(str(so_path))
+        lib.crc32c_buf.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+        lib.crc32c_buf.restype = ctypes.c_uint32
+        if int(lib.crc32c_buf(b"123456789", 9)) == 0xE3069283:
+            return lib.crc32c_buf
+    except Exception:
+        return None
+    return None
+
+
+_NATIVE_CRC32C = _load_native_crc32c()
+
 
 def crc32c(data: bytes) -> int:
+    if _google_crc32c is not None:
+        return int(_google_crc32c.value(data))
+    if _NATIVE_CRC32C is not None:
+        buf = data if isinstance(data, (bytes, bytearray)) else bytes(data)
+        return int(_NATIVE_CRC32C(buf, len(buf)))
     crc = 0xFFFFFFFF
     for byte in data:
         crc = _CRC_TABLE[(crc ^ byte) & 0xFF] ^ (crc >> 8)
