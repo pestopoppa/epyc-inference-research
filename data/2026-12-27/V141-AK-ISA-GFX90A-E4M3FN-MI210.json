@@ -1,0 +1,44 @@
+{
+  "schema": "epyc.v141.ak_isa_gfx90a_e4m3fn_mi210.v1",
+  "brief_id": "V141-AK-ISA-GFX90A-E4M3FN",
+  "date_utc": "2026-12-27T20:09:40Z",
+  "verdict": "GO_WIRED",
+  "fold_proof": "wired@epyc-llama@4100cfe06",
+  "branch": "fork/experimental/v14.1-ak-isa-gfx90a-e4m3fn-20261227",
+  "base_commit": "3be46ad2a",
+  "hardware": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0, Node 0 0-7)",
+  "provenance": "100% clean-room; ZERO alesha-pro/llm.asm (MITNC-1.0) reuse; 0 native FP8 instructions on gfx90a.",
+  "static_isa": {
+    "probe_kernels": 7,
+    "max_spills": 0,
+    "max_scratch_bytes": 0,
+    "lds_bytes": 0,
+    "min_occupancy": 8,
+    "native_fp8_insts": 0,
+    "cpu_ctest": "test-e4m3fn-bitwise 1/1 PASS (2.13s)"
+  },
+  "live_mi210": {
+    "e4m3fn": {
+      "bit_mismatches_256": 0,
+      "roundtrip_mismatches_256": 0,
+      "fn_vs_fnuz_mask": 63,
+      "decode_32M_ms": 0.2037,
+      "eff_bw_gbps": 823.69
+    },
+    "reg_dequant_mfma": {
+      "pre_vs_vgpr_max_abs_diff": 0.0,
+      "shape": "2048x2048x2048",
+      "pre_ms": 0.3369,
+      "pre_tflops": 51.0,
+      "vgpr_ms": 0.6529,
+      "vgpr_tflops": 26.32,
+      "pre_vs_vgpr_gain_pct": 93.81
+    },
+    "superopt_loop_b3": {
+      "max_abs_err_vs_scalar": 0.0,
+      "scalar_ms": 0.0839,
+      "b3_ms": 0.0627,
+      "speedup_pct": 33.77
+    }
+  }
+}
