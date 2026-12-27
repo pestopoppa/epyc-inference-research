@@ -1,0 +1,279 @@
+{
+  "schema": "v141.hip_varshape_vram_static_audit.v1",
+  "brief_id": "V141-HIP-VARSHAPE-VRAM-LEAK-AUDIT-1",
+  "llama_cpp_commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "generated": "2026-12-26",
+  "method": "read-only git show/git grep at 3be46ad2a over ggml/src/ggml-cuda/, src/, tools/server/; no build, no GPU",
+  "reference_pattern": "vLLM-Ascend PR #27801: allocator retains one buffer per distinct sequence length (2309 lengths -> 3464.86 MiB retained)",
+  "summary": {
+    "exact_shape_keyed_device_retention_found": false,
+    "highest_risk": "medium",
+    "verdict": "No unbounded exact-length-keyed device allocation found. Retention is high-water-mark (pool_vmm, h20, gdn caps), geometric (fattn rows), weight-keyed (q4mf/q8mf/q8wp/i8gemm/q8ip/q8pc) or time/slot-bounded (cuda_graphs, graph_cache_slots, prompt cache, checkpoints). Two medium items (w39_q8_buffers stair-step retention; fattn rows registry never freed) and one RSS item (server prompt cache up to cache_ram_mib) must be controlled in the 200-request replay."
+  },
+  "entries": [
+    {
+      "id": "pool_vmm",
+      "file": "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "line": 638,
+      "symbol": "ggml_cuda_pool_vmm::alloc",
+      "category": "scratch_pool",
+      "key_type": "none (bump allocator over 32 GiB reserved VA; LIFO pool_used)",
+      "eviction_or_bound": "physical mapping grows to the per-context high-water mark of concurrent scratch; never unmapped until ~ggml_cuda_pool_vmm (context teardown)",
+      "leak_risk": "low",
+      "remediation": "Bounded by the largest ubatch scratch (n_ubatch caps it, not prompt length). Replay must warm up with the max prompt/ubatch shape so the plateau is reached inside warmup; otherwise a one-time stair-step looks like drift. Optional: GGML_CUDA_POOL_VMM trim hook after idle."
+    },
+    {
+      "id": "pool_leg",
+      "file": "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "line": 503,
+      "symbol": "ggml_cuda_pool_leg (MAX_BUFFERS=256, best-fit, 1.05x look-ahead)",
+      "category": "scratch_pool",
+      "key_type": "size (best-fit, no exact-size key)",
+      "eviction_or_bound": "<=256 cached buffers; flushed on OOM retry (clear_pool + invalidate_cuda_graphs); freed when pool full",
+      "leak_risk": "low",
+      "remediation": "Only used when devices[device].vmm == 0 (new_pool_for_device, ggml-cuda.cu:787). Worst case 256 distinct-size buffers retained across variable shapes; reuse is best-fit so sizes coalesce toward the max. Replay should log which pool is active (vmm flag) and fail if legacy pool is used with growing pool_size."
+    },
+    {
+      "id": "cuda_graphs_map",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1637,
+      "symbol": "ggml_backend_cuda_context::cuda_graphs / cuda_graph(first_node_ptr)",
+      "category": "hip_graph_cache",
+      "key_type": "pointer (first node of the split cgraph)",
+      "eviction_or_bound": "sweep every 5 s evicts graphs unused >= 10 s (common.cuh:1645); cleared on pool free/OOM (ggml-cuda.cu:540); key count bounded by graph_cache_slots<=4 x splits",
+      "leak_risk": "low",
+      "remediation": "Keys are node pointers from reused llm_graph_result objects, not token counts, so shape variation triggers cudaGraphExecUpdate / re-capture (ggml-cuda.cu:3642, old exec destroyed at 3657) rather than new keys. Sweep only runs on access: sample VRAM after a >10 s idle at teardown to separate graph-exec residency from leaks."
+    },
+    {
+      "id": "cuda_graph_exec_update",
+      "file": "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "line": 3642,
+      "symbol": "update_cuda_graph_executable (cudaGraphExecUpdate -> on failure ExecDestroy + re-instantiate)",
+      "category": "hip_graph_cache",
+      "key_type": "n/a (per graph object)",
+      "eviction_or_bound": "old instance destroyed (ggml-cuda.cu:3657); captured graph destroyed before re-capture (ggml-cuda.cu:7597)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "graph_cache_slots",
+      "file": "src/llama-context.cpp",
+      "line": 933,
+      "symbol": "llama_context::graph_cache_slots / gf_res_prev / can_reuse",
+      "category": "llama_graph_cache",
+      "key_type": "slot index (graph params compared via can_reuse)",
+      "eviction_or_bound": "clamped to [1,4]; forced to 1 when reuse disabled / multi-backend / pipeline_parallel (llama-context.cpp:934)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "fattn_rows_registry",
+      "file": "ggml/src/ggml-cuda/fattn.cu",
+      "line": 1070,
+      "symbol": "ggml_cuda_fattn_rows_registry / ggml_cuda_fa_rows_set",
+      "category": "shape_keyed_device_buffer",
+      "key_type": "int32 op key; capacity indexed by n_rows*n_slices (length-dependent)",
+      "eviction_or_bound": "NEVER freed for process lifetime (by design: captured graphs bake pointers); capacity grows geometrically (max(n, 2*max_cap)) so buffers per key are O(log n_max)",
+      "leak_risk": "medium",
+      "remediation": "Retention is ~2x the largest n_rows*n_slices*4 B per key per device (KiB..low MiB) and stair-steps whenever a new longest prompt arrives post-warmup. Replay warmup must include the 16384-token prompt. Fix for v14.1: free all but the max-cap buffer when ggml_backend_cuda_context::cuda_graphs is cleared (no captured graph can reference them), and register teardown in ggml_backend_cuda_free."
+    },
+    {
+      "id": "w39_q8_buffers",
+      "file": "ggml/src/ggml-cuda/mmvq.cu",
+      "line": 66,
+      "symbol": "ggml_cuda_q4_moe_w39_prepare -> ctx.w39_q8_buffers.push_back",
+      "category": "per_ubatch_scratch",
+      "key_type": "high-water bytes of MUL_MAT_ID src1 (n_tokens*n_used, ne[2] <= 8)",
+      "eviction_or_bound": "on each new maximum a NEW buffer is allocated and the old one kept (vector) until ~ggml_backend_cuda_context (ggml-cuda.cu:826)",
+      "leak_risk": "medium",
+      "remediation": "Not geometric: k increasing maxima retain sum of all k sizes (only .back() is used, mmvq.cu:6471). Bounded because ne[2] <= 8 (small decode batches), but a varshape stream with rising batch widths stair-steps. Fix: round bytes up geometrically (max(bytes, 2*w39_q8_bytes)) and free superseded buffers when no captured graph references them (after cuda_graphs.clear()), or pre-size from n_ubatch at prepare time."
+    },
+    {
+      "id": "h20_src1_buf",
+      "file": "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "line": 1846,
+      "symbol": "ggml_backend_cuda_context::h20_src1_buf (GGML_HIP_H20_REUSE)",
+      "category": "per_ubatch_scratch",
+      "key_type": "single slot keyed by src1 tensor/data/ne/nb/epoch",
+      "eviction_or_bound": "high-water, 2 MiB padded; old buffer freed before growth; freed in context dtor (ggml-cuda.cu:820)",
+      "leak_risk": "low",
+      "remediation": "Plateaus at the largest f16 src1 (n_ubatch x n_embd). Include max-ubatch prompt in warmup."
+    },
+    {
+      "id": "gdn_sublayer_caps",
+      "file": "ggml/src/ggml-cuda/gdn-sublayer.cu",
+      "line": 902,
+      "symbol": "ctx.gdn_sublayer_conv_counts / rms_counts / rms_ss (cap fields common.cuh:1551)",
+      "category": "per_ubatch_scratch",
+      "key_type": "single slot, capacity",
+      "eviction_or_bound": "high-water; old freed before growth; reset at dtor (ggml-cuda.cu:854)",
+      "leak_risk": "low",
+      "remediation": "Same as h20: warm up with the widest shape."
+    },
+    {
+      "id": "mmq_scratch_map",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1545,
+      "symbol": "ggml_backend_cuda_context::mmq_scratch_map / mmq_scratch_ready",
+      "category": "per_graph_plan",
+      "key_type": "pointer (dst tensor)",
+      "eviction_or_bound": "cleared at every graph plan (ggml-cuda.cu:7834); scratch tensors live in graph allocator, not a separate pool",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "graph_plan_maps",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1529,
+      "symbol": "ak_tf3_producers / ak_tf3_consumer_act / hc_bf16_seams / hc_post_gates / stream_mapping / concurrent_events",
+      "category": "per_graph_plan",
+      "key_type": "pointer (ggml_tensor*)",
+      "eviction_or_bound": "graph-local, rebuilt per graph compute (host memory only)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "fattn_asm_mask_cache",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1626,
+      "symbol": "fattn_asm_mask_cache[FATTN_ASM_MASK_CACHE_N=4] (ring, fattn-asm-gfx90a.cu:775)",
+      "category": "shape_keyed_cache",
+      "key_type": "KQ mask tensor + graph epoch",
+      "eviction_or_bound": "fixed 4-entry ring buffer, round-robin overwrite",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "mmid_compact_q8_m1_preq",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1574,
+      "symbol": "mmid_compact_buf / q8_m1_preq_buf / w40_q8_buf",
+      "category": "per_ubatch_scratch",
+      "key_type": "single slot (fixed 128 KiB / per-stream slice)",
+      "eviction_or_bound": "fixed size, allocated outside capture, freed in context dtor",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "q4mf_packed_cache",
+      "file": "ggml/src/ggml-cuda/mmq-q4-mf.cu",
+      "line": 634,
+      "symbol": "q4mf_get_packed static cache (GGML_HIP_Q4_MF_REPACK=1)",
+      "category": "weight_keyed_cache",
+      "key_type": "tuple(weight data ptr, ne0, ne1, type, device)",
+      "eviction_or_bound": "unbounded, never freed (process lifetime); one copy per weight, not per request shape",
+      "leak_risk": "low",
+      "remediation": "Shape-invariant for a fixed model (keys are weights), so no varshape drift. Leaks across model reload in one process and can alias a reused data pointer; add invalidation from buffer free (mirror ggml_cuda_q8w8_invalidate). Replay should run with REPACK=0/2 or treat first-touch growth as warmup."
+    },
+    {
+      "id": "q8mf_packed_cache",
+      "file": "ggml/src/ggml-cuda/mmq-q8-mf.cu",
+      "line": 1116,
+      "symbol": "q8mf_get_packed static cache (repack == 1)",
+      "category": "weight_keyed_cache",
+      "key_type": "q8mf_pack_key(data ptr, N, K, device)",
+      "eviction_or_bound": "never freed ('experiment: never freed', mmq-q8-mf.cu:1144)",
+      "leak_risk": "low",
+      "remediation": "Weight-keyed: first-touch only. Lazily populated per weight, so a varshape stream that first hits an M-range path after warmup shows a one-time step; ensure warmup exercises M=1, mid and max ubatch. Add free on buffer release for reload safety."
+    },
+    {
+      "id": "q8ip_q8pc_registry",
+      "file": "ggml/src/ggml-cuda/mmq-q8-mf.cu",
+      "line": 1185,
+      "symbol": "q8ip_packed / q8ip_progress / q8ip_wp / q8pc_set (line 1381)",
+      "category": "weight_keyed_registry",
+      "key_type": "pointer (weight data)",
+      "eviction_or_bound": "in-place layout (no extra VRAM); erased by ggml_cuda_q8ip_forget_range on buffer free/clear (ggml-cuda.cu:981,1107; mmq-q8-mf.cu:1679)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "q8wp_cache",
+      "file": "ggml/src/ggml-cuda/mmq-q8-w8.cu",
+      "line": 966,
+      "symbol": "q8wp_cache (Q8W8 design 5 packed copy)",
+      "category": "weight_keyed_cache",
+      "key_type": "pointer (weight data) + nbytes check",
+      "eviction_or_bound": "replaced entry freed (mmq-q8-w8.cu:1003); range invalidation on buffer free (ggml_cuda_q8w8_invalidate)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "i8gemm_bcache",
+      "file": "ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu",
+      "line": 192,
+      "symbol": "g_bcache[dev].ent / denied (BpreShuffle B cache)",
+      "category": "weight_keyed_cache",
+      "key_type": "bkey(data, buffer, N, K)",
+      "eviction_or_bound": "allocation refused when free VRAM < need + GGML_HIP_I8GEMM_ASM_CACHE_RESERVE_MB (default 4096); invalidated via ggml_cuda_i8gemm_asm_invalidate; never allocates during capture",
+      "leak_risk": "low",
+      "remediation": "Lazily fills post-warmup if a new (N,K) weight path first triggers under a new shape; budget-bounded. Replay receipt should record bc.bytes via log line or treat as warmup."
+    },
+    {
+      "id": "func_attr_cache",
+      "file": "ggml/src/ggml-cuda/common.cuh",
+      "line": 1831,
+      "symbol": "static cache<cache_key{device,kernel}, bool>",
+      "category": "host_metadata",
+      "key_type": "(device, kernel fn ptr)",
+      "eviction_or_bound": "bounded by number of kernel instantiations",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "rope_mrope",
+      "file": "ggml/src/ggml-cuda/rope.cu",
+      "line": 225,
+      "symbol": "rope / multi-section (M/IM)RoPE + set_rows fused path (ggml-cuda.cu:6194)",
+      "category": "mrope_cache",
+      "key_type": "none (no static map/cudaMalloc/pool use in rope.cu; positions/sections are graph inputs)",
+      "eviction_or_bound": "graph allocator-owned inputs only",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "dflash_compact_vocab",
+      "file": "src/models/dflash.cpp",
+      "line": 37,
+      "symbol": "llama_dflash_compact_vocab_get static cache",
+      "category": "model_keyed_cache",
+      "key_type": "pointer (output tensor)",
+      "eviction_or_bound": "process lifetime, one entry per model output tensor; only when LLAMA_DFLASH_COMPACT_VOCAB[_MAP] set",
+      "leak_risk": "low",
+      "remediation": "Shape-invariant across requests; leaks ggml_context+backend buffer on model reload in-process. Free from llama_model dtor if reload is in scope."
+    },
+    {
+      "id": "llama_output_buffer",
+      "file": "src/llama-context.cpp",
+      "line": 3635,
+      "symbol": "llama_context::output_reserve -> buf_output.reset",
+      "category": "llama_ubatch_buffer",
+      "key_type": "single buffer, capacity n_outputs_max",
+      "eviction_or_bound": "reallocated (old released) only when larger; capped by cparams.n_outputs_max (llama-context.cpp:476)",
+      "leak_risk": "none",
+      "remediation": ""
+    },
+    {
+      "id": "server_prompt_cache",
+      "file": "tools/server/server-task.cpp",
+      "line": 1925,
+      "symbol": "server_prompt_cache::load/update (limit_size from --cache-ram, server-context.cpp:2261)",
+      "category": "server_slot_cache",
+      "key_type": "prompt token sequence (LCP match)",
+      "eviction_or_bound": "LRU pop_front to limit_size (cache_ram_mib, default 8192 MiB host RAM); limit shrinks to 0.4*size on alloc failure",
+      "leak_risk": "medium",
+      "remediation": "Host-RSS only (not VRAM) but bounded by MiB budget, not request count: 200 distinct long prompts monotonically fill it, which the RSS drift gate would flag as a leak. Replay must run with --cache-ram 0 (or a declared bound subtracted) and cache_prompt=false, recorded in receipt."
+    },
+    {
+      "id": "server_ctx_checkpoints",
+      "file": "tools/server/server-context.cpp",
+      "line": 4139,
+      "symbol": "slot.prompt.checkpoints (recurrent/SWA context checkpoints)",
+      "category": "server_slot_cache",
+      "key_type": "token position",
+      "eviction_or_bound": "trimmed to n_ctx_checkpoints (server-context.cpp:2684, 4139); replaced per request",
+      "leak_risk": "low",
+      "remediation": "Each checkpoint size scales with recurrent state, not prompt length; host RSS plateaus after n_ctx_checkpoints requests. Fix n_ctx_checkpoints in the frozen config and include >= n_ctx_checkpoints requests in warmup."
+    }
+  ]
+}

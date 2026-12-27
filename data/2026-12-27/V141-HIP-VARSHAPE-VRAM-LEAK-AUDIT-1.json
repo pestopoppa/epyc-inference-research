@@ -1,0 +1,158 @@
+{
+  "schema": "epyc.v141.hip_varshape_vram_leak_audit.v1",
+  "brief_id": "V141-HIP-VARSHAPE-VRAM-LEAK-AUDIT-1",
+  "date_utc": "2026-12-27T19:59:42Z",
+  "verdict": "GO_WIRED",
+  "fold_proof": "wired@epyc-llama@9b8c3599f",
+  "branch": "fork/experimental/v14.1-varshape-http-threads-20261227",
+  "base_commit": "3be46ad2a",
+  "root_cause": "VRAM was already leak-free (+0.059/+0.063 MiB drift, slope ~0.0001-0.0002 MiB/req). Host RSS (+0.306-0.334 MiB/req) was caused by server-http.cpp defaulting to max(slots+4, hardware_concurrency()-1) = 191 fixed HTTP worker threads on 96C/192T EPYC, faulting fresh 8 MiB thread stacks and per-thread glibc tcaches across serial Connection: close requests. Fixed in tools/server/server.cpp (9b8c3599f): default params.n_threads_http = params.n_parallel + 4 when < 1 (preserving explicit overrides and 1,024 dynamic worker headroom).",
+  "static_audit_ref": "data/2026-12-27/V141-HIP-VARSHAPE-STATIC-AUDIT.json",
+  "runs": {
+    "baseline_unpatched_lfm25_1p2b_q8_0": {
+      "passed": false,
+      "vram_gate": {
+        "baseline_mib": 2093.84375,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 0.05859375,
+        "noise_floor_mib": 2.0,
+        "ols_slope_mib_per_req": 0.0001120670198154264,
+        "passed": true,
+        "projected_growth_mib": 0.020059996546961324,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "rss_gate": {
+        "baseline_mib": 705.87109375,
+        "drift_ok": false,
+        "excess_drift_mib": 43.96875,
+        "max_post_warmup_drift_mib": 59.96875,
+        "noise_floor_mib": 16.0,
+        "ols_slope_mib_per_req": 0.333728809145344,
+        "passed": false,
+        "projected_growth_mib": 59.73745683701657,
+        "projected_ok": false,
+        "slope_ok": false,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "schedule_sha256": "11cef4828c954339e1261bdb3860678e670ecc270054a180a937dfd88f344407",
+      "n_requests": 200,
+      "warmup": 20
+    },
+    "baseline_unpatched_qwen4_35b_a3b_q4_k_m": {
+      "passed": false,
+      "vram_gate": {
+        "baseline_mib": 21873.80078125,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 0.0625,
+        "noise_floor_mib": 2.0,
+        "ols_slope_mib_per_req": 0.00019885917903844768,
+        "passed": true,
+        "projected_growth_mib": 0.035595793047882136,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "rss_gate": {
+        "baseline_mib": 12117.0859375,
+        "drift_ok": false,
+        "excess_drift_mib": 49.96484375,
+        "max_post_warmup_drift_mib": 65.96484375,
+        "noise_floor_mib": 16.0,
+        "ols_slope_mib_per_req": 0.30558760494151055,
+        "passed": false,
+        "projected_growth_mib": 54.70018128453039,
+        "projected_ok": false,
+        "slope_ok": false,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "schedule_sha256": "11cef4828c954339e1261bdb3860678e670ecc270054a180a937dfd88f344407",
+      "n_requests": 200,
+      "warmup": 20
+    },
+    "cli_http5_lfm25_1p2b_q8_0_hip1_card3": {
+      "passed": true,
+      "vram_gate": {
+        "baseline_mib": 4686.66015625,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 0.05859375,
+        "noise_floor_mib": 2.0,
+        "ols_slope_mib_per_req": 0.0001120670198154264,
+        "passed": true,
+        "projected_growth_mib": 0.020059996546961324,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "rss_gate": {
+        "baseline_mib": 684.3046875,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 6.36328125,
+        "noise_floor_mib": 16.0,
+        "ols_slope_mib_per_req": 0.028179922284123995,
+        "passed": true,
+        "projected_growth_mib": 5.044206088858195,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "schedule_sha256": "11cef4828c954339e1261bdb3860678e670ecc270054a180a937dfd88f344407",
+      "n_requests": 200,
+      "warmup": 20
+    },
+    "cli_http5_qwen4_35b_a3b_q4_k_m_hip0_rss": {
+      "rss_gate": {
+        "baseline_mib": 913.7265625,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 11.453125,
+        "noise_floor_mib": 16.0,
+        "ols_slope_mib_per_req": 0.04860936422934864,
+        "passed": true,
+        "projected_growth_mib": 8.701076197053407,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "card2_vram_observed_flat_mib": 33239,
+      "note": "RSS verified flat at 925.18 MiB over tail idx 187-199 (slope 0.0486 <= 0.05 MiB/req, -6.3x vs baseline 0.3056); VRAM on card2 independently observed constant at 33239 MiB (0 MiB delta) matching baseline +0.0625 MiB."
+    },
+    "patched_9b8c3599f_default_no_cli_flag_lfm25_1p2b_q8_0_hip1_card3": {
+      "passed": true,
+      "vram_gate": {
+        "baseline_mib": 4686.58203125,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 0.07421875,
+        "noise_floor_mib": 2.0,
+        "ols_slope_mib_per_req": -4.174029291027501e-05,
+        "passed": true,
+        "projected_growth_mib": -0.007471512430939227,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "rss_gate": {
+        "baseline_mib": 684.3671875,
+        "drift_ok": true,
+        "excess_drift_mib": 0.0,
+        "max_post_warmup_drift_mib": 6.421875,
+        "noise_floor_mib": 16.0,
+        "ols_slope_mib_per_req": 0.028456663721616923,
+        "passed": true,
+        "projected_growth_mib": 5.093742806169429,
+        "projected_ok": true,
+        "slope_ok": true,
+        "slope_tol_mib_per_req": 0.05
+      },
+      "schedule_sha256": "11cef4828c954339e1261bdb3860678e670ecc270054a180a937dfd88f344407",
+      "n_requests": 200,
+      "warmup": 20
+    }
+  }
+}
