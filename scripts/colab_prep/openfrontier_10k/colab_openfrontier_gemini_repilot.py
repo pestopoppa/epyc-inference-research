@@ -259,40 +259,52 @@ def _evaluate_generation(model, tokenizer, holdout, receipt, batch_size, checkpo
         raise ValueError("Expected single-token Qwen3 think delimiters")
 
     ordered_holdout = sorted(holdout, key=lambda row: len(_chat_parts(row)[0][-1]["content"]))
-    for budget in BUDGETS:
-        records = []
-        for start in range(0, len(ordered_holdout), batch_size):
-            prompts = [_chat_parts(row)[0] for row in ordered_holdout[start:start + batch_size]]
-            encoded = tokenizer.apply_chat_template(
-                prompts, tokenize=True, add_generation_prompt=True, enable_thinking=True,
-                return_dict=True, return_tensors="pt", padding=True, truncation=True, max_length=4096,
-            ).to(model.device)
-            prefix_length = encoded.input_ids.shape[1]
+    max_budget = max(BUDGETS)
+    by_budget = {budget: [] for budget in BUDGETS}
+    n_batches = (len(ordered_holdout) + batch_size - 1) // batch_size
+    for b_idx, start in enumerate(range(0, len(ordered_holdout), batch_size), 1):
+        prompts = [_chat_parts(row)[0] for row in ordered_holdout[start:start + batch_size]]
+        encoded = tokenizer.apply_chat_template(
+            prompts, tokenize=True, add_generation_prompt=True, enable_thinking=True,
+            return_dict=True, return_tensors="pt", padding=True, truncation=True, max_length=2048,
+        ).to(model.device)
+        prefix_length = encoded.input_ids.shape[1]
 
-            class BudgetStop(StoppingCriteria):
-                def __call__(self, input_ids, scores, **kwargs):
-                    generated = input_ids[:, prefix_length:]
-                    length = generated.shape[1]
-                    closed = generated.eq(close_id)
-                    first_close = closed.to(torch.int32).argmax(dim=1)
-                    return torch.where(closed.any(dim=1), length - first_close > ANSWER_BUDGET,
-                                       length >= budget + 2)
+        class BudgetStop(StoppingCriteria):
+            def __call__(self, input_ids, scores, **kwargs):
+                generated = input_ids[:, prefix_length:]
+                length = generated.shape[1]
+                closed = generated.eq(close_id)
+                first_close = closed.to(torch.int32).argmax(dim=1)
+                return torch.where(closed.any(dim=1), length - first_close > ANSWER_BUDGET,
+                                   length >= max_budget + 2)
 
-            with torch.inference_mode():
-                generated = model.generate(
-                    **encoded, do_sample=False, max_new_tokens=budget + ANSWER_BUDGET + 2,
-                    eos_token_id=tokenizer.eos_token_id, pad_token_id=tokenizer.pad_token_id,
-                    stopping_criteria=StoppingCriteriaList([BudgetStop()]),
-                )[:, prefix_length:]
-            for ids in generated.tolist():
-                while ids and ids[-1] == tokenizer.pad_token_id:
-                    ids.pop()
-                records.append(_generated_record(tokenizer, ids, budget))
-            receipt["thinking_budgets"][str(budget)] = _thinking_metrics(records)
-            checkpoint()
-            del encoded, generated
-            gc.collect()
-            torch.cuda.empty_cache()
+        with torch.inference_mode():
+            generated = model.generate(
+                **encoded, do_sample=False, max_new_tokens=max_budget + ANSWER_BUDGET + 2,
+                eos_token_id=tokenizer.eos_token_id, pad_token_id=tokenizer.pad_token_id,
+                stopping_criteria=StoppingCriteriaList([BudgetStop()]),
+            )[:, prefix_length:]
+        for ids in generated.tolist():
+            while ids and ids[-1] == tokenizer.pad_token_id:
+                ids.pop()
+            for budget in BUDGETS:
+                by_budget[budget].append(_generated_record(tokenizer, ids, budget))
+        for budget in BUDGETS:
+            receipt["thinking_budgets"][str(budget)] = _thinking_metrics(by_budget[budget])
+        print(
+            f"[eval] batch {b_idx}/{n_batches} "
+            + " ".join(
+                f"b{b}={receipt['thinking_budgets'][str(b)]['think_integrity_rate']:.3f}"
+                f"(unended={receipt['thinking_budgets'][str(b)]['unended_count']})"
+                for b in BUDGETS
+            ),
+            flush=True,
+        )
+        checkpoint()
+        del encoded, generated
+        gc.collect()
+        torch.cuda.empty_cache()
 
 
 def _evaluate_wiki(model, tokenizer):
