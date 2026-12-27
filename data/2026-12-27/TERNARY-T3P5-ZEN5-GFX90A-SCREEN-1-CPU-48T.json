@@ -1,0 +1,161 @@
+{
+  "screen": "TERNARY-T3P5-ZEN5-GFX90A-SCREEN-1",
+  "mode": "Cool-48T",
+  "threads": 48,
+  "cpus": "48-95",
+  "numa_nodes": [
+    2,
+    3
+  ],
+  "hip_visible_devices": "-1",
+  "pii_hits": 0,
+  "scope": [
+    "TernaryNet/T-Qwen3.8-Flash-Next-GGUF (37.81 GB) is not locally staged. Live T3_7/P5_4 model tok/s and real long-reasoning evaluation are blocked.",
+    "The gfx90a MMQ audit is in GFX90A_TILE_MAP.md. The GPU leg belongs to S1."
+  ],
+  "k10temp_before_c": 49.0,
+  "reasoning_guard": {
+    "source": "EIR origin/main scripts/benchmark/quant_loopchk.py",
+    "clean": "ACCEPT",
+    "canary": "REJECT",
+    "collapse_detected": true,
+    "pass": true
+  },
+  "linkage": {
+    "test-fork-vec-dot": {
+      "gpu_library_hits": 0,
+      "unresolved": 0
+    },
+    "test-fork-repack": {
+      "gpu_library_hits": 0,
+      "unresolved": 0
+    },
+    "test-fork-p5-4-t3-7": {
+      "gpu_library_hits": 0,
+      "unresolved": 0
+    },
+    "test-backend-ops": {
+      "gpu_library_hits": 0,
+      "unresolved": 0
+    },
+    "llama-bench": {
+      "gpu_library_hits": 0,
+      "unresolved": 0
+    }
+  },
+  "correctness": {
+    "test-fork-vec-dot": {
+      "passed": 480,
+      "total": 480,
+      "exit_code": 0,
+      "pass": true
+    },
+    "test-fork-repack": {
+      "passed": 824,
+      "total": 824,
+      "exit_code": 0,
+      "pass": true
+    },
+    "test-fork-p5-4-t3-7": {
+      "passed": 5480,
+      "total": 5480,
+      "exit_code": 0,
+      "pass": true
+    }
+  },
+  "expert_perf": {
+    "routed_gb_s_basis": "effective selected weight bytes, including repeat expert reads",
+    "mul_mat_id": [
+      {
+        "m": 640,
+        "k": 2560,
+        "tokens": 1,
+        "experts": 128,
+        "top_k": 8,
+        "metrics": {
+          "p5_4": {
+            "us": 4334.745098,
+            "gflops": 6.047507,
+            "gb_s": 0.992169,
+            "weight_path": "CPU_REPACK AVX-512 VNNI"
+          },
+          "t3_7": {
+            "us": 12.269981,
+            "gflops": 2136.4662,
+            "gb_s": 250.367136,
+            "weight_path": "CPU_REPACK AVX-512 VNNI"
+          },
+          "iq4_xs": {
+            "us": 21.283168,
+            "gflops": 1231.696345,
+            "gb_s": 327.169339,
+            "weight_path": "CPU native"
+          }
+        },
+        "p5_4_over_iq4_xs_speedup": 0.00491,
+        "t3_7_over_iq4_xs_speedup": 1.734572
+      },
+      {
+        "m": 640,
+        "k": 2560,
+        "tokens": 16,
+        "experts": 128,
+        "top_k": 8,
+        "metrics": {
+          "p5_4": {
+            "us": 114.435126,
+            "gflops": 3665.224264,
+            "gb_s": 601.325855,
+            "weight_path": "CPU_REPACK AVX-512 VNNI"
+          },
+          "t3_7": {
+            "us": 99.987325,
+            "gflops": 4194.835681,
+            "gb_s": 491.582308,
+            "weight_path": "CPU_REPACK AVX-512 VNNI"
+          },
+          "iq4_xs": {
+            "us": 274.10765,
+            "gflops": 1530.166705,
+            "gb_s": 406.450531,
+            "weight_path": "CPU native"
+          }
+        },
+        "p5_4_over_iq4_xs_speedup": 2.39531,
+        "t3_7_over_iq4_xs_speedup": 2.741424
+      }
+    ],
+    "qwen4_tier_glu": {
+      "params": "type_lo=t3_7,type_hi=p5_4,n_exp=512,n_used=16,m=640,n=1,k=2560,glu=1",
+      "supported": true,
+      "us": 76.149395,
+      "gflops": 1376.998465,
+      "gb_s": 5792.334319,
+      "gflops_basis": "gate and up matmul only",
+      "gb_s_basis": "test-backend-ops nominal graph bytes"
+    }
+  },
+  "lazy_mode": {
+    "ram_pinned": {
+      "prompt_tok_s": 165.372564,
+      "decode_tok_s": 20.055505,
+      "lazy_tensors_logged": 0,
+      "load_mode": "mmap+mlock"
+    },
+    "warm": {
+      "prompt_tok_s": 164.401425,
+      "decode_tok_s": 19.236675,
+      "lazy_tensors_logged": 1,
+      "load_mode": "mmap"
+    },
+    "ud_iq4_xs_cool48_decode_tok_s": 20.055505,
+    "warm_decode_delta_pct": -4.082815,
+    "warm_prompt_delta_pct": -0.587243,
+    "within_2_pct": false
+  },
+  "failed_stage": "lazy_mode",
+  "failure": "warm decode delta exceeded 2%",
+  "k10temp_after_c": 48.875,
+  "thermal_pass": true,
+  "status": "FAIL"
+}

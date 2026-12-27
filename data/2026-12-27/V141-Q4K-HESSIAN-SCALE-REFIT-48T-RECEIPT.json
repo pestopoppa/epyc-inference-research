@@ -1,0 +1,49 @@
+{
+  "box": "V141-Q4K-HESSIAN-SCALE-REFIT",
+  "branch": "fork/experimental/v14.1-q4k-hessian-scale-refit-20261227@74aeeecc8",
+  "base": "v14@3be46ad2a",
+  "model": "gemma-3-1b-it-Q8_0.gguf",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 49.12,
+    "post": 49.38
+  },
+  "wall_s": 24.142577,
+  "unit_test_lines": [
+    "K=4096 bytes=2304 (stock, Hessian, imatrix)",
+    "K=6144 bytes=3456 (stock, Hessian, imatrix)",
+    "calibration MSE 0.002754433494 -> 0.0001892743702 (-93.128374%), rel-L2 0.07255949242 -> 0.0190205905 (-73.786213%), imatrix MSE 0.001847672408",
+    "held-out MSE 0.002713782752 -> 0.0001960030796 (-92.777496%), rel-L2 0.07109522607 -> 0.0191066412 (-73.125282%), imatrix MSE 0.001823821054"
+  ],
+  "artifact_bytes": {
+    "stock_q4_k_m": 806058528,
+    "hessian_refit_q4_k_m": 806058528,
+    "identical": true
+  },
+  "held_out_eval": {
+    "ref_q8_0": {
+      "mean_kld": null,
+      "mean_kld_se": null,
+      "ppl": 23.2992,
+      "base_ppl": null,
+      "same_top_p_pct": null
+    },
+    "stock_imatrix_q4_k_m": {
+      "mean_kld": 0.076309,
+      "mean_kld_se": 0.004315,
+      "ppl": 23.816627,
+      "base_ppl": 23.017173,
+      "same_top_p_pct": 89.436
+    },
+    "hessian_refit_q4_k_m": {
+      "mean_kld": 0.068603,
+      "mean_kld_se": 0.003923,
+      "ppl": 23.846356,
+      "base_ppl": 23.017173,
+      "same_top_p_pct": 89.608
+    },
+    "kld_delta_pct": -10.098416,
+    "ppl_delta_pct": 0.124825
+  },
+  "verdict": "GO"
+}
