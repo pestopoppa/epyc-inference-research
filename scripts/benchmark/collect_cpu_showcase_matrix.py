@@ -47,6 +47,8 @@ import random
 import signal
 import subprocess
 import sys
+import math
+import statistics
 import threading
 import time
 import urllib.parse
@@ -484,6 +486,57 @@ _WORDS = (
 )
 
 
+SPEC_PANEL_CONTINUATIONS: tuple[tuple[str, str], ...] = (
+    ("code", "\n\n### Task\nWrite a Python function with type hints and docstring that "
+             "implements an LRU cache, then its unit tests.\n\n```python\n"),
+    ("structured", "\n\n### Task\nEmit a JSON array of 50 records with fields id, name, "
+                   "tags (list) and nested address object.\n\n```json\n"),
+    ("prose", "\n\n### Task\nWrite a long, flowing essay about the history of "
+              "maritime navigation and its cultural impact.\n\n"),
+)
+
+
+def spec_panel(n: int) -> list[tuple[str, str]]:
+    """Deterministic panel of n (domain, suffix) continuations; cycles if n > 3."""
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise ValueError(f"spec panel size must be an int >= 1, got {n!r}")
+    k = len(SPEC_PANEL_CONTINUATIONS)
+    return [SPEC_PANEL_CONTINUATIONS[i % k] for i in range(n)]
+
+
+def panel_stats(values: Sequence[float]) -> dict:
+    v = [float(x) for x in values]
+    return {"decode_tps_median": statistics.median(v), "decode_tps_mean": sum(v) / len(v),
+            "decode_tps_min": min(v), "decode_tps_max": max(v),
+            "decode_tps_spread": max(v) - min(v)}
+
+
+def _panel_problems(cell: dict) -> list[str]:
+    n = cell.get("spec_panel_size")
+    if n is None or n == 1:
+        return []
+    if not isinstance(n, int) or isinstance(n, bool) or n < 2:
+        return [f"spec_panel_size={n!r} invalid"]
+    runs = cell.get("panel_runs")
+    if not isinstance(runs, list) or len(runs) != n:
+        return [f"panel_runs count {len(runs) if isinstance(runs, list) else runs!r} != {n}"]
+    vals = [r.get("decode_tps") if isinstance(r, dict) else None for r in runs]
+    bad = [i for i, x in enumerate(vals) if not (_pos(x) and math.isfinite(x))]
+    if bad:
+        return [f"panel_runs[{i}].decode_tps invalid" for i in bad]
+    out = []
+    for k, want in panel_stats(vals).items():
+        got = cell.get(k)
+        if not (isinstance(got, (int, float)) and math.isclose(got, want, rel_tol=1e-6, abs_tol=1e-6)):
+            out.append(f"{k}={got!r} != {want:.6g}")
+    if not (isinstance(cell.get("decode_tps_spread"), (int, float)) and cell["decode_tps_spread"] >= 0):
+        out.append("decode_tps_spread invalid")
+    if not math.isclose(cell.get("decode_tps", -1), cell.get("decode_tps_median", -2),
+                        rel_tol=1e-6, abs_tol=1e-6):
+        out.append("decode_tps != decode_tps_median")
+    return out
+
+
 def segment_text(slot: int, j: int) -> str:
     rng = random.Random(slot * 1_000_003 + j)
     words = " ".join(rng.choice(_WORDS) for _ in range(rng.randint(18, 30)))
@@ -627,6 +680,7 @@ def cell_problems(cell: dict | None, np_: int) -> list[str]:
     out = []
     if not _pos(cell.get("value")):
         out.append(f"value={cell.get('value')!r} not > 0")
+    out.extend(_panel_problems(cell))
     if np_ == 1:
         for k in ("decode_tps", "pp_tps"):
             if not _pos(cell.get(k)):
@@ -912,8 +966,11 @@ class Collector:
     """Single-server collector; targets[i] = (server, id_slot) for chain i."""
 
     def __init__(self, spec: ModelSpec, server: Server | None, receipt: dict, receipt_path: Path,
-                 n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print):
+                 n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print,
+                 spec_panel_size: int = 1):
         self.spec, self.srv, self.receipt, self.path = spec, server, receipt, receipt_path
+        self.panel = spec_panel(spec_panel_size) if spec_panel_size > 1 else []
+        self.suffix = GEN_SUFFIX
         self.n_predict = n_predict
         self.log = log
         n = max(spec.np_list)
@@ -965,9 +1022,37 @@ class Collector:
                      f"cache_n={tm.get('cache_n')} {el:.1f}s")
             self.cached_depth[i] = depth
 
+    def _paneled(self, once: Callable[[], dict], np_: int) -> dict:
+        if not self.panel:
+            return once()
+        runs, cells = [], []
+        try:
+            for idx, (domain, suffix) in enumerate(self.panel):
+                self.suffix = suffix
+                c = once()
+                cells.append(c)
+                runs.append({"panel_idx": idx, "domain": domain,
+                             "decode_tps": float(c["value"] if np_ > 1 else c["decode_tps"]),
+                             "prompt_tps": float(c.get("pp_tps", 0.0)),
+                             "cache_n": c.get("cache_n"), "prompt_n": c.get("prompt_n")})
+        finally:
+            self.suffix = GEN_SUFFIX
+        stats = panel_stats([r["decode_tps"] for r in runs])
+        mid = sorted(range(len(runs)), key=lambda i: runs[i]["decode_tps"])[(len(runs) - 1) // 2]
+        cell = dict(cells[mid])
+        cell.update(stats)
+        cell.update(value=stats["decode_tps_median"], decode_tps=stats["decode_tps_median"],
+                    panel_runs=runs, spec_panel_size=len(runs),
+                    spec_panel_domains=[r["domain"] for r in runs],
+                    spec_panel_aggregation="median")
+        return cell
+
     def run_np1(self, label: str, depth: int) -> dict:
+        return self._paneled(lambda: self._run_np1_once(label, depth), 1)
+
+    def _run_np1_once(self, label: str, depth: int) -> dict:
         srv, slot = self.targets[0]
-        r = srv.stream(completion_body(self.bodies[(0, label)] + GEN_SUFFIX, slot,
+        r = srv.stream(completion_body(self.bodies[(0, label)] + self.suffix, slot,
                                        NP1_N_PREDICT, True))
         tm = r["timings"]
         self.cached_depth[0] = depth
@@ -991,7 +1076,7 @@ class Collector:
             srv, slot = self.targets[i]
             try:
                 results[i] = srv.stream(completion_body(
-                    self.bodies[(i, label)] + GEN_SUFFIX, slot, n_predict, True), barrier)
+                    self.bodies[(i, label)] + self.suffix, slot, n_predict, True), barrier)
             except BaseException as e:  # noqa: BLE001 - surfaced below
                 results[i] = e
                 barrier.abort()
@@ -1018,6 +1103,9 @@ class Collector:
         return stats
 
     def run_conc(self, np_: int, label: str, depth: int, parallel_warm: bool = False) -> dict:
+        return self._paneled(lambda: self._run_conc_once(np_, label, depth, parallel_warm), np_)
+
+    def _run_conc_once(self, np_: int, label: str, depth: int, parallel_warm: bool = False) -> dict:
         self._warm(range(np_), label, depth, parallel=parallel_warm)
         stats, used = run_conc_with_retry(lambda n: self._fire(np_, label, depth, n),
                                           self.n_predict)
@@ -1063,8 +1151,9 @@ class MultiInstanceCollector(Collector):
     """np NUMA-pinned np=1 servers per np group; target i = (instance i, slot 0)."""
 
     def __init__(self, spec: ModelSpec, launcher: Launcher, receipt: dict, receipt_path: Path,
-                 n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print):
-        super().__init__(spec, None, receipt, receipt_path, n_predict, log)
+                 n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print,
+                 spec_panel_size: int = 1):
+        super().__init__(spec, None, receipt, receipt_path, n_predict, log, spec_panel_size)
         self.launcher = launcher
 
     def run(self) -> dict:
@@ -1229,6 +1318,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--server-url", help="use an already-running server (single-server only)")
     ap.add_argument("--receipt-dir", type=Path, default=DEFAULT_RECEIPT_DIR)
     ap.add_argument("--n-predict", type=int, default=DEFAULT_CONC_N_PREDICT)
+    ap.add_argument("--spec-panel", type=int, default=1,
+                    help="N>1: run N fixed continuations (code/structured/prose, cycling) per "
+                         "cell and report the median decode t/s (default 1 = legacy)")
     ap.add_argument("--wait-for-clear", action="store_true")
     ap.add_argument("--sync-catalog", action="store_true")
     ap.add_argument("--sync-only", action="store_true", help="validate & sync existing receipts")
@@ -1237,6 +1329,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--no-mirror", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="print commands and exit")
     a = ap.parse_args(argv)
+    if a.spec_panel < 1:
+        ap.error("--spec-panel must be >= 1")
 
     ids = list(MODELS) if "all" in a.model else list(dict.fromkeys(a.model))
     receipts: dict[str, dict] = {}
@@ -1260,6 +1354,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  -> {path} ({len(spec.grid)} cells, {mode})")
             continue
         receipt = load_or_init_receipt(path, spec, a.tier, mode)
+        if a.spec_panel > 1 and not a.sync_only:
+            receipt["spec_panel_size"] = a.spec_panel
+            receipt["spec_panel_domains"] = [d for d, _ in spec_panel(a.spec_panel)]
+            receipt["spec_panel_aggregation"] = "median"
         if not a.sync_only:
             if spec.tier(a.tier).is_wide and not a.server_url:
                 contention_guard(a.wait_for_clear)
@@ -1269,14 +1367,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                     def launcher(n: int, spec: ModelSpec = spec, path: Path = path):
                         return launch_instances(spec, a.tier, n, a.port, path.parent, path.stem)
                     MultiInstanceCollector(spec, launcher, receipt, path,
-                                           n_predict=a.n_predict).run()
+                                           n_predict=a.n_predict,
+                                           spec_panel_size=a.spec_panel).run()
                 else:
                     if a.server_url:
                         srv = Server(a.server_url)
                     else:
                         proc, srv = launch_server(spec, a.tier, a.port,
                                                   path.with_suffix(".server.log"))
-                    Collector(spec, srv, receipt, path, n_predict=a.n_predict).run()
+                    Collector(spec, srv, receipt, path, n_predict=a.n_predict,
+                              spec_panel_size=a.spec_panel).run()
             finally:
                 if proc is not None:
                     stop_server(proc)

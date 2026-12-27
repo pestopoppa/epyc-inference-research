@@ -701,3 +701,92 @@ def test_single_server_catalog_rows_unchanged():
     assert [r["row"] for r in vcard["ctx_np_matrix"]["rows"]] == [
         "np=1 (1×24T · local)", "np=2 (2×12T · local)", "np=4 (4×6T · local)"]
     assert vcard["preview_np4"] == "—"
+
+
+# ----------------------------------------------------------------- spec panel
+def _panel_cell(vals, np_=1):
+    st = m.panel_stats(vals)
+    doms = [d for d, _ in m.spec_panel(len(vals))]
+    runs = [{"panel_idx": i, "domain": d, "decode_tps": v, "prompt_tps": 400.0}
+            for i, (d, v) in enumerate(zip(doms, vals))]
+    c = {"np": np_, "value": st["decode_tps_median"], "decode_tps": st["decode_tps_median"],
+         "pp_tps": 400.0, "overlap_s": 4.0, "overlap_toks": 300, "panel_runs": runs,
+         "spec_panel_size": len(vals), "spec_panel_domains": doms,
+         "spec_panel_aggregation": "median", **st}
+    return c
+
+
+def test_panel_default_legacy_compatible():
+    spec = m.MODELS["cpu-qwen38-flash-next"]
+    r = full_receipt(spec)
+    assert "spec_panel_size" not in r["cells"][m.cell_key(1, spec.depths[0][0])]
+    m.validate_receipt_complete(r, spec)
+    r["cells"][m.cell_key(1, spec.depths[0][0])]["spec_panel_size"] = 1
+    m.validate_receipt_complete(r, spec)
+    assert m.Collector(spec, None, r, Path("x")).panel == []
+
+
+def test_panel_three_domains_and_cycle():
+    assert [d for d, _ in m.spec_panel(3)] == ["code", "structured", "prose"]
+    assert [d for d, _ in m.spec_panel(4)][3] == "code"
+    for bad in (0, -1):
+        with pytest.raises(ValueError):
+            m.spec_panel(bad)
+
+
+def test_panel_collector_median_resilient_to_dip(tmp_path):
+    spec = m.MODELS["cpu-qwen38-flash-next"]
+    vals = iter([201.8, 110.7, 295.0])
+    seen = []
+    col = m.Collector(spec, None, {"cells": {}}, tmp_path / "r.json", spec_panel_size=3,
+                      log=lambda *_: None)
+
+    def fake_once(label, depth):
+        seen.append(col.suffix)
+        v = next(vals)
+        return {"np": 1, "depth": depth, "value": v, "decode_tps": v, "pp_tps": 400.0}
+
+    col._run_np1_once = fake_once
+    cell = col.run_np1("d32k", 32768)
+    assert len(set(seen)) == 3 and col.suffix == m.GEN_SUFFIX
+    assert [r["domain"] for r in cell["panel_runs"]] == ["code", "structured", "prose"]
+    assert cell["decode_tps"] == cell["value"] == cell["decode_tps_median"] == 201.8
+    assert cell["decode_tps_min"] == 110.7 and cell["decode_tps_max"] == 295.0
+    assert cell["decode_tps_spread"] == pytest.approx(184.3)
+    assert cell["decode_tps_mean"] == pytest.approx((201.8 + 110.7 + 295.0) / 3)
+    assert cell["spec_panel_size"] == 3 and cell["spec_panel_aggregation"] == "median"
+    spec_r = full_receipt(spec)
+    spec_r["cells"][m.cell_key(1, "d32k")] = cell
+    m.validate_receipt_complete(spec_r, spec)
+
+
+def test_panel_receipt_validates_and_rejects_bad():
+    spec = m.MODELS["cpu-qwen38-flash-next"]
+    label = spec.depths[0][0]
+    key = m.cell_key(1, label)
+
+    def with_cell(c):
+        r = full_receipt(spec)
+        r["cells"][key] = c
+        return r
+
+    m.validate_receipt_complete(with_cell(_panel_cell([201.8, 110.7, 295.0])), spec)
+    c = _panel_cell([201.8, 110.7, 295.0])
+    c["panel_runs"].pop()
+    with pytest.raises(m.ReceiptIncompleteError, match="panel_runs"):
+        m.validate_receipt_complete(with_cell(c), spec)
+    c = _panel_cell([201.8, 110.7, 295.0])
+    c["decode_tps_spread"] = 1.0
+    with pytest.raises(m.ReceiptIncompleteError, match="spread"):
+        m.validate_receipt_complete(with_cell(c), spec)
+    c = _panel_cell([201.8, 110.7, 295.0])
+    c["panel_runs"][1]["decode_tps"] = float("nan")
+    with pytest.raises(m.ReceiptIncompleteError, match="decode_tps"):
+        m.validate_receipt_complete(with_cell(c), spec)
+
+
+@pytest.mark.parametrize("n", ["0", "-2"])
+def test_cli_rejects_bad_spec_panel(n, tmp_path):
+    with pytest.raises(SystemExit):
+        m.main(["--model", "all", "--dry-run", "--spec-panel", n,
+                "--receipt-dir", str(tmp_path)])
