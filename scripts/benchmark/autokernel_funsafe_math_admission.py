@@ -214,9 +214,9 @@ def main(argv: list[str] | None = None) -> int:
             report["parity"].append({"prompt_index": index, "prompt": prompt,
                                      "diverged": split is not None,
                                      "divergence": split})
-            print(f"greedy    prompt {index}: "
-                  f"{'DIVERGED at token ~' + str(split['tokens_before_split'])
-                     if split else 'bit-identical'}")
+            verdict = ("DIVERGED at token ~" + str(split["tokens_before_split"])
+                       if split else "bit-identical")
+            print(f"greedy    prompt {index}: {verdict}")
 
         comparison = bench.compare(
             bench.Arm("flag_on", arms["flag_on"] / "bin" / "llama-bench"),

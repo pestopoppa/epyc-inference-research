@@ -95,7 +95,7 @@ def wait_for_health(port: int, timeout_s: int = 600) -> None:
     """Wait for /health to return 200 with `status: ok`. Tolerates load delays."""
     url = f"http://127.0.0.1:{port}/health"
     deadline = time.time() + timeout_s
-    last_err: Optional[Exception] = None  # type: ignore[name-defined]
+    last_err: Exception | None = None
     while time.time() < deadline:
         try:
             with urllib.request.urlopen(url, timeout=5) as resp:

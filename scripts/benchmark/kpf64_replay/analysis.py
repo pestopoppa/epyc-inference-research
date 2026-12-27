@@ -233,7 +233,7 @@ def write_belief_measurements(out_dir, *, run_id, producer, results_path, res, s
     """Emit chunk_kv.beliefs.jsonl via the root adapter (import it from scripts/vidya/adapters on
     sys.path, or pass the module). results_path is the analysis JSON the rows hash."""
     if chunk_kv is None:
-        from adapters import chunk_kv  # type: ignore  # noqa: needs <root>/scripts/vidya on sys.path
+        from adapters import chunk_kv  # type: ignore  # needs <root>/scripts/vidya on sys.path
     return chunk_kv.write_belief_measurements(
         out_dir, run_id=run_id, producer=producer, results_path=results_path,
         measurements=belief_measurements(res, served_pin, window, control_arm))
