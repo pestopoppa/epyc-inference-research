@@ -45,9 +45,21 @@ def full_receipt(spec, tier="48t", base=10.0, mode=None):
             "serving_mode": mode or spec.serving_mode, "cells": cells}
 
 
+RETIRED_CARDS = {"cpu-qwen36-35b-a3b", "cpu-inkling2-mini"}
+RETIRED_TEMPLATE = "cpu-qwen38-flash-next"
+
+
 def load_card(card_id):
     cat = json.loads(REAL_CATALOG.read_text())
-    return cat, next(c for c in cat["scoreboard"] if c["id"] == card_id)
+    by_id = {c["id"]: c for c in cat["scoreboard"]}
+    if card_id in by_id:
+        return cat, by_id[card_id]
+    # Retired from the live catalog: use an active CPU v14 card as a schema
+    # template (re-id'd) so sync-catalog patch coverage stays hermetic.
+    assert card_id in RETIRED_CARDS, card_id
+    card = copy.deepcopy(by_id[RETIRED_TEMPLATE])
+    card["id"] = card_id
+    return cat, card
 
 
 # ----------------------------------------------------------------- registry
@@ -306,19 +318,22 @@ def test_card_patch_against_real_catalog(card_id):
 
 @needs_catalog
 def test_card_patch_idempotent_and_matches_gpu_layout():
-    spec = m.MODELS["cpu-qwen36-35b-a3b"]
+    spec = m.MODELS["cpu-qwen38-flash-next"]
     cat, card = load_card(spec.card_id)
     once = m.build_catalog_card_patch(card, full_receipt(spec, mode=m.SINGLE_SERVER), spec)
     twice = m.build_catalog_card_patch(
         once, full_receipt(spec, base=20.0, mode=m.SINGLE_SERVER), spec)
     gen = [d for d in twice["depth_points"] if d["label"].startswith(m.DEPTH_POINT_PREFIX)]
     assert len(gen) == len(spec.np_list)
-    assert twice["notes"].count(m.NOTES_MARKER) == 1
-    gpu = next(c for c in cat["scoreboard"] if c["id"] == "gpu-qwen36-35b-a3b")
+    assert twice["notes"].count(f" | {m.NOTES_MARKER}") == 1  # segment, not receipt filenames
+    gpu = next(c for c in cat["scoreboard"] if c["id"] == "gpu-qwen38-flash-next")
     g, c = gpu["ctx_np_matrix"], twice["ctx_np_matrix"]
-    assert (g["row_axis"], g["col_axis"], g["columns"]) == (c["row_axis"], c["col_axis"], c["columns"])
+    assert (g["row_axis"], g["col_axis"]) == (c["row_axis"], c["col_axis"])
+    # live GPU card may extend deeper (d256k+); CPU columns must be its exact prefix
+    assert c["columns"] == g["columns"][:len(c["columns"])]
     assert set(g) <= set(c)  # S1 matrix keys incl. prefill_by_col
-    assert [set(x) for x in g["prefill_by_col"]] == [set(x) for x in c["prefill_by_col"]]
+    assert [set(x) for x in g["prefill_by_col"]][:len(c["prefill_by_col"])] == [
+        set(x) for x in c["prefill_by_col"]]
     assert parse_np(g["rows"][0]["row"]) == parse_np(c["rows"][0]["row"]) == 1
     for k in ("preview_pp", "preview_np1", "preview_np4", "prefill_display", "headline_value",
               "single_stream", "concurrent"):
