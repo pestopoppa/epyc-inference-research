@@ -1,0 +1,75 @@
+{
+  "box": "V141-UFH14-A7-GENCKPT",
+  "branch": "fork/experimental/v14.1-ufh14-a7-genckpt-20261227@8a62144d1",
+  "base": "v14@3be46ad2a",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 59.5,
+    "post": 62.0
+  },
+  "wall_s": 20.387685,
+  "unit_test_tail": "test-kpf-gen-boundary-ckpt: ALL 5 SUITES PASSED",
+  "arm_upstream_after_gen": {
+    "flags": [
+      "--checkpoint-after-gen"
+    ],
+    "turn1_gen": {
+      "predicted_n": 160,
+      "predicted_ms": 3695.782,
+      "predicted_per_second": 43.292597,
+      "wall_ms": 3947.314879,
+      "content": "<think>\nHere's a thinking process:\n\n1.  **Analyze User Input:**\n   - **Topic:** Engineering note covering four specific technical concepts:\n     - KV cache checkpointing\n     - Sliding-window eviction invariants\n     - NUMA memory bandwidth on Zen 5\n     - Deterministic greedy verification for multi-turn agentic workloads\n   - **Format:** Structured 4-paragraph note\n   - **Constraint:** Separate each paragraph with a blank line\n   - **Tone/Style:** Engineering note (technical, precise, structured)\n\n2.  **Deconstruct Requirements:**\n   - Paragraph 1: KV cache checkpointing\n   - Paragraph 2: Sliding-window eviction invariants\n   - Paragraph 3: NUMA memory"
+    },
+    "turn2_full_resume": {
+      "cache_n": 210,
+      "prompt_n": 5,
+      "prompt_ms": 77.564,
+      "content": " NUMA memory bandwidth on Zen 5\n   - Paragraph 4: Deterministic greedy verification for multi-turn agentic"
+    },
+    "turn2_mid_resume": {
+      "cache_n": 47,
+      "prompt_n": 102,
+      "prompt_ms": 240.619,
+      "content": " \"Separate each paragraph with a blank line.\"\n   - **Tone/Style:** Engineering note (technical,"
+    }
+  },
+  "arm_ufh14_a7_genckpt": {
+    "flags": [
+      "--checkpoint-after-gen",
+      "--checkpoint-gen-interval",
+      "48",
+      "--checkpoint-gen-tail-margin",
+      "16"
+    ],
+    "turn1_gen": {
+      "predicted_n": 160,
+      "predicted_ms": 4657.522,
+      "predicted_per_second": 34.353032,
+      "wall_ms": 4830.480973,
+      "content": "<think>\nHere's a thinking process:\n\n1.  **Analyze User Input:**\n   - **Topic:** Engineering note covering four specific technical concepts:\n     - KV cache checkpointing\n     - Sliding-window eviction invariants\n     - NUMA memory bandwidth on Zen 5\n     - Deterministic greedy verification for multi-turn agentic workloads\n   - **Format:** Structured 4-paragraph note\n   - **Constraint:** Separate each paragraph with a blank line\n   - **Tone/Style:** Engineering note (technical, precise, structured)\n\n2.  **Deconstruct Requirements:**\n   - Paragraph 1: KV cache checkpointing\n   - Paragraph 2: Sliding-window eviction invariants\n   - Paragraph 3: NUMA memory"
+    },
+    "turn2_full_resume": {
+      "cache_n": 210,
+      "prompt_n": 5,
+      "prompt_ms": 69.126,
+      "content": " NUMA memory bandwidth on Zen 5\n   - Paragraph 4: Deterministic greedy verification for multi-turn agentic"
+    },
+    "turn2_mid_resume": {
+      "cache_n": 47,
+      "prompt_n": 102,
+      "prompt_ms": 2908.018,
+      "content": " \"Separate each paragraph with a blank line.\"\n   - **Tone/Style:** Engineering note (technical,"
+    }
+  },
+  "summary": {
+    "turn1_gen_exact_match": true,
+    "turn2_full_resume_exact_match": true,
+    "turn2_mid_resume_exact_match": true,
+    "gen_overhead_pct": 22.373845,
+    "upstream_mid_cache_n": 47,
+    "ufh14_mid_cache_n": 47,
+    "mid_resume_speedup_x": 0.082743
+  },
+  "verdict": "GO"
+}
