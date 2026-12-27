@@ -6,8 +6,10 @@ import gzip
 import json
 import mmap
 import os
+import random
 import re
 import sqlite3
+import unicodedata
 from collections import Counter
 from contextlib import closing
 from dataclasses import dataclass
@@ -511,12 +513,187 @@ def open_tokenizer(path):
     return tokenizer, f"Hugging Face tokenizers, {path}, add_special_tokens=False"
 
 
-def make_record(path, prompt, response, proof, digest, tokenizer, kind):
-    text = f"User: {prompt}\n\nAssistant: {response}"
+DEFAULT_DS41F_TEMPLATE = Path("/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja")
+BOS, EOS = "<｜begin▁of▁sentence｜>", "<｜end▁of▁sentence｜>"
+USER_TOK, ASSISTANT_TOK = "<｜User｜>", "<｜Assistant｜>"
+TEMPLATE_NAME = "deepseek-v41-flash-epyc-v2"
+HOLDOUT_SPLIT_SEED = 42
+BOILERPLATE = re.compile(
+    r"^\s*##\s*learned routing skills\b.*?(?:\n\s*(?:---+|##\s*(?:user|question|prompt|task)\b[^\n]*|(?:user )?(?:question|prompt|task)\s*:)\s*\n?|\n\s*\n)",
+    re.I | re.S)
+
+
+def _native_prefix(prompt, system_prompt, thinking, template_path):
+    """Native control-token prompt prefix ending at the Assistant boundary (+ think marker)."""
+    path = Path(template_path) if template_path else None
+    if path is not None and path.is_file():
+        try:
+            import jinja2
+            env = jinja2.Environment(undefined=jinja2.Undefined, keep_trailing_newline=True)
+            env.globals["raise_exception"] = lambda m: (_ for _ in ()).throw(ValueError(m))
+            messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) + [
+                {"role": "user", "content": prompt}]
+            out = env.from_string(path.read_text(encoding="utf-8")).render(
+                messages=messages, add_generation_prompt=True, enable_thinking=bool(thinking),
+                bos_token=BOS, eos_token=EOS)
+            if out.startswith(BOS) and out.rstrip().endswith(("<think>", "</think>")):
+                return out
+        except Exception:  # noqa: BLE001 - any template failure falls back to exact native tokens
+            pass
+    return (BOS + (system_prompt or "") + USER_TOK + prompt + ASSISTANT_TOK
+            + ("<think>" if thinking else "</think>"))
+
+
+def render_ds41f_v2_turn(prompt, response, *, system_prompt="", thinking=False,
+                         template_path=DEFAULT_DS41F_TEMPLATE):
+    """Return (prompt_prefix_text, assistant_text, full_text) in native DeepSeek control tokens."""
+    prefix = _native_prefix(prompt, system_prompt, thinking, template_path)
+    assistant = response + EOS
+    return prefix, assistant, prefix + assistant
+
+_SKILLS_HEAD = re.compile(r"^\s*##\s*learned routing skills\b", re.I)
+_APPLY_WHEN = re.compile(r"\*apply when\*:[^\n]*(?:\n|\Z)", re.I)
+
+
+def strip_boilerplate(text):
+    """Remove a leading '## Learned Routing Skills' preamble (marker-delimited or section/bullet style)."""
+    if not _SKILLS_HEAD.match(text):
+        return text
+    stripped = BOILERPLATE.sub("", text, count=1)
+    matches = list(_APPLY_WHEN.finditer(text))
+    if matches:
+        rest = re.sub(r"^\s*---+\s*", "", text[matches[-1].end():])
+        if rest.strip():
+            return rest
+    return stripped
+
+
+TRAILING_INSTRUCTIONS = re.compile(r"\s*output only the exact requested value.*\Z", re.I | re.S)
+
+
+def canonical_prompt_family_id(prompt):
+    text = unicodedata.normalize("NFKC", prompt if isinstance(prompt, str) else json.dumps(prompt, sort_keys=True))
+    text = strip_boilerplate(text)
+    text = TRAILING_INSTRUCTIONS.sub("", text)
+    text = re.sub(r"[^\w\s]", " ", text.casefold())
+    text = " ".join(text.split())
+    return "fam_" + sha256(text.encode()).hexdigest()[:16]
+
+
+def _row_family(row):
+    return row.get("family_id") or canonical_prompt_family_id(row.get("prompt", ""))
+
+
+def deduplicate_by_prompt_family(rows, max_per_family=1):
+    seen, out = Counter(), []
+    for row in rows:
+        fam = _row_family(row)
+        if seen[fam] < max_per_family:
+            seen[fam] += 1
+            out.append({**row, "family_id": fam})
+    return out
+
+
+def filter_holdout_exclusions(rows, holdout_ids_or_prompts):
+    """Drop T4 holdout items (matched by id, prompt text, or canonical family) from train/val."""
+    ids, fams = set(), set()
+    for item in holdout_ids_or_prompts or ():
+        item = str(item)
+        ids.add(item)
+        fams.add(canonical_prompt_family_id(item))
+    return [r for r in rows if r.get("id") not in ids and _row_family(r) not in fams
+            and r.get("family_id") not in ids]
+
+
+def _windows(words, window, mask=None):
+    """Distinct `window`-grams; with a mask only windows whose positions are all supervised (mask==1)."""
+    words = list(words)
+    if mask is not None:
+        mask = [int(x) for x in (mask.tolist() if hasattr(mask, "tolist") else mask)]
+        if len(mask) != len(words):
+            raise ValueError("mask length != sequence length")
+        if all(mask):
+            mask = None
+    return {tuple(words[i:i + window]) for i in range(len(words) - window + 1)
+            if mask is None or all(mask[i:i + window])}
+
+
+def check_token_window_leakage(train_token_seqs, val_token_seqs, window=7, train_masks=None, val_masks=None):
+    """Return verbatim `window`-grams shared by train and val (empty == no leak).
+
+    Optional per-sequence loss masks restrict the check to fully supervised windows."""
+    train = set()
+    for i, seq in enumerate(train_token_seqs):
+        train |= _windows(seq, window, train_masks[i] if train_masks is not None else None)
+    leaks = set()
+    for i, seq in enumerate(val_token_seqs):
+        leaks |= _windows(seq, window, val_masks[i] if val_masks is not None else None) & train
+    return leaks
+
+
+def assign_family_splits(rows, val_fraction=0.10, seed=42, leak_window=7):
+    """Split strictly by family_id with 0 verbatim supervised (assistant) 7-word window leaks."""
+    rows = [{**r, "family_id": _row_family(r)} for r in rows]
+    fams = sorted({r["family_id"] for r in rows})
+    random.Random(seed).shuffle(fams)
+    target_val = int(round(len(fams) * val_fraction))
+
+    def words(r):
+        # Supervised assistant tokens only (matches Stage-1B/Stage-2 loss_mask==1 leak gate)
+        resp = r.get("response") or r.get("assistant_text", "")
+        if not isinstance(resp, str):
+            resp = json.dumps(resp, sort_keys=True)
+        return resp.split()
+
+    by_fam = {}
+    fam_wins = {}
+    for r in rows:
+        by_fam.setdefault(r["family_id"], []).append(words(r))
+    for f, seqs in by_fam.items():
+        fam_wins[f] = {w for s in seqs for w in _windows(s, leak_window)}
+
+    # Greedy leak-free selection: start with initial shuffled candidates, evict collisions, and backfill
+    val = set(fams[:target_val])
+    while val:
+        train_w = {w for f in fams if f not in val for w in fam_wins[f]}
+        bad = {f for f in val if fam_wins[f] & train_w}
+        if not bad:
+            break
+        val -= bad
+    if len(val) < target_val:
+        # Try non-colliding candidates from the rest of the shuffled pool (keeping 0 overlap with remaining train)
+        candidates = [f for f in fams[target_val:] if f not in val]
+        # Precompute window frequency across all families: any window appearing in >=2 families cannot cross train/val
+        win_freq: dict[tuple[str, ...], int] = {}
+        for ws in fam_wins.values():
+            for w in ws:
+                win_freq[w] = win_freq.get(w, 0) + 1
+        for f in candidates:
+            if len(val) >= target_val:
+                break
+            if all(win_freq[w] == 1 for w in fam_wins[f]):
+                val.add(f)
+
+    for r in rows:
+        r["split"] = "val" if r["family_id"] in val else "train"
+    tr = [words(r) for r in rows if r["split"] == "train"]
+    va = [words(r) for r in rows if r["split"] == "val"]
+    if check_token_window_leakage(tr, va, leak_window):
+        raise ValueError("unavoidable train/val token-window leakage")
+    return rows
+
+
+def make_record(path, prompt, response, proof, digest, tokenizer, kind,
+                *, template_path=None, system_prompt="", thinking=False):
+    template_path = template_path or DEFAULT_DS41F_TEMPLATE
+    prefix, assistant, text = render_ds41f_v2_turn(
+        prompt, response, system_prompt=system_prompt, thinking=thinking, template_path=template_path)
     return {
         "id": digest[:16], "source_file": str(path), "source_kind": kind,
         "model_provenance": f"{proof.label} = {proof.value}",
         "prompt": prompt, "response": response, "text": text,
+        "prompt_prefix_text": prefix, "assistant_text": assistant,
+        "template_name": TEMPLATE_NAME, "family_id": canonical_prompt_family_id(prompt),
         "char_len": len(text), "est_tokens": (len(text) + 3) // 4,
         "exact_tokens": len(tokenizer.encode(text, add_special_tokens=False).ids)
         if tokenizer is not None else None,
@@ -850,11 +1027,14 @@ def open_output(path):
 
 
 def main():
+    global DEFAULT_DS41F_TEMPLATE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, action="append", help="Override the host scan roots")
     parser.add_argument("--output-dir", type=Path, default=DUMP)
     parser.add_argument("--tokenizer-json", type=Path, help="Local verified DS41F-1214 tokenizer JSON")
+    parser.add_argument("--chat-template-file", type=Path, default=DEFAULT_DS41F_TEMPLATE)
     args = parser.parse_args()
+    DEFAULT_DS41F_TEMPLATE = args.chat_template_file
     tokenizer, note = open_tokenizer(args.tokenizer_json)
     report = harvest(args.root or ROOTS, args.output_dir, tokenizer, note)
     print(json.dumps({key: report[key] for key in (

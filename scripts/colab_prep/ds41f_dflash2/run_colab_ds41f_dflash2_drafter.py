@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import math
 import os
@@ -21,7 +22,12 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+if not Path(__file__).with_name("torchspec_replay_contract.py").is_file():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+replay = importlib.import_module("torchspec_replay_contract")
+
 # ------------------------------------------------------------------ contract constants
+TAPDUMP_V2 = "ds41f-dflash2-tapdump/2"
 DS41F_N_EMBD = 5120
 DS41F_N_LAYER = 40
 DS41F_N_VOCAB = 129280
@@ -76,11 +82,13 @@ def layer_shapes(c: Cfg):
 
 
 def param_budget(c: Cfg) -> dict:
-    n = lambda s: math.prod(s)
-    body_mat = sum(n(s) for _, s, k in layer_shapes(c) if k == "mat")
-    body_vec = sum(n(s) for _, s, k in layer_shapes(c) if k == "vec")
+    body_mat = sum(math.prod(s) for _, s, k in layer_shapes(c) if k == "mat")
+    body_vec = sum(math.prod(s) for _, s, k in layer_shapes(c) if k == "vec")
     head = c.n_vocab * c.n_embd
-    q8 = lambda p: p // QK8_0 * Q8_BLOCK_BYTES
+
+    def q8(p):
+        return p // QK8_0 * Q8_BLOCK_BYTES
+
     gib = 1024 ** 3
     q8_total = q8(body_mat) + 4 * body_vec + q8(head)
     f16_body_total = 2 * body_mat + 4 * body_vec + q8(head)
@@ -121,7 +129,14 @@ def st_header(path):
     return hdr, 8 + n
 
 
-def st_read(path, names=None) -> dict:
+def st_read(path, names=None, *, data=None) -> dict:
+    if data is not None:
+        base = 8 + struct.unpack_from("<Q", data)[0]
+        hdr = json.loads(data[8:base])
+        payload = memoryview(data)[base:]
+        return {k: (v["dtype"], v["shape"], payload[slice(*v["data_offsets"])])
+                for k, v in hdr.items() if k != "__metadata__" and (names is None or k in names)}
+
     hdr, base = st_header(path)
     out = {}
     with open(path, "rb") as f:
@@ -359,7 +374,7 @@ def load_manifest(root: Path) -> dict:
     return json.loads((root / "manifest.json").read_text())
 
 
-def validate_dump(root: Path, c: Cfg, check_sha=True) -> list:
+def validate_dump(root: Path, c: Cfg, check_sha=True, *, defer_crc_shards=False) -> list:
     errs = []
     man = load_manifest(root)
     if man.get("tap_layers") != c.tap_layers:
@@ -371,6 +386,8 @@ def validate_dump(root: Path, c: Cfg, check_sha=True) -> list:
         if not p.exists():
             errs.append(f"missing shard {sh['file']}")
             continue
+        if defer_crc_shards and "crc32c" in sh:
+            continue  # The trainer verifies CRC32C before parsing these shards.
         if check_sha and sha256_file(p) != sh["sha256"]:
             errs.append(f"sha256 mismatch {sh['file']}")
         hdr, _ = st_header(p)
@@ -381,6 +398,78 @@ def validate_dump(root: Path, c: Cfg, check_sha=True) -> list:
     if check_sha and man.get("frozen_sha256") and sha256_file(fh) != man["frozen_sha256"]:
         errs.append("frozen sha256 mismatch")
     return errs
+
+
+def validate_training_taps(man, c: Cfg, fc_norm: bool) -> dict:
+    declared = man.get("tap_contract", {})
+    if not isinstance(declared, dict):
+        raise ValueError("manifest tap_contract must be an object")
+    if "fc_norm" in declared and declared["fc_norm"] is not fc_norm:
+        raise ValueError("manifest tap_contract.fc_norm disagrees with trainer fc_norm")
+    kwargs = dict(tap_layers=c.tap_layers, target_hidden_size=c.n_embd, fc_norm=fc_norm,
+                  aux_hidden_stream="hc-mean", concatenated_width=c.n_taps * c.n_embd)
+    try:
+        taps = replay.validate_tap_contract(**kwargs, env_override="hc-mean")
+    except ValueError as exc:
+        if str(exc) != "aux_hidden_stream must be prefix or attn_res":
+            raise
+        # Older replay modules call the prefix stream "prefix"; DS41F captures its hc-mean.
+        taps = replay.validate_tap_contract(**kwargs, env_override="prefix")
+    receipt = {**asdict(taps), "tap_layers": list(taps.tap_layers), "aux_hidden_stream": "hc-mean",
+               "concatenated_width": taps.concatenated_width,
+               "incremental_proj": replay.resolve_incremental_proj(fc_norm=fc_norm)}
+    for key in receipt.keys() & declared.keys():
+        if key == "aux_hidden_stream" and declared[key] == "prefix":
+            continue
+        if declared[key] != receipt[key]:
+            raise ValueError(f"manifest tap_contract.{key} disagrees with trainer")
+    return receipt
+
+
+def split_shard_entries(entries, val_frac):
+    if any("split" in entry for entry in entries):
+        if any(entry.get("split") not in ("train", "val") for entry in entries):
+            raise ValueError("every shard must declare split=train or split=val when using manifest splits")
+        train = [entry for entry in entries if entry["split"] == "train"]
+        val = [entry for entry in entries if entry["split"] == "val"]
+    else:
+        # Preserve the legacy manifest order and holdout when family IDs are absent.
+        keys = [("family", entry["family_id"]) if entry.get("family_id") is not None
+                else ("shard", i) for i, entry in enumerate(entries)]
+        groups = list(dict.fromkeys(keys))
+        n_val = max(1, int(len(groups) * val_frac)) if len(groups) > 1 else 0
+        held_out = set(groups[-min(n_val, len(groups) - 1):]) if n_val else set()
+        train = [entry for entry, key in zip(entries, keys) if key not in held_out]
+        val = [entry for entry, key in zip(entries, keys) if key in held_out]
+    train_families = {entry.get("family_id") for entry in train} - {None}
+    val_families = {entry.get("family_id") for entry in val} - {None}
+    if train_families & val_families:
+        raise ValueError("train/val family_id leakage")
+    return train, val
+
+
+def verify_zero_window_leakage(train_shards, val_shards, window=7):
+    """Raise if a supervised (loss_mask==1) input_ids window appears in both splits.
+
+    Falls back to full input_ids when a shard has no mask or the mask is all ones."""
+    def windows(shards):
+        for shard in shards:
+            msk = shard.get("msk", shard.get("loss_mask"))
+            for r, row in enumerate(shard["ids"]):
+                row = row.tolist() if hasattr(row, "tolist") else list(row)
+                mrow = None
+                if msk is not None:
+                    mrow = msk[r]
+                    mrow = [int(x) for x in (mrow.tolist() if hasattr(mrow, "tolist") else mrow)]
+                    if all(mrow):
+                        mrow = None
+                for i in range(len(row) - window + 1):
+                    if mrow is None or all(mrow[i:i + window]):
+                        yield tuple(row[i:i + window])
+
+    held_out = set(windows(val_shards))
+    if held_out and any(tokens in held_out for tokens in windows(train_shards)):
+        raise ValueError(f"train/val leakage: shared verbatim {window}-token supervised input_ids window")
 
 
 # ------------------------------------------------------------------ synthetic dump (dry-run)
@@ -496,9 +585,9 @@ def context_visible_positions(T: int, anchor: int) -> list[bool]:
     return [pos < anchor for pos in range(T)]
 
 
-def valid_anchor_positions(mask_row, block_size: int) -> list[int]:
+def valid_anchor_positions(mask_row, block_size: int, *, strict_assistant_only=False) -> list[int]:
     """Return anchor indices `t` in [1, T - block_size) whose block slots [t, t + block_size - 1)
-    contain at least one active loss_mask token (falls back to all [1, T - block_size) if none).
+    contain at least one active loss_mask token. Only legacy mode permits the all-position fallback.
     """
     n_tok = len(mask_row)
     limit = n_tok - block_size
@@ -513,7 +602,10 @@ def valid_anchor_positions(mask_row, block_size: int) -> list[int]:
             acc += 1
         pref[idx + 1] = acc
     active = [t for t in range(1, limit) if (pref[t + span] - pref[t]) > 0]
-    return active if active else list(range(1, limit))
+    anchors = active if active or strict_assistant_only else list(range(1, limit))
+    if strict_assistant_only and anchors:
+        replay.validate_anchor_metadata(anchors, len(anchors), True, num_tokens=n_tok)
+    return anchors
 
 
 # ------------------------------------------------------------------ torch training
@@ -531,10 +623,16 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
     from torch import nn
     from torch.utils.checkpoint import checkpoint
 
+    man = load_manifest(root)
+    strict = man.get("schema") == TAPDUMP_V2 or getattr(args, "strict_v2", False)
+    fc_norm = getattr(args, "fc_norm", False)
+    tap_contract = validate_training_taps(man, c, fc_norm)
+    tr_entries, va_entries = split_shard_entries(man["shards"], args.val_frac)
+    crc32c_verified_shards = 0
+
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(args.seed)
     rnd = random.Random(args.seed)
-    frozen = st_read(root / "frozen_head_and_embd.safetensors")
 
     def deq(nm):
         raw = torch.frombuffer(bytearray(frozen[nm][2]), dtype=torch.uint8).view(-1, Q8_BLOCK_BYTES)
@@ -601,7 +699,10 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         def forward(s, tap, ids, anchors):
             """tap [T,n_taps,d]; ids [T]; anchors [N] -> hidden [N,B,d] (post output_norm)."""
             B, N, T = c.block_size, anchors.numel(), tap.shape[0]
-            ctx = s.enc_norm(s.fc(tap.reshape(T, -1)))
+            if fc_norm:
+                ctx = s.enc_norm(s.fc(replay.segmented_rmsnorm(tap, eps=c.rms_eps)))
+            else:
+                ctx = s.enc_norm(s.fc(tap.reshape(T, -1)))
             blk = torch.full((N, B), c.mask_id, dtype=torch.long, device=ids.device)
             blk[:, 0] = ids[anchors]
             x = s.tok_embd[blk.reshape(-1)]
@@ -622,59 +723,119 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         hs = h[:, 1:].reshape(-1, d)
         y = labels.reshape(-1)
         nll = []
+
+        def cross_entropy(a, b):
+            return F.cross_entropy((a @ model.out_w.T).float(), b, reduction="none")
+
         for i in range(0, hs.shape[0], 2048):
-            f = lambda a, b: F.cross_entropy((a @ model.out_w.T).float(), b, reduction="none")
-            nll.append(checkpoint(f, hs[i:i + 2048], y[i:i + 2048], use_reentrant=False)
-                       if model.training else f(hs[i:i + 2048], y[i:i + 2048]))
+            nll.append(checkpoint(cross_entropy, hs[i:i + 2048], y[i:i + 2048], use_reentrant=False)
+                       if model.training else cross_entropy(hs[i:i + 2048], y[i:i + 2048]))
         nll = torch.cat(nll).view(N, B - 1)
         w = torch.exp(-torch.arange(B - 1, device=h.device).float() / gamma)[None] * valid.float()
         return (nll * w).sum() / w.sum().clamp(min=1e-6), (nll * valid).sum() / valid.sum().clamp(min=1), nll
 
-    def load_shards(files):
+    def row_metadata(value, n_seq):
+        if isinstance(value, list):
+            if n_seq == 1 and (not value or not isinstance(value[0], list)):
+                return [value]
+            if len(value) == n_seq and all(isinstance(row, list) for row in value):
+                return value
+        raise ValueError("manifest metadata must supply one list per sequence")
+
+    def load_shards(entries):
+        nonlocal crc32c_verified_shards
         out = []
-        for f in files:
-            t = st_read(root / f)
+        for entry in entries:
+            path = root / entry["file"]
+            data = None
+            if "crc32c" in entry:
+                data = path.read_bytes()
+                expected = entry["crc32c"]
+                if isinstance(expected, str):
+                    expected = int(expected, 16)
+                if type(expected) is not int or replay.crc32c(data) != expected:
+                    raise ValueError(f"{path.name}: CRC32C mismatch")
+                if (not getattr(args, "skip_sha", False) and "sha256" in entry
+                        and hashlib.sha256(data).hexdigest() != entry["sha256"]):
+                    raise ValueError(f"{path.name}: sha256 mismatch")
+                crc32c_verified_shards += 1
+            elif strict:
+                raise ValueError(f"{path.name}: missing required crc32c")
+            t = st_read(path, data=data)
             S, T = t["input_ids"][1]
+            if t["tap_hidden_states"][:2] != ("BF16", [S, T, c.n_taps, c.n_embd]):
+                raise ValueError(f"{path.name}: invalid tap_hidden_states dtype or shape")
             tap = torch.frombuffer(bytearray(t["tap_hidden_states"][2]), dtype=torch.bfloat16)
+            mask = torch.frombuffer(bytearray(t["loss_mask"][2]), dtype=torch.uint8).view(S, T)
+            if strict and not (mask <= 1).all():
+                raise ValueError(f"{path.name}: loss_mask must be binary")
+            assistant_mask = None
+            if "assistant_start_idx" in entry:
+                start = entry["assistant_start_idx"]
+                if type(start) is not int or not 0 < start < T - 1:
+                    raise ValueError(f"{path.name}: invalid assistant_start_idx")
+                if mask[:, :start].any():
+                    raise ValueError(f"{path.name}: loss_mask supervises non-assistant tokens")
+                assistant_mask = [0] * start + [1] * (T - start)
+            if "packed_loss_mask" in entry:
+                for row, spans in zip(mask, row_metadata(entry["packed_loss_mask"], S)):
+                    decoded = replay.decode_packed_loss_mask(spans, num_tokens=T, assistant_mask=assistant_mask)
+                    if decoded != row.tolist():
+                        raise ValueError(f"{path.name}: packed_loss_mask disagrees with shard loss_mask")
+            anchor_pools = [valid_anchor_positions(row, c.block_size, strict_assistant_only=strict)
+                            for row in mask.tolist()]
+            fixed_anchors = "anchor_positions" in entry
+            if fixed_anchors or "anchor_cap" in entry or "zero_resampling" in entry:
+                rows = row_metadata(entry.get("anchor_positions"), S)
+                for i, anchors in enumerate(rows):
+                    replay.validate_anchor_metadata(
+                        anchors, entry.get("anchor_cap"), entry.get("zero_resampling"), num_tokens=T)
+                    if not set(anchors).issubset(anchor_pools[i]):
+                        raise ValueError(f"{path.name}: manifest anchors violate block or loss-mask eligibility")
+                anchor_pools = rows
             out.append({
                 "tap": tap.view(S, T, c.n_taps, c.n_embd),
                 "ids": torch.frombuffer(bytearray(t["input_ids"][2]), dtype=torch.int32).view(S, T).long(),
                 "tgt": torch.frombuffer(bytearray(t["target_ids"][2]), dtype=torch.int32).view(S, T).long(),
-                "msk": torch.frombuffer(bytearray(t["loss_mask"][2]), dtype=torch.uint8).view(S, T).bool()})
+                "msk": mask.bool(), "anchor_pools": anchor_pools, "fixed_anchors": fixed_anchors,
+                "eligible_rows": [i for i, pool in enumerate(anchor_pools) if pool]})
+            del t, data
         return out
 
-    def sample(sh, si, n_anchor, g=None):
-        T, B = sh["ids"].shape[1], c.block_size
-        if g is None:
-            pool = valid_anchor_positions(sh["msk"][si].tolist(), B)
-            a = torch.tensor(sorted(rnd.sample(pool, min(n_anchor, len(pool)))))
-        else:
-            a = torch.tensor(g)
-        idx = a[:, None] + torch.arange(B - 1)[None]          # target slot j predicts tgt[a+j]
+    def sample(sh, si, anchors, anchor_cap):
+        replay.validate_anchor_metadata(anchors, anchor_cap, True, num_tokens=sh["ids"].shape[1])
+        a = torch.tensor(anchors, dtype=torch.long)
+        idx = a[:, None] + torch.arange(c.block_size - 1)[None]  # target slot j predicts tgt[a+j]
         return a, sh["tgt"][si][idx], sh["msk"][si][idx]
 
-    man = load_manifest(root)
-    files = [s["file"] for s in man["shards"]]
-    n_val = max(1, int(len(files) * args.val_frac)) if len(files) > 1 else 0
-    tr_files, va_files = files[:len(files) - n_val], files[len(files) - n_val:]
-    if not tr_files:
-        tr_files = va_files
-    tr = [sh for sh in load_shards(tr_files) if sh["ids"].shape[1] > c.block_size + 1]
-    va = [sh for sh in load_shards(va_files) if sh["ids"].shape[1] > c.block_size + 1]
+    tr, va = load_shards(tr_entries), load_shards(va_entries)
+    check_windows = strict or any("family_id" in entry or "split" in entry for entry in man["shards"])
+    if check_windows:
+        verify_zero_window_leakage(tr, va)
+    tr = [sh for sh in tr if sh["eligible_rows"]]
+    va = [sh for sh in va if sh["eligible_rows"]]
     if not tr:
-        raise RuntimeError(f"no training shards with T > block_size+1 ({c.block_size + 1})")
+        raise ValueError("no training sequences with eligible anchors")
+    if args.anchors < 1:
+        raise ValueError("--anchors must be positive")
 
+    frozen = st_read(root / "frozen_head_and_embd.safetensors")
     model = Drafter().to(dev)
-    dtype = torch.bfloat16 if dev == "cuda" else torch.float32
+    dtype = torch.bfloat16
     params = [p for p in model.parameters()]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.wd, betas=(0.9, 0.95))
-    sched = lambda s: (s + 1) / args.warmup if s < args.warmup else \
-        args.min_lr_frac + (1 - args.min_lr_frac) * 0.5 * (1 + math.cos(math.pi * (s - args.warmup) /
-                                                                        max(1, args.steps - args.warmup)))
+    def sched(s):
+        if s < args.warmup:
+            return (s + 1) / args.warmup
+        return args.min_lr_frac + (1 - args.min_lr_frac) * 0.5 * (
+            1 + math.cos(math.pi * (s - args.warmup) / max(1, args.steps - args.warmup)))
+
     ck = out_dir / "ckpt.pt"
     step = 0
     if args.resume and ck.exists():
         st = torch.load(ck, map_location=dev)
+        if st.get("fc_norm", False) is not fc_norm:
+            raise ValueError("checkpoint fc_norm disagrees with trainer fc_norm")
         model.load_state_dict(st["model"])
         opt.load_state_dict(st["opt"])
         step = st["step"]
@@ -685,15 +846,12 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         model.eval()
         tot_nll = n = 0.0
         acc_len = nb = 0.0
-        with torch.no_grad(), torch.autocast(dev, dtype=dtype, enabled=dev == "cuda"):
+        with torch.no_grad(), torch.autocast(dev, dtype=dtype):
             for sh in va:
-                for si in range(sh["ids"].shape[0]):
-                    T, B = sh["ids"].shape[1], c.block_size
-                    pool = valid_anchor_positions(sh["msk"][si].tolist(), B)
-                    if not pool:
-                        continue
-                    anchors = pool[::max(1, len(pool) // 8)][:8]
-                    a, lab, val = sample(sh, si, 0, g=anchors)
+                for si in sh["eligible_rows"]:
+                    pool = sh["anchor_pools"][si]
+                    anchors = pool if sh["fixed_anchors"] else pool[::max(1, len(pool) // 8)][:8]
+                    a, lab, val = sample(sh, si, anchors, len(pool) if sh["fixed_anchors"] else 8)
                     h = model(sh["tap"][si].to(dev), sh["ids"][si].to(dev), a.to(dev))
                     _, nll_m, _nll = block_loss(model, h, lab.to(dev), val.to(dev), 1e9)
                     tot_nll += float(nll_m)
@@ -713,11 +871,13 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
     no_improve = 0
     while step < args.steps:
         sh = tr[rnd.randrange(len(tr))]
-        si = rnd.randrange(sh["ids"].shape[0])
-        a, lab, val = sample(sh, si, args.anchors)
+        si = rnd.choice(sh["eligible_rows"])
+        pool = sh["anchor_pools"][si]
+        anchors = pool if sh["fixed_anchors"] else sorted(rnd.sample(pool, min(args.anchors, len(pool))))
+        a, lab, val = sample(sh, si, anchors, len(pool) if sh["fixed_anchors"] else args.anchors)
         for g_ in opt.param_groups:
             g_["lr"] = args.lr * sched(step)
-        with torch.autocast(dev, dtype=dtype, enabled=dev == "cuda"):
+        with torch.autocast(dev, dtype=dtype):
             h = model(sh["tap"][si].to(dev), sh["ids"][si].to(dev), a.to(dev))
             loss, raw, _ = block_loss(model, h, lab.to(dev), val.to(dev), args.pos_gamma)
         opt.zero_grad(set_to_none=True)
@@ -742,7 +902,7 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         if step % args.log_every == 0 or step == args.steps:
             log.append({"step": step, "loss": float(loss), "nll": float(raw), "gnorm": float(gn)})
             print(json.dumps(log[-1]), flush=True)
-        if args.eval_every > 0 and (step % args.eval_every == 0 or step == args.steps):
+        if (va or not strict) and args.eval_every > 0 and (step % args.eval_every == 0 or step == args.steps):
             ev = evaluate()
             ev["step"] = step
             val_history.append(ev)
@@ -759,7 +919,7 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
         if step % args.save_every == 0 or step == args.steps:
             tmp = str(ck) + ".tmp"
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step,
-                        "rng": rnd.getstate()}, tmp)
+                        "rng": rnd.getstate(), "fc_norm": fc_norm}, tmp)
             os.replace(tmp, ck)
     if best_state is not None:
         model.load_state_dict(best_state)
@@ -780,7 +940,10 @@ def train(args, c: Cfg, root: Path, out_dir: Path) -> dict:
             weights[f"blk.{i}.{rest}"] = (lambda v=v: v)
         elif k in gm:
             weights[gm[k]] = (lambda v=v: v)
-    return {"weights": weights, "metrics": res}
+    return {"weights": weights, "metrics": res, "contract": {
+        "schema": man.get("schema"), "crc32c_verified_shards": crc32c_verified_shards,
+        "zero_window_leak_verified": check_windows, "strict_assistant_only": strict,
+        "tap_contract": tap_contract}}
 
 
 # ------------------------------------------------------------------ driver
@@ -794,18 +957,32 @@ def run(args) -> int:
     else:
         c = Cfg(block_size=args.block_size)
         root = Path(args.dump_dir)
-    errs = validate_dump(root, c, check_sha=not args.skip_sha)
+    man = load_manifest(root)
+    strict = man.get("schema") == TAPDUMP_V2 or args.strict_v2
+    tap_contract = validate_training_taps(man, c, args.fc_norm)
+    if strict:
+        for entry in man["shards"]:
+            if "crc32c" not in entry:
+                raise ValueError(f"{entry['file']}: missing required crc32c")
+    training = _have_torch() and (not args.dry_run or args.dry_train)
+    if not training and (strict or any("crc32c" in entry or "packed_loss_mask" in entry
+                                       for entry in man["shards"])):
+        raise RuntimeError("replay verification requires training with torch")
+    errs = validate_dump(root, c, check_sha=not args.skip_sha, defer_crc_shards=training)
     if errs:
         print("DUMP INVALID:", *errs, sep="\n  ")
         return 2
     b = param_budget(c)
     print("budget", json.dumps(b), flush=True)
-    summary = {"budget": b, "cfg": asdict(c), "trained": False}
-    if _have_torch() and (not args.dry_run or args.dry_train):
+    summary = {"budget": b, "cfg": asdict(c), "trained": False, "schema": man.get("schema"),
+               "crc32c_verified_shards": 0, "zero_window_leak_verified": False,
+               "strict_assistant_only": strict, "tap_contract": tap_contract}
+    if training:
         if args.dry_run:
             args.steps, args.warmup, args.anchors, args.log_every, args.save_every = 3, 1, 2, 1, 3
         r = train(args, c, root, out_dir)
         weights, summary["metrics"], summary["trained"] = r["weights"], r["metrics"], True
+        summary.update(r["contract"])
     else:
         rnd = random.Random(1)
         def _pseudo(shape, kind):
@@ -850,6 +1027,8 @@ def parser():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--skip-sha", action="store_true")
+    p.add_argument("--strict-v2", action="store_true", help="enforce v2 replay checks regardless of manifest schema")
+    p.add_argument("--fc-norm", action="store_true", help="normalize each tap segment before projection")
     return p
 
 

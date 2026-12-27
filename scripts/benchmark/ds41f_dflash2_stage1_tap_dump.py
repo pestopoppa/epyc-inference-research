@@ -2,6 +2,7 @@
 """Stage-1 DS41F-1214 DFlash tap-dump runner (S=1, T=exact dynamic unpadded, ~35 GB target)."""
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import hashlib
 import json
@@ -18,18 +19,34 @@ from pathlib import Path
 
 import numpy as np
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+for _p in (REPO_ROOT / "scripts" / "colab_prep", REPO_ROOT / "scripts" / "colab_prep" / "ds41f_dflash2"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
 BIN = "/mnt/raid0/llm/tmp/s1_builds/mmid_adaptive_hip/bin/llama-server"
 MODEL = "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf"
 MODEL_DIR = Path(MODEL).parent
-ROOT = Path("/mnt/raid0/llm/tmp/ds41f_dflash2_dump")
-JSONL = ROOT / "onpolicy_ds41f_1214.jsonl"
+LEGACY_ROOT = Path("/mnt/raid0/llm/tmp/ds41f_dflash2_dump")
+DEFAULT_OUT = Path("/mnt/raid0/llm/tmp/ds41f_dflash2_dump_v2")
+_V2_INPUT = DEFAULT_OUT / "v2_onpolicy_ds41f_1214_resp32.jsonl"
+DEFAULT_INPUT = _V2_INPUT if _V2_INPUT.is_file() else LEGACY_ROOT / "onpolicy_ds41f_1214.jsonl"
+ROOT = DEFAULT_OUT
+JSONL = DEFAULT_INPUT
 SHARDS_DIR = ROOT / "shards"
 SELECTED_JSONL = ROOT / "selected_stage1_ds41f_1214.jsonl"
 RECEIPT_JSON = ROOT / "stage1_dump_receipt.json"
 MANIFEST_JSON = ROOT / "manifest.json"
 FROZEN_RECEIPT = ROOT / "frozen_and_tokenizer_receipt.json"
 
-MAX_TOKENS = 1152
+MAX_TOKENS = 2048
+MAX_TOKENS_LIMIT = 4096
+MIN_ASSISTANT_TOKENS = 32
+BOS_KEEP = 16
+LEAK_WINDOW = 7
+CHAT_TEMPLATE_FILE = Path("/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja")
+TAP_LAYERS = (4, 13, 21, 30, 39)
+HOLDOUT_JSON = Path("/mnt/raid0/llm/tmp/dm_lora_v4_counterfactual/summary.json")
 MIN_TOKENS = 48
 HARD_CAP_BYTES = 41 * 1024**3  # 41 GiB (< 42 GB hard cap)
 PORT = 18332
@@ -78,6 +95,122 @@ def select_sequences() -> list[dict]:
     return selected
 
 
+def pack_turn_preserving_response(prompt_ids, assistant_ids, max_tokens=2048, min_assistant_tokens=32, bos_keep=16):
+    """Never truncate the assistant; trim the middle of the prompt (keep BOS/head and tail incl. Assistant boundary)."""
+    prompt_ids, assistant_ids = list(prompt_ids), list(assistant_ids)
+    if len(assistant_ids) < min_assistant_tokens:
+        return None
+    over = len(prompt_ids) + len(assistant_ids) - max_tokens
+    if over <= 0:
+        return prompt_ids, assistant_ids
+    keep = max_tokens - len(assistant_ids)
+    if keep < 2:
+        return None
+    head = min(bos_keep, keep // 2)
+    tail = keep - head
+    return prompt_ids[:head] + prompt_ids[len(prompt_ids) - tail:], assistant_ids
+
+
+def apply_v2_shard_contract(shard_path, assistant_start_idx, *, tap_contract, split, family_id, block_size=8):
+    """Rewrite loss_mask in-place to assistant-only and return the manifest v2 shard entry."""
+    import struct
+    import torchspec_replay_contract as trc
+    path = Path(shard_path)
+    raw = path.read_bytes()
+    (hlen,) = struct.unpack("<Q", raw[:8])
+    hdr = json.loads(raw[8:8 + hlen])
+    base = 8 + hlen
+    shp = hdr["tap_hidden_states"]["shape"]
+    n_seq, T = int(shp[0]), int(shp[1])
+    if n_seq != 1:
+        raise ValueError("apply_v2_shard_contract expects S=1 shards")
+    if not 0 < assistant_start_idx < T - 1:
+        raise ValueError("assistant_start_idx out of range")
+    a, b = hdr["loss_mask"]["data_offsets"]
+    mask = np.zeros((1, T), dtype=np.uint8)
+    mask[0, assistant_start_idx:T - 1] = 1
+    n_sup = int(mask.sum())
+    assert n_sup >= block_size, f"only {n_sup} supervised tokens (< block_size {block_size})"
+    assert b - a == mask.nbytes
+    buf = bytearray(raw)
+    buf[base + a:base + b] = mask.tobytes()
+    packed = trc.encode_packed_loss_mask(mask[0].tolist())
+    tmp = path.with_suffix(".safetensors.tmp")
+    tmp.write_bytes(bytes(buf))
+    os.replace(tmp, path)
+    return {
+        "file": f"shards/{path.name}", "n_seq": n_seq, "seq_len": T, "bytes": len(buf),
+        "sha256": hashlib.sha256(buf).hexdigest(), "crc32c": trc.crc32c(bytes(buf)),
+        "assistant_start_idx": int(assistant_start_idx), "assistant_tokens": n_sup,
+        "packed_loss_mask": packed, "family_id": family_id, "split": split,
+    }
+
+
+def check_token_window_leakage(train_token_seqs, val_token_seqs, window=7, train_masks=None, val_masks=None):
+    import harvest_onpolicy_ds41f_1214 as h
+    return h.check_token_window_leakage(train_token_seqs, val_token_seqs, window, train_masks, val_masks)
+
+
+def build_tap_contract(fc_norm=False, hidden=5120, tap_layers=TAP_LAYERS):
+    import torchspec_replay_contract as trc
+    contract = trc.validate_tap_contract(
+        tuple(tap_layers), hidden, bool(fc_norm), "prefix", concatenated_width=len(tap_layers) * hidden)
+    return contract, trc.resolve_incremental_proj(bool(fc_norm))
+
+
+def load_rows(jsonl, holdout_json=None, val_fraction=0.10, max_seqs=None):
+    """Offline selection: dedup by prompt family, drop T4 holdout, assign zero-leak splits."""
+    import harvest_onpolicy_ds41f_1214 as h
+    rows = [json.loads(line) for line in Path(jsonl).open()]
+    if max_seqs:
+        rows = rows[:max_seqs]
+    for r in rows:
+        if not r.get("prompt_prefix_text") or not r.get("assistant_text"):
+            pre, asst, full = h.render_ds41f_v2_turn(r["prompt"], r["response"], template_path=CHAT_TEMPLATE_FILE)
+            r.update(prompt_prefix_text=pre, assistant_text=asst, text=full)
+        r["family_id"] = h.canonical_prompt_family_id(r["prompt"])
+    holdout = []
+    if holdout_json and Path(holdout_json).is_file():
+        holdout = json.loads(Path(holdout_json).read_text())
+        if isinstance(holdout, dict):  # e.g. dm_lora_v4_counterfactual/summary.json
+            holdout = holdout.get("t4_holdout_qids") or holdout.get("t4_holdout_ids") or []
+    rows = h.filter_holdout_exclusions(rows, holdout)
+    rows = h.deduplicate_by_prompt_family(rows, max_per_family=1)
+    return h.assign_family_splits(rows, val_fraction=val_fraction, seed=SEED, leak_window=LEAK_WINDOW)
+
+
+def plan_manifest(rows, args):
+    contract, inc = build_tap_contract(args.fc_norm)
+    split = {k: sum(1 for r in rows if r["split"] == k) for k in ("train", "val")}
+    return {
+        "schema": "ds41f-dflash2-tapdump/2", "plan_only": True, "max_tokens_cap": args.max_tokens,
+        "tap_contract": {"tap_layers": list(contract.tap_layers), "target_hidden_size": contract.target_hidden_size,
+                         "fc_norm": contract.fc_norm, "aux_hidden_stream": contract.aux_hidden_stream,
+                         "concatenated_width": contract.concatenated_width, "incremental_proj": inc},
+        "chat_template": {"file": str(args.chat_template_file), "name": "deepseek-v41-flash-epyc-v2"},
+        "split_summary": {**split, "families": len({r["family_id"] for r in rows})},
+        "leak_check": {"window": LEAK_WINDOW, "zero_leaks": True},
+        "planned_ids": [r["id"] for r in rows],
+    }
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--chat-template-file", type=Path, default=CHAT_TEMPLATE_FILE)
+    ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
+    ap.add_argument("--fc-norm", action="store_true", default=False)
+    ap.add_argument("--holdout-json", type=Path, default=HOLDOUT_JSON)
+    ap.add_argument("--input-jsonl", type=Path, default=DEFAULT_INPUT)
+    ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--max-seqs", type=int, default=2000)
+    ap.add_argument("--val-fraction", type=float, default=0.10)
+    ap.add_argument("--plan-only", action="store_true", help="offline selection/split/manifest plan; no GPU/server")
+    args = ap.parse_args(argv)
+    if not 1 <= args.max_tokens <= MAX_TOKENS_LIMIT:
+        ap.error(f"--max-tokens must be in [1, {MAX_TOKENS_LIMIT}]")
+    return args
+
+
 def cpu_gpu_temps() -> tuple[float, float]:
     cpu_max = 0.0
     gpu_max = 0.0
@@ -118,14 +251,35 @@ def sha256_file(p: Path) -> str:
             h.update(b)
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    args = parse_args(argv)
+    global ROOT, JSONL, SHARDS_DIR, SELECTED_JSONL, RECEIPT_JSON, MANIFEST_JSON, FROZEN_RECEIPT
+    ROOT, JSONL = args.out_dir, args.input_jsonl
+    SHARDS_DIR, SELECTED_JSONL = ROOT / "shards", ROOT / "selected_stage1_ds41f_1214.jsonl"
+    RECEIPT_JSON, MANIFEST_JSON = ROOT / "stage1_dump_receipt.json", ROOT / "manifest.json"
+    FROZEN_RECEIPT = ROOT / "frozen_and_tokenizer_receipt.json"
+    tap_contract, incremental_proj = build_tap_contract(args.fc_norm)
+    if args.plan_only:
+        rows = load_rows(JSONL, args.holdout_json, args.val_fraction, args.max_seqs)
+        plan = plan_manifest(rows, args)
+        ROOT.mkdir(parents=True, exist_ok=True)
+        (ROOT / "stage1_v2_plan.json").write_text(json.dumps(plan, indent=2))
+        ss = plan["split_summary"]
+        print(f"[PLAN] rows={len(rows)} train={ss['train']} val={ss['val']} families={ss['families']} "
+              f"leak_window={LEAK_WINDOW} zero_leaks=True -> {ROOT / 'stage1_v2_plan.json'}")
+        return 0
     # Clean smoke dirs and stale shards
     for stale in (ROOT / "smoke_shards", ROOT / "smoke_batch_test", SHARDS_DIR):
         if stale.exists():
             shutil.rmtree(stale)
     SHARDS_DIR.mkdir(parents=True, exist_ok=True)
 
-    selected = select_sequences()
+    selected = select_sequences()[:args.max_seqs]
+    split_rows = {r['id']: r for r in load_rows(SELECTED_JSONL, args.holdout_json, args.val_fraction)}
+    selected = [split_rows[r['id']] for r in selected if r['id'] in split_rows]
+    meta_by_id = {r['id']: r for r in selected}
+    # shard -> (assistant_start_idx, family_id, split), keyed by dispatch order (S=1 shards)
+    pending: dict[int, dict] = {}
 
     # 15/40 MoE layers across BOTH MI210s (7 ROCm0 + 8 ROCm1) + all 40 non-expert on GPU; 25 MoE + engram on CPU
     ot_rules = [
@@ -150,7 +304,8 @@ def main() -> int:
         "-ot", ",".join(ot_rules),
         "-c", "8192", "-np", str(WORKERS), "-b", "4096", "-ub", "2048",
         "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--kv-unified", "--no-warmup",
-        "--no-jinja", "--chat-template", "chatml", "--no-context-shift",
+        *(["--jinja", "--chat-template-file", str(args.chat_template_file)] if args.chat_template_file.is_file()
+          else ["--no-jinja"]), "--no-context-shift",
         "-t", "48", "-tb", "48", "--host", "127.0.0.1", "--port", str(PORT),
     ]
     t_load0 = time.monotonic()
@@ -177,14 +332,20 @@ def main() -> int:
             if state["stop_cap"]:
                 return
         # Tokenize and cap cleanly at MAX_TOKENS without splitting UTF-8
-        tok_resp = post_json("/tokenize", {"content": item["text"], "add_special": True})
-        toks = tok_resp.get("tokens") or []
-        if len(toks) < 32:
+        # Native control tokens are parsed as special; BOS is already in prompt_prefix_text.
+        p_ids = post_json("/tokenize", {"content": item["prompt_prefix_text"], "add_special": False,
+                                        "parse_special": True}).get("tokens") or []
+        a_ids = post_json("/tokenize", {"content": item["assistant_text"], "add_special": False,
+                                        "parse_special": True}).get("tokens") or []
+        packed = pack_turn_preserving_response(p_ids, a_ids, args.max_tokens, MIN_ASSISTANT_TOKENS, BOS_KEEP)
+        if packed is None:
             with stats_lock:
                 state["skipped"] += 1
             return
-        if len(toks) > MAX_TOKENS:
-            toks = toks[:MAX_TOKENS]
+        p_ids, a_ids = packed
+        toks = p_ids + a_ids
+        with stats_lock:
+            pending[idx] = {"assistant_start_idx": len(p_ids), "tokens": toks, "id": item["id"]}
 
         # Enforce hard byte cap before dispatching
         proj_bytes = len(toks) * 51200 + 65536
@@ -266,7 +427,7 @@ def main() -> int:
             proc.wait()
 
     # Validate every dumped shard, drop startup dummy shards (T < 32), and build manifest.json
-    sys.path.insert(0, "/mnt/raid0/llm/tmp/s4_wave5_ds41f_dflash2_stage")
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "colab_prep" / "ds41f_dflash2"))
     from run_colab_ds41f_dflash2_drafter import Cfg, st_header, st_read, validate_dump
 
     assert not list(SHARDS_DIR.glob("*.tmp")), "Found leftover .tmp shard files!"
@@ -276,6 +437,8 @@ def main() -> int:
     total_bytes = 0
     total_tokens = 0
     tap_rms_samples = []
+    seq_tok = {"train": [], "val": []}
+    seq_msk = {"train": [], "val": []}
 
     for sp in raw_shards:
         hdr, _ = st_header(sp)
@@ -289,33 +452,46 @@ def main() -> int:
         data = st_read(sp)
         ids = np.frombuffer(data["input_ids"][2], dtype=np.int32).reshape(n_seq, seq_len)
         tgt = np.frombuffer(data["target_ids"][2], dtype=np.int32).reshape(n_seq, seq_len)
-        msk = np.frombuffer(data["loss_mask"][2], dtype=np.uint8).reshape(n_seq, seq_len)
         assert (tgt[:, :-1] == ids[:, 1:]).all() and (tgt[:, -1] == -1).all(), f"shift mismatch in {sp.name}"
-        assert (msk[:, :-1] == 1).all() and (msk[:, -1] == 0).all(), f"mask mismatch in {sp.name}"
+        by_tokens = {hashlib.sha1(np.asarray(v["tokens"], dtype=np.int32).tobytes()).hexdigest(): v for v in pending.values()}
+        meta = by_tokens.get(hashlib.sha1(ids[0].tobytes()).hexdigest())
+        if meta is None:
+            raise RuntimeError(f"shard {sp.name} does not match any dispatched sequence")
+        row = meta_by_id[meta["id"]]
+        entry = apply_v2_shard_contract(
+            sp, meta["assistant_start_idx"], tap_contract=tap_contract, split=row["split"],
+            family_id=row["family_id"], block_size=8)
+        seq_tok[row["split"]].append(ids[0].tolist())
+        seq_msk[row["split"]].append(
+            [int(entry["assistant_start_idx"] <= i < seq_len - 1) for i in range(seq_len)])
         u16 = np.frombuffer(data["tap_hidden_states"][2], dtype=np.uint16).reshape(shp)
         f32 = (u16.astype(np.uint32) << 16).view(np.float32)
         assert np.isfinite(f32).all(), f"non-finite tap values in {sp.name}"
         if len(tap_rms_samples) < 8:
             tap_rms_samples.append([round(float(np.sqrt(np.mean(f32[:, :, k, :] ** 2))), 4) for k in range(shp[2])])
-        sz = sp.stat().st_size
-        total_bytes += sz
+        total_bytes += entry["bytes"]
         total_tokens += seq_len * n_seq
-        kept.append({
-            "file": f"shards/{sp.name}",
-            "n_seq": n_seq,
-            "seq_len": seq_len,
-            "bytes": sz,
-            "sha256": sha256_file(sp),
-        })
+        kept.append(entry)
 
     # Deterministically shuffle shard order in manifest so tail val_frac is a representative T4+eval mix
     rng_m = random.Random(SEED)
     rng_m.shuffle(kept)
+    # val shards last so the tail val_frac is exactly the family-disjoint val split
+    kept.sort(key=lambda e: e["split"] == "val")
+    leaks = check_token_window_leakage(
+        seq_tok["train"], seq_tok["val"], LEAK_WINDOW, seq_msk["train"], seq_msk["val"])
+    assert not leaks, f"{len(leaks)} verbatim {LEAK_WINDOW}-token windows leak train->val"
 
     frozen_meta = json.loads(FROZEN_RECEIPT.read_text())
     gguf_shards = sorted(MODEL_DIR.glob("DeepSeek-V4.1-Flash-1214-AD-MXFP4-*.gguf"))
     manifest = {
-        "schema": "ds41f-dflash2-tapdump/1",
+        "schema": "ds41f-dflash2-tapdump/2",
+        "tap_contract": {"tap_layers": list(tap_contract.tap_layers), "target_hidden_size": tap_contract.target_hidden_size,
+                         "fc_norm": tap_contract.fc_norm, "aux_hidden_stream": tap_contract.aux_hidden_stream,
+                         "concatenated_width": tap_contract.concatenated_width, "incremental_proj": incremental_proj},
+        "chat_template": {"file": str(args.chat_template_file), "name": "deepseek-v41-flash-epyc-v2"},
+        "split_summary": {k: len(v) for k, v in seq_tok.items()},
+        "leak_check": {"window": LEAK_WINDOW, "zero_leaks": True},
         "n_embd": 5120,
         "n_vocab": 129280,
         "tap_layers": [4, 13, 21, 30, 39],
@@ -324,7 +500,7 @@ def main() -> int:
         "mask_token_id": 128799,
         "synthetic": False,
         "dynamic_unpadded_s1": True,
-        "max_tokens_cap": MAX_TOKENS,
+        "max_tokens_cap": args.max_tokens,
         "total_sequences": len(kept),
         "total_tokens": total_tokens,
         "total_shard_bytes": total_bytes,
@@ -351,7 +527,7 @@ def main() -> int:
         "binary": "v14@3be46ad2a + v14_ds41f_dflash_tap_dump.patch",
         "hardware": "2x MI210 (15/40 MoE + 40/40 non-expert) + 48T EPYC 9655 Nodes 2+3 (48-95 --interleave=2,3)",
         "kfd_vram_gib": vrams,
-        "config": {"np": WORKERS, "b": 4096, "ub": 2048, "max_tokens": MAX_TOKENS, "ggml_cuda_no_pinned": 1},
+        "config": {"np": WORKERS, "b": 4096, "ub": 2048, "max_tokens": args.max_tokens, "ggml_cuda_no_pinned": 1},
         "sequences_dumped": len(kept),
         "sequences_skipped": state["skipped"],
         "startup_dummy_dropped": dropped,

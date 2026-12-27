@@ -3,7 +3,9 @@
 the outputs to /content/ds41f_dflash2_out.tar.gz (tmp + os.replace, so a partial tar is never visible)."""
 from __future__ import annotations
 
+import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -15,6 +17,20 @@ HERE = Path(__file__).resolve().parent
 OUT_DIR = Path(os.environ.get("DS41F_OUT_DIR", "/content/ds41f_dflash2_out"))
 TARBALL = Path(os.environ.get("DS41F_TARBALL", "/content/ds41f_dflash2_out.tar.gz"))
 HEARTBEAT_S = float(os.environ.get("DS41F_HEARTBEAT_S", "20"))
+TRAINER = "run_colab_ds41f_dflash2_drafter.py"
+REPLAY_CONTRACT = "torchspec_replay_contract.py"
+
+
+def stage_bundle(stage_dir: Path) -> None:
+    """Prepare a flat directory for upload to Colab."""
+    contract = HERE / REPLAY_CONTRACT
+    if not contract.is_file():
+        contract = HERE.parent / REPLAY_CONTRACT
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    for source in (contract, HERE / TRAINER, Path(__file__).resolve()):
+        destination = stage_dir / source.name
+        if source.resolve() != destination.resolve():
+            shutil.copy2(source, destination)
 
 
 def pack(out_dir: Path | None = None, tarball: Path | None = None) -> Path:
@@ -30,8 +46,15 @@ def pack(out_dir: Path | None = None, tarball: Path | None = None) -> Path:
 
 
 def main(argv=None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
-    cmd = [sys.executable, "-u", str(HERE / "run_colab_ds41f_dflash2_drafter.py"), "--out-dir", str(OUT_DIR), *args]
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--stage-dir", type=Path)
+    options, args = parser.parse_known_args(argv)
+    if options.stage_dir is not None:
+        if args:
+            parser.error("--stage-dir only prepares the upload bundle")
+        stage_bundle(options.stage_dir)
+        return 0
+    cmd = [sys.executable, "-u", str(HERE / TRAINER), "--out-dir", str(OUT_DIR), *args]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     t0, stop = time.time(), threading.Event()
 

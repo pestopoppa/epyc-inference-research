@@ -1,0 +1,59 @@
+{
+  "date_utc": "2026-12-27",
+  "sources": {
+    "dec25_harvest_rows": 2351,
+    "dec27_fresh_8074_tap_rows": 346,
+    "merged_exact_dedup_rows": 2274,
+    "t4_holdout_qids_checked": 60,
+    "excluded_t4_holdout_rows": 0
+  },
+  "dedup_summary": {
+    "strict_1_per_family_all": {
+      "total": 817,
+      "train": 735,
+      "val": 82,
+      "train_families": 735,
+      "val_families": 82,
+      "shared_families": 0,
+      "est_total_tokens": 893249,
+      "est_assistant_tokens_total": 221748,
+      "est_assistant_tokens_p50": 158,
+      "est_assistant_tokens_mean": 271.4
+    },
+    "strict_1_per_family_resp_ge_32tok": {
+      "total": 704,
+      "train": 634,
+      "val": 70,
+      "train_families": 634,
+      "val_families": 70,
+      "shared_families": 0,
+      "est_total_tokens": 779088,
+      "est_assistant_tokens_total": 220580,
+      "est_assistant_tokens_p50": 196,
+      "est_assistant_tokens_mean": 313.3
+    }
+  },
+  "additional_harvest_gap": {
+    "target_min_diverse_seqs": 2000,
+    "target_ideal_diverse_seqs": 5000,
+    "ready_on_disk_unique_families_all": 817,
+    "ready_on_disk_unique_families_resp32": 704,
+    "needed_for_2000_unique_families_resp32": 1296,
+    "needed_for_5000_unique_families_resp32": 4296
+  },
+  "estimates": {
+    "stage1b_measured_v1_prefill_tps": 146.68,
+    "stage1b_ready_on_disk_est_tokens": 779088,
+    "stage1b_ready_on_disk_est_wall_min": 88.5,
+    "stage1b_2000_seqs_est_tokens": 2213318,
+    "stage1b_2000_seqs_est_wall_min": 251.5,
+    "stage2_colab_g4_blackwell_cu_per_hr": 5.9,
+    "stage2_colab_g4_est_wall_hr_12k_to_16k_steps": "1.2-1.8h",
+    "stage2_colab_g4_est_cu": "7.1-10.6 CU (capped <=15 CU)"
+  },
+  "outputs": {
+    "v2_onpolicy_jsonl": "/mnt/raid0/llm/tmp/ds41f_dflash2_dump_v2/v2_onpolicy_ds41f_1214.jsonl",
+    "v2_onpolicy_resp32_jsonl": "/mnt/raid0/llm/tmp/ds41f_dflash2_dump_v2/v2_onpolicy_ds41f_1214_resp32.jsonl"
+  },
+  "template": "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja"
+}

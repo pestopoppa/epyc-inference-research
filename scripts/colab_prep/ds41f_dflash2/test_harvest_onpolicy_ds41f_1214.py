@@ -177,7 +177,9 @@ def test_rotated_log_batch_provenance_and_exact_token_counts(tmp_path):
 
     accepted, report = harvest_rows(root, output, tokenizer=Tokenizer(), tokenizer_note="test tokenizer")
     assert [row["prompt"] for row in accepted] == ["Prompt"]
-    assert accepted[0]["exact_tokens"] == report["total_exact_tokens"] == 4
+    # Native DeepSeek control-token rendering (no literal "User:/Assistant:" and no whitespace
+    # separators) means the whitespace-splitting test tokenizer sees a single token.
+    assert accepted[0]["exact_tokens"] == report["total_exact_tokens"] == 1
     assert report["mixed_sources_rejections"] == {"1017": 1, "ambiguous": 1, "synthetic": 1}
 
 
