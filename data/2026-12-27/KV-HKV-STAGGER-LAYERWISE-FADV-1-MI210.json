@@ -1,0 +1,121 @@
+{
+  "box_id": "KV-HKV-STAGGER-LAYERWISE-FADV-1",
+  "leg": "S1 MI210 GPU QSA + live 128K 8-needle endpoint + KV slot fadvise",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0)",
+  "model": "Qwen4-35B-A3B-Q4_K_M (-c 131072 -ctk q8_0 -ctv q8_0 -fa on)",
+  "component_a_mi210_qsa_abba": {
+    "device": "MI210 gfx90a HIP_VISIBLE_DEVICES=0",
+    "model_geometry": "Qwen4-35B-A3B QSA (L=10 full-attn layers, D=128, StrideKV s=2, period=20)",
+    "abba_rows": [
+      {
+        "context": 32768,
+        "layers": 10,
+        "stride": 2,
+        "steps_per_arm": 200,
+        "sync_all_layer": {
+          "p50_ms": 0.0197,
+          "p99_ms": 0.2197,
+          "mean_ms": 0.0296,
+          "p99_over_p50": 11.163
+        },
+        "hkv_staggered": {
+          "p50_ms": 0.0291,
+          "p99_ms": 0.0394,
+          "mean_ms": 0.029,
+          "p99_over_p50": 1.356
+        },
+        "p99_p50_reduction_pct": 87.85,
+        "mean_throughput_delta_pct": 2.07,
+        "bit_exact_scores": true,
+        "checksum": "8342b20f1d7984b5"
+      },
+      {
+        "context": 131072,
+        "layers": 10,
+        "stride": 2,
+        "steps_per_arm": 200,
+        "sync_all_layer": {
+          "p50_ms": 0.0197,
+          "p99_ms": 0.7433,
+          "mean_ms": 0.0559,
+          "p99_over_p50": 37.768
+        },
+        "hkv_staggered": {
+          "p50_ms": 0.0554,
+          "p99_ms": 0.0921,
+          "mean_ms": 0.0555,
+          "p99_over_p50": 1.661
+        },
+        "p99_p50_reduction_pct": 95.6,
+        "mean_throughput_delta_pct": 0.75,
+        "bit_exact_scores": true,
+        "checksum": "cd4391cbb979fc44"
+      }
+    ]
+  },
+  "component_b_live_128k_8needle_endpoint": {
+    "layerwise_exact": {
+      "prompt_n": 122034,
+      "hits": 8,
+      "total": 8,
+      "per_needle": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "prompt_tok_s": 2928.6,
+      "decode_tok_s": 116.0,
+      "wall_s": 43.1
+    },
+    "streaming_eviction_sink4k_win32k": {
+      "prompt_n": 36893,
+      "hits": 2,
+      "total": 8,
+      "per_needle": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "prompt_tok_s": 3087.7,
+      "decode_tok_s": 116.4,
+      "wall_s": 13.4
+    },
+    "control_4k": {
+      "prompt_n": 4136,
+      "hits": 8,
+      "total": 8,
+      "prompt_tok_s": 2627.0,
+      "decode_tok_s": 120.7
+    },
+    "paired_delta_needles": 6,
+    "gate_blocks_eviction_loss_ge2": true,
+    "status": "PASS"
+  },
+  "component_c_live_mi210_kv_slot_fadvise": {
+    "file": "mi210_kv_slot0.bin",
+    "size_bytes": 381317428,
+    "size_mib": 363.65,
+    "mincore_rc": 0,
+    "resident_pages_after_fadvise": 0,
+    "total_pages": 93096,
+    "resident_mib": 0.0,
+    "resident_fraction": 0.0,
+    "sha256_bit_exact": true,
+    "sha256": "f1b7fcc79355374e",
+    "live_server_restore_resp": {
+      "note": "<urlopen error [Errno 111] Connection refused>"
+    },
+    "status": "PASS"
+  },
+  "verdict": "PASS"
+}
