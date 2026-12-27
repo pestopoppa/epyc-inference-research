@@ -1,0 +1,86 @@
+{
+  "task": "V141-SEMANTIC-INT4-PAGEMEAN",
+  "status": "PASS",
+  "base": "3be46ad2a",
+  "branch": "experimental/v14.1-semantic-int4-pagemean-20261227",
+  "gpu_execution": false,
+  "build_prefix": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 16-17",
+  "reference": "EIR@d8f16d990 Screen 2",
+  "verification_scope": "Synthetic CPU checks and static gfx90a resources. No runtime KV dispatch integration or model replay.",
+  "codec": {
+    "dimension": 256,
+    "page_size": 16,
+    "full_page_payload_bytes_per_row": {
+      "grp4_int4": 168,
+      "q4_0_pagemean": 176
+    },
+    "semantic_assignment": {
+      "method": "online cosine similarity to open page sums",
+      "maximum_open_pages": 8,
+      "new_page_similarity_threshold": 0.8
+    },
+    "environment": {
+      "key": "GGML_KV_SEMANTIC_INT4_PAGEMEAN",
+      "default_on": false
+    }
+  },
+  "cpu": {
+    "status": "PASS",
+    "tests": {
+      "test-kv-semantic-int4-pagemean": "PASS",
+      "test-lever-registry": "PASS"
+    },
+    "synthetic_layers_passing": 16,
+    "formats_and_bases": "Both codecs, with and without WHT",
+    "quality": "Lower residual relative L2 and attention KLD than equal-byte chronological pages and plain Q4_0 in every synthetic layer",
+    "factored_dot_absolute_tolerance": 1e-05,
+    "KVQ-CAUSAL-LEAK-GATE-1": {
+      "status": "PASS",
+      "inclusive_cutoff": 100,
+      "payload_bitwise_delta": 0
+    },
+    "log": "/tmp/w3_sem_int4_gate/ctest.log"
+  },
+  "gfx90a_compile_only": {
+    "status": "PASS",
+    "object": "/tmp/w3_sem_int4_gate/sem_int4_probe.o",
+    "resources_json": "/tmp/w3_sem_int4_gate/resources.json",
+    "kernels": {
+      "grp4_int4": {
+        "vgpr_count": 26,
+        "sgpr_count": 16,
+        "agpr_count": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "scratch_size": 0,
+        "lds_bytes": 0,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 8
+      },
+      "q4_0_pagemean": {
+        "vgpr_count": 28,
+        "sgpr_count": 16,
+        "agpr_count": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "scratch_size": 0,
+        "lds_bytes": 0,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 8
+      }
+    }
+  },
+  "wave64_ballot_check": {
+    "exit_code": 0,
+    "violations": 0
+  },
+  "lever_sprawl_lint": {
+    "exit_code": 0,
+    "diff": "/tmp/w3_sem_int4_gate/diff.patch"
+  },
+  "date": "2026-12-27",
+  "commit_sha": "f361ea9d741a255ee74708c170a7ff85eedfd9fa",
+  "handoff": "handoffs/active/kv-cache-program.md:1185",
+  "handoff_box_status": "OPEN_FOR_LIVE_MI210_BENCH",
+  "registry_count": 359
+}
