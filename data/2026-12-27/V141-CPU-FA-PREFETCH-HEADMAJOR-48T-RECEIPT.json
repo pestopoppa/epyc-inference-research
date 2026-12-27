@@ -1,0 +1,59 @@
+{
+  "box": "V141-CPU-FA-PREFETCH-HEADMAJOR",
+  "branch": "fork/experimental/v14.1-cpu-fa-prefetch-headmajor-20261227@d51ac8958",
+  "base": "v14@3be46ad2a",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 59.88,
+    "post": 57.62
+  },
+  "wall_s": 423.840581,
+  "unit_test_output": "bit-exact checks: 2160, mismatches: 0",
+  "llama_bench_q8_0_kv": {
+    "d16384_tg16": {
+      "pf_0_samples": [
+        35.297115,
+        38.338727
+      ],
+      "pf_1_samples": [
+        37.531375,
+        35.874559
+      ],
+      "pf_0_median_ts": 36.817921,
+      "pf_1_median_ts": 36.702967,
+      "delta_pct": -0.312223
+    },
+    "d32768_tg16": {
+      "pf_0_samples": [
+        35.13263,
+        34.746151
+      ],
+      "pf_1_samples": [
+        36.080433,
+        33.464441
+      ],
+      "pf_0_median_ts": 34.939391,
+      "pf_1_median_ts": 34.772437,
+      "delta_pct": -0.477837
+    }
+  },
+  "served_d16k": {
+    "pf_0": {
+      "content": "\n\n<think>\n\n</think>\n\nThe input provided consists of a repetitive string of identical phrases describing a \"Detailed kernel telemetry log entry for sliding-window and Q8_0",
+      "prompt_n": 16384,
+      "prompt_per_second": 810.773188,
+      "predicted_n": 32,
+      "predicted_per_second": 39.256867
+    },
+    "pf_1": {
+      "content": "\n\n<think>\n\n</think>\n\nThe input provided consists of a repetitive string of identical phrases describing a \"Detailed kernel telemetry log entry for sliding-window and Q8_0",
+      "prompt_n": 16384,
+      "prompt_per_second": 802.150099,
+      "predicted_n": 32,
+      "predicted_per_second": 40.040792
+    },
+    "greedy_exact_match": true,
+    "decode_delta_pct": 1.996912
+  },
+  "verdict": "GO"
+}
