@@ -403,18 +403,19 @@ def run_training(args, cfg, data, plan):
             auxiliary.load_state_dict(torch.load(
                 Path(checkpoint) / "jepa_aux.pt", map_location="cpu", weights_only=True,
             ))
-        warmup = ({"warmup_ratio": 0.05}
-                  if "warmup_ratio" in inspect.signature(TrainingArguments.__init__).parameters
-                  else {"warmup_steps": 0.05})
+        ta_params = inspect.signature(TrainingArguments.__init__).parameters
+        extra_ta = {"warmup_ratio": 0.05} if "warmup_ratio" in ta_params else {"warmup_steps": 0.05}
+        if "group_by_length" in ta_params:
+            extra_ta["group_by_length"] = True
         settings = TrainingArguments(
             output_dir=str(checkpoint_dir), num_train_epochs=args.epochs,
             learning_rate=args.lr, per_device_train_batch_size=args.batch_size,
-            gradient_accumulation_steps=args.grad_accum, group_by_length=True,
+            gradient_accumulation_steps=args.grad_accum,
             lr_scheduler_type="cosine", seed=plan["seed"], data_seed=plan["seed"],
             save_strategy="no", save_total_limit=cc.KEEP_GENERATIONS, logging_steps=50,
             report_to="none", max_steps=args.max_steps, bf16=True, remove_unused_columns=False,
             gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
-            **warmup,
+            **extra_ta,
         )
         callback = CheckpointCallback(auxiliary)
         trainer = MaskedLMTrainer(
