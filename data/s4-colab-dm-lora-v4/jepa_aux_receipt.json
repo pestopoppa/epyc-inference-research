@@ -1,0 +1,50 @@
+{
+  "passed": false,
+  "collapsed": true,
+  "views": {
+    "context": {
+      "samples": 437,
+      "effective_rank": 221.981542592801,
+      "min_feature_std": 0.14232893424871804,
+      "centered_rms": 0.438831620685684,
+      "top_singular_ratio": 0.035530362178383075,
+      "effective_rank_ratio": 0.5091319784238555,
+      "collapsed": false
+    },
+    "answer": {
+      "samples": 437,
+      "effective_rank": 3.513260999424261,
+      "min_feature_std": 0.06530539992992859,
+      "centered_rms": 1.264434816824839,
+      "top_singular_ratio": 0.5526986039965688,
+      "effective_rank_ratio": 0.008057938072073993,
+      "collapsed": false
+    },
+    "predictor": {
+      "samples": 437,
+      "effective_rank": 34.805344916166824,
+      "min_feature_std": 0.057614027882298274,
+      "centered_rms": 0.4566577174782638,
+      "top_singular_ratio": 0.28854077226868097,
+      "effective_rank_ratio": 0.07982877274350189,
+      "collapsed": true
+    }
+  },
+  "ppl_ok": true,
+  "reasons": [
+    "predictor failed rank or collapse checks"
+  ],
+  "base_ppl": 18.799001647109126,
+  "candidate_ppl": 18.60806095624904,
+  "config": {
+    "enabled": true,
+    "jepa_aux_lambda": 0.25,
+    "jepa_ema_decay": 0.996,
+    "max_ppl_regression_ratio": 1.05,
+    "min_effective_rank": 4.0,
+    "min_feature_std": 0.001,
+    "proof_adapter_sha256": "168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d",
+    "discrete_answer_labels": true
+  },
+  "wikitext2_tokens": 65000
+}

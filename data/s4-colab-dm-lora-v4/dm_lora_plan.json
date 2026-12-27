@@ -1,0 +1,100 @@
+{
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "dataset_sha256": {
+    "summary.json": "73d78abe9f29e8a583a0b13c2e6e56966ce6d1ab5a7f8debeeff30a26477b14a",
+    "dm_counterfactual_v4_dropin_train.jsonl": "1e3228cd2477c83286257a448a4fe70f49f4f2d7f52fe061b2126ddb51b11e12",
+    "dm_counterfactual_v4_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1"
+  },
+  "adapters": {
+    "v4_jepa_aux": {
+      "adapter_dir": "/content/dm_v4_out/v4_jepa_aux",
+      "gguf": "/content/dm_v4_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+      "config": {
+        "r": 16,
+        "lora_alpha": 32,
+        "lora_dropout": 0.05,
+        "bias": "none",
+        "task_type": "CAUSAL_LM",
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      },
+      "export_command": [
+        "/usr/bin/python3",
+        "/content/work/dm_v4/llama.cpp/convert_lora_to_gguf.py",
+        "/content/dm_v4_out/v4_jepa_aux",
+        "--outfile",
+        "/content/dm_v4_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+        "--outtype",
+        "f16"
+      ]
+    },
+    "v4_plain_sft": {
+      "adapter_dir": "/content/dm_v4_out/v4_plain_sft",
+      "gguf": "/content/dm_v4_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+      "config": {
+        "r": 16,
+        "lora_alpha": 32,
+        "lora_dropout": 0.05,
+        "bias": "none",
+        "task_type": "CAUSAL_LM",
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      },
+      "export_command": [
+        "/usr/bin/python3",
+        "/content/work/dm_v4/llama.cpp/convert_lora_to_gguf.py",
+        "/content/dm_v4_out/v4_plain_sft",
+        "--outfile",
+        "/content/dm_v4_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+        "--outtype",
+        "f16"
+      ]
+    }
+  },
+  "holdout_splits": [
+    "val"
+  ],
+  "seed": 42,
+  "epochs": 3,
+  "max_steps": -1,
+  "learning_rate": 0.0002,
+  "batch_size": 8,
+  "grad_accum": 1,
+  "group_by_length": true,
+  "jepa_aux": {
+    "enabled": true,
+    "jepa_aux_lambda": 0.25,
+    "jepa_ema_decay": 0.996,
+    "max_ppl_regression_ratio": 1.05,
+    "min_effective_rank": 4.0,
+    "min_feature_std": 0.001,
+    "proof_adapter_sha256": "168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d",
+    "discrete_answer_labels": true
+  },
+  "max_cu_budget": 2.5,
+  "single_arm": false,
+  "v3_adapter_dir": "/content/work/dm_v4/v3_adapter",
+  "llama_server": [
+    "llama-server",
+    "-m",
+    "KnowLine-4B-Gen5.5.Q8_0.gguf",
+    "--port",
+    "8198",
+    "--lora",
+    "/content/dm_v4_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf"
+  ]
+}

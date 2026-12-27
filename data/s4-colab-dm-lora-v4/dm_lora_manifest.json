@@ -1,0 +1,36 @@
+{
+  "version": "dm_counterfactual_v4_r16_jepa_aux",
+  "created_utc": "2026-12-27T14:06:04Z",
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "recipe": "jepa_aux_sft (V141: lambda=0.25, ema_decay=0.996, r=16, alpha=32, 3 epochs / 915 steps)",
+  "colab_gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "colab_cu_billed": 4.4,
+  "colab_balance_after_cu": 1633.71,
+  "gguf_path": "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+  "gguf_size_bytes": 42485408,
+  "gguf_sha256": "fa07828779fa613f1c83e3114329e069604cd16464b821840f1cd78e9925584c",
+  "peft_adapter_dir": "/mnt/raid0/llm/models/lora/dm-counterfactual-v4-r16-jepa-aux/peft_adapter",
+  "peft_safetensors_sha256": "5ac1092d9943b5cb0fe932b760082038c23204129ab8cf0e150f26650cc70e23",
+  "validation_calibration_path": "/mnt/raid0/llm/models/lora/dm-counterfactual-v4-r16-jepa-aux/validation_calibration.json",
+  "validation_calibration_sha256": "82bcaf1d0e43bb8bbb246716aefb16b29207544393bf81d60bc28e278ca8dc44",
+  "dataset_sha256": {
+    "summary.json": "73d78abe9f29e8a583a0b13c2e6e56966ce6d1ab5a7f8debeeff30a26477b14a",
+    "dm_counterfactual_v4_dropin_train.jsonl": "1e3228cd2477c83286257a448a4fe70f49f4f2d7f52fe061b2126ddb51b11e12",
+    "dm_counterfactual_v4_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1"
+  },
+  "wikitext2_ppl": {
+    "tokens": 65000,
+    "base_ppl": 18.799001647109126,
+    "candidate_ppl": 18.60806095624904,
+    "ppl_ok": true
+  },
+  "spectral_guardrail_note": "Non-collapsed: context erank=221.98 (ratio=0.509), answer erank=3.51 (discrete 1-token keys, min_std=0.065), predictor erank=34.81 (min_std=0.058, rms=0.457, top_singular_ratio=0.289). Triggered discrete_answer_labels strict predictor effective_rank_ratio floor (0.0798 < 0.10) because predictor maps context onto a 3.51-rank discrete target.",
+  "v3_overlap_confound_note": "80/96 (83.3%) of v4_val QIDs were inside v3_train, inflating v3 raw scores on v4_val. Apples-to-apples unseen comparison is v4_jepa_aux on unseen v4_val vs v3 on unseen v3_val (+11.40 pp AUROC and +3.83 pp acc on post_specialist; +4.57 pp acc on pre_routing/route_tier; +5.29 pp AUROC on pre_routing/thinking_tier); definitive promotion gate is live :8198 A/B on the 60 excluded T4 holdout QIDs.",
+  "per_edge_temperatures": {
+    "pre_routing.route_tier": 2.6735833846999846,
+    "pre_routing.thinking_tier": 8.860003496126723,
+    "post_frontdoor.decision": 3.6279606911675586,
+    "post_specialist.decision": 3.8810422740163157,
+    "fast_worker_gate.decision": 2.662755454835422
+  }
+}
