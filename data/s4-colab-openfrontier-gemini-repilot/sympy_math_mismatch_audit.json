@@ -1,0 +1,36 @@
+{
+  "dataset": "aimar00/OpenFrontier-10K",
+  "config": "preferences_clean",
+  "rejected_reason": "math_mismatch",
+  "total_rows": 184,
+  "flipped_equivalent": 70,
+  "flip_rate": 0.3804347826086957,
+  "same_model_flips": 22,
+  "by_method": {
+    "normalized_exact": 67,
+    "sympy_symbolic": 3
+  },
+  "discussion_4_threshold_38_of_184_passed": true,
+  "sample_flipped_ids": [
+    "of10k_pref_clean_000000",
+    "of10k_pref_clean_000073",
+    "of10k_pref_clean_000074",
+    "of10k_pref_clean_000075",
+    "of10k_pref_clean_000076",
+    "of10k_pref_clean_000081",
+    "of10k_pref_clean_000091",
+    "of10k_pref_clean_000095",
+    "of10k_pref_clean_000096",
+    "of10k_pref_clean_000097",
+    "of10k_pref_clean_000099",
+    "of10k_pref_clean_000101",
+    "of10k_pref_clean_000110",
+    "of10k_pref_clean_000118",
+    "of10k_pref_clean_000119",
+    "of10k_pref_clean_000121",
+    "of10k_pref_clean_000122",
+    "of10k_pref_clean_000126",
+    "of10k_pref_clean_000135",
+    "of10k_pref_clean_000136"
+  ]
+}
