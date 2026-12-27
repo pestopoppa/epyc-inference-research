@@ -1,0 +1,685 @@
+{
+  "box_id": "V141-HIP-INFERSSD-MMQ-MMVQ-MXFP4-1",
+  "branch": "fork/experimental/v14.1-inferssd-q6k-scale-hoist-20261227",
+  "commit": "56c4a7867",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1)",
+  "surgical_split_decision": "KEEP Q6_K-only MFMA scale lift (mmq-vec-dot.cuh) + CDNA2 Q6_K MMVQ weight hoisting (vecdotq.cuh + mmvq.cu ncols_dst 2..8); DROP regressing MXFP4 load_mxfp4_block (-6.02%..-39.34%) and Q2_K #pragma unroll 1 (-27.13% at n=8) per drop-non-winning-cells gate.",
+  "correctness": {
+    "mul_mat": "PASS (ROCm0: OK, 2/2 backends passed)",
+    "mul_mat_id": "PASS (ROCm0: OK, 2/2 backends passed)",
+    "pytest_unit_suite": "17 passed (test_v141_hip_inferssd_kernels.py)"
+  },
+  "surgical_q6k_tbo_abba": {
+    "q6_K": {
+      "count": 7,
+      "geomean_pct": 2.34,
+      "rows": [
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 54.06,
+          "B_us": 53.93,
+          "speedup_pct": 0.24,
+          "A_pair": [
+            52.98,
+            55.14
+          ],
+          "B_pair": [
+            54.66,
+            53.2
+          ]
+        },
+        {
+          "n": 2,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 65.67,
+          "B_us": 63.41,
+          "speedup_pct": 3.44,
+          "A_pair": [
+            63.52,
+            67.82
+          ],
+          "B_pair": [
+            63.33,
+            63.49
+          ]
+        },
+        {
+          "n": 3,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 79.03,
+          "B_us": 77.53,
+          "speedup_pct": 1.9,
+          "A_pair": [
+            78.25,
+            79.82
+          ],
+          "B_pair": [
+            77.32,
+            77.75
+          ]
+        },
+        {
+          "n": 4,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 104.82,
+          "B_us": 94.69,
+          "speedup_pct": 9.67,
+          "A_pair": [
+            107.6,
+            102.04
+          ],
+          "B_pair": [
+            94.63,
+            94.74
+          ]
+        },
+        {
+          "n": 5,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 131.26,
+          "B_us": 135.02,
+          "speedup_pct": -2.86,
+          "A_pair": [
+            133.51,
+            129.01
+          ],
+          "B_pair": [
+            141.76,
+            128.28
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 138.93,
+          "B_us": 133.88,
+          "speedup_pct": 3.64,
+          "A_pair": [
+            134.24,
+            143.62
+          ],
+          "B_pair": [
+            133.88,
+            133.87
+          ]
+        },
+        {
+          "n": 512,
+          "shape": "MUL_MAT(type_a=q6_K,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 1189.86,
+          "B_us": 1195.83,
+          "speedup_pct": -0.5,
+          "A_pair": [
+            1175.25,
+            1204.47
+          ],
+          "B_pair": [
+            1189.13,
+            1202.52
+          ]
+        }
+      ]
+    },
+    "mxfp4": {
+      "count": 7,
+      "geomean_pct": -0.01,
+      "rows": [
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 33.96,
+          "B_us": 32.93,
+          "speedup_pct": 3.03,
+          "A_pair": [
+            34.37,
+            33.55
+          ],
+          "B_pair": [
+            32.49,
+            33.37
+          ]
+        },
+        {
+          "n": 2,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 48.17,
+          "B_us": 51.72,
+          "speedup_pct": -7.36,
+          "A_pair": [
+            47.88,
+            48.46
+          ],
+          "B_pair": [
+            51.72,
+            51.71
+          ]
+        },
+        {
+          "n": 3,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 59.73,
+          "B_us": 58.29,
+          "speedup_pct": 2.41,
+          "A_pair": [
+            57.21,
+            62.25
+          ],
+          "B_pair": [
+            58.15,
+            58.43
+          ]
+        },
+        {
+          "n": 4,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 67.36,
+          "B_us": 67.6,
+          "speedup_pct": -0.36,
+          "A_pair": [
+            66.9,
+            67.81
+          ],
+          "B_pair": [
+            67.51,
+            67.69
+          ]
+        },
+        {
+          "n": 5,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 91.51,
+          "B_us": 88.53,
+          "speedup_pct": 3.26,
+          "A_pair": [
+            94.88,
+            88.14
+          ],
+          "B_pair": [
+            88.67,
+            88.38
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 89.92,
+          "B_us": 89.72,
+          "speedup_pct": 0.21,
+          "A_pair": [
+            89.79,
+            90.04
+          ],
+          "B_pair": [
+            90.14,
+            89.31
+          ]
+        },
+        {
+          "n": 512,
+          "shape": "MUL_MAT(type_a=mxfp4,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 1163.12,
+          "B_us": 1182.28,
+          "speedup_pct": -1.65,
+          "A_pair": [
+            1144.07,
+            1182.17
+          ],
+          "B_pair": [
+            1142.84,
+            1221.73
+          ]
+        }
+      ]
+    },
+    "q2_K": {
+      "count": 7,
+      "geomean_pct": -1.11,
+      "rows": [
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 40.72,
+          "B_us": 40.82,
+          "speedup_pct": -0.26,
+          "A_pair": [
+            40.52,
+            40.91
+          ],
+          "B_pair": [
+            40.82,
+            40.82
+          ]
+        },
+        {
+          "n": 2,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 66.3,
+          "B_us": 64.69,
+          "speedup_pct": 2.41,
+          "A_pair": [
+            67.83,
+            64.76
+          ],
+          "B_pair": [
+            64.54,
+            64.85
+          ]
+        },
+        {
+          "n": 3,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 76.13,
+          "B_us": 78.5,
+          "speedup_pct": -3.12,
+          "A_pair": [
+            75.18,
+            77.08
+          ],
+          "B_pair": [
+            75.88,
+            81.13
+          ]
+        },
+        {
+          "n": 4,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 90.96,
+          "B_us": 91.77,
+          "speedup_pct": -0.89,
+          "A_pair": [
+            90.38,
+            91.54
+          ],
+          "B_pair": [
+            91.75,
+            91.78
+          ]
+        },
+        {
+          "n": 5,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 113.35,
+          "B_us": 112.88,
+          "speedup_pct": 0.41,
+          "A_pair": [
+            113.15,
+            113.55
+          ],
+          "B_pair": [
+            112.77,
+            113.0
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 103.3,
+          "B_us": 110.35,
+          "speedup_pct": -6.83,
+          "A_pair": [
+            103.52,
+            103.08
+          ],
+          "B_pair": [
+            110.58,
+            110.13
+          ]
+        },
+        {
+          "n": 512,
+          "shape": "MUL_MAT(type_a=q2_K,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 1186.79,
+          "B_us": 1184.82,
+          "speedup_pct": 0.17,
+          "A_pair": [
+            1171.69,
+            1201.89
+          ],
+          "B_pair": [
+            1180.74,
+            1188.9
+          ]
+        }
+      ]
+    },
+    "q4_K": {
+      "count": 21,
+      "geomean_pct": -0.29,
+      "rows": [
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=1,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 56.67,
+          "B_us": 57.78,
+          "speedup_pct": -1.95,
+          "A_pair": [
+            54.32,
+            59.02
+          ],
+          "B_pair": [
+            56.6,
+            58.95
+          ]
+        },
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 39.95,
+          "B_us": 39.93,
+          "speedup_pct": 0.05,
+          "A_pair": [
+            39.57,
+            40.33
+          ],
+          "B_pair": [
+            39.77,
+            40.09
+          ]
+        },
+        {
+          "n": 1,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=1,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 61.56,
+          "B_us": 61.19,
+          "speedup_pct": 0.61,
+          "A_pair": [
+            61.17,
+            61.96
+          ],
+          "B_pair": [
+            60.89,
+            61.49
+          ]
+        },
+        {
+          "n": 2,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 62.08,
+          "B_us": 64.17,
+          "speedup_pct": -3.38,
+          "A_pair": [
+            59.9,
+            64.25
+          ],
+          "B_pair": [
+            63.62,
+            64.73
+          ]
+        },
+        {
+          "n": 3,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 54.27,
+          "B_us": 54.09,
+          "speedup_pct": 0.33,
+          "A_pair": [
+            54.22,
+            54.32
+          ],
+          "B_pair": [
+            53.94,
+            54.24
+          ]
+        },
+        {
+          "n": 4,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 55.32,
+          "B_us": 54.94,
+          "speedup_pct": 0.7,
+          "A_pair": [
+            55.51,
+            55.13
+          ],
+          "B_pair": [
+            54.74,
+            55.13
+          ]
+        },
+        {
+          "n": 5,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 57.81,
+          "B_us": 55.88,
+          "speedup_pct": 3.35,
+          "A_pair": [
+            59.45,
+            56.17
+          ],
+          "B_pair": [
+            55.75,
+            56.0
+          ]
+        },
+        {
+          "n": 6,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=6,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 81.69,
+          "B_us": 78.94,
+          "speedup_pct": 3.37,
+          "A_pair": [
+            84.11,
+            79.28
+          ],
+          "B_pair": [
+            79.03,
+            78.85
+          ]
+        },
+        {
+          "n": 6,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=6,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 75.95,
+          "B_us": 75.92,
+          "speedup_pct": 0.04,
+          "A_pair": [
+            76.05,
+            75.85
+          ],
+          "B_pair": [
+            75.85,
+            75.99
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=8,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 81.06,
+          "B_us": 81.04,
+          "speedup_pct": 0.01,
+          "A_pair": [
+            80.98,
+            81.13
+          ],
+          "B_pair": [
+            81.35,
+            80.74
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 57.7,
+          "B_us": 57.65,
+          "speedup_pct": 0.08,
+          "A_pair": [
+            57.67,
+            57.72
+          ],
+          "B_pair": [
+            57.56,
+            57.74
+          ]
+        },
+        {
+          "n": 8,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=8,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 79.62,
+          "B_us": 82.25,
+          "speedup_pct": -3.31,
+          "A_pair": [
+            76.96,
+            82.28
+          ],
+          "B_pair": [
+            82.02,
+            82.49
+          ]
+        },
+        {
+          "n": 16,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=16,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 88.35,
+          "B_us": 91.5,
+          "speedup_pct": -3.56,
+          "A_pair": [
+            88.52,
+            88.19
+          ],
+          "B_pair": [
+            89.02,
+            93.98
+          ]
+        },
+        {
+          "n": 16,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=16,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 62.03,
+          "B_us": 64.11,
+          "speedup_pct": -3.35,
+          "A_pair": [
+            61.98,
+            62.09
+          ],
+          "B_pair": [
+            61.9,
+            66.33
+          ]
+        },
+        {
+          "n": 16,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=16,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 85.47,
+          "B_us": 82.92,
+          "speedup_pct": 2.97,
+          "A_pair": [
+            87.79,
+            83.14
+          ],
+          "B_pair": [
+            82.97,
+            82.88
+          ]
+        },
+        {
+          "n": 24,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=24,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 107.08,
+          "B_us": 104.27,
+          "speedup_pct": 2.62,
+          "A_pair": [
+            109.87,
+            104.28
+          ],
+          "B_pair": [
+            104.16,
+            104.37
+          ]
+        },
+        {
+          "n": 24,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=24,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 102.88,
+          "B_us": 102.67,
+          "speedup_pct": 0.21,
+          "A_pair": [
+            101.89,
+            103.88
+          ],
+          "B_pair": [
+            102.54,
+            102.8
+          ]
+        },
+        {
+          "n": 32,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=17408,n=32,k=5120,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 107.7,
+          "B_us": 108.38,
+          "speedup_pct": -0.63,
+          "A_pair": [
+            107.58,
+            107.82
+          ],
+          "B_pair": [
+            108.09,
+            108.67
+          ]
+        },
+        {
+          "n": 32,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=32,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 78.71,
+          "B_us": 79.25,
+          "speedup_pct": -0.69,
+          "A_pair": [
+            78.47,
+            78.95
+          ],
+          "B_pair": [
+            79.19,
+            79.32
+          ]
+        },
+        {
+          "n": 32,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=5120,n=32,k=17408,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 106.93,
+          "B_us": 111.0,
+          "speedup_pct": -3.81,
+          "A_pair": [
+            106.34,
+            107.51
+          ],
+          "B_pair": [
+            107.26,
+            114.73
+          ]
+        },
+        {
+          "n": 512,
+          "shape": "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)",
+          "A_us": 1191.87,
+          "B_us": 1194.59,
+          "speedup_pct": -0.23,
+          "A_pair": [
+            1185.84,
+            1197.89
+          ],
+          "B_pair": [
+            1190.83,
+            1198.34
+          ]
+        }
+      ]
+    }
+  },
+  "real_q6k_model_abba_qwen3_0p6b_n1": {
+    "pp512": {
+      "A_tps": 24284.05,
+      "B_tps": 24263.4,
+      "delta_pct": -0.09
+    },
+    "tg128": {
+      "A_tps": 390.62,
+      "B_tps": 389.88,
+      "delta_pct": -0.19
+    }
+  },
+  "dropped_full_patch_regressions": {
+    "mxfp4_full_patch": "-6.02% to -39.34% (n=4: 69.35 -> 114.32 us) because load_mxfp4_block replaced CDNA2 unaligned global_load_dword/dwordx4",
+    "q2_K_full_patch": "-27.13% at n=8 (104.60 -> 143.55 us) and -3.13% at n=512 due to #pragma unroll 1"
+  },
+  "verdict": "GO/wired (surgical Q6_K-only @56c4a7867; regressing mxfp4/q2_K hunks dropped)"
+}
