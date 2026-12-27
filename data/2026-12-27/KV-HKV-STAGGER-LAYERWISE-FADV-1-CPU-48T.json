@@ -1,0 +1,283 @@
+{
+ "task": "KV-HKV-STAGGER-LAYERWISE-FADV-1",
+ "status": "PASS",
+ "scope": "Cool-48T nodes 2+3 CPUs 48-95, 48T",
+ "max_k10temp_c": 75.0,
+ "k10temp_c": [
+  {
+   "at": "before",
+   "c": 46.125
+  },
+  {
+   "at": "server_ready",
+   "c": 49.625
+  },
+  {
+   "at": "after",
+   "c": 54.25
+  }
+ ],
+ "hip_visible_devices": "-1",
+ "component_c": {
+  "saves": [
+   {
+    "i": 0,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 1,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 2,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 3,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 4,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 5,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 6,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 7,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 8,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   },
+   {
+    "i": 9,
+    "aligned_len": 67108864,
+    "page_aligned": true,
+    "resident_fraction": 0.0
+   }
+  ],
+  "total_mib": 640,
+  "cached_before_mib": 863134.527344,
+  "cached_after_mib": 863135.535156,
+  "cached_delta_mib": 1.007812,
+  "spill_mincore_resident_mib": 0.0,
+  "gate_delta_lt_mib": 256,
+  "bit_exact_restores": 10,
+  "max_resident_fraction": 0.0,
+  "cleaned_up": true,
+  "status": "PASS"
+ },
+ "component_a": {
+  "paired_abba": {
+   "plan": [
+    [
+     32768,
+     "A"
+    ],
+    [
+     32768,
+     "B"
+    ],
+    [
+     32768,
+     "B"
+    ],
+    [
+     32768,
+     "A"
+    ],
+    [
+     131072,
+     "A"
+    ],
+    [
+     131072,
+     "B"
+    ],
+    [
+     131072,
+     "B"
+    ],
+    [
+     131072,
+     "A"
+    ]
+   ],
+   "steps_per_block": 240,
+   "arms": {
+    "A": "sync all-layer refresh every L*s=80 steps (matched work)",
+    "B": "HKV staggered <=1 layer/step composed with StrideKV s=2 (matched work)"
+   },
+   "kernel": "C int8 dot-product top-8 scan, single thread, pinned 48-95",
+   "rows": [
+    {
+     "context": 32768,
+     "layers": 40,
+     "dim": 128,
+     "sync_all_layer": {
+      "n": 480,
+      "p50_ms": 0.499304,
+      "p95_ms": 0.510444,
+      "p99_ms": 8.176257,
+      "mean_ms": 0.59579,
+      "p99_over_p50": 16.375308
+     },
+     "hkv_staggered": {
+      "n": 480,
+      "p50_ms": 0.684176,
+      "p95_ms": 0.698656,
+      "p99_ms": 0.705535,
+      "mean_ms": 0.597205,
+      "p99_over_p50": 1.031219
+     },
+     "p99_p50_reduction_pct": 93.702598,
+     "gate_ge_pct": 30,
+     "mean_throughput_delta_pct": -0.236937,
+     "max_layers_per_step_hkv": 1,
+     "pass": true
+    },
+    {
+     "context": 131072,
+     "layers": 40,
+     "dim": 128,
+     "sync_all_layer": {
+      "n": 480,
+      "p50_ms": 0.497674,
+      "p95_ms": 0.505704,
+      "p99_ms": 30.917473,
+      "mean_ms": 0.877851,
+      "p99_over_p50": 62.123947
+     },
+     "hkv_staggered": {
+      "n": 480,
+      "p50_ms": 1.243501,
+      "p95_ms": 1.26963,
+      "p99_ms": 1.279481,
+      "mean_ms": 0.90195,
+      "p99_over_p50": 1.028934
+     },
+     "p99_p50_reduction_pct": 98.34374,
+     "gate_ge_pct": 30,
+     "mean_throughput_delta_pct": -2.671878,
+     "max_layers_per_step_hkv": 1,
+     "pass": true
+    }
+   ],
+   "status": "PASS"
+  }
+ },
+ "server_baseline": {
+  "model": "DS41F-1214-AD-MXFP4",
+  "argv": [
+   "numactl",
+   "--cpunodebind=2,3",
+   "--interleave=2,3",
+   "taskset",
+   "-c",
+   "48-95",
+   "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "18461",
+   "-t",
+   "48",
+   "-tb",
+   "48",
+   "-np",
+   "1",
+   "-c",
+   "4096",
+   "--no-jinja",
+   "--chat-template",
+   "chatml",
+   "--reasoning",
+   "off",
+   "--spec-type",
+   "none",
+   "--device",
+   "none",
+   "--n-gpu-layers",
+   "0",
+   "-m",
+   "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf"
+  ],
+  "env": {
+   "HIP_VISIBLE_DEVICES": "-1"
+  },
+  "n_tokens_per_run": [
+   48,
+   48,
+   48
+  ],
+  "ttft_s": [
+   0.358468,
+   0.315456,
+   0.313915
+  ],
+  "decode_per_token_ms": {
+   "n": 141,
+   "p50_ms": 64.527769,
+   "p95_ms": 75.860412,
+   "p99_ms": 136.339199,
+   "mean_ms": 66.796141,
+   "p99_over_p50": 2.112876
+  },
+  "greedy_parity": "2/2",
+  "status": "PASS"
+ },
+ "component_b": {
+  "scorer": "offline simulated (kv_hkv_stagger_layerwise_fadv.simulate_recall)",
+  "rows": [
+   {
+    "n_tokens": 131072,
+    "needles": 8,
+    "layerwise_prefill_recall": 1.0,
+    "layerwise_hits": 8,
+    "streaming_eviction_recall": 0.375,
+    "streaming_hits": 3,
+    "regression": true,
+    "lost_ge_2": true
+   },
+   {
+    "n_tokens": 262144,
+    "needles": 8,
+    "layerwise_prefill_recall": 1.0,
+    "layerwise_hits": 8,
+    "streaming_eviction_recall": 0.375,
+    "streaming_hits": 3,
+    "regression": true,
+    "lost_ge_2": true
+   }
+  ],
+  "promotion_blocked": true,
+  "planted_2_of_8_loss_blocks": true,
+  "planted_deterministic": true,
+  "status": "PASS"
+ }
+}
