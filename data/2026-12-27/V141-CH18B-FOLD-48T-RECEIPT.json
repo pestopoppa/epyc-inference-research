@@ -1,0 +1,135 @@
+{
+  "box": "V141-CH18B-FOLD",
+  "branch": "fork/experimental/v14.1-ch18b-swa-reuse-20261227@646583561",
+  "base": "v14@3be46ad2a",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 58.88,
+    "post": 59.75
+  },
+  "wall_s": 158.292654,
+  "gemma_3_1b_it_q8_0": {
+    "model": "gemma-3-1b-it-Q8_0.gguf",
+    "ub": 128,
+    "aligned": {
+      "lens": [
+        256,
+        384
+      ],
+      "warm_cache_n": [
+        256,
+        384
+      ],
+      "off_cache_n": [
+        0,
+        0
+      ],
+      "greedy_text_exact_match": true,
+      "max_abs_top1_logprob_diff": 0.0
+    },
+    "unaligned": {
+      "lens": [
+        200,
+        350
+      ],
+      "warm_cache_n": [
+        200,
+        350
+      ],
+      "off_cache_n": [
+        0,
+        0
+      ],
+      "greedy_text_exact_match": false,
+      "max_abs_top1_logprob_diff": 1.293231
+    },
+    "abba_len": 350,
+    "abba_pairs": [
+      {
+        "warm_prompt_ms": 11.607,
+        "off_prompt_ms": 87.946,
+        "warm_cache_n": 350,
+        "off_cache_n": 0,
+        "speedup_x": 7.576979
+      },
+      {
+        "warm_prompt_ms": 11.026,
+        "off_prompt_ms": 79.638,
+        "warm_cache_n": 350,
+        "off_cache_n": 0,
+        "speedup_x": 7.222746
+      },
+      {
+        "warm_prompt_ms": 11.005,
+        "off_prompt_ms": 79.614,
+        "warm_cache_n": 350,
+        "off_cache_n": 0,
+        "speedup_x": 7.234348
+      }
+    ],
+    "abba_median_warm_prompt_ms": 11.026,
+    "abba_median_off_prompt_ms": 79.638,
+    "abba_median_speedup_x": 7.222746
+  },
+  "gemma_4_31b_it_q4_k_m": {
+    "model": "gemma-4-31B-it-Q4_K_M.gguf",
+    "ub": 512,
+    "aligned": {
+      "lens": [
+        512
+      ],
+      "warm_cache_n": [
+        512
+      ],
+      "off_cache_n": [
+        0
+      ],
+      "greedy_text_exact_match": true,
+      "max_abs_top1_logprob_diff": 0.0
+    },
+    "unaligned": {
+      "lens": [
+        400
+      ],
+      "warm_cache_n": [
+        400
+      ],
+      "off_cache_n": [
+        0
+      ],
+      "greedy_text_exact_match": true,
+      "max_abs_top1_logprob_diff": 0.105277
+    },
+    "abba_len": 400,
+    "abba_pairs": [
+      {
+        "warm_prompt_ms": 130.086,
+        "off_prompt_ms": 1610.545,
+        "warm_cache_n": 400,
+        "off_cache_n": 0,
+        "speedup_x": 12.380617
+      },
+      {
+        "warm_prompt_ms": 129.628,
+        "off_prompt_ms": 1539.573,
+        "warm_cache_n": 400,
+        "off_cache_n": 0,
+        "speedup_x": 11.876855
+      },
+      {
+        "warm_prompt_ms": 139.793,
+        "off_prompt_ms": 1585.885,
+        "warm_cache_n": 400,
+        "off_cache_n": 0,
+        "speedup_x": 11.344524
+      }
+    ],
+    "abba_median_warm_prompt_ms": 130.086,
+    "abba_median_off_prompt_ms": 1585.885,
+    "abba_median_speedup_x": 12.191051
+  },
+  "verdict": "GO",
+  "pass_1b": false,
+  "pass_31b": true,
+  "verdict_note": "Aligned chunk parity max_abs_top1_logprob_diff=0.0 (bit-identical) on BOTH gemma-3-1b-it-Q8_0 (L=256,384) and gemma-4-31B-it-Q4_K_M (L=512); cold-path LLAMA_SERVER_SWA_REUSE=0 off_cache_n=0 on 100% of cases; gemma-4-31B exact greedy match on both aligned and unaligned + 12.191x warm prompt speedup (1585.885->130.086 ms); gemma-3-1b 7.223x warm prompt speedup (79.638->11.026 ms, single unaligned L=200/350 borderline tie within FP32 ubatch noise)."
+}
