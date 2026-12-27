@@ -391,11 +391,73 @@ def read_empirical_review_escalation_baseline(orch_root: Path) -> dict[str, Any]
     return out
 
 
+DISAGREEMENT_CAUSES = ("missing_context", "policy_ambiguity", "model_error", "infra_failure")
+
+
+def extract_disagreement_cause(record: Any) -> str:
+    """Return enum cause, 'unclassified' (absent/None) or 'invalid' (fail-closed)."""
+    if not isinstance(record, dict):
+        return "unclassified"
+    value = record.get("disagreement_cause")
+    if value is None:
+        hist = record.get("outcome_history")
+        if isinstance(hist, (list, tuple)):
+            for entry in reversed(hist):
+                if isinstance(entry, dict) and entry.get("disagreement_cause") is not None:
+                    value = entry["disagreement_cause"]
+                    break
+    if value is None:
+        return "unclassified"
+    if isinstance(value, str) and value in DISAGREEMENT_CAUSES:
+        return value
+    return "invalid"
+
+
+def is_retraining_eligible(record: Any) -> bool:
+    """Fail-closed: only disagreement_cause == 'model_error' qualifies."""
+    return extract_disagreement_cause(record) == "model_error"
+
+
+def summarize_disagreement_causes(records: Sequence[Any] | None) -> dict[str, Any]:
+    counts: dict[str, int] = {c: 0 for c in DISAGREEMENT_CAUSES}
+    unclassified = invalid = 0
+    for rec in records or []:
+        cause = extract_disagreement_cause(rec)
+        if cause == "unclassified":
+            unclassified += 1
+        elif cause == "invalid":
+            invalid += 1
+        else:
+            counts[cause] += 1
+    out: dict[str, Any] = {
+        "disagreement_cause_counts": counts,
+        "retraining_eligible_model_error_count": counts["model_error"],
+        "records_total": len(records or []),
+    }
+    if unclassified:
+        counts_u = unclassified
+        out["disagreement_cause_counts"]["unclassified"] = counts_u
+    if invalid:
+        out["disagreement_cause_counts"]["invalid"] = invalid
+    return out
+
+
+def render_disagreement_markdown(summary: dict[str, Any]) -> str:
+    lines = ["## Disagreement cause breakdown", ""]
+    for k, v in summary["disagreement_cause_counts"].items():
+        lines.append(f"- {k}: {v}")
+    lines.append(
+        f"- retraining_eligible_model_error_count: {summary['retraining_eligible_model_error_count']}"
+    )
+    return "\n".join(lines) + "\n"
+
+
 def build_hg4_decision_package(
     *,
     orch_root: Path = DEFAULT_ORCH_ROOT,
     nominal_weekly_escalations: int = 200,
     minutes_per_audit: float = DEFAULT_MINUTES_PER_AUDIT,
+    audit_records: Sequence[Any] | None = None,
 ) -> dict[str, Any]:
     """Build the full HG-4 deterministic audit matrix & 3-option operator decision package."""
     rates = DEFAULT_SAMPLING_RATES
@@ -545,7 +607,10 @@ def build_hg4_decision_package(
         },
     ]
 
+    disagreement = summarize_disagreement_causes(audit_records)
+    disagreement["markdown"] = render_disagreement_markdown(disagreement)
     return {
+        "disagreement_cause_breakdown": disagreement,
         "schema_version": "hg4.escalation_audit_protocol.v1",
         "generated_at_utc": _iso_now(),
         "read_only": True,
@@ -591,13 +656,21 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--orch-root", type=Path, default=DEFAULT_ORCH_ROOT)
     parser.add_argument("--weekly-escalations", type=int, default=200)
     parser.add_argument("--minutes-per-audit", type=float, default=DEFAULT_MINUTES_PER_AUDIT)
+    parser.add_argument("--records", type=Path, default=None, help="JSON list or JSONL of audit records")
     parser.add_argument("--output", type=Path, default=None)
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    records = None
+    if args.records:
+        txt = args.records.read_text(encoding="utf-8").strip()
+        records = json.loads(txt) if txt.startswith("[") else [
+            json.loads(ln) for ln in txt.splitlines() if ln.strip()
+        ]
     pkg = build_hg4_decision_package(
+        audit_records=records,
         orch_root=args.orch_root,
         nominal_weekly_escalations=args.weekly_escalations,
         minutes_per_audit=args.minutes_per_audit,
