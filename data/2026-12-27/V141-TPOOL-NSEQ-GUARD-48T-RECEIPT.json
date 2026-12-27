@@ -1,0 +1,114 @@
+{
+  "box": "V141-TPOOL-NSEQ-GUARD",
+  "branch": "fork/experimental/v14.1-tpool-nseq-guard-20261227@ca9eedcf9",
+  "base": "v14@3be46ad2a",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 58.0,
+    "post": 58.75
+  },
+  "wall_s": 27.013707,
+  "unit_test_tail": "mrope (15 assertion(s))                                                         [PASS]\n\ntests      : 32\nassertions : 258\nfailures   : 0\nexceptions : 0",
+  "incumbent_t48_tb4": {
+    "t": 48,
+    "tb": 4,
+    "single": {
+      "content": "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleating impacts memory-bound inference:\nQuestion 3: Explain in clear",
+      "predicted_n": 48,
+      "predicted_per_second": 42.174815,
+      "prompt_per_second": 69.442414,
+      "wall_s": 1.417796
+    },
+    "multi_4seq": {
+      "total_predicted_n": 192,
+      "wall_s": 5.177087,
+      "aggregate_decode_ts": 37.086494,
+      "mean_slot_decode_ts": 10.625327,
+      "per_slot_decode_ts": [
+        10.618316,
+        10.605459,
+        10.632275,
+        10.645258
+      ],
+      "contents": [
+        "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 3: Explain in clear",
+        "\nQuestion 2: What are the key differences between NUMA interleaving and NUMA binding in terms of performance and use cases?\nQuestion 3: How does NUMA interleaving affect the performance of memory-bound inference workloads?",
+        "\na) What is the mechanism of NUMA interleaving?\nb) How does it affect memory access patterns?\nc) What are the performance implications for inference workloads?\n\n<think>\n\n</think>\n\nHere is a detailed technical explanation",
+        "\na) What is the difference between NUMA interleaving and NUMA binding?\nb) How does interleaving affect memory bandwidth and latency?\nc) What are the trade-offs of using interleaving for inference workloads?\n\n"
+      ]
+    }
+  },
+  "candidate_t48_tb4": {
+    "t": 48,
+    "tb": 4,
+    "single": {
+      "content": "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 3: Explain in clear",
+      "predicted_n": 48,
+      "predicted_per_second": 41.822375,
+      "prompt_per_second": 70.533381,
+      "wall_s": 1.423145
+    },
+    "multi_4seq": {
+      "total_predicted_n": 192,
+      "wall_s": 2.870198,
+      "aggregate_decode_ts": 66.894333,
+      "mean_slot_decode_ts": 21.557111,
+      "per_slot_decode_ts": [
+        21.474569,
+        21.643333,
+        21.583743,
+        21.526797
+      ],
+      "contents": [
+        "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 3: Explain in clear",
+        "\nQuestion 2: What are the key differences between NUMA interleaving and NUMA binding in terms of performance and use cases?\nQuestion 3: How does NUMA interleaving affect the latency and throughput of memory-bound inference work",
+        "\na) What is the mechanism of NUMA interleaving?\nb) How does it affect memory access patterns?\nc) What are the performance implications for inference workloads?\n\n<think>\n\n</think>\n\nHere is a detailed technical explanation",
+        "\na) What is the primary mechanism by which interleaving improves performance?\nb) What is the primary mechanism by which interleaving degrades performance?\nc) What is the primary mechanism by which interleaving has no effect on performance"
+      ]
+    }
+  },
+  "candidate_t48_tb48_control": {
+    "t": 48,
+    "tb": 48,
+    "single": {
+      "content": "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 3: Explain in clear",
+      "predicted_n": 48,
+      "predicted_per_second": 44.686371,
+      "prompt_per_second": 170.711327,
+      "wall_s": 1.192915
+    },
+    "multi_4seq": {
+      "total_predicted_n": 192,
+      "wall_s": 2.182255,
+      "aggregate_decode_ts": 87.982383,
+      "mean_slot_decode_ts": 24.408058,
+      "per_slot_decode_ts": [
+        24.308167,
+        24.373933,
+        24.509766,
+        24.440367
+      ],
+      "contents": [
+        "\nQuestion 1: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 2: Explain in clear technical detail how NUMA interleaving impacts memory-bound inference:\nQuestion 3: Explain in clear",
+        "\nQuestion 2: What are the key differences between NUMA interleaving and NUMA binding in terms of performance and use cases?\nQuestion 3: How does NUMA interleaving affect the latency and throughput of memory-bound inference work",
+        "\na) What is the mechanism of NUMA interleaving?\nb) How does it affect memory access patterns?\nc) What are the performance implications for inference workloads?\n\n<think>\n\n</think>\n\nHere is a detailed technical explanation",
+        "\na) What is the primary mechanism by which interleaving improves performance?\nb) What is the primary mechanism by which interleaving degrades performance?\nc) What is the primary mechanism by which interleaving has no effect on performance"
+      ]
+    }
+  },
+  "summary": {
+    "single_greedy_exact_match": true,
+    "multi_4seq_greedy_exact_match": true,
+    "single_decode_delta_pct": -6.409104,
+    "incumbent_multi_4seq_agg_ts": 37.086494,
+    "candidate_multi_4seq_agg_ts": 66.894333,
+    "candidate_equal_t48_tb48_agg_ts": 87.982383,
+    "multi_4seq_speedup_x": 1.803738,
+    "recovery_vs_t48_tb48_ratio": 0.883196,
+    "per_slot_decode_speedup_x": 2.028842,
+    "single_vs_incumbent_delta_pct": -0.835665
+  },
+  "verdict": "GO",
+  "verdict_note": "Single-seq control matched incumbent (41.822 vs 42.175 t/s, -0.84%) and matched -t 48 -tb 48 greedy output 100%; multi-seq 4-stream (-t 48 -tb 4 --poll 0) recovered 2.029x per-slot decode (10.625 -> 21.557 t/s/slot, 88.32% of -t 48 -tb 48 24.408 t/s/slot, aggregate 37.086 -> 66.894 t/s = 1.804x) with 4/4 streams 100% character-identical to -t 48 -tb 48."
+}
