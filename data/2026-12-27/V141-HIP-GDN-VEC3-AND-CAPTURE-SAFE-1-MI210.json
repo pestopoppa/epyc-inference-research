@@ -1,0 +1,87 @@
+{
+  "box_id": "V141-HIP-GDN-VEC3-AND-CAPTURE-SAFE-1",
+  "branch": "fork/experimental/v14.1-gdn-capture-safe-20261227",
+  "commit": "67e8b42ee",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0)",
+  "surgical_split_decision": "KEEP capture-safe cross-stream event wait (allreduce.cu, common.cuh, ggml-cuda.cu, kv-host-mirror.cu) as GO/wired; DROP GDN vec3 (gated_delta_net.cu) per <3%/regression stop-gate.",
+  "dropped_gdn_vec3_mi210_abba": {
+    "n_shapes": 42,
+    "wins_gt_0p5pct": 7,
+    "losses_lt_neg0p5pct": 24,
+    "geomean_speedup_pct": -3.1,
+    "worst_5_shapes": [
+      {
+        "pct": -12.79,
+        "A_us": 45.23,
+        "B_us": 51.02,
+        "shape": "GATED_DELTA_NET(type=f32,head_count=16,head_size=128,n_seq_tokens=16,n_seqs=1,v_repeat=3,permuted=0,kda=0,K=1):"
+      },
+      {
+        "pct": -11.69,
+        "A_us": 100.22,
+        "B_us": 111.94,
+        "shape": "GATED_DELTA_NET(type=f32,head_count=16,head_size=128,n_seq_tokens=36,n_seqs=1,v_repeat=3,permuted=0,kda=0,K=1):"
+      },
+      {
+        "pct": -11.52,
+        "A_us": 27.42,
+        "B_us": 30.58,
+        "shape": "GATED_DELTA_NET(type=f32,head_count=16,head_size=128,n_seq_tokens=9,n_seqs=1,v_repeat=3,permuted=0,kda=0,K=1):"
+      },
+      {
+        "pct": -11.44,
+        "A_us": 68.75,
+        "B_us": 76.61,
+        "shape": "GATED_DELTA_NET(type=f32,head_count=16,head_size=128,n_seq_tokens=36,n_seqs=1,v_repeat=2,permuted=0,kda=0,K=1):"
+      },
+      {
+        "pct": -10.74,
+        "A_us": 35.95,
+        "B_us": 39.81,
+        "shape": "GATED_DELTA_NET(type=f32,head_count=16,head_size=128,n_seq_tokens=12,n_seqs=1,v_repeat=3,permuted=0,kda=0,K=1):"
+      }
+    ],
+    "qwen4_35b_q4km_abba": {
+      "pp512_pct": -2.4,
+      "pp2048_pct": 0.0,
+      "tg128_pct": -0.43
+    }
+  },
+  "shipped_capture_safe_67e8b42ee_mi210": {
+    "tbo_gated_delta_net": "329/329 tests passed (ROCm0: OK)",
+    "capture_overlap_stress_bench": {
+      "guard_on": "20/20 PASS, 0 hipErrorStreamCaptureIsolation (905) across 480 captures / 83,909 waits",
+      "no_guard": "0/5 PASS (rc=1), 324 hipErrorStreamCaptureIsolation (905) failures"
+    },
+    "qwen4_35b_q4km_thermal_abba": {
+      "pp512": {
+        "A_tps": 3572.12,
+        "B_tps": 3521.79,
+        "delta_pct": -1.41,
+        "A_pair": [
+          3573.91,
+          3570.32
+        ],
+        "B_pair": [
+          3570.55,
+          3473.03
+        ]
+      },
+      "tg128": {
+        "A_tps": 152.84,
+        "B_tps": 156.12,
+        "delta_pct": 2.14,
+        "A_pair": [
+          153.93,
+          151.75
+        ],
+        "B_pair": [
+          157.75,
+          154.49
+        ]
+      }
+    },
+    "pytest_unit_suite": "18 passed, 1 xfailed (test_v141_hip_gdn_vec3_capture_safe.py)"
+  },
+  "verdict": "GO/wired (surgical capture-safe-only @67e8b42ee; vec3 cleanly stopped/dropped)"
+}
