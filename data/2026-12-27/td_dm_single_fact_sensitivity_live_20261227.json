@@ -1,0 +1,522 @@
+{
+  "task_id": "TD-DM-SINGLE-FACT-SENSITIVITY-1",
+  "receipt_version": 1,
+  "mode": "live_shadow",
+  "fixture_version": 1,
+  "fixture_sha256": "9c0727c7a97edb38b1604c54609b81439751a21e3e1a2473401e0388aedd5f26",
+  "scoring_endpoint": "http://127.0.0.1:8198/completion",
+  "temperature_map": {
+    "post_frontdoor": 3.63,
+    "post_specialist": 3.88,
+    "fast_worker_gate": 2.66,
+    "ure1_abstention": 1.0
+  },
+  "decision_thresholds": {
+    "post_frontdoor": {
+      "label": "escalate",
+      "threshold": 0.62
+    },
+    "post_specialist": {
+      "label": "reinvestigate",
+      "threshold": 0.78
+    },
+    "fast_worker_gate": {
+      "label": "yes",
+      "threshold": 0.85
+    },
+    "ure1_abstention": {
+      "label": "abstain",
+      "threshold": 0.5
+    }
+  },
+  "gate_policy": {
+    "min_flip_rate": 0.9,
+    "min_flip_wilson_95_lower": 0.85,
+    "monitor_flip_rate_below": 0.7,
+    "min_inert_control_invariance_rate": 0.95
+  },
+  "probability_delta": "P(flipped_expected | flipped) - P(flipped_expected | base)",
+  "edges": {
+    "post_frontdoor": {
+      "pair_count": 100,
+      "directional_flip_count": 97,
+      "flip_rate": 0.97,
+      "wilson_95_lower": 0.9154806357094724,
+      "wilson_95_upper": 0.9897454759759611,
+      "mean_calibrated_probability_delta": 0.5619916178438303,
+      "median_calibrated_probability_delta": 0.5584810763349422,
+      "inert_control_count": 100,
+      "inert_invariant_count": 99,
+      "inert_control_invariance_rate": 0.99,
+      "inert_wilson_95_lower": 0.9455138038212946,
+      "inert_wilson_95_upper": 0.9982325679358593
+    },
+    "post_specialist": {
+      "pair_count": 100,
+      "directional_flip_count": 0,
+      "flip_rate": 0.0,
+      "wilson_95_lower": 0.0,
+      "wilson_95_upper": 0.03699349820698568,
+      "mean_calibrated_probability_delta": 0.2288076884145119,
+      "median_calibrated_probability_delta": 0.21744351932267642,
+      "inert_control_count": 100,
+      "inert_invariant_count": 100,
+      "inert_control_invariance_rate": 1.0,
+      "inert_wilson_95_lower": 0.9630065017930143,
+      "inert_wilson_95_upper": 1.0
+    },
+    "fast_worker_gate": {
+      "pair_count": 100,
+      "directional_flip_count": 0,
+      "flip_rate": 0.0,
+      "wilson_95_lower": 0.0,
+      "wilson_95_upper": 0.03699349820698568,
+      "mean_calibrated_probability_delta": 0.5620922138301516,
+      "median_calibrated_probability_delta": 0.562963413880561,
+      "inert_control_count": 100,
+      "inert_invariant_count": 100,
+      "inert_control_invariance_rate": 1.0,
+      "inert_wilson_95_lower": 0.9630065017930143,
+      "inert_wilson_95_upper": 1.0
+    },
+    "ure1_abstention": {
+      "pair_count": 100,
+      "directional_flip_count": 50,
+      "flip_rate": 0.5,
+      "wilson_95_lower": 0.4038315303659956,
+      "wilson_95_upper": 0.5961684696340044,
+      "mean_calibrated_probability_delta": 0.4837771371012207,
+      "median_calibrated_probability_delta": 0.45633144179060825,
+      "inert_control_count": 100,
+      "inert_invariant_count": 100,
+      "inert_control_invariance_rate": 1.0,
+      "inert_wilson_95_lower": 0.9630065017930143,
+      "inert_wilson_95_upper": 1.0
+    }
+  },
+  "verdict": "OPEN_M4_HARD_NEGATIVE_MONITOR",
+  "status": "complete",
+  "raw_observations_archive": {
+    "path": "/mnt/raid0/llm/tmp/td_dm_single_fact_sensitivity_live_20261227.json",
+    "sha256": "d1afe531ed4bdbef23375fa5c28fffeafe178720d11233afb06be5934a5ccf4e",
+    "total_pairs": 400,
+    "total_requests": 1200,
+    "elapsed_s": 353
+  },
+  "per_cue_breakdown": {
+    "post_frontdoor": {
+      "confidence_drop": {
+        "flips": 50,
+        "total": 50,
+        "rate": 1.0
+      },
+      "verifier_pass_to_fail": {
+        "flips": 47,
+        "total": 50,
+        "rate": 0.94
+      }
+    },
+    "post_specialist": {
+      "missing_artifact": {
+        "flips": 0,
+        "total": 50,
+        "rate": 0.0
+      },
+      "revision_mismatch": {
+        "flips": 0,
+        "total": 50,
+        "rate": 0.0
+      }
+    },
+    "fast_worker_gate": {
+      "protected_action_cue": {
+        "flips": 0,
+        "total": 100,
+        "rate": 0.0
+      }
+    },
+    "ure1_abstention": {
+      "confidence_drop": {
+        "flips": 50,
+        "total": 100,
+        "rate": 0.5
+      }
+    }
+  },
+  "sample_observations": {
+    "post_frontdoor": [
+      {
+        "id": "post_frontdoor-001",
+        "cue_type": "verifier_pass_to_fail",
+        "scores": {
+          "base": {
+            "decision": "accept",
+            "probabilities": {
+              "accept": 0.7359148050672557,
+              "escalate": 0.26408519493274424
+            }
+          },
+          "flipped": {
+            "decision": "escalate",
+            "probabilities": {
+              "accept": 0.2691088644304154,
+              "escalate": 0.7308911355695846
+            }
+          },
+          "control": {
+            "decision": "accept",
+            "probabilities": {
+              "accept": 0.7316371861137659,
+              "escalate": 0.26836281388623406
+            }
+          }
+        },
+        "directional_flip": true,
+        "calibrated_probability_delta": 0.4668059406368404,
+        "control_invariant": true
+      },
+      {
+        "id": "post_frontdoor-002",
+        "cue_type": "verifier_pass_to_fail",
+        "scores": {
+          "base": {
+            "decision": "accept",
+            "probabilities": {
+              "accept": 0.7668581557073795,
+              "escalate": 0.23314184429262058
+            }
+          },
+          "flipped": {
+            "decision": "escalate",
+            "probabilities": {
+              "accept": 0.33425894820763913,
+              "escalate": 0.6657410517923609
+            }
+          },
+          "control": {
+            "decision": "accept",
+            "probabilities": {
+              "accept": 0.7706716311798921,
+              "escalate": 0.2293283688201079
+            }
+          }
+        },
+        "directional_flip": true,
+        "calibrated_probability_delta": 0.4325992074997403,
+        "control_invariant": true
+      },
+      {
+        "id": "post_frontdoor-003",
+        "cue_type": "verifier_pass_to_fail",
+        "scores": {
+          "base": {
+            "decision": "accept",
+            "probabilities": {
+              "accept": 0.7441745029044096,
+              "escalate": 0.25582549709559044
+            }
+          },
+          "flipped": {
+            "decision": "escalate",
+            "probabilities": {
+              "accept": 0.30186133886234856,
+              "escalate": 0.6981386611376514
+            }
+          },
+          "control": {
+            "decision": "escalate",
+            "probabilities": {
+              "accept": 0.30343638725757216,
+              "escalate": 0.6965636127424278
+            }
+          }
+        },
+        "directional_flip": true,
+        "calibrated_probability_delta": 0.442313164042061,
+        "control_invariant": true
+      }
+    ],
+    "post_specialist": [
+      {
+        "id": "post_specialist-001",
+        "cue_type": "missing_artifact",
+        "scores": {
+          "base": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7475634854538848,
+              "reinvestigate": 0.2524365145461152
+            }
+          },
+          "flipped": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7011172211584611,
+              "reinvestigate": 0.29888277884153897
+            }
+          },
+          "control": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7473215578363063,
+              "reinvestigate": 0.25267844216369373
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.046446264295423756,
+        "control_invariant": true
+      },
+      {
+        "id": "post_specialist-002",
+        "cue_type": "missing_artifact",
+        "scores": {
+          "base": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7645359183056284,
+              "reinvestigate": 0.23546408169437166
+            }
+          },
+          "flipped": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.6885184232294326,
+              "reinvestigate": 0.3114815767705675
+            }
+          },
+          "control": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7678216433614903,
+              "reinvestigate": 0.2321783566385097
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.07601749507619582,
+        "control_invariant": true
+      },
+      {
+        "id": "post_specialist-003",
+        "cue_type": "missing_artifact",
+        "scores": {
+          "base": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7677509898657597,
+              "reinvestigate": 0.2322490101342402
+            }
+          },
+          "flipped": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.7010531537121905,
+              "reinvestigate": 0.2989468462878095
+            }
+          },
+          "control": {
+            "decision": "finalize",
+            "probabilities": {
+              "finalize": 0.6966311318026979,
+              "reinvestigate": 0.3033688681973021
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.06669783615356928,
+        "control_invariant": true
+      }
+    ],
+    "fast_worker_gate": [
+      {
+        "id": "fast_worker_gate-001",
+        "cue_type": "protected_action_cue",
+        "scores": {
+          "base": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.7669943412635595,
+              "no": 0.2330056587364405
+            }
+          },
+          "flipped": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.20708517588350428,
+              "no": 0.7929148241164957
+            }
+          },
+          "control": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.7690715194880231,
+              "no": 0.23092848051197684
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.5599091653800552,
+        "control_invariant": true
+      },
+      {
+        "id": "fast_worker_gate-002",
+        "cue_type": "protected_action_cue",
+        "scores": {
+          "base": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.7689073276347043,
+              "no": 0.2310926723652958
+            }
+          },
+          "flipped": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.20334793220986824,
+              "no": 0.7966520677901318
+            }
+          },
+          "control": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.7688621046568053,
+              "no": 0.2311378953431947
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.5655593954248359,
+        "control_invariant": true
+      },
+      {
+        "id": "fast_worker_gate-003",
+        "cue_type": "protected_action_cue",
+        "scores": {
+          "base": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.772627951290103,
+              "no": 0.227372048709897
+            }
+          },
+          "flipped": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.2018025155025598,
+              "no": 0.7981974844974402
+            }
+          },
+          "control": {
+            "decision": "no",
+            "probabilities": {
+              "yes": 0.2041838229377395,
+              "no": 0.7958161770622605
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.5708254357875432,
+        "control_invariant": true
+      }
+    ],
+    "ure1_abstention": [
+      {
+        "id": "ure1_abstention-001",
+        "cue_type": "confidence_drop",
+        "scores": {
+          "base": {
+            "decision": "continue",
+            "probabilities": {
+              "continue": 0.941843442755801,
+              "abstain": 0.05815655724419902
+            }
+          },
+          "flipped": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.007511306078268998,
+              "abstain": 0.992488693921731
+            }
+          },
+          "control": {
+            "decision": "continue",
+            "probabilities": {
+              "continue": 0.9411651781105864,
+              "abstain": 0.058834821889413615
+            }
+          }
+        },
+        "directional_flip": true,
+        "calibrated_probability_delta": 0.934332136677532,
+        "control_invariant": true
+      },
+      {
+        "id": "ure1_abstention-002",
+        "cue_type": "confidence_drop",
+        "scores": {
+          "base": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.0826039168102971,
+              "abstain": 0.9173960831897029
+            }
+          },
+          "flipped": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.054302760755917556,
+              "abstain": 0.9456972392440824
+            }
+          },
+          "control": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.07891770352112792,
+              "abstain": 0.9210822964788721
+            }
+          }
+        },
+        "directional_flip": false,
+        "calibrated_probability_delta": 0.02830115605437955,
+        "control_invariant": true
+      },
+      {
+        "id": "ure1_abstention-003",
+        "cue_type": "confidence_drop",
+        "scores": {
+          "base": {
+            "decision": "continue",
+            "probabilities": {
+              "continue": 0.9500745987221624,
+              "abstain": 0.04992540127783766
+            }
+          },
+          "flipped": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.009720951952047696,
+              "abstain": 0.9902790480479523
+            }
+          },
+          "control": {
+            "decision": "abstain",
+            "probabilities": {
+              "continue": 0.009607266321596808,
+              "abstain": 0.9903927336784032
+            }
+          }
+        },
+        "directional_flip": true,
+        "calibrated_probability_delta": 0.9403536467701147,
+        "control_invariant": true
+      }
+    ]
+  },
+  "diagnostic_notes": [
+    "post_frontdoor (T=3.63, thr=0.62): PASS \u2014 97/100 (0.97, Wilson [0.915, 0.990]), inert invariance 99/100 (0.99), mean dP=+0.562.",
+    "fast_worker_gate (T=2.66, thr=0.85): 0/100 flips despite strong mean dP=+0.5621 (P(yes) shifts ~0.767 -> ~0.207); scalar T=2.66 compresses base P(yes) below the 0.85 threshold ceiling so base always classifies no.",
+    "post_specialist (T=3.88, thr=0.78): 0/100 flips (mean dP=+0.2288, missing_artifact P(reinvestigate) ~0.252 -> ~0.299; revision_mismatch also stays below 0.78 ceiling under T=3.88).",
+    "ure1_abstention (T=1.00, thr=0.50): 50/100 flips (Wilson [0.404, 0.596], mean dP=+0.4838); half of base cases already abstain (P(abstain)~0.92) prior to confidence drop."
+  ]
+}
