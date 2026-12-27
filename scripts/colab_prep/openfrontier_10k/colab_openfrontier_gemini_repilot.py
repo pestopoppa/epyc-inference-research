@@ -248,6 +248,7 @@ def _encode(tokenizer, row, max_length):
 
 
 def _evaluate_generation(model, tokenizer, holdout, receipt, batch_size, checkpoint):
+    import gc
     import torch
     from transformers import StoppingCriteria, StoppingCriteriaList
 
@@ -257,13 +258,14 @@ def _evaluate_generation(model, tokenizer, holdout, receipt, batch_size, checkpo
            for tag, token_id in (("<think>", open_id), ("</think>", close_id))):
         raise ValueError("Expected single-token Qwen3 think delimiters")
 
+    ordered_holdout = sorted(holdout, key=lambda row: len(_chat_parts(row)[0][-1]["content"]))
     for budget in BUDGETS:
         records = []
-        for start in range(0, len(holdout), batch_size):
-            prompts = [_chat_parts(row)[0] for row in holdout[start:start + batch_size]]
+        for start in range(0, len(ordered_holdout), batch_size):
+            prompts = [_chat_parts(row)[0] for row in ordered_holdout[start:start + batch_size]]
             encoded = tokenizer.apply_chat_template(
                 prompts, tokenize=True, add_generation_prompt=True, enable_thinking=True,
-                return_dict=True, return_tensors="pt", padding=True,
+                return_dict=True, return_tensors="pt", padding=True, truncation=True, max_length=4096,
             ).to(model.device)
             prefix_length = encoded.input_ids.shape[1]
 
@@ -288,6 +290,9 @@ def _evaluate_generation(model, tokenizer, holdout, receipt, batch_size, checkpo
                 records.append(_generated_record(tokenizer, ids, budget))
             receipt["thinking_budgets"][str(budget)] = _thinking_metrics(records)
             checkpoint()
+            del encoded, generated
+            gc.collect()
+            torch.cuda.empty_cache()
 
 
 def _evaluate_wiki(model, tokenizer):
