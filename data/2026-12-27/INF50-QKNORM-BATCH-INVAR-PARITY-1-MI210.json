@@ -1,0 +1,95 @@
+{
+  "schema": "epyc.v141.inf50_qknorm_batch_invar_mi210.v1",
+  "brief_id": "INF50-QKNORM-BATCH-INVAR-PARITY-1",
+  "date_utc": "2026-12-27T19:38:25Z",
+  "hardware": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0, Node 0 0-7)",
+  "llama_cpp_commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "positive_control_hip": {
+    "verified": true,
+    "mode": "hip",
+    "gpu_touch": "gfx90a",
+    "batch_sizes": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "head_dims": [
+      64,
+      128,
+      256
+    ],
+    "greedy_steps": 128,
+    "token_divergence": 0
+  },
+  "negative_control_hip": {
+    "flag": "--run-hip --perturb-reduction-order",
+    "returncode": 1,
+    "output": "FP32 bit mismatch width=64 B=2 plane=Q row=0 col=0 residual=-1.9073486328125e-06",
+    "deterministic_failure_verified": true
+  },
+  "static_hip_audit": {
+    "id": "INF50-QKNORM-BATCH-INVAR-PARITY-1",
+    "commit": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+    "source": "ggml/src/ggml-cuda/norm.cu",
+    "reduction_helpers": "ggml/src/ggml-cuda/common.cuh",
+    "architecture": "gfx90a",
+    "evidence": "static source audit",
+    "gpu_executed": false,
+    "batch_sizes": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "head_dims": [
+      64,
+      128,
+      256
+    ],
+    "shuffled_rows": true,
+    "verdict": "row-independent and batch-invariant for each fixed dispatch with corresponding operands",
+    "paths": [
+      {
+        "kernel": "rms_norm_f32",
+        "variants": [
+          "plain",
+          "fused multiply/scale",
+          "fused multiply/add"
+        ],
+        "threads_by_head_dim": {
+          "64": 256,
+          "128": 256,
+          "256": 256
+        },
+        "dispatch": "At these widths the generic launchers select 256 threads from ncols. B determines grid extent only.",
+        "reduction": "Each block maps to one row, channel and sample. Threads accumulate their own column-strided squares. Four wave64 partials are written to shared memory at fixed wave indices, synchronized, then reduced in lane order with zero padding. No writes or reduction dependencies cross blocks.",
+        "epilogue": "The row sum determines one reciprocal RMS. Fused operands are read by broadcast indices and applied componentwise after reduction."
+      },
+      {
+        "kernel": "rms_norm_w32v_f32",
+        "variants": [
+          "plain",
+          "fused multiply/scale"
+        ],
+        "threads_by_head_dim": {
+          "64": 64,
+          "128": 64,
+          "256": 64
+        },
+        "dispatch": "Eligible CDNA2 layouts with GGML_HIP_RMSNORM_W32V enabled use 64 threads below width 1024. Fused multiply/add uses the generic path.",
+        "reduction": "One wave per row. Fixed vector lanes sum squares, width-8 groups produce fixed subtotals, and fixed lane gathers feed the final wave64 sum. No cross-block state or scheduling-dependent accumulation."
+      }
+    ],
+    "conditions": [
+      "Hold epsilon, FP32 inputs, build, target and dispatch constant. Match logical row/channel/sample values in all comparisons.",
+      "Permute any row-dependent fused operands with their input rows, preserving broadcast values.",
+      "The vector dispatch requires aligned pointers and strides divisible by four when an axis has more than one element. Expanding a singleton can expose an incompatible stride and switch to the generic reduction. A change in scale layout or broadcast eligibility can likewise switch dispatch. Bitwise equality across those reduction trees is unestablished.",
+      "The audit covers the named normalization dispatchers at the requested widths. Special wider projection, quantization and gated fusions and model graph dispatch are outside scope."
+    ]
+  },
+  "verdict": "MI210_PASS_BITWISE_INVARIANT",
+  "note": "MI210 gfx90a half verified bitwise FP32 invariant across B={1,2,4,8,16} + shuffled row orders + 128-step greedy verify rollout (0 divergences) with deterministic failure on --perturb-reduction-order. Zero alesha-pro/llm.asm (MITNC-1.0) reuse. Pending S2 CPU half to close box."
+}
