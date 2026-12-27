@@ -1,0 +1,74 @@
+{
+  "box": "V141-KPF-3BRANCH",
+  "branch": "fork/experimental/v14.1-kpf-3branch-20261227@8de79f63a",
+  "base": "v14@3be46ad2a",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 59.25,
+    "post": 59.5
+  },
+  "wall_s": 16.311724,
+  "cpp_regressions": {
+    "test_kpf_ckpt_thinning_25592": "test-kpf-ckpt-thinning-25592: 23310 checks, 0 failed",
+    "test_kpf_staged_disk": " \"faults\":{\"corrupt_variants_rejected\":87,\"write_faults_old_snapshot_intact\":7,\"temp_files_leaked\":0}}",
+    "test_snapslot_ckpt": "test-snapslot-ckpt: PASS (0 failures)"
+  },
+  "live_server_combined": {
+    "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+    "turn_cache_ns": [
+      0,
+      216,
+      238,
+      249,
+      260
+    ],
+    "inline_save": {
+      "id_slot": 0,
+      "filename": "inline_slot.bin",
+      "n_saved": 291,
+      "n_written": 335290400,
+      "timings": {
+        "save_ms": 80.815
+      }
+    },
+    "inline_restore": {
+      "id_slot": 0,
+      "filename": "inline_slot.bin",
+      "n_restored": 291,
+      "n_read": 335290400,
+      "timings": {
+        "restore_ms": 33.193
+      }
+    },
+    "inline_greedy_exact_match": true,
+    "inline_restored_cache_n": 264,
+    "staged_save": {
+      "id_slot": 0,
+      "filename": "staged_slot.bin",
+      "n_saved": 291,
+      "n_written": 335290480,
+      "timings": {
+        "save_ms": 346.131
+      }
+    },
+    "staged_restore": {
+      "id_slot": 0,
+      "filename": "staged_slot.bin",
+      "n_restored": 291,
+      "n_read": 335290480,
+      "timings": {
+        "restore_ms": 209.94
+      }
+    },
+    "staged_greedy_exact_match": true,
+    "staged_restored_cache_n": 264,
+    "rollback_cache_n": 216,
+    "rollback_ok": true,
+    "slot_files": [
+      "inline_slot.bin",
+      "staged_slot.bin"
+    ],
+    "temp_leaks": []
+  },
+  "verdict": "GO"
+}
