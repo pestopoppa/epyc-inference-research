@@ -1,0 +1,92 @@
+{
+  "box_id": "V141-HIDRAFT-FOLD",
+  "branch": "fork/experimental/v14.1-hidraft-20261227",
+  "commit": "15aa12e09",
+  "device": "2x MI210 gfx90a (HIP_VISIBLE_DEVICES=0 server + HIP_VISIBLE_DEVICES=1 kernel)",
+  "cpu_test_hidraft": "PASS (r512 selector, slot remapper, env toggles)",
+  "gpu_hidraft_page_score_gfx90a": [
+    {
+      "pages": 64,
+      "tokens": 4096,
+      "max_abs_err": 1.525879e-05,
+      "max_rel_err": 1.17843e-07,
+      "avg_us": 2.011,
+      "bw_gbs": 8.27
+    },
+    {
+      "pages": 512,
+      "tokens": 32768,
+      "max_abs_err": 1.525879e-05,
+      "max_rel_err": 1.182774e-07,
+      "avg_us": 2.074,
+      "bw_gbs": 64.18
+    },
+    {
+      "pages": 4096,
+      "tokens": 262144,
+      "max_abs_err": 1.525879e-05,
+      "max_rel_err": 1.268007e-07,
+      "avg_us": 3.036,
+      "bw_gbs": 350.8
+    },
+    {
+      "pages": 32768,
+      "tokens": 2097152,
+      "max_abs_err": 1.525879e-05,
+      "max_rel_err": 1.501398e-07,
+      "avg_us": 12.574,
+      "bw_gbs": 677.54
+    }
+  ],
+  "gpu_server_pure_parity": {
+    "v14_clean_q4": {
+      "ready": true,
+      "greedy_match": "3/3",
+      "avg_tps": 157.81,
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "accept_rate": null,
+      "hidraft_log_lines": []
+    },
+    "v141_hidraft_off_q4": {
+      "ready": true,
+      "greedy_match": "3/3",
+      "avg_tps": 157.1,
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "accept_rate": null,
+      "hidraft_log_lines": []
+    }
+  },
+  "gpu_server_dflash2_vs_incumbent": {
+    "v14_incumbent_df2": {
+      "short_greedy_match": "3/3",
+      "short_avg_tps": 193.78,
+      "short_accept": "120/202 (0.5941)",
+      "long_prompt_n": 4618,
+      "long_greedy_match": "1/1",
+      "long_tps": 201.67,
+      "long_accept": "44/54 (0.8148)"
+    },
+    "v141_hidraft_off": {
+      "short_greedy_match": "3/3",
+      "short_avg_tps": 194.28,
+      "short_accept": "120/202 (0.5941)",
+      "long_prompt_n": 4618,
+      "long_greedy_match": "1/1",
+      "long_tps": 201.16,
+      "long_accept": "44/54 (0.8148)"
+    },
+    "v141_hidraft_on": {
+      "short_greedy_match": "3/3",
+      "short_avg_tps": 193.29,
+      "short_accept": "120/202 (0.5941)",
+      "long_prompt_n": 4618,
+      "long_greedy_match": "1/1",
+      "long_tps": 200.58,
+      "long_accept": "44/54 (0.8148)"
+    }
+  },
+  "note": "Pre-staged HiDraft selector/config/page-score kernel fold behind default-OFF LLAMA_HIDRAFT_ENABLE; zero regression vs v14 incumbent on both short (3/3 greedy, 194.28 vs 193.78 t/s, 59.41% accept) and 4,618-tok prompt (1/1 greedy, 201.16 vs 201.67 t/s, 81.48% accept); runtime KV-eviction mask dispatch deferred to 32K-128K+ follow-up.",
+  "verdict": "GO/wired"
+}
