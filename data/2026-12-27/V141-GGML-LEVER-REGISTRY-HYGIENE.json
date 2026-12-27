@@ -1,0 +1,147 @@
+{
+  "task": "V141-GGML-LEVER-REGISTRY-HYGIENE",
+  "date": "2026-12-27",
+  "owner": "S1 (Pure GPU Lead, CPU-only hygiene execution on cores 16-19, HIP_VISIBLE_DEVICES=-1)",
+  "status": "DONE",
+  "fold": "wired@f1bc92bca",
+  "llama_cpp": {
+    "remote": "https://github.com/pestopoppa/llama.cpp.git",
+    "branch": "experimental/v14.1-lever-registry-hygiene-20261227",
+    "base_sha": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+    "commit_sha": "f1bc92bca34e61c12a100b960391de15d18f900c",
+    "production_v14_untouched": true,
+    "cu_cuh_files_touched": 0,
+    "runtime_call_sites_touched": 0,
+    "files_changed": [
+      "ggml/src/ggml-lever-registry.def",
+      "tests/test-lever-registry.cpp"
+    ],
+    "patch_file": "data/2026-12-27/v141_lever_registry_hygiene.patch",
+    "patch_sha256": "8b516bc114eebe21052aa27cb905a6343cdfe701061d73fdcf170708f3297f8f"
+  },
+  "registry_summary": {
+    "total_before": 358,
+    "total_after": 393,
+    "added_total": 35,
+    "substrates_after": {
+      "MI210": 93,
+      "EPYC": 205,
+      "Hybrid": 95
+    },
+    "non_canonical_substrates_after": 0
+  },
+  "reconciled_drift_sets": {
+    "a_default_and_value_fixes": [
+      {
+        "env": "GGML_CPU_FA_SPLIT_KV_FIXED_CHUNKS",
+        "site": "ggml/src/ggml-cpu/ops.cpp:19630-19637",
+        "before": {
+          "default_on": 0,
+          "value_tunable": false
+        },
+        "after": {
+          "default_on": 1,
+          "value_tunable": true,
+          "default_impl": "192 (0=legacy, [2,192]=chunk cap)"
+        }
+      },
+      {
+        "env": "GGML_CPU_GDN_CONV_2SRC",
+        "site": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:409-411",
+        "before": {
+          "default_on": 1
+        },
+        "after": {
+          "default_on": 0,
+          "note": "Chain #138 multi-slot rollback guard, opt-in"
+        }
+      },
+      {
+        "env": "GGML_IQK_Q8_TINYBLAS_MAX_N",
+        "site": "ggml/src/ggml-cpu/ggml-cpu.c:2288-2295",
+        "before": {
+          "default_on": 0,
+          "substrate": "CPU"
+        },
+        "after": {
+          "default_on": 1,
+          "substrate": "EPYC",
+          "value_tunable": true,
+          "default_impl": "12 (0=off)"
+        }
+      },
+      {
+        "env": "LLAMA_DFLASH_COMPACT_VOCAB",
+        "site": "src/models/dflash.cpp:39-65",
+        "before": {
+          "default_on": 0,
+          "value_tunable": false
+        },
+        "after": {
+          "default_on": 0,
+          "value_tunable": true,
+          "default_impl": "numeric vocab size K (<=0/unset=off)"
+        }
+      }
+    ],
+    "b_c27r6_unindexed_hip_winners_11": [
+      "GGML_HIP_Q8_M1_OPT",
+      "GGML_HIP_Q8_MF",
+      "GGML_HIP_Q8_M1_BEFORE_MF",
+      "GGML_HIP_Q8_MF_INPLACE",
+      "GGML_HIP_Q8_MF_DET",
+      "GGML_HIP_Q8_SKINNY_DET",
+      "GGML_HIP_Q8IP_NOPACK_GETROWS",
+      "GGML_HIP_LOWQUANT_RPB4",
+      "GGML_HIP_MMVF_TINY_K",
+      "GGML_HIP_TOPK_CAND",
+      "GGML_HIP_VATTN_RF"
+    ],
+    "c_post_7c367be77_wrapper_hip_cuda_levers_24": [
+      "GGML_CUDA_AK_TF2_G6",
+      "GGML_HIP_MF6_FLATTEN_3D",
+      "GGML_HIP_MOE_M1_W33I",
+      "GGML_HIP_MOE_M1_W34A",
+      "GGML_HIP_MOE_SHEXP_T",
+      "GGML_HIP_MOE_W34D",
+      "GGML_HIP_Q38FN_W41",
+      "GGML_HIP_Q38FN_W41_OPT",
+      "GGML_HIP_Q38FN_W41_T1",
+      "GGML_HIP_Q38FN_W41_T32",
+      "GGML_HIP_Q4_HC_W39",
+      "GGML_HIP_Q4_MF_MIN",
+      "GGML_HIP_Q4_MF_MAX",
+      "GGML_HIP_Q4_MF_REPACK",
+      "GGML_HIP_Q4_MOE_W40",
+      "GGML_HIP_Q4_W40_OPT",
+      "GGML_HIP_Q4_W40_T1",
+      "GGML_HIP_Q4_W40_T32",
+      "GGML_HIP_Q8MF_W33K",
+      "GGML_HIP_QSA_W25D_Q8V2",
+      "GGML_HIP_QSA_W32X_MIN_ROWS",
+      "GGML_HIP_QSA_W32X_SPLIT_ROUND",
+      "GGML_HIP_QSA_W32X_SPLIT_SIG",
+      "GGML_HIP_SHEXP_FUSE_W39"
+    ],
+    "d_substrate_canonicalizations_7": {
+      "GGML_CPU_ROPE_FP64": "CPU -> EPYC",
+      "GGML_HIP_IQ1M_MMQ": "GPU -> MI210",
+      "GGML_IQK_Q1_0": "CPU -> EPYC",
+      "GGML_IQK_Q8_TINYBLAS_MAX_N": "CPU -> EPYC",
+      "GGML_IQK_Q8_TINYBLAS_MIN_N": "CPU -> EPYC",
+      "GGML_TINYBLAS_TAIL_FOLD": "CPU -> EPYC",
+      "GGML_HIP_TABLE16": "GPU -> MI210"
+    }
+  },
+  "validation": {
+    "hardware_scope": "CPU-only (HIP_VISIBLE_DEVICES=-1, taskset -c 16-19); zero GPU execution",
+    "lint_lever_sprawl_diff_7c367be77_rc": 0,
+    "lint_lever_sprawl_diff_3be46ad2a_rc": 0,
+    "lint_lever_sprawl_whole_tree_baseline_rc": 0,
+    "cmake_cpu_build_rc": 0,
+    "ctest_passed": "3/3 (100%)",
+    "test_lever_registry": "PASS (393 levers, canonical substrates asserted, 0 unexpected invalid-boolean warnings, --atexit JSON witness verified)",
+    "test_canonical_matcher": "PASS (all cases passed)",
+    "test_c27r6_champion_defaults": "PASS (178 passed, 0 failed)"
+  }
+}
