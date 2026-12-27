@@ -1,0 +1,223 @@
+{
+  "wave": "V141-3LANE-GFX90A-COMPILE-ONLY-PRESTAGE",
+  "date": "2026-12-27",
+  "owner": "S1 (Pure GPU Lead, CPU-only compile & static gates on cores 16-19, HIP_VISIBLE_DEVICES=-1)",
+  "silicon_posture": "STRICT_ZERO_GPU_EXECUTION (live v14@3be46ad2a 9-port stack + continuous AutoPilot untouched)",
+  "base_llama_cpp_sha": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "handoff_box_policy": "ALL_3_BOXES_STAY_OPEN_FOR_LIVE_MI210_TBO_AND_ABBA",
+  "lanes": {
+    "V141-ASTRA-AUDIT-4": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md:520",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipt": "EIR@bc7e9797b",
+      "branch": "experimental/v14.1-astra-audit-4-mla-sdwa-20261227",
+      "commit_sha": "2b4a7b89a63319a5d821652732f181de8d36b6a8",
+      "files_modified": [
+        "ggml/src/ggml-cuda/fattn-mla-d512.cuh"
+      ],
+      "mla_d512_isa_verified": {
+        "total_valu_base": 1936,
+        "total_valu_cand": 1488,
+        "valu_delta_pct": -23.14,
+        "sdwa_byte_base": 0,
+        "sdwa_byte_cand": 256,
+        "sdwa_word_base": 256,
+        "sdwa_word_cand": 0,
+        "v_bfe_i32_base": 256,
+        "v_bfe_i32_cand": 0,
+        "v_lshrrev_b32_base": 194,
+        "v_lshrrev_b32_cand": 2
+      },
+      "resources": {
+        "kernel": "flash_attn_mla_d512_q8",
+        "baseline": {
+          "vgpr_count": 238,
+          "sgpr_count": 86,
+          "agpr_count": 0,
+          "lds_bytes": 1296,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 2
+        },
+        "candidate": {
+          "vgpr_count": 240,
+          "sgpr_count": 86,
+          "agpr_count": 0,
+          "lds_bytes": 1296,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 2
+        },
+        "resource_gate_rc": 0,
+        "matched_kernels": 57,
+        "violations": 0
+      },
+      "wave64_rc": 0,
+      "lint_lever_sprawl_rc": 0
+    },
+    "V141-EXL3-6-V3": {
+      "handoff": "handoffs/active/quantization-and-low-bit.md:625",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipt": "EIR@23c0ce6d9",
+      "branch": "experimental/v14.1-exl3-6-v3-20261227",
+      "commit_sha": "41f03dbf4397a8edb77434d81d6b8eeb5c2bcf81",
+      "files_modified": [
+        "ggml/src/ggml-cuda/exl3.cu",
+        "ggml/src/ggml-lever-registry.def",
+        "tests/test-lever-registry.cpp"
+      ],
+      "lever_registered": "GGML_HIP_EXL3_REG_FWHT (default_on=1, MI210, 359 total levers)",
+      "resources": {
+        "baseline_kernels": 162,
+        "candidate_kernels": 182,
+        "reg_true_count": 20,
+        "reg_true_vgpr_set": [
+          82,
+          84,
+          116,
+          118
+        ],
+        "reg_true_agpr": 0,
+        "reg_true_scratch": 0,
+        "reg_true_vgpr_spill": 0,
+        "reg_true_sgpr_spill": 0,
+        "reg_true_sh_out_lds_bytes": 0,
+        "reg_true_sh_w_lds_bytes": 16384,
+        "reg_true_occ_waves_per_simd": 4,
+        "reg_false_count": 40,
+        "reg_false_vgpr_and_occ_unchanged": true,
+        "non_stage2_matched": 122,
+        "violations": 0,
+        "resource_gate_rc": 0
+      },
+      "wave64_rc": 0,
+      "wave64_violations": 0,
+      "lint_lever_sprawl_rc": 0,
+      "test_lever_registry_rc": 0
+    },
+    "V141-AK-ISA-GFX90A-E4M3FN": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md:524",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipts": [
+        "EIR@b534f71ef",
+        "EIR@8722a5992",
+        "EIR@47a9afb83",
+        "EIR@382b39ee6"
+      ],
+      "branch": "experimental/v14.1-ak-isa-gfx90a-e4m3fn-20261227",
+      "commit_sha": "4100cfe063f86a076a7df63862dd63219af1ee2c",
+      "firewall_clean_zero_mitnc_llm_asm": true,
+      "files_modified": [
+        "ggml/src/ggml-cuda/e4m3fn-bitwise-gfx90a.cuh",
+        "ggml/src/ggml-cuda/ak-reg-dequant-mfma-gfx90a.cuh",
+        "ggml/src/ggml-cuda/ak-isa-superopt-gfx90a.cuh",
+        "tests/test-e4m3fn-bitwise.cpp",
+        "tests/CMakeLists.txt"
+      ],
+      "probe_resources_summary": {
+        "total_kernels": 7,
+        "nonzero_agpr": 2,
+        "nonzero_scratch": 0,
+        "nonzero_vgpr_spill": 0,
+        "nonzero_sgpr_spill": 0,
+        "dynamic_stack": 0,
+        "max_total_vgpr": 52,
+        "max_scratch_size": 0,
+        "max_lds_bytes": 0,
+        "min_waves_per_simd_gfx90a": 8
+      },
+      "probe_kernels": [
+        {
+          "name": "k_e4m3_decode",
+          "arch_vgpr": 7,
+          "agpr": 0,
+          "total_vgpr": 7,
+          "sgpr": 12,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_e4m3_dot_bf16",
+          "arch_vgpr": 11,
+          "agpr": 0,
+          "total_vgpr": 11,
+          "sgpr": 16,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_e4m3_dot_f32",
+          "arch_vgpr": 10,
+          "agpr": 0,
+          "total_vgpr": 10,
+          "sgpr": 16,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_e4m3_encode",
+          "arch_vgpr": 7,
+          "agpr": 0,
+          "total_vgpr": 7,
+          "sgpr": 18,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_regdq_pre",
+          "arch_vgpr": 44,
+          "agpr": 4,
+          "total_vgpr": 48,
+          "sgpr": 44,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_regdq_vgpr",
+          "arch_vgpr": 48,
+          "agpr": 4,
+          "total_vgpr": 52,
+          "sgpr": 42,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        {
+          "name": "k_superopt_b3",
+          "arch_vgpr": 46,
+          "agpr": 0,
+          "total_vgpr": 46,
+          "sgpr": 14,
+          "lds_bytes": 0,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        }
+      ],
+      "e4m3fn_native_fp8_insts": 0,
+      "wave64_rc": 0,
+      "lint_lever_sprawl_rc": 0,
+      "test_e4m3fn_bitwise_ctest": "1/1 PASS (2.13s, 256-byte decode, 254 roundtrip, Inf sat, FN-vs-FNUZ 0x3F, dot checks, 507M dense+strided f32 sweep)"
+    }
+  }
+}
