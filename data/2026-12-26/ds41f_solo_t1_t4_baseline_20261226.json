@@ -13,7 +13,20 @@
     "sampling_mode": "stratified_subset",
     "subset_manifest": "/mnt/raid0/llm/tmp/ds41f_stratified_1of3_manifest_20261226.json",
     "subset_fraction_label": "1/3",
-    "ts_end": "2026-12-26T17:49:01.238803+00:00"
+    "ts_end": "2026-12-27T08:53:59.476860+00:00",
+    "t3_t4_completion_code_sha": "40a37663e3f34b66e5fbd1fde905e15c6052f64c",
+    "t3_t4_ts_start": "2026-12-27T03:01:52.180927+00:00",
+    "t3_t4_ts_end": "2026-12-27T08:53:59.476860+00:00",
+    "circuit_open_retries": 3,
+    "circuit_open_wait_s": 35,
+    "completion_status": "complete_t1_t4",
+    "completion_note": "T1+T2 clean from 2026-12-26 run-cdzeld32; T3+T4 clean completion from 2026-12-27 run-pl3_240e on epyc-orchestrator@40a37663e with --circuit-open-retries 3 --circuit-open-wait-s 35 (0 final circuit_open, 0 leaks across T1-T4; T3 46/54 scored [8 infra-failed: 3 read_timeout, 5 http_status], T4 39/60 scored [21 infra-failed: 16 http_status, 5 read_timeout]).",
+    "raw_sidecar_sha256": {
+      "t1": "bf2bd8f0998df8ac3e93463da08df61eac492435b9d706e076b60ee34eb8d0d3",
+      "t2": "996b5a5d789662485d4ed4be09f9774dcfb52d9f73f62a5fa743eebdfd109ec7",
+      "t3": "4876631fae71795cf91f6a0e7f990befd905724cfc9345aadd0c03e8c5235f4e",
+      "t4": "1ca5383e94f39a0d6bc113e8226a41795acfb8af4347f2487db7a35eca07452f"
+    }
   },
   "tiers": {
     "1": {
@@ -234,14 +247,14 @@
       "ts_end": "2026-12-26T16:11:05.650730+00:00"
     },
     "3": {
-      "quality": 2.535211,
+      "quality": 2.078571,
       "quality_unmeasured_reason": "",
-      "pass_rate": 0.1875,
-      "task_rate_qph": 68.526651,
-      "goodput_qph": 12.848747,
-      "reliability": 0.222222,
-      "auroc": 0.7,
-      "eval_wall_s": 2723.798219,
+      "pass_rate": 0.586042,
+      "task_rate_qph": 25.473124,
+      "goodput_qph": 14.928312,
+      "reliability": 0.851852,
+      "auroc": 0.832258,
+      "eval_wall_s": 7570.330145,
       "n_questions": 54,
       "route_counts": {
         "architect_general": 54
@@ -270,7 +283,7 @@
         "full_batch_dataset_content_sha256": "e35dc6af032d7af3e937847421d231ab2ffab215a63f6d7df07b6d2aae5d4bb0"
       },
       "sidecars": [
-        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t3/question_results.T3.jsonl"
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t3/question_results.T3.jsonl"
       ],
       "sidecar_persistence": {
         "requested_n": 54,
@@ -288,22 +301,22 @@
         "completeness_basis": "all_append_and_fsync_calls_returned",
         "failure_reasons": []
       },
-      "raw_subset_quality": 2.5,
-      "raw_subset_pass_rate": 0.185185,
-      "raw_subset_task_rate_qph": 71.370926,
-      "raw_subset_goodput_qph": 13.216838,
+      "raw_subset_quality": 2.021739,
+      "raw_subset_pass_rate": 0.574074,
+      "raw_subset_task_rate_qph": 25.679197,
+      "raw_subset_goodput_qph": 14.741761,
       "ci95": {
         "quality": [
-          1.984615,
-          3.0
+          1.895164,
+          2.271795
         ],
         "pass_rate": [
-          0.13125,
-          0.246875
+          0.51,
+          0.661667
         ],
         "task_rate_qph": [
-          55.079872,
-          86.701654
+          20.404634,
+          32.731928
         ]
       },
       "sampling": {
@@ -316,18 +329,20 @@
         "n_strata": 18,
         "bootstrap_resamples": 10000
       },
-      "ts_start": "2026-12-26T16:11:05.650741+00:00",
-      "ts_end": "2026-12-26T16:56:30.266023+00:00"
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2026-12-27T03:01:52.180945+00:00",
+      "ts_end": "2026-12-27T05:08:06.982529+00:00"
     },
     "4": {
-      "quality": 3.0,
+      "quality": 1.725642,
       "quality_unmeasured_reason": "",
-      "pass_rate": 0.035116,
-      "task_rate_qph": 65.078944,
-      "goodput_qph": 2.285294,
-      "reliability": 0.033333,
-      "auroc": 0.0,
-      "eval_wall_s": 3150.908454,
+      "pass_rate": 0.375366,
+      "task_rate_qph": 15.969021,
+      "goodput_qph": 5.994224,
+      "reliability": 0.65,
+      "auroc": 0.219251,
+      "eval_wall_s": 13552.4278,
       "n_questions": 60,
       "route_counts": {
         "architect_general": 60
@@ -347,27 +362,27 @@
           "per_archetype": {
             "codebase_audit": {
               "n": 10,
-              "passed": 2,
-              "pass_rate": 0.2,
-              "mean_score": 0.2
+              "passed": 1,
+              "pass_rate": 0.1,
+              "mean_score": 0.1
             },
             "diff_review": {
               "n": 10,
-              "passed": 0,
-              "pass_rate": 0.0,
-              "mean_score": 0.0
+              "passed": 6,
+              "pass_rate": 0.6,
+              "mean_score": 0.6
             },
             "dispatch_scoping": {
               "n": 10,
-              "passed": 0,
-              "pass_rate": 0.0,
-              "mean_score": 0.0
+              "passed": 5,
+              "pass_rate": 0.5,
+              "mean_score": 0.5
             },
             "log_forensics": {
               "n": 10,
-              "passed": 0,
-              "pass_rate": 0.0,
-              "mean_score": 0.0
+              "passed": 10,
+              "pass_rate": 1.0,
+              "mean_score": 1.0
             },
             "pinned_bugfix": {
               "n": 10,
@@ -385,15 +400,15 @@
           "split_breakdown": {
             "dev": {
               "n": 33,
-              "passed": 1,
-              "pass_rate": 0.030303,
-              "mean_score": 0.030303
+              "passed": 9,
+              "pass_rate": 0.272727,
+              "mean_score": 0.272727
             },
             "holdout": {
               "n": 27,
-              "passed": 1,
-              "pass_rate": 0.037037,
-              "mean_score": 0.037037
+              "passed": 13,
+              "pass_rate": 0.481481,
+              "mean_score": 0.481481
             }
           }
         },
@@ -401,7 +416,7 @@
         "full_batch_dataset_content_sha256": "0204cc6aec51f861a2ce568b5e74ac530f62b642d9408f1324e6a8286b95c5c3"
       },
       "sidecars": [
-        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_20261226/run-cdzeld32/t4/question_results.T4-all.jsonl"
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/ds41f_strat1of3_t3t4_20261227/run-pl3_240e/t4/question_results.T4-all.jsonl"
       ],
       "sidecar_persistence": {
         "requested_n": 60,
@@ -419,22 +434,22 @@
         "completeness_basis": "all_append_and_fsync_calls_returned",
         "failure_reasons": []
       },
-      "raw_subset_quality": 3.0,
-      "raw_subset_pass_rate": 0.033333,
-      "raw_subset_task_rate_qph": 68.551658,
-      "raw_subset_goodput_qph": 2.285055,
+      "raw_subset_quality": 1.692308,
+      "raw_subset_pass_rate": 0.366667,
+      "raw_subset_task_rate_qph": 15.938104,
+      "raw_subset_goodput_qph": 5.843971,
       "ci95": {
         "quality": [
-          3.0,
-          3.0
+          1.456837,
+          1.955144
         ],
         "pass_rate": [
-          0.0,
-          0.070231
+          0.305001,
+          0.445597
         ],
         "task_rate_qph": [
-          50.366523,
-          105.210939
+          14.904411,
+          17.27029
         ]
       },
       "sampling": {
@@ -447,38 +462,10 @@
         "n_strata": 12,
         "bootstrap_resamples": 10000
       },
-      "ts_start": "2026-12-26T16:56:30.266032+00:00",
-      "ts_end": "2026-12-26T17:49:01.238791+00:00"
-    }
-  },
-  "tier_validity": {
-    "1": {
-      "valid": true,
-      "scored_n": 34,
-      "requested_n": 34,
-      "note": "100% clean 1/3 stratified T1 (rot89), 0 leaks"
-    },
-    "2": {
-      "valid": true,
-      "scored_n": 167,
-      "requested_n": 167,
-      "note": "100% clean 1/3 stratified T2 (Pareto reference tier), 0 leaks, 95% CI quality [2.009, 2.359], qph [25.24, 33.00]"
-    },
-    "3": {
-      "valid": false,
-      "scored_n": 14,
-      "requested_n": 54,
-      "circuit_open_n": 38,
-      "read_timeout_n": 2,
-      "note": "INVALIDATED by :8000 default_failure_threshold=3 circuit-open cascade after 600s timeouts (:8074 PID 2162747 remained healthy)"
-    },
-    "4": {
-      "valid": false,
-      "scored_n": 2,
-      "requested_n": 60,
-      "circuit_open_n": 54,
-      "read_timeout_n": 4,
-      "note": "INVALIDATED by :8000 circuit-open cascade (:8074 PID 2162747 remained healthy)"
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2026-12-27T05:08:06.982546+00:00",
+      "ts_end": "2026-12-27T08:53:59.476850+00:00"
     }
   }
 }
