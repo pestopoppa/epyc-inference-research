@@ -1,0 +1,36 @@
+{
+  "models": {
+    "Qwen3.8-27B DF2-FT-1": {
+      "hidden_size": 5120,
+      "num_taps": 5,
+      "dtype_bytes": 2,
+      "hidden_bytes_per_token": 61440,
+      "token_id_bytes": 8,
+      "bytes_per_token": 61448,
+      "storage_bytes": {
+        "100000": 6144800000,
+        "1000000": 61448000000
+      }
+    },
+    "DS41F-1214 DFlash2 v2": {
+      "hidden_size": 5120,
+      "num_taps": 5,
+      "dtype_bytes": 2,
+      "hidden_bytes_per_token": 61440,
+      "token_id_bytes": 8,
+      "bytes_per_token": 61448,
+      "storage_bytes": {
+        "100000": 6144800000,
+        "1000000": 61448000000
+      }
+    }
+  },
+  "kimi_k3_reference_gpu_hours": {
+    "break_even_epochs": 1.0807692307692307,
+    "break_even": true,
+    "replay_cost": 421,
+    "streaming_cost": 660,
+    "saved_at_epochs": 239,
+    "saved_at_2": 239
+  }
+}
