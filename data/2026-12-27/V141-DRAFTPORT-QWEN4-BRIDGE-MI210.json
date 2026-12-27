@@ -1,0 +1,56 @@
+{
+  "box_id": "V141-DRAFTPORT-QWEN4-BRIDGE",
+  "branch": "fork/experimental/v14.1-draftport-qwen4-bridge-20261227",
+  "commit": "6f8c6d243",
+  "device": "2x MI210 gfx90a (HIP_VISIBLE_DEVICES=0 & 1)",
+  "cpu_test_draftport_bridge": "PASS (char-end align, chat template-mean align, 1e-12 one-hot residual, real DraftPort GGUF no_alloc metadata check)",
+  "live_mi210_default_off_parity": {
+    "model": "Qwen4-35B-A3B-Q4_K_M",
+    "v14_clean_tps": 157.64,
+    "v141_dp_off_tps": 157.2,
+    "greedy_match": "3/3"
+  },
+  "live_mi210_fc_projection_real_ggufs": [
+    {
+      "name": "draftport_nobias",
+      "fc_in": 10240,
+      "fc_out": 2560,
+      "has_bias": true,
+      "bias_l2": 0.0,
+      "max_abs_err": 0.0002441406,
+      "max_rel_err": 1.188279e-05,
+      "avg_us": 83.71,
+      "bw_gbs": 627.07
+    },
+    {
+      "name": "draftport_affine",
+      "fc_in": 10240,
+      "fc_out": 2560,
+      "has_bias": true,
+      "bias_l2": 3770.95,
+      "max_abs_err": 0.0004882812,
+      "max_rel_err": 1.401404e-05,
+      "avg_us": 83.12,
+      "bw_gbs": 631.48
+    }
+  ],
+  "live_mi210_server_load_differential": {
+    "v14_clean_on_q3tok_affine": "FAIL as expected at fc.weight: expected 12800x2560, got 10240x2560",
+    "v141_dp_6f8c6d243_on_raw_pilot_gguf": "FAIL: pilot GGUFs omit tokenizer.ggml.* metadata (has_tokenizer_model=false, tokenizer_kv_count=1)",
+    "v141_dp_6f8c6d243_on_q3tok_151936_affine": "PASS all 82 tensor loads (fc.weight [10240,2560] + fc.bias [2560] accepted!), THEN ABORTS in llama_model_dflash::graph<false>::build_norm (GGML_ASSERT(ggml_can_repeat(b, a))) because exported pilot GGUFs omit donor Qwen3-4B tied token_embd/output.weight [2560,151936] and dflash::graph<false> borrows target Qwen4 2048-wide tok_embd into 2560-wide draft attn_norm; additionally common/speculative.cpp has not wired the cross-vocab runtime loop around speculative-draftport-bridge.h."
+  },
+  "strategic_comparison": {
+    "draftport_colab_pilot_tok_per_round": {
+      "nobias": 2.326,
+      "affine": 2.318
+    },
+    "native_qwen4_dflash2_live_mi210": {
+      "short_tps": 193.78,
+      "short_accept": 0.5941,
+      "long_4618_tps": 201.67,
+      "long_accept": 0.8148
+    },
+    "recommendation": "HOLD/DEFER cross-vocab donor-embed serving loop (requires re-exporting +778 MB Qwen3-4B tied embed/lm_head + dual-vocab speculative.cpp loop for lower acceptance than already-served native Qwen4 DFlash2); cross-width fc.weight/fc.bias + bridge library in 6f8c6d243 are verified safe (default-OFF 3/3 greedy parity, 83 us / 631 GB/s fc projection)."
+  },
+  "verdict": "HOLD_SERVING_GAP_CHARACTERIZED"
+}
