@@ -1,0 +1,100 @@
+{
+  "box": "V141-MOE-TOPR",
+  "branch": "fork/experimental/v14.1-moe-topr-20261227@8ab5b46ff",
+  "base": "v14@3be46ad2a",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "corpus": "wiki.test.raw (6 chunks x 512 tok = 3072 tok)",
+  "pin": "Cool-48T Nodes 2+3 (numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 -t 48, HIP_VISIBLE_DEVICES=-1)",
+  "thermal_k10temp_c": {
+    "pre": 57.38,
+    "post": 63.75
+  },
+  "wall_s": 280.37033,
+  "ref_q8_0": {
+    "mean_kld": null,
+    "mean_kld_se": null,
+    "ppl": 5.6605,
+    "base_ppl": null,
+    "same_top_p_pct": null
+  },
+  "kld_arms": {
+    "r0": {
+      "mean_kld": 0.207319,
+      "mean_kld_se": 0.010842,
+      "ppl": 6.534786,
+      "base_ppl": 5.650322,
+      "same_top_p_pct": 81.83
+    },
+    "r1": {
+      "mean_kld": 0.099892,
+      "mean_kld_se": 0.005236,
+      "ppl": 6.06351,
+      "base_ppl": 5.650322,
+      "same_top_p_pct": 87.647
+    },
+    "r2": {
+      "mean_kld": 0.066685,
+      "mean_kld_se": 0.003972,
+      "ppl": 5.885889,
+      "base_ppl": 5.650322,
+      "same_top_p_pct": 90.065
+    }
+  },
+  "decode_48t_arms": {
+    "q8_0_ref": {
+      "avg_ts": 42.114137,
+      "stddev_ts": 1.286649,
+      "samples_ts": [
+        40.6381,
+        42.9983,
+        42.7061
+      ],
+      "n_gen": 64
+    },
+    "r0_uncorrected_q2k": {
+      "avg_ts": 50.231559,
+      "stddev_ts": 1.444664,
+      "samples_ts": [
+        49.6122,
+        49.1999,
+        51.8826
+      ],
+      "n_gen": 64
+    },
+    "r1_topr_q8_q2k": {
+      "avg_ts": 37.765647,
+      "stddev_ts": 1.582577,
+      "samples_ts": [
+        35.963,
+        38.4072,
+        38.9267
+      ],
+      "n_gen": 64
+    },
+    "r2_topr_q8_q2k": {
+      "avg_ts": 37.914041,
+      "stddev_ts": 1.652446,
+      "samples_ts": [
+        36.0271,
+        38.6122,
+        39.1028
+      ],
+      "n_gen": 64
+    }
+  },
+  "summary": {
+    "r0_mean_kld": 0.207319,
+    "r1_mean_kld": 0.099892,
+    "r2_mean_kld": 0.066685,
+    "r1_kld_reduction_pct": 51.817248,
+    "r2_kld_reduction_pct": 67.834593,
+    "r0_decode_ts": 50.231559,
+    "r1_decode_ts": 37.765647,
+    "r2_decode_ts": 37.914041,
+    "r1_decode_delta_pct": -24.816893,
+    "r2_decode_delta_pct": -24.521473,
+    "q8_0_ref_decode_ts": 42.114137
+  },
+  "verdict": "GO",
+  "decode_note": "Measured via llama-bench -t 48 -ngl 0 -p 0 -n 64 -r 3 (--repack 0) on Cool-48T Nodes 2+3 (48-95); opt-in probe runs two masked mul_mat_id paths for 0 < r < k."
+}
