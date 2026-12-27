@@ -1,0 +1,107 @@
+{
+  "task": "V141-FLYDSL-GFX90A-A16W16-PROBE-1",
+  "date": "2026-12-27",
+  "owner": "S1 (Pure GPU Lead, CPU-only toolchain audit on cores 18-19, HIP_VISIBLE_DEVICES=-1)",
+  "verdict": "STOP_COMPILER_GAP",
+  "fold": "no-code",
+  "silicon_posture": "STRICT_ZERO_GPU_EXECUTION (live v14@3be46ad2a 9-port stack + continuous AutoPilot untouched)",
+  "done_when_clause_satisfied": "stops cleanly with reproducible compiler-gap receipt (per brief V141-FLYDSL-GFX90A-A16W16-PROBE-1.md)",
+  "dry_run_probe": {
+    "task": "V141-FLYDSL-GFX90A-A16W16-PROBE-1",
+    "target": "gfx90a",
+    "wave": 64,
+    "loop_held": true,
+    "dry_run": true,
+    "shape": [
+      2048,
+      2048,
+      2048
+    ],
+    "dtype": "fp16",
+    "candidate": null,
+    "baseline": "rocblas_gemm_ex",
+    "pair_order": [
+      "rocblas",
+      "flydsl"
+    ],
+    "requested_pairs": 20,
+    "minimum_speedup_pct": 2,
+    "toolchain_probe": {
+      "paths": {
+        "fly-opt": null,
+        "mlir-opt": null,
+        "rocm_llvm": "/opt/rocm/llvm/bin/clang",
+        "rocblas_header": "/opt/rocm/include/rocblas/rocblas.h",
+        "rocblas_library": "/opt/rocm/lib/librocblas.so"
+      },
+      "missing": [
+        "fly-opt",
+        "mlir-opt"
+      ],
+      "classification": "compiler_gap",
+      "lowering": "convert-gpu-to-rocdl{chipset=gfx90a}"
+    },
+    "measurement": null,
+    "status": "compiler_gap",
+    "reason": [
+      "fly-opt",
+      "mlir-opt"
+    ]
+  },
+  "host_toolchain_audit": {
+    "rocm_llvm_has_mlir_or_flydsl": false,
+    "tools": {
+      "fly-opt": null,
+      "mlir-opt": null,
+      "mlir-translate": null,
+      "rocmlir-opt": null,
+      "rocmlir-driver": null,
+      "clang": "/opt/rocm/llvm/bin/clang",
+      "llc": "/opt/rocm/llvm/bin/llc",
+      "opt": "/opt/rocm/llvm/bin/opt",
+      "hipcc": "/opt/rocm/bin/hipcc"
+    },
+    "python_packages": {
+      "flydsl": "missing",
+      "mlir": "missing",
+      "triton": "missing",
+      "layout_categories": "missing"
+    },
+    "reopen_condition": "Reopen only if ROCm/FlyDSL (fly-opt) + MLIR (mlir-opt with convert-gpu-to-rocdl{chipset=gfx90a}) are installed on the host toolchain."
+  },
+  "layout_oracle_verified": {
+    "lds_32x32_xor_swizzle_conflict_free": true,
+    "gfx90a_mfma_atoms_checked": {
+      "v_mfma_f32_16x16x16bf16_1k": {
+        "A_size": 256,
+        "B_size": 256,
+        "C_size": 256
+      },
+      "v_mfma_f32_16x16x16f16": {
+        "A_size": 256,
+        "B_size": 256,
+        "C_size": 256
+      },
+      "v_mfma_f32_32x32x8bf16_1k": {
+        "A_size": 256,
+        "B_size": 256,
+        "C_size": 1024
+      },
+      "v_mfma_f32_32x32x8f16": {
+        "A_size": 256,
+        "B_size": 256,
+        "C_size": 1024
+      }
+    }
+  },
+  "acceptance": {
+    "command": "pytest -p no:cacheprovider -o addopts=\"\" --tb=short tests/test_v141_flydsl_gfx90a_probe.py",
+    "result": "19 passed, 0 failed",
+    "ruff": "0 errors"
+  },
+  "artifacts_sha256": {
+    "scripts/benchmark/v141_flydsl_probe/flydsl_gfx90a_layout_oracle.py": "3a6f2501eabb62c94c38d0c2c4f88508b4ca8f4b3b951a653009d69e678a40b0",
+    "scripts/benchmark/v141_flydsl_probe/bench_flydsl_vs_rocblas_mi210.py": "fe3740650c140a1219b610ecf140deffbf5c468cb0d62678878ba782126bb8c3",
+    "tests/test_v141_flydsl_gfx90a_probe.py": "d3df00b225c58477f055fb37850874e9afe39618e94e1309e883db010d173057"
+  }
+}
