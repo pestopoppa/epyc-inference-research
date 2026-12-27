@@ -1,0 +1,169 @@
+{
+  "schema": "epyc.v141.exl3_6_v3_mi210_integration.v1",
+  "brief_id": "V141-EXL3-6-V3",
+  "date_utc": "2026-12-27T20:04:50Z",
+  "verdict": "GO_WIRED",
+  "fold_proof": "wired@epyc-llama@41f03dbf4",
+  "branch": "fork/experimental/v14.1-exl3-6-v3-20261227",
+  "base_commit": "3be46ad2a",
+  "hardware": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0, Node 0 0-7)",
+  "model": "/mnt/raid0/llm/tmp/exl3-27b-gguf/Qwen3.8-27B-EXL3-4.00bpw.gguf",
+  "toggle_env": "GGML_HIP_EXL3_REG_FWHT (default=1, 0=existing REG=false sh.out LDS, 1=new REG=true zero-sh.out-LDS DPP reg_fwht128)",
+  "static_isa": {
+    "reg_true_kernels": 20,
+    "sh_out_lds_bytes": 0,
+    "sh_w_lds_bytes": 16384,
+    "max_scratch_bytes": 0,
+    "max_vgpr_spills": 0,
+    "min_occupancy_waves_per_simd": 4,
+    "lever_registry_count": 359
+  },
+  "greedy_parity_llama_server_completion": {
+    "matches": {
+      "prompt_0": true,
+      "prompt_1": true,
+      "prompt_2": true
+    },
+    "char_lens": [
+      263,
+      278,
+      187
+    ],
+    "tokens_each": 64
+  },
+  "thermal_controlled_abba_hbm_le_55c": [
+    {
+      "cell": "pp256",
+      "A1": 1014.98,
+      "B1": 1030.49,
+      "B2": 1028.01,
+      "A2": 1015.32,
+      "base_reg0_tps": 1015.153,
+      "cand_reg1_tps": 1029.248,
+      "delta_pct": 1.388
+    },
+    {
+      "cell": "pp512",
+      "A1": 1138.76,
+      "B1": 1162.0,
+      "B2": 1161.54,
+      "A2": 1138.87,
+      "base_reg0_tps": 1138.817,
+      "cand_reg1_tps": 1161.768,
+      "delta_pct": 2.015
+    },
+    {
+      "cell": "pp2048",
+      "A1": 1062.88,
+      "B1": 1081.53,
+      "B2": 1088.07,
+      "A2": 1064.85,
+      "base_reg0_tps": 1063.866,
+      "cand_reg1_tps": 1084.796,
+      "delta_pct": 1.967
+    },
+    {
+      "cell": "pp4096",
+      "A1": 1054.65,
+      "B1": 1069.33,
+      "B2": 1070.08,
+      "A2": 1046.48,
+      "base_reg0_tps": 1050.563,
+      "cand_reg1_tps": 1069.703,
+      "delta_pct": 1.822
+    },
+    {
+      "cell": "tg128",
+      "A1": 40.33,
+      "B1": 40.39,
+      "B2": 40.32,
+      "A2": 40.31,
+      "base_reg0_tps": 40.316,
+      "cand_reg1_tps": 40.352,
+      "delta_pct": 0.09
+    }
+  ],
+  "thermal_rounds_detail": {
+    "A1": {
+      "pre_c": 54.0,
+      "post_c": 79.0
+    },
+    "B1": {
+      "pre_c": 54.0,
+      "post_c": 78.0
+    },
+    "B2": {
+      "pre_c": 55.0,
+      "post_c": 77.0
+    },
+    "A2": {
+      "pre_c": 54.0,
+      "post_c": 78.0
+    }
+  },
+  "uncooled_back_to_back_note": {
+    "summary": [
+      {
+        "cell": "pp256",
+        "A1": 1015.09,
+        "B1": 1028.51,
+        "B2": 1019.52,
+        "A2": 1006.57,
+        "base_reg0_tps": 1010.832,
+        "cand_reg1_tps": 1024.014,
+        "delta_pct": 1.304
+      },
+      {
+        "cell": "pp512",
+        "A1": 1140.62,
+        "B1": 1142.14,
+        "B2": 1123.82,
+        "A2": 1100.4,
+        "base_reg0_tps": 1120.508,
+        "cand_reg1_tps": 1132.98,
+        "delta_pct": 1.113
+      },
+      {
+        "cell": "pp1024",
+        "A1": 1094.24,
+        "B1": 1097.71,
+        "B2": 1075.35,
+        "A2": 1056.14,
+        "base_reg0_tps": 1075.191,
+        "cand_reg1_tps": 1086.529,
+        "delta_pct": 1.055
+      },
+      {
+        "cell": "pp2048",
+        "A1": 1063.59,
+        "B1": 1065.11,
+        "B2": 1048.83,
+        "A2": 1029.19,
+        "base_reg0_tps": 1046.388,
+        "cand_reg1_tps": 1056.971,
+        "delta_pct": 1.011
+      },
+      {
+        "cell": "pp4096",
+        "A1": 1042.71,
+        "B1": 1043.43,
+        "B2": 1035.98,
+        "A2": 1010.34,
+        "base_reg0_tps": 1026.526,
+        "cand_reg1_tps": 1039.704,
+        "delta_pct": 1.284
+      },
+      {
+        "cell": "tg128",
+        "A1": 40.4,
+        "B1": 33.8,
+        "B2": 31.14,
+        "A2": 30.77,
+        "base_reg0_tps": 35.585,
+        "cand_reg1_tps": 32.469,
+        "delta_pct": -8.757
+      }
+    ],
+    "note": "Uncooled back-to-back pp256..pp4096 heated HBM past throttle (tg128 monotonic A1=40.4->B1=33.8->B2=31.1->A2=30.8); thermal-gated HBM<=55C ABBA cleanly eliminates drift (tg128 A1=40.33/B1=40.39/B2=40.32/A2=40.31, +0.09%, and pp256..pp4096 +1.39%..+2.02% with min(B)>max(A) on all 4 prefill shapes)."
+  }
+}
