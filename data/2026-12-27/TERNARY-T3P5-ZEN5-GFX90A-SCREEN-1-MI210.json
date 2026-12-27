@@ -1,0 +1,48 @@
+{
+  "box_id": "TERNARY-T3P5-ZEN5-GFX90A-SCREEN-1",
+  "leg": "S1 MI210 gfx90a empirical compile + ELF resource audit & joint stop-gate ruling",
+  "source_commit": "TernaryNet/llama.cpp@4fa92f14c",
+  "rocm_host_version": "6.2.0-66",
+  "device": "MI210 gfx90a",
+  "compile_audit_gfx90a": {
+    "rocm_version_gate": "FAIL unmodified (ggml-hip/CMakeLists.txt:54 requires ROCm >= 6.3 + vendors/hip.h:257 typedef __hip_fp8_e4m3 breaks on ROCm 6.2.0-66; bypassed locally on isolated S1 clone for TU audit)",
+    "wave64_compile_blockers": [
+      "ggml/src/ggml-cuda/fwht.cu:203: static_assert(warp_size == QK8_1) fails 64 == 32 on gfx90a",
+      "ggml/src/ggml-cuda/mmvq.cu:1331: static_assert(warp_size == 32, mul_mat_vec_q_rows: warp size) fails on gfx90a, blocking ALL decode/n<=8 T3_7/P5_4/U27_1 MMVQ kernels"
+    ],
+    "tus_passing_gfx90a_compile": [
+      "mmq.cu",
+      "mmq-instance-t3_7.cu",
+      "mmq-instance-p5_4.cu",
+      "mmq-instance-u27_1.cu",
+      "convert.cu",
+      "getrows.cu"
+    ],
+    "tus_failing_gfx90a_compile": [
+      "fwht.cu",
+      "mmvq.cu"
+    ],
+    "compiled_mmq_gfx90a_elf_resources": {
+      "mmq-instance-t3_7": {
+        "targets": [
+          "/opt/rocm/llvm/bin/clang-offload-bundler: warning: -inputs is deprecated, use -input instead"
+        ]
+      },
+      "mmq-instance-p5_4": {
+        "targets": [
+          "/opt/rocm/llvm/bin/clang-offload-bundler: warning: -inputs is deprecated, use -input instead"
+        ]
+      },
+      "mmq-instance-u27_1": {
+        "targets": [
+          "/opt/rocm/llvm/bin/clang-offload-bundler: warning: -inputs is deprecated, use -input instead"
+        ]
+      }
+    }
+  },
+  "joint_stop_gate_ruling": {
+    "s2_cpu_leg_eir": "EIR@80d9b3768 (Zen 5 correctness 100% PASS, AVX-512 VNNI T3_7 1.735x/2.741x & P5_4 2.395x at n=16, BUT warm --lazy-mode decode regressed -4.08% exceeding 2% stop-gate, P5_4 n=1 anomaly 4334.7us, T-Qwen3.8-Flash-Next-GGUF 37.81 GB not locally staged)",
+    "s1_gpu_leg_finding": "Empirical gfx90a compile proves 4fa92f14c is NOT wave64-ready out of the box (2 hard static_assert(warp_size==32) failures in mmvq.cu:1331 and fwht.cu:203 plus ROCm 6.3 FP8 typedef), although MFMA MMQ TUs (t3_7/p5_4/u27_1) do compile to gfx90a.",
+    "verdict": "STOP_CLEANLY (NO-GO for v14.1 fold: warm --lazy-mode failed -4.08% > 2% gate on S2, decode mmvq.cu & fwht.cu hard-fail wave64 on MI210 gfx90a, and weights are not locally staged; reopen only if upstream fixes wave64 mmvq/fwht + local T-Qwen3.8-Flash-Next weights are staged)"
+  }
+}
