@@ -1,0 +1,137 @@
+{
+  "schema": "epyc.colab.ds41f_dflash2_stage1_dump.v1",
+  "date_utc": "2026-12-27T19:34:41Z",
+  "binary": "v14@3be46ad2a + v14_ds41f_dflash_tap_dump.patch",
+  "hardware": "2x MI210 (15/40 MoE + 40/40 non-expert) + 48T EPYC 9655 Nodes 2+3 (48-95 --interleave=2,3)",
+  "kfd_vram_gib": [
+    [
+      "vram_57300",
+      54.47
+    ],
+    [
+      "vram_63484",
+      59.28
+    ]
+  ],
+  "config": {
+    "np": 4,
+    "b": 4096,
+    "ub": 2048,
+    "max_tokens": 2048,
+    "ggml_cuda_no_pinned": 1
+  },
+  "sequences_dumped": 693,
+  "sequences_skipped": 11,
+  "startup_dummy_dropped": [
+    [
+      "shard_00000.safetensors",
+      2
+    ]
+  ],
+  "total_tokens": 746980,
+  "total_shard_gb": 38.252,
+  "total_shard_gib": 35.625,
+  "dump_wall_s": 4801.93,
+  "effective_prefill_tps": 155.56,
+  "max_cpu_c": 59.625,
+  "max_gpu_c": 54.0,
+  "thermal_pauses": 0,
+  "sample_tap_rms": [
+    [
+      0.254,
+      0.7928,
+      28.1246,
+      253.5136,
+      310.3466
+    ],
+    [
+      0.5368,
+      1.6964,
+      63.2598,
+      572.0381,
+      701.4894
+    ],
+    [
+      0.6493,
+      2.0597,
+      77.3502,
+      692.8196,
+      845.5121
+    ],
+    [
+      0.2758,
+      0.8532,
+      31.0825,
+      290.9038,
+      359.3403
+    ],
+    [
+      0.4279,
+      1.3473,
+      49.8074,
+      465.0328,
+      579.0177
+    ],
+    [
+      0.6325,
+      2.003,
+      74.9674,
+      671.5618,
+      819.6332
+    ],
+    [
+      0.6044,
+      1.9147,
+      71.1253,
+      637.7599,
+      778.238
+    ],
+    [
+      0.4798,
+      1.5129,
+      56.4204,
+      518.4675,
+      637.9516
+    ]
+  ],
+  "validate_dump_errors": [],
+  "manifest_path": "/mnt/raid0/llm/tmp/ds41f_dflash2_dump_v2/manifest.json",
+  "manifest_sha256": "72240ca3acde9b6900efa88d7270c0346ccd3b914aa313d2d677287b9c2d258f",
+  "manifest_schema": "ds41f-dflash2-tapdump/2",
+  "tap_contract": {
+    "tap_layers": [
+      4,
+      13,
+      21,
+      30,
+      39
+    ],
+    "target_hidden_size": 5120,
+    "fc_norm": false,
+    "aux_hidden_stream": "prefix",
+    "concatenated_width": 25600,
+    "incremental_proj": true
+  },
+  "chat_template": {
+    "file": "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja",
+    "name": "deepseek-v41-flash-epyc-v2"
+  },
+  "split_summary": {
+    "train": 624,
+    "val": 69
+  },
+  "leak_check": {
+    "window": 7,
+    "zero_leaks": true
+  },
+  "assistant_tokens_total": 264123,
+  "assistant_tokens_min": 31,
+  "assistant_start_idx_min": 28,
+  "zero_prompt_only_anchors": true,
+  "unique_families": 693,
+  "crc32c_all_present": true,
+  "stage2_tap_contract_validated": true,
+  "dump_dir": "/mnt/raid0/llm/tmp/ds41f_dflash2_dump_v2",
+  "frozen_sha256": "d2fc97a5cbfc4d8801d9b8dd70fa852f92cfe24142e592c2c6dba4d26dc5c91f",
+  "tokenizer_sha256": "29896c44f60be6084ec9f726b1cb892cd9e4242d52347d9927c15d53f3cda1d4"
+}

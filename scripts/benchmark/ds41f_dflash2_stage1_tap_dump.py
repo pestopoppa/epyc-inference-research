@@ -24,7 +24,8 @@ for _p in (REPO_ROOT / "scripts" / "colab_prep", REPO_ROOT / "scripts" / "colab_
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-BIN = "/mnt/raid0/llm/tmp/s1_builds/mmid_adaptive_hip/bin/llama-server"
+BIN_V2 = "/mnt/raid0/llm/tmp/s1_builds/ds41f_tapdump_v2_hip/bin/llama-server"
+BIN = BIN_V2 if Path(BIN_V2).is_file() else "/mnt/raid0/llm/tmp/s1_builds/mmid_adaptive_hip/bin/llama-server"
 MODEL = "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf"
 MODEL_DIR = Path(MODEL).parent
 LEGACY_ROOT = Path("/mnt/raid0/llm/tmp/ds41f_dflash2_dump")
@@ -194,8 +195,75 @@ def plan_manifest(rows, args):
     }
 
 
+def assign_token_leak_free_splits(items: list[dict], val_fraction: float = 0.10, seed: int = SEED, window: int = LEAK_WINDOW) -> dict[str, str]:
+    """Assign train/val over whole (family_id + supervised 7-token + 7-word) connected components.
+
+    Guarantees 0 shared families, 0 verbatim supervised token-window leaks, and 0 word-window leaks.
+    """
+    import harvest_onpolicy_ds41f_1214 as h
+
+    if not items:
+        return {}
+    parent = {it["id"]: it["id"] for it in items}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    fam_owner: dict[str, str] = {}
+    tok_owner: dict[tuple[int, ...], str] = {}
+    word_owner: dict[tuple[str, ...], str] = {}
+    for it in items:
+        rid = it["id"]
+        fam = it["family_id"]
+        if fam in fam_owner:
+            union(rid, fam_owner[fam])
+        else:
+            fam_owner[fam] = rid
+        sup_ids = it["ids"][it["assistant_start_idx"]:len(it["ids"]) - 1]
+        for w in h._windows(sup_ids, window):
+            if w in tok_owner:
+                union(rid, tok_owner[w])
+            else:
+                tok_owner[w] = rid
+        for w in h._windows((it.get("response") or "").split(), window):
+            if w in word_owner:
+                union(rid, word_owner[w])
+            else:
+                word_owner[w] = rid
+
+    comps: dict[str, list[dict]] = {}
+    for it in items:
+        comps.setdefault(find(it["id"]), []).append(it)
+
+    sorted_comps = sorted(comps.values(), key=lambda c: (-len(c), min(x["id"] for x in c)))
+    target_val = max(1, int(round(len(items) * val_fraction))) if len(sorted_comps) > 1 else 0
+    val_ids: set[str] = set()
+    if target_val > 0:
+        pool = list(sorted_comps[1:])
+        random.Random(seed).shuffle(pool)
+        slack = max(4, int(round(target_val * 0.1)))
+        for c in pool:
+            if len(val_ids) + len(c) <= target_val + slack:
+                val_ids.update(x["id"] for x in c)
+            if len(val_ids) >= target_val:
+                break
+        if not val_ids:
+            smallest = min(sorted_comps[1:], key=len)
+            val_ids.update(x["id"] for x in smallest)
+    return {it["id"]: ("val" if it["id"] in val_ids else "train") for it in items}
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--bin", type=Path, default=Path(BIN))
     ap.add_argument("--chat-template-file", type=Path, default=CHAT_TEMPLATE_FILE)
     ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
     ap.add_argument("--fc-norm", action="store_true", default=False)
@@ -221,11 +289,29 @@ def cpu_gpu_temps() -> tuple[float, float]:
             cpu_max = max(vals)
     except Exception:
         pass
+    if cpu_max <= 0.0 or gpu_max <= 0.0:
+        for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+            try:
+                name = (hw / "name").read_text().strip()
+            except Exception:
+                continue
+            if name in ("k10temp", "zenpower", "coretemp"):
+                for tf in hw.glob("temp*_input"):
+                    try:
+                        cpu_max = max(cpu_max, int(tf.read_text().strip()) / 1000.0)
+                    except Exception:
+                        pass
+            elif name == "amdgpu":
+                for tf in hw.glob("temp*_input"):
+                    try:
+                        gpu_max = max(gpu_max, int(tf.read_text().strip()) / 1000.0)
+                    except Exception:
+                        pass
     try:
         out = subprocess.check_output(["rocm-smi", "--showtemp"], text=True, stderr=subprocess.DEVNULL)
         vals = [float(x) for x in re.findall(r"Temperature \(Sensor (?:junction|memory|HBM \d)\) \(C\):\s*([0-9.]+)", out)]
         if vals:
-            gpu_max = max(vals)
+            gpu_max = max(gpu_max, max(vals))
     except Exception:
         pass
     return cpu_max, gpu_max
@@ -268,17 +354,37 @@ def main(argv=None) -> int:
         print(f"[PLAN] rows={len(rows)} train={ss['train']} val={ss['val']} families={ss['families']} "
               f"leak_window={LEAK_WINDOW} zero_leaks=True -> {ROOT / 'stage1_v2_plan.json'}")
         return 0
+    bin_path = Path(args.bin)
+    if not bin_path.is_file():
+        raise RuntimeError(f"llama-server binary not found: {bin_path}")
+    lib_candidates = list(bin_path.parent.glob("libllama.so*")) + [bin_path]
+    if not any(b"LLAMA_DFLASH_TAP_DUMP_DIR" in p.read_bytes() for p in lib_candidates if p.is_file() and not p.is_symlink()):
+        raise RuntimeError(f"Binary/libllama in {bin_path.parent} lacks LLAMA_DFLASH_TAP_DUMP_DIR tap-dump patch!")
+
     # Clean smoke dirs and stale shards
     for stale in (ROOT / "smoke_shards", ROOT / "smoke_batch_test", SHARDS_DIR):
         if stale.exists():
             shutil.rmtree(stale)
     SHARDS_DIR.mkdir(parents=True, exist_ok=True)
 
-    selected = select_sequences()[:args.max_seqs]
-    split_rows = {r['id']: r for r in load_rows(SELECTED_JSONL, args.holdout_json, args.val_fraction)}
-    selected = [split_rows[r['id']] for r in selected if r['id'] in split_rows]
+    # Curated v2 inputs (already family-deduped + resp>=32 filtered) bypass legacy v1 bucket caps.
+    if JSONL.name == "onpolicy_ds41f_1214.jsonl":
+        selected = select_sequences()[:args.max_seqs]
+        split_rows = {r['id']: r for r in load_rows(SELECTED_JSONL, args.holdout_json, args.val_fraction)}
+        selected = [split_rows[r['id']] for r in selected if r['id'] in split_rows]
+    else:
+        selected = load_rows(JSONL, args.holdout_json, args.val_fraction, args.max_seqs)
+        with SELECTED_JSONL.open("w") as f:
+            for r in selected:
+                f.write(json.dumps(r) + "\n")
+        est_toks = sum(min(tok_est(r), args.max_tokens) for r in selected)
+        print(
+            f"[SELECT-V2] N={len(selected)} (all curated families kept), "
+            f"cap={args.max_tokens}, est_toks={est_toks:,} (~{est_toks*51200/1e9:.2f} GB BF16)",
+            flush=True,
+        )
     meta_by_id = {r['id']: r for r in selected}
-    # shard -> (assistant_start_idx, family_id, split), keyed by dispatch order (S=1 shards)
+    # shard -> (assistant_start_idx, tokens, id)
     pending: dict[int, dict] = {}
 
     # 15/40 MoE layers across BOTH MI210s (7 ROCm0 + 8 ROCm1) + all 40 non-expert on GPU; 25 MoE + engram on CPU
@@ -290,19 +396,20 @@ def main(argv=None) -> int:
     ]
     env = os.environ.copy()
     env["HIP_VISIBLE_DEVICES"] = "0,1"
-    env["LD_LIBRARY_PATH"] = "/mnt/raid0/llm/tmp/s1_builds/mmid_adaptive_hip/bin:/opt/rocm/lib:" + env.get("LD_LIBRARY_PATH", "")
+    env["LD_LIBRARY_PATH"] = f"{bin_path.parent}:/opt/rocm/lib:" + env.get("LD_LIBRARY_PATH", "")
     env["GGML_CUDA_NO_PINNED"] = "1"
     env["LLAMA_DFLASH_TAP_DUMP_DIR"] = str(SHARDS_DIR)
     env["LLAMA_DFLASH_TAP_LAYERS"] = "4,13,21,30,39"
     env["LLAMA_DFLASH_TAP_SHARD_SEQS"] = "1"
     env["LLAMA_DFLASH_TAP_SEQ_LEN"] = "0"
 
+    ctx_size = max(8192, WORKERS * (args.max_tokens + 256))
     log_path = ROOT / "server_stage1_dump.log"
     cmd = [
-        BIN, "-m", MODEL,
+        str(bin_path), "-m", MODEL,
         "-ngl", "99", "-sm", "layer", "-ts", "1,1",
         "-ot", ",".join(ot_rules),
-        "-c", "8192", "-np", str(WORKERS), "-b", "4096", "-ub", "2048",
+        "-c", str(ctx_size), "-np", str(WORKERS), "-b", "4096", "-ub", "2048",
         "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--kv-unified", "--no-warmup",
         *(["--jinja", "--chat-template-file", str(args.chat_template_file)] if args.chat_template_file.is_file()
           else ["--no-jinja"]), "--no-context-shift",
@@ -344,8 +451,6 @@ def main(argv=None) -> int:
             return
         p_ids, a_ids = packed
         toks = p_ids + a_ids
-        with stats_lock:
-            pending[idx] = {"assistant_start_idx": len(p_ids), "tokens": toks, "id": item["id"]}
 
         # Enforce hard byte cap before dispatching
         proj_bytes = len(toks) * 51200 + 65536
@@ -354,6 +459,7 @@ def main(argv=None) -> int:
                 state["stop_cap"] = True
                 return
             state["est_bytes"] += proj_bytes
+            pending[idx] = {"assistant_start_idx": len(p_ids), "tokens": toks, "id": item["id"]}
 
         r = post_json(
             "/completion",
@@ -368,7 +474,7 @@ def main(argv=None) -> int:
             tot_tok = state["tokens"]
             est_gb = state["est_bytes"] / 1e9
 
-        if done % 40 == 0 or done == len(selected):
+        if done == 1 or done % 20 == 0 or done == len(selected):
             cpu_c, gpu_c = cpu_gpu_temps()
             with stats_lock:
                 state["max_cpu_c"] = max(state["max_cpu_c"], cpu_c)
@@ -382,7 +488,7 @@ def main(argv=None) -> int:
                 f"eff={eff_tps:.1f} t/s | cpu={cpu_c:.1f}C gpu={gpu_c:.1f}C | eta={eta_m:.1f}m",
                 flush=True,
             )
-            if cpu_c >= 78.0 or gpu_c >= 88.0:
+            if cpu_c >= 75.0 or gpu_c >= 88.0:
                 with stats_lock:
                     state["thermal_pauses"] += 1
                 print(f"[THERMAL] Guard triggered (cpu={cpu_c}C gpu={gpu_c}C), sleeping 15s...", flush=True)
@@ -428,7 +534,7 @@ def main(argv=None) -> int:
 
     # Validate every dumped shard, drop startup dummy shards (T < 32), and build manifest.json
     sys.path.insert(0, str(REPO_ROOT / "scripts" / "colab_prep" / "ds41f_dflash2"))
-    from run_colab_ds41f_dflash2_drafter import Cfg, st_header, st_read, validate_dump
+    from run_colab_ds41f_dflash2_drafter import Cfg, st_header, st_read, validate_dump, verify_zero_window_leakage
 
     assert not list(SHARDS_DIR.glob("*.tmp")), "Found leftover .tmp shard files!"
     raw_shards = sorted(SHARDS_DIR.glob("shard_*.safetensors"))
@@ -439,6 +545,8 @@ def main(argv=None) -> int:
     tap_rms_samples = []
     seq_tok = {"train": [], "val": []}
     seq_msk = {"train": [], "val": []}
+    by_tokens = {hashlib.sha1(np.asarray(v["tokens"], dtype=np.int32).tobytes()).hexdigest(): v for v in pending.values()}
+    staged_shards = []
 
     for sp in raw_shards:
         hdr, _ = st_header(sp)
@@ -453,24 +561,46 @@ def main(argv=None) -> int:
         ids = np.frombuffer(data["input_ids"][2], dtype=np.int32).reshape(n_seq, seq_len)
         tgt = np.frombuffer(data["target_ids"][2], dtype=np.int32).reshape(n_seq, seq_len)
         assert (tgt[:, :-1] == ids[:, 1:]).all() and (tgt[:, -1] == -1).all(), f"shift mismatch in {sp.name}"
-        by_tokens = {hashlib.sha1(np.asarray(v["tokens"], dtype=np.int32).tobytes()).hexdigest(): v for v in pending.values()}
         meta = by_tokens.get(hashlib.sha1(ids[0].tobytes()).hexdigest())
         if meta is None:
             raise RuntimeError(f"shard {sp.name} does not match any dispatched sequence")
         row = meta_by_id[meta["id"]]
-        entry = apply_v2_shard_contract(
-            sp, meta["assistant_start_idx"], tap_contract=tap_contract, split=row["split"],
-            family_id=row["family_id"], block_size=8)
-        seq_tok[row["split"]].append(ids[0].tolist())
-        seq_msk[row["split"]].append(
-            [int(entry["assistant_start_idx"] <= i < seq_len - 1) for i in range(seq_len)])
         u16 = np.frombuffer(data["tap_hidden_states"][2], dtype=np.uint16).reshape(shp)
         f32 = (u16.astype(np.uint32) << 16).view(np.float32)
         assert np.isfinite(f32).all(), f"non-finite tap values in {sp.name}"
         if len(tap_rms_samples) < 8:
             tap_rms_samples.append([round(float(np.sqrt(np.mean(f32[:, :, k, :] ** 2))), 4) for k in range(shp[2])])
+        staged_shards.append({
+            "path": sp,
+            "id": meta["id"],
+            "n_seq": n_seq,
+            "seq_len": seq_len,
+            "ids": ids[0].tolist(),
+            "assistant_start_idx": meta["assistant_start_idx"],
+            "family_id": row["family_id"],
+            "response": row.get("response") or row.get("assistant_text", ""),
+        })
+
+    # Compute exact 7-token + 7-word + family-disjoint split over actual tokenized dumped shards
+    token_splits = assign_token_leak_free_splits(staged_shards, val_fraction=args.val_fraction, seed=SEED, window=LEAK_WINDOW)
+    print(
+        f"[SPLIT] token+word+family leak-free split: train={sum(v=='train' for v in token_splits.values())} "
+        f"val={sum(v=='val' for v in token_splits.values())} (total={len(staged_shards)})",
+        flush=True,
+    )
+    stage2_check_shards = {"train": [], "val": []}
+    for item in staged_shards:
+        sp = item["path"]
+        split = token_splits[item["id"]]
+        entry = apply_v2_shard_contract(
+            sp, item["assistant_start_idx"], tap_contract=tap_contract, split=split,
+            family_id=item["family_id"], block_size=8)
+        mask_vec = [int(entry["assistant_start_idx"] <= i < item["seq_len"] - 1) for i in range(item["seq_len"])]
+        seq_tok[split].append(item["ids"])
+        seq_msk[split].append(mask_vec)
+        stage2_check_shards[split].append({"ids": [item["ids"]], "msk": [mask_vec]})
         total_bytes += entry["bytes"]
-        total_tokens += seq_len * n_seq
+        total_tokens += item["seq_len"] * item["n_seq"]
         kept.append(entry)
 
     # Deterministically shuffle shard order in manifest so tail val_frac is a representative T4+eval mix
@@ -481,6 +611,7 @@ def main(argv=None) -> int:
     leaks = check_token_window_leakage(
         seq_tok["train"], seq_tok["val"], LEAK_WINDOW, seq_msk["train"], seq_msk["val"])
     assert not leaks, f"{len(leaks)} verbatim {LEAK_WINDOW}-token windows leak train->val"
+    verify_zero_window_leakage(stage2_check_shards["train"], stage2_check_shards["val"], window=LEAK_WINDOW)
 
     frozen_meta = json.loads(FROZEN_RECEIPT.read_text())
     gguf_shards = sorted(MODEL_DIR.glob("DeepSeek-V4.1-Flash-1214-AD-MXFP4-*.gguf"))
