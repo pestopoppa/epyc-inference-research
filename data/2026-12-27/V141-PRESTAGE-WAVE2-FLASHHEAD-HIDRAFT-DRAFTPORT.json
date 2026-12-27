@@ -1,0 +1,229 @@
+{
+  "wave": "V141-WAVE2-FLASHHEAD-HIDRAFT-DRAFTPORT-PRESTAGE",
+  "date": "2026-12-27",
+  "owner": "S1 (Pure GPU Lead, CPU-only compile & static gates on cores 16-19, HIP_VISIBLE_DEVICES=-1)",
+  "silicon_posture": "STRICT_ZERO_GPU_EXECUTION (live v14@3be46ad2a 9-port stack + continuous AutoPilot untouched)",
+  "base_llama_cpp_sha": "3be46ad2aeaff3f2907535607935b1ed50b7249c",
+  "handoff_box_policy": "ALL_3_BOXES_STAY_OPEN_FOR_LIVE_MI210_VALIDATION",
+  "lanes": {
+    "V141-FLASHHEAD-QWEN4-GATHER": {
+      "handoff": "handoffs/active/kv-cache-program.md:1180",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipts": [
+        "EIR@808b9701c",
+        "EIR@8efb070c2",
+        "EIR@2e4034b53"
+      ],
+      "branch": "experimental/v14.1-flashhead-gather-20261227",
+      "commit_sha": "0c856ece1d16e896cd60fffb8b5b494089d80960",
+      "lever_registered": "GGML_FLASHHEAD_GATHER (default_on=0, Hybrid; 359 total levers)",
+      "files": [
+        "ggml/src/ggml-cpu/flashhead-gather.h",
+        "ggml/src/ggml-cuda/flashhead-gather-gfx90a.cuh",
+        "ggml/src/ggml-lever-registry.def",
+        "tests/test-lever-registry.cpp",
+        "tests/test-flashhead-gather.cpp",
+        "tests/CMakeLists.txt"
+      ],
+      "gate": {
+        "task": "V141-FLASHHEAD-QWEN4-GATHER",
+        "gpu_execution": false,
+        "ctest": {
+          "test-lever-registry": "pass (359)",
+          "test-flashhead-gather": "pass",
+          "real_bundles": {
+            "qwen4": "7760x32x2048 perm ok",
+            "ds41f_1214": "4040x32x5120 perm ok",
+            "q38fn": "7760x32x2560 perm ok"
+          }
+        },
+        "gfx90a_resources": {
+          "kernels": 2,
+          "vgpr": [
+            14,
+            12
+          ],
+          "agpr": 0,
+          "scratch": 0,
+          "spills": 0,
+          "occupancy": 8
+        },
+        "wave64_ballot": {
+          "rc": 0,
+          "violations": 0
+        },
+        "lint_lever_sprawl": {
+          "rc": 0
+        },
+        "artifacts": "/tmp/w2_lane1_gate/{resources.json,diff.patch,flashhead_probe.o}",
+        "committed": false
+      }
+    },
+    "V141-HIDRAFT-FOLD": {
+      "handoff": "handoffs/active/speculative-decoding.md:676",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipts": [
+        "EIR@636833eee"
+      ],
+      "branch": "experimental/v14.1-hidraft-20261227",
+      "commit_sha": "15aa12e0979a42d44b1526993608b4412ebcbc02",
+      "levers_registered": [
+        "LLAMA_HIDRAFT_ENABLE (default_on=0, Hybrid)",
+        "LLAMA_HIDRAFT_BUDGET ([value], default 2048, Hybrid)",
+        "LLAMA_HIDRAFT_RECENT ([value], default 512, Hybrid)",
+        "LLAMA_HIDRAFT_PAGE ([value], default 64, Hybrid)"
+      ],
+      "registry_count": 362,
+      "files": [
+        "src/llama-hidraft.h",
+        "ggml/src/ggml-cuda/hidraft-page-score-gfx90a.cuh",
+        "common/speculative.cpp",
+        "ggml/src/ggml-lever-registry.def",
+        "tests/test-lever-registry.cpp",
+        "tests/test-hidraft.cpp",
+        "tests/CMakeLists.txt"
+      ],
+      "gate": {
+        "task": "V141-HIDRAFT-FOLD",
+        "branch": "experimental/v14.1-hidraft-20261227",
+        "base": "3be46ad2a",
+        "status": "pass",
+        "gpu_execution": false,
+        "build_environment": {
+          "HIP_VISIBLE_DEVICES": "-1",
+          "nice": 19,
+          "cpu_affinity": "18-19"
+        },
+        "cpu": {
+          "build": {
+            "status": "pass",
+            "type": "Release",
+            "jobs": 2,
+            "targets": [
+              "test-hidraft",
+              "test-lever-registry",
+              "llama-common"
+            ]
+          },
+          "ctest": {
+            "status": "pass",
+            "passed": [
+              "test-hidraft",
+              "test-lever-registry"
+            ],
+            "failed": 0
+          },
+          "reference_parity": {
+            "status": "pass",
+            "cases": 105,
+            "policy": "scored pages without sink"
+          }
+        },
+        "gfx90a": {
+          "compile": {
+            "status": "pass",
+            "mode": "compile-only",
+            "object": "/tmp/w2_lane2_gate/hidraft_probe.o"
+          },
+          "resources": {
+            "status": "pass",
+            "report": "/tmp/w2_lane2_gate/resources.json",
+            "kernel": {
+              "name": "_ZL25hidraft_page_score_gfx90aPKfPfj",
+              "vgpr_count": 8,
+              "agpr_count": 0,
+              "arch_vgpr_count": 8,
+              "total_vgpr_count": 8,
+              "sgpr_count": 11,
+              "scratch_size": 0,
+              "lds_bytes": 0,
+              "vgpr_spill": 0,
+              "sgpr_spill": 0,
+              "uses_dynamic_stack": false,
+              "wavefront_size": 64,
+              "max_waves_per_simd_gfx90a": 8,
+              "vgpr_waves_per_simd_gfx90a": 8,
+              "sgpr_waves_per_simd_gfx90a": 8,
+              "lds_waves_per_simd_gfx90a": 8,
+              "vgpr_count_includes_agpr": true,
+              "source": "elf_notes",
+              "max_flat_workgroup_size": 256,
+              "target": "amdgcn-amd-amdhsa--gfx90a",
+              "origin": "hidraft_probe.o:.hip_fatbin"
+            }
+          },
+          "wave64_audit": {
+            "status": "pass",
+            "rc": 0,
+            "violations": 0,
+            "advisories": 0
+          }
+        },
+        "lever_lint": {
+          "status": "pass",
+          "rc": 0,
+          "registry_count": 362
+        },
+        "diff_patch": "/tmp/w2_lane2_gate/diff.patch",
+        "runtime_hook": "DFlash2 init config logging when enabled"
+      }
+    },
+    "V141-DRAFTPORT-QWEN4-BRIDGE": {
+      "handoff": "handoffs/active/speculative-decoding.md:678",
+      "status": "PRESTAGED_STATIC_GREEN_OPEN_FOR_MI210",
+      "source_receipts": [
+        "EIR@143622730"
+      ],
+      "branch": "experimental/v14.1-draftport-qwen4-bridge-20261227",
+      "commit_sha": "6f8c6d243654c5f37842bfc2bb15c28a28684bfa",
+      "lever_registered": "LLAMA_DRAFTPORT_BRIDGE (default_on=0, Hybrid; 359 total levers)",
+      "files": [
+        "src/llama-model.h",
+        "src/models/dflash.cpp",
+        "common/speculative-draftport-bridge.h",
+        "ggml/src/ggml-lever-registry.def",
+        "tests/test-lever-registry.cpp",
+        "tests/test-draftport-bridge.cpp",
+        "tests/CMakeLists.txt"
+      ],
+      "gate": {
+        "task": "V141-DRAFTPORT-QWEN4-BRIDGE",
+        "gpu_used": false,
+        "build": {
+          "targets": [
+            "llama",
+            "test-draftport-bridge",
+            "test-lever-registry"
+          ],
+          "rc": 0,
+          "warnings": 0,
+          "dflash_cpp_clean": true
+        },
+        "ctest": {
+          "test-draftport-bridge": "pass",
+          "test-lever-registry": "pass (359)"
+        },
+        "lint_lever_sprawl_rc": 0,
+        "gguf": {
+          "fc.weight": [
+            10240,
+            2560
+          ],
+          "fc.bias": "present in BOTH (nobias=zero bias, affine=fitted), [2560]",
+          "target_layers": 5,
+          "target_hidden": 2048
+        },
+        "files": [
+          "src/models/dflash.cpp",
+          "src/llama-model.h (fc_b field, outside listed scope)",
+          "common/speculative-draftport-bridge.h",
+          "ggml/src/ggml-lever-registry.def",
+          "tests/test-lever-registry.cpp",
+          "tests/test-draftport-bridge.cpp",
+          "tests/CMakeLists.txt"
+        ],
+        "notes": "reference .py read from /mnt/raid0/llm/tmp/s1-eir-401 (views path lacks it); py quirk (tgt template idx compared to src paired idx) ported 1-for-1"
+      }
+    }
+  }
+}
