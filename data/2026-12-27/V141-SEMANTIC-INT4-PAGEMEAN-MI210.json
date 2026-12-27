@@ -1,0 +1,7 @@
+{
+  "n_tokens": 65536, "n_pages_grp4": 4101, "n_pages_q4pm": 4101, "head_dim": 256,
+  "bytes_per_row": {"grp4_int4": 168, "q4_0_pagemean": 176, "plain_q4_0": 144, "q8_0_ref": 272, "vs_q8_0_savings_pct": {"grp4_int4": 38.24, "q4_0_pagemean": 35.29}},
+  "gpu_vs_cpu_max_abs_err": {"grp4_int4": 1.431e-06, "q4_0_pagemean": 1.431e-06},
+  "latency_ms_64k_kv": {"plain_q4_0": 0.0328, "grp4_int4_pagemean": 0.0331, "q4_0_pagemean": 0.0339},
+  "eff_bw_gbps": {"grp4_int4": 332.7, "q4_0_pagemean": 341.1}
+}
