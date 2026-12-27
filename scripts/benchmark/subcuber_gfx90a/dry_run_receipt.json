@@ -1,0 +1,165 @@
+{
+  "box_id": "V141-SUBCUBER-GFX90A-FP16-PREFILL-1",
+  "dry_run": true,
+  "static": {
+    "kernels": [
+      "_Z7presumsILi1ELb0EEvPKDvT__DF16_PS0_ii",
+      "_Z7presumsILi2ELb0EEvPKDvT__DF16_PS0_ii",
+      "_Z7presumsILi1ELb1EEvPKDvT__DF16_PS0_ii",
+      "_Z7presumsILi2ELb1EEvPKDvT__DF16_PS0_ii",
+      "_Z8assembleILi1EEvPKDvT__fPS0_ii",
+      "_Z8assembleILi2EEvPKDvT__fPS0_ii"
+    ],
+    "hazard_violations": 0,
+    "vgpr_spills": 0,
+    "sha256": {
+      "subcuber_gfx90a_winograd.hip": "1be777778a70f7e043cad612c0ad9d9ff4b0078a14b1b4766891a748ec3c9801",
+      "subcuber_gfx90a_winograd.s": "2da9005416c7dd6acb2697a652d8886fc171bd3aa6001ba16239838fa51c684c",
+      "gfx90a_hazard_gate.py": "e81d2f60dd0c1ccb277098bc70a792973a42c62688e0f0f6a2dd2c56209237f5"
+    }
+  },
+  "canaries": [
+    {
+      "mnk": [
+        128,
+        64,
+        2048
+      ],
+      "fp64_identity": 0.0,
+      "max_abs_err": 0.0007663965225219727,
+      "vs_double": 0.0007663161554773978,
+      "naive_err": 0.0008006095886230469
+    },
+    {
+      "mnk": [
+        128,
+        64,
+        4096
+      ],
+      "fp64_identity": 0.0,
+      "max_abs_err": 0.0011888444423675537,
+      "vs_double": 0.0011888077242474537,
+      "naive_err": 0.001262415200471878
+    },
+    {
+      "mnk": [
+        128,
+        64,
+        5120
+      ],
+      "fp64_identity": 0.0,
+      "max_abs_err": 0.0012097060680389404,
+      "vs_double": 0.001209834185146974,
+      "naive_err": 0.001086413860321045
+    },
+    {
+      "mnk": [
+        128,
+        64,
+        8192
+      ],
+      "fp64_identity": 0.0,
+      "max_abs_err": 0.0014679878950119019,
+      "vs_double": 0.001467757999762398,
+      "naive_err": 0.0014806762337684631
+    }
+  ],
+  "model": [
+    {
+      "mnk": [
+        4096,
+        13824,
+        5120
+      ],
+      "cubic_flops": 579820584960,
+      "gemm_flops": 507343011840,
+      "sum_flops": 190840832,
+      "cubic_bytes": 409993216,
+      "fused_sum_bytes": 989855744,
+      "low_fusion_bytes": 1707343872,
+      "cubic_compute_ms": 4.831838208,
+      "gemm_compute_ms": 4.227858432,
+      "fused_sum_hbm_ms": 0.61865984
+    },
+    {
+      "mnk": [
+        8192,
+        8192,
+        8192
+      ],
+      "cubic_flops": 1099511627776,
+      "gemm_flops": 962072674304,
+      "sum_flops": 251658240,
+      "cubic_bytes": 536870912,
+      "fused_sum_bytes": 1275068416,
+      "low_fusion_bytes": 2214592512,
+      "cubic_compute_ms": 9.162596898133334,
+      "gemm_compute_ms": 8.017272285866667,
+      "fused_sum_hbm_ms": 0.79691776
+    },
+    {
+      "mnk": [
+        2048,
+        2048,
+        2048
+      ],
+      "cubic_flops": 17179869184,
+      "gemm_flops": 15032385536,
+      "sum_flops": 15728640,
+      "cubic_bytes": 33554432,
+      "fused_sum_bytes": 79691776,
+      "low_fusion_bytes": 138412032,
+      "cubic_compute_ms": 0.14316557653333334,
+      "gemm_compute_ms": 0.12526987946666668,
+      "fused_sum_hbm_ms": 0.04980736
+    },
+    {
+      "mnk": [
+        4096,
+        4096,
+        4096
+      ],
+      "cubic_flops": 137438953472,
+      "gemm_flops": 120259084288,
+      "sum_flops": 62914560,
+      "cubic_bytes": 134217728,
+      "fused_sum_bytes": 318767104,
+      "low_fusion_bytes": 553648128,
+      "cubic_compute_ms": 1.1453246122666667,
+      "gemm_compute_ms": 1.0021590357333334,
+      "fused_sum_hbm_ms": 0.19922944
+    },
+    {
+      "mnk": [
+        4096,
+        5120,
+        5120
+      ],
+      "cubic_flops": 214748364800,
+      "gemm_flops": 187904819200,
+      "sum_flops": 83886080,
+      "cubic_bytes": 178257920,
+      "fused_sum_bytes": 419430400,
+      "low_fusion_bytes": 731381760,
+      "cubic_compute_ms": 1.7895697066666667,
+      "gemm_compute_ms": 1.5658734933333334,
+      "fused_sum_hbm_ms": 0.262144
+    },
+    {
+      "mnk": [
+        8192,
+        5120,
+        5120
+      ],
+      "cubic_flops": 429496729600,
+      "gemm_flops": 375809638400,
+      "sum_flops": 141557760,
+      "cubic_bytes": 304087040,
+      "fused_sum_bytes": 734003200,
+      "low_fusion_bytes": 1266155520,
+      "cubic_compute_ms": 3.5791394133333334,
+      "gemm_compute_ms": 3.1317469866666667,
+      "fused_sum_hbm_ms": 0.458752
+    }
+  ]
+}
