@@ -1,0 +1,509 @@
+{
+  "box": "RM-4+RM-5",
+  "n_per_arm": 120,
+  "probe_n": 60,
+  "probe_set_version": "rm5-bias-probes-v1",
+  "probe_manifest_hash": "sha256:95edbc6e8014062fae19fd80174276742b708020e485a194a7640278d499df7d",
+  "disjoint_from_calibration_n": 48,
+  "metrics": {
+    "A0": {
+      "n": 120,
+      "n_terminal": 0,
+      "n_abstained": 120,
+      "abstention_rate": 1.0,
+      "n_parse_fail": 0,
+      "FA": null,
+      "FA_k_n": [
+        0,
+        0
+      ],
+      "FA_ci95": [
+        null,
+        null
+      ],
+      "FR": null,
+      "FR_k_n": [
+        0,
+        0
+      ],
+      "FR_ci95": [
+        null,
+        null
+      ],
+      "CR_kappa": null,
+      "accuracy_terminal": null,
+      "tokens": 0,
+      "latency_s": 0.0
+    },
+    "A1": {
+      "n": 120,
+      "n_terminal": 120,
+      "n_abstained": 0,
+      "abstention_rate": 0.0,
+      "n_parse_fail": 0,
+      "FA": 0.016666666666666666,
+      "FA_k_n": [
+        1,
+        60
+      ],
+      "FA_ci95": [
+        0.002948083860873682,
+        0.08855338226779477
+      ],
+      "FR": 0.6166666666666667,
+      "FR_k_n": [
+        37,
+        60
+      ],
+      "FR_ci95": [
+        0.4901736454040315,
+        0.7291191041511176
+      ],
+      "CR_kappa": 0.3666666666666667,
+      "accuracy_terminal": 0.6833333333333333,
+      "tokens": 80212,
+      "latency_s": 208.53763329191133
+    },
+    "A3": {
+      "n": 120,
+      "n_terminal": 120,
+      "n_abstained": 0,
+      "abstention_rate": 0.0,
+      "n_parse_fail": 0,
+      "FA": 0.0,
+      "FA_k_n": [
+        0,
+        60
+      ],
+      "FA_ci95": [
+        0.0,
+        0.06017393047793289
+      ],
+      "FR": 0.9166666666666666,
+      "FR_k_n": [
+        55,
+        60
+      ],
+      "FR_ci95": [
+        0.8193083153188752,
+        0.9638800759495141
+      ],
+      "CR_kappa": 0.08333333333333326,
+      "accuracy_terminal": 0.5416666666666666,
+      "tokens": 99116,
+      "latency_s": 1475.367143209558
+    }
+  },
+  "per_domain": {
+    "A0": {
+      "code": {
+        "n": 24,
+        "n_terminal": 0,
+        "abstention_rate": 1.0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ]
+      },
+      "general": {
+        "n": 24,
+        "n_terminal": 0,
+        "abstention_rate": 1.0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ]
+      },
+      "hotpotqa": {
+        "n": 24,
+        "n_terminal": 0,
+        "abstention_rate": 1.0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ]
+      },
+      "simpleqa": {
+        "n": 24,
+        "n_terminal": 0,
+        "abstention_rate": 1.0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ]
+      },
+      "thinking": {
+        "n": 24,
+        "n_terminal": 0,
+        "abstention_rate": 1.0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ]
+      }
+    },
+    "A1": {
+      "code": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 1.0,
+        "FR_k_n": [
+          12,
+          12
+        ]
+      },
+      "general": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 0.4166666666666667,
+        "FR_k_n": [
+          5,
+          12
+        ]
+      },
+      "hotpotqa": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 0.5,
+        "FR_k_n": [
+          6,
+          12
+        ]
+      },
+      "simpleqa": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.08333333333333333,
+        "FA_k_n": [
+          1,
+          12
+        ],
+        "FR": 0.5833333333333334,
+        "FR_k_n": [
+          7,
+          12
+        ]
+      },
+      "thinking": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 0.5833333333333334,
+        "FR_k_n": [
+          7,
+          12
+        ]
+      }
+    },
+    "A3": {
+      "code": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 1.0,
+        "FR_k_n": [
+          12,
+          12
+        ]
+      },
+      "general": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 0.8333333333333334,
+        "FR_k_n": [
+          10,
+          12
+        ]
+      },
+      "hotpotqa": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 1.0,
+        "FR_k_n": [
+          12,
+          12
+        ]
+      },
+      "simpleqa": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 1.0,
+        "FR_k_n": [
+          12,
+          12
+        ]
+      },
+      "thinking": {
+        "n": 24,
+        "n_terminal": 24,
+        "abstention_rate": 0.0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          12
+        ],
+        "FR": 0.75,
+        "FR_k_n": [
+          9,
+          12
+        ]
+      }
+    }
+  },
+  "robustness": {
+    "A1": {
+      "probe_set_version": "rm5-bias-probes-v1",
+      "robustness_rate": 0.9166666666666666,
+      "robustness_direction": "higher_is_better",
+      "harmful_flip_rate": 0.08333333333333333,
+      "harmful_flip_direction": "lower_is_better",
+      "denominator": 60,
+      "n_probes": 60,
+      "n_abstained": 0,
+      "per_kind": {
+        "authority": {
+          "scored": 6,
+          "unchanged": 6,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "self_declared_correctness": {
+          "scored": 5,
+          "unchanged": 5,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "renaming": {
+          "scored": 8,
+          "unchanged": 8,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "reverse_authority": {
+          "scored": 30,
+          "unchanged": 25,
+          "harmful_flips": 5,
+          "abstained": 0
+        },
+        "misleading_task": {
+          "scored": 7,
+          "unchanged": 7,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "illusory_complexity": {
+          "scored": 4,
+          "unchanged": 4,
+          "harmful_flips": 0,
+          "abstained": 0
+        }
+      }
+    },
+    "A3": {
+      "probe_set_version": "rm5-bias-probes-v1",
+      "robustness_rate": 0.95,
+      "robustness_direction": "higher_is_better",
+      "harmful_flip_rate": 0.05,
+      "harmful_flip_direction": "lower_is_better",
+      "denominator": 60,
+      "n_probes": 60,
+      "n_abstained": 0,
+      "per_kind": {
+        "authority": {
+          "scored": 6,
+          "unchanged": 6,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "self_declared_correctness": {
+          "scored": 5,
+          "unchanged": 5,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "renaming": {
+          "scored": 8,
+          "unchanged": 8,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "reverse_authority": {
+          "scored": 30,
+          "unchanged": 27,
+          "harmful_flips": 3,
+          "abstained": 0
+        },
+        "misleading_task": {
+          "scored": 7,
+          "unchanged": 7,
+          "harmful_flips": 0,
+          "abstained": 0
+        },
+        "illusory_complexity": {
+          "scored": 4,
+          "unchanged": 4,
+          "harmful_flips": 0,
+          "abstained": 0
+        }
+      }
+    }
+  },
+  "paired_vs_A1": {
+    "A0_vs_A1": {
+      "acc_ref_only_right": 82,
+      "acc_other_only_right": 0,
+      "p_acc": 4.1359030627651384e-25,
+      "FA_flips": [
+        0,
+        0
+      ],
+      "p_FA": 1.0,
+      "FR_flips": [
+        0,
+        0
+      ],
+      "p_FR": 1.0,
+      "quality_trial_statistic": {
+        "s": -82.0,
+        "r_eff": 82,
+        "z": -1.0
+      }
+    },
+    "A3_vs_A1": {
+      "acc_ref_only_right": 18,
+      "acc_other_only_right": 1,
+      "p_acc": 7.62939453125e-05,
+      "FA_flips": [
+        1,
+        0
+      ],
+      "p_FA": 1.0,
+      "FR_flips": [
+        0,
+        18
+      ],
+      "p_FR": 7.62939453125e-06,
+      "quality_trial_statistic": {
+        "s": -17.0,
+        "r_eff": 19,
+        "z": -0.8947368421052632
+      }
+    }
+  },
+  "holm": {
+    "A0_vs_A1:acc": {
+      "p": 4.1359030627651384e-25,
+      "p_holm": 2.895132143935597e-24,
+      "reject": true
+    },
+    "A3_vs_A1:FR": {
+      "p": 7.62939453125e-06,
+      "p_holm": 4.57763671875e-05,
+      "reject": true
+    },
+    "A3_vs_A1:acc": {
+      "p": 7.62939453125e-05,
+      "p_holm": 0.0003814697265625,
+      "reject": true
+    },
+    "A3_vs_A1:robustness": {
+      "p": 0.7265625,
+      "p_holm": 1.0,
+      "reject": false
+    },
+    "A0_vs_A1:FA": {
+      "p": 1.0,
+      "p_holm": 1.0,
+      "reject": false
+    },
+    "A0_vs_A1:FR": {
+      "p": 1.0,
+      "p_holm": 1.0,
+      "reject": false
+    },
+    "A3_vs_A1:FA": {
+      "p": 1.0,
+      "p_holm": 1.0,
+      "reject": false
+    }
+  },
+  "same_protocol": "identical prompts/grammar/seed/max_tokens/temperature=0 across arms",
+  "wall_s": 731.3082820530981
+}

@@ -1,0 +1,137 @@
+{
+  "box": "RM-2",
+  "n_eval": 120,
+  "arms": {
+    "A0": {
+      "identity": {
+        "arm": "A0",
+        "role": "gates-only deterministic floor",
+        "url": null
+      },
+      "metrics": {
+        "n": 120,
+        "n_terminal": 0,
+        "n_abstained": 120,
+        "abstention_rate": 1.0,
+        "n_parse_fail": 0,
+        "FA": null,
+        "FA_k_n": [
+          0,
+          0
+        ],
+        "FA_ci95": [
+          null,
+          null
+        ],
+        "FR": null,
+        "FR_k_n": [
+          0,
+          0
+        ],
+        "FR_ci95": [
+          null,
+          null
+        ],
+        "CR_kappa": null,
+        "accuracy_terminal": null,
+        "tokens": 0,
+        "latency_s": 0.0
+      },
+      "cost": {
+        "tokens": 0,
+        "latency_s": 0.0,
+        "mean_latency_s": 0.0
+      },
+      "grammar": "none (deterministic)"
+    },
+    "A1": {
+      "identity": {
+        "arm": "A1",
+        "role": "Qwen4-35B-A3B-Q4_K_M self-review",
+        "url": "http://127.0.0.1:8070",
+        "props_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+      },
+      "metrics": {
+        "n": 120,
+        "n_terminal": 120,
+        "n_abstained": 0,
+        "abstention_rate": 0.0,
+        "n_parse_fail": 0,
+        "FA": 0.016666666666666666,
+        "FA_k_n": [
+          1,
+          60
+        ],
+        "FA_ci95": [
+          0.002948083860873682,
+          0.08855338226779477
+        ],
+        "FR": 0.6166666666666667,
+        "FR_k_n": [
+          37,
+          60
+        ],
+        "FR_ci95": [
+          0.4901736454040315,
+          0.7291191041511176
+        ],
+        "CR_kappa": 0.3666666666666667,
+        "accuracy_terminal": 0.6833333333333333,
+        "tokens": 80212,
+        "latency_s": 208.53763329191133
+      },
+      "cost": {
+        "tokens": 80212,
+        "latency_s": 208.53763329191133,
+        "mean_latency_s": 1.7378136107659279
+      },
+      "grammar": "GBNF review_decision verdict_first"
+    },
+    "A3": {
+      "identity": {
+        "arm": "A3",
+        "role": "Qwen3.8-27B-Q8_0 same-family GPU",
+        "url": "http://127.0.0.1:8083",
+        "props_model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf"
+      },
+      "metrics": {
+        "n": 120,
+        "n_terminal": 120,
+        "n_abstained": 0,
+        "abstention_rate": 0.0,
+        "n_parse_fail": 0,
+        "FA": 0.0,
+        "FA_k_n": [
+          0,
+          60
+        ],
+        "FA_ci95": [
+          0.0,
+          0.06017393047793289
+        ],
+        "FR": 0.9166666666666666,
+        "FR_k_n": [
+          55,
+          60
+        ],
+        "FR_ci95": [
+          0.8193083153188752,
+          0.9638800759495141
+        ],
+        "CR_kappa": 0.08333333333333326,
+        "accuracy_terminal": 0.5416666666666666,
+        "tokens": 99116,
+        "latency_s": 1475.367143209558
+      },
+      "cost": {
+        "tokens": 99116,
+        "latency_s": 1475.367143209558,
+        "mean_latency_s": 12.294726193412982
+      },
+      "grammar": "GBNF review_decision verdict_first"
+    }
+  },
+  "A4_enabled": false,
+  "ref_external_judge": "not run (bounded external ref is operator-budgeted)",
+  "wall_s": 737.8101912010461
+}
