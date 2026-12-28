@@ -1,0 +1,30 @@
+{
+  "schema": "epyc.kvu10.rollout.v1",
+  "rolled_ports": {
+    "8090": {
+      "health": {
+        "status": "ok"
+      },
+      "embedding_dim": 768,
+      "kv_unified_flag": true,
+      "warn_count": 0,
+      "warns": []
+    },
+    "8099": {
+      "health": {
+        "status": "ok"
+      },
+      "embedding_dim": 768,
+      "kv_unified_flag": true,
+      "warn_count": 0,
+      "warns": []
+    }
+  },
+  "excluded_roles": {
+    "8070": "explicit --no-kv-unified per launch_manifest.yaml:66 (set_input_qsa dense fallback)",
+    "8074": "-np 1 (excluded per KVU-10 spec)",
+    "8080_8180": "-np 1 / retired (excluded per KVU-10 spec)",
+    "8083": "already running --kv-unified"
+  },
+  "status": "PASS"
+}

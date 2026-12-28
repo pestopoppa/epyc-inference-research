@@ -1,0 +1,36 @@
+{
+  "schema": "epyc.epd1b.backfill.v1",
+  "timestamp_utc": "20261228T141846Z",
+  "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+  "mode": "apply",
+  "total_rows": 69723,
+  "update_count_gt_0": 8194,
+  "before_mismatched": 343,
+  "before_by_era": {
+    "post_2026_09_24": {
+      "n": 1786,
+      "mismatched": 18
+    },
+    "pre_2026_09_24": {
+      "n": 6408,
+      "mismatched": 325
+    }
+  },
+  "backup_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db.bak-epd1b-20261228T141846Z",
+  "backup_sha256_16": "743b76529d4cc3e9",
+  "rows_updated_sql": 8194,
+  "rows_flipped": 343,
+  "after_mismatched": 0,
+  "after_by_era": {
+    "post_2026_09_24": {
+      "n": 1786,
+      "mismatched": 0
+    },
+    "pre_2026_09_24": {
+      "n": 6408,
+      "mismatched": 0
+    }
+  },
+  "post_sha256_16": "2284a99fbf4d6df6",
+  "status": "PASS"
+}
