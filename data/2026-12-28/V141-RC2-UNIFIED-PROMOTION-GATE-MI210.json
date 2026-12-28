@@ -1,0 +1,2875 @@
+{
+  "mode": "live",
+  "verdict": "PROMOTE_READY",
+  "preflight_errors": [],
+  "sampling": {
+    "n_predict": 128,
+    "temperature": 0,
+    "top_k": 1,
+    "seed": 7,
+    "cache_prompt": false,
+    "return_tokens": true,
+    "stream": false
+  },
+  "prompts": [
+    "Implement a Python function that merges overlapping half-open intervals. Include test cases.\n",
+    "Explain why a database might choose a sequential scan even when a usable index exists.\n",
+    "Derive the sum of the first n odd integers in two different ways. Show your work.\n",
+    "Write an opening scene about a lighthouse keeper who hears a second foghorn offshore.\n"
+  ],
+  "abba_cycles": 2,
+  "order": "ABBA",
+  "topologies": {
+    "frontdoor_8070": {
+      "port": 18320,
+      "model_paths": [
+        "/mnt/raid0/llm/models/AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+        "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+        "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+        "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf",
+        "/mnt/raid0/llm/models/lora/cdopd-qwen4-w5-pure-e23-r32-seed44-f16.gguf"
+      ],
+      "argv": {
+        "A": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18320",
+          "-m",
+          "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+          "-np",
+          "4",
+          "-c",
+          "32768",
+          "-t",
+          "8",
+          "-ub",
+          "2048",
+          "--flash-attn",
+          "on",
+          "-ctk",
+          "q8_0",
+          "-ctv",
+          "q8_0",
+          "--no-kv-unified",
+          "--no-mmap",
+          "-ngl",
+          "all",
+          "--draft-p-min",
+          "0.0",
+          "--reasoning",
+          "off",
+          "-ot",
+          "per_layer_token_embd=CPU",
+          "--ple",
+          "/mnt/raid0/llm/models/AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+          "--lora",
+          "/mnt/raid0/llm/models/lora/cdopd-qwen4-w5-pure-e23-r32-seed44-f16.gguf",
+          "--lora-init-without-apply",
+          "-md",
+          "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf",
+          "--spec-type",
+          "draft-dflash",
+          "--spec-draft-n-max",
+          "7"
+        ],
+        "B": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/builds/v14.1-rc2-hip/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18320",
+          "-m",
+          "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+          "-np",
+          "4",
+          "-c",
+          "32768",
+          "-t",
+          "8",
+          "-ub",
+          "2048",
+          "--flash-attn",
+          "on",
+          "-ctk",
+          "q8_0",
+          "-ctv",
+          "q8_0",
+          "--no-kv-unified",
+          "--no-mmap",
+          "-ngl",
+          "all",
+          "--draft-p-min",
+          "0.0",
+          "--reasoning",
+          "off",
+          "-ot",
+          "per_layer_token_embd=CPU",
+          "--ple",
+          "/mnt/raid0/llm/models/AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+          "--lora",
+          "/mnt/raid0/llm/models/lora/cdopd-qwen4-w5-pure-e23-r32-seed44-f16.gguf",
+          "--lora-init-without-apply",
+          "-md",
+          "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf",
+          "--spec-type",
+          "draft-dflash",
+          "--spec-draft-n-max",
+          "7"
+        ]
+      },
+      "runs": [
+        {
+          "block": 1,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-1-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 114.84517434933029,
+              "predicted_per_second": 192.9465959999759,
+              "prefill_tok_s": 114.84517434933029,
+              "decode_tok_s": 192.9465959999759,
+              "wall_tok_s": 159.08026432791178,
+              "latency_ms": 804.6252659987658,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 230.1554828150573,
+              "predicted_per_second": 90.60649123978293,
+              "prefill_tok_s": 230.1554828150573,
+              "decode_tok_s": 90.60649123978293,
+              "wall_tok_s": 74.02551678222021,
+              "latency_ms": 513.3365041110665,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 255.64659414824945,
+              "predicted_per_second": 102.92096334021687,
+              "prefill_tok_s": 255.64659414824945,
+              "decode_tok_s": 102.92096334021687,
+              "wall_tok_s": 76.59142332795024,
+              "latency_ms": 404.7450569923967,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 242.87564766839378,
+              "predicted_per_second": 143.10477969964197,
+              "prefill_tok_s": 242.87564766839378,
+              "decode_tok_s": 143.10477969964197,
+              "wall_tok_s": 115.0543575177165,
+              "latency_ms": 460.651827044785,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561576960,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561576960"
+            }
+          },
+          "p95_ms": 804.6252659987658,
+          "vram_after": {
+            "used_bytes": 2561597440,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561597440"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-1-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 125.31524616613669,
+              "predicted_per_second": 197.01916165268293,
+              "prefill_tok_s": 125.31524616613669,
+              "decode_tok_s": 197.01916165268293,
+              "wall_tok_s": 164.3482198283856,
+              "latency_ms": 778.834112919867,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 232.9192546583851,
+              "predicted_per_second": 91.1881090705772,
+              "prefill_tok_s": 232.9192546583851,
+              "decode_tok_s": 91.1881090705772,
+              "wall_tok_s": 74.57810970859514,
+              "latency_ms": 509.53289307653904,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 257.6058115871094,
+              "predicted_per_second": 103.06022374042121,
+              "prefill_tok_s": 257.6058115871094,
+              "decode_tok_s": 103.06022374042121,
+              "wall_tok_s": 78.6363582881625,
+              "latency_ms": 394.21967999078333,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 244.44897127724585,
+              "predicted_per_second": 143.48328690430748,
+              "prefill_tok_s": 244.44897127724585,
+              "decode_tok_s": 143.48328690430748,
+              "wall_tok_s": 115.53475924046982,
+              "latency_ms": 458.73640407808125,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 778.834112919867,
+          "vram_after": {
+            "used_bytes": 2561572864,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561572864"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-1-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 124.47196657927697,
+              "predicted_per_second": 193.76999199184954,
+              "prefill_tok_s": 124.47196657927697,
+              "decode_tok_s": 193.76999199184954,
+              "wall_tok_s": 161.9101067512068,
+              "latency_ms": 790.5621370300651,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 232.0215522241844,
+              "predicted_per_second": 90.8995225382974,
+              "prefill_tok_s": 232.0215522241844,
+              "decode_tok_s": 90.8995225382974,
+              "wall_tok_s": 74.3287946465241,
+              "latency_ms": 511.2419780343771,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 253.60113613308985,
+              "predicted_per_second": 103.23801023721431,
+              "prefill_tok_s": 253.60113613308985,
+              "decode_tok_s": 103.23801023721431,
+              "wall_tok_s": 78.54140822937971,
+              "latency_ms": 394.69625893980265,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 241.63344206838227,
+              "predicted_per_second": 142.6368439041588,
+              "prefill_tok_s": 241.63344206838227,
+              "decode_tok_s": 142.6368439041588,
+              "wall_tok_s": 114.8440490510052,
+              "latency_ms": 461.4953969139606,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          },
+          "p95_ms": 790.5621370300651,
+          "vram_after": {
+            "used_bytes": 2561576960,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561576960"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-1-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 124.11182475410345,
+              "predicted_per_second": 193.65946798113032,
+              "prefill_tok_s": 124.11182475410345,
+              "decode_tok_s": 193.65946798113032,
+              "wall_tok_s": 161.70001736085385,
+              "latency_ms": 791.5892780292779,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 234.99308075928877,
+              "predicted_per_second": 90.82196266261313,
+              "prefill_tok_s": 234.99308075928877,
+              "decode_tok_s": 90.82196266261313,
+              "wall_tok_s": 74.46430873503031,
+              "latency_ms": 510.31159283593297,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 258.1677832423292,
+              "predicted_per_second": 102.15346086039578,
+              "prefill_tok_s": 258.1677832423292,
+              "decode_tok_s": 102.15346086039578,
+              "wall_tok_s": 78.18998735400852,
+              "latency_ms": 396.4702009689063,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 243.44721252941653,
+              "predicted_per_second": 142.74979193544476,
+              "prefill_tok_s": 243.44721252941653,
+              "decode_tok_s": 142.74979193544476,
+              "wall_tok_s": 115.02832847033457,
+              "latency_ms": 460.7560650911182,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561572864,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561572864"
+            }
+          },
+          "p95_ms": 791.5892780292779,
+          "vram_after": {
+            "used_bytes": 2561589248,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561589248"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-2-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 124.24096535230078,
+              "predicted_per_second": 196.41391162908462,
+              "prefill_tok_s": 124.24096535230078,
+              "decode_tok_s": 196.41391162908462,
+              "wall_tok_s": 163.6445159890603,
+              "latency_ms": 782.1832539048046,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 233.2905633967106,
+              "predicted_per_second": 90.83064626004814,
+              "prefill_tok_s": 233.2905633967106,
+              "decode_tok_s": 90.83064626004814,
+              "wall_tok_s": 74.30800508628123,
+              "latency_ms": 511.38501102104783,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 256.8812052866152,
+              "predicted_per_second": 103.30750645671917,
+              "prefill_tok_s": 256.8812052866152,
+              "decode_tok_s": 103.30750645671917,
+              "wall_tok_s": 78.71286286112417,
+              "latency_ms": 393.83652014657855,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 245.2449724780642,
+              "predicted_per_second": 142.92494552671886,
+              "prefill_tok_s": 245.2449724780642,
+              "decode_tok_s": 142.92494552671886,
+              "wall_tok_s": 115.16162927495127,
+              "latency_ms": 460.22273506969213,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561564672,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561564672"
+            }
+          },
+          "p95_ms": 782.1832539048046,
+          "vram_after": {
+            "used_bytes": 2561585152,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561585152"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-2-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 123.5902981615943,
+              "predicted_per_second": 199.74875352096194,
+              "prefill_tok_s": 123.5902981615943,
+              "decode_tok_s": 199.74875352096194,
+              "wall_tok_s": 165.85190194923925,
+              "latency_ms": 771.7728798743337,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 233.18176518596246,
+              "predicted_per_second": 91.54817602305087,
+              "prefill_tok_s": 233.18176518596246,
+              "decode_tok_s": 91.54817602305087,
+              "wall_tok_s": 74.80141459521337,
+              "latency_ms": 508.01178300753236,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 255.895185332088,
+              "predicted_per_second": 102.71907327514795,
+              "prefill_tok_s": 255.895185332088,
+              "decode_tok_s": 102.71907327514795,
+              "wall_tok_s": 78.33597945828294,
+              "latency_ms": 395.7313129212707,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 243.83305563457554,
+              "predicted_per_second": 143.8712216838362,
+              "prefill_tok_s": 243.83305563457554,
+              "decode_tok_s": 143.8712216838362,
+              "wall_tok_s": 115.70149386849182,
+              "latency_ms": 458.0753301270306,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561568768,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561568768"
+            }
+          },
+          "p95_ms": 771.7728798743337,
+          "vram_after": {
+            "used_bytes": 2561585152,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561585152"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-2-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 124.67953463363698,
+              "predicted_per_second": 195.93886095229348,
+              "prefill_tok_s": 124.67953463363698,
+              "decode_tok_s": 195.93886095229348,
+              "wall_tok_s": 163.4605286425882,
+              "latency_ms": 783.0636610742658,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 230.8432189804425,
+              "predicted_per_second": 91.03104637792258,
+              "prefill_tok_s": 230.8432189804425,
+              "decode_tok_s": 91.03104637792258,
+              "wall_tok_s": 74.34360674037951,
+              "latency_ms": 511.14011905156076,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 257.12559299589884,
+              "predicted_per_second": 103.56739564749667,
+              "prefill_tok_s": 257.12559299589884,
+              "decode_tok_s": 103.56739564749667,
+              "wall_tok_s": 78.9564771688938,
+              "latency_ms": 392.6213670056313,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 244.00162667751118,
+              "predicted_per_second": 142.87447264493,
+              "prefill_tok_s": 244.00162667751118,
+              "decode_tok_s": 142.87447264493,
+              "wall_tok_s": 115.16479702677184,
+              "latency_ms": 460.2100760675967,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561564672,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561564672"
+            }
+          },
+          "p95_ms": 783.0636610742658,
+          "vram_after": {
+            "used_bytes": 2561585152,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561585152"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18320-2-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "cf6b04c83e19c79d80b48524a16b2d8ecf884afbf647bde309a80e682d2eed52",
+              "token_count": 128,
+              "content_sha256": "9544fc31fc14cea2040480de59c737e57d4b6339726270059827c90cb6444a4d",
+              "prompt_per_second": 123.54544541993869,
+              "predicted_per_second": 193.30149899271797,
+              "prefill_tok_s": 123.54544541993869,
+              "decode_tok_s": 193.30149899271797,
+              "wall_tok_s": 161.32050268230523,
+              "latency_ms": 793.4515320230275,
+              "draft_n": 168,
+              "draft_n_accepted": 103,
+              "verify_steps": 24,
+              "accept_rate": 0.6130952380952381,
+              "mean_accept_len": 5.291666666666667
+            },
+            {
+              "token_sha256": "d08ab2c303257230beea4b0e1d0d1bfcea480d01bef7c33b25ed2721ca10df38",
+              "token_count": 38,
+              "content_sha256": "73f69bd08ae0b157f7d5a3133fcd58d254a28c67122beab7cd1ff4d70741e141",
+              "prompt_per_second": 228.44958879074017,
+              "predicted_per_second": 90.61102831594634,
+              "prefill_tok_s": 228.44958879074017,
+              "decode_tok_s": 90.61102831594634,
+              "wall_tok_s": 73.96968870483535,
+              "latency_ms": 513.7239410541952,
+              "draft_n": 119,
+              "draft_n_accepted": 20,
+              "verify_steps": 17,
+              "accept_rate": 0.16806722689075632,
+              "mean_accept_len": 2.1764705882352944
+            },
+            {
+              "token_sha256": "3d98ed0fcce789dd56f0eecc790f2153de6f0e6b75a3b8bd316da909f4ff0659",
+              "token_count": 31,
+              "content_sha256": "3f7ffb218d0e178fcc8ebd8431163e68dbf762082701f48d7a0c2928286d84b8",
+              "prompt_per_second": 253.88765471278958,
+              "predicted_per_second": 102.88714607651485,
+              "prefill_tok_s": 253.88765471278958,
+              "decode_tok_s": 102.88714607651485,
+              "wall_tok_s": 78.34752019119,
+              "latency_ms": 395.67302097566426,
+              "draft_n": 84,
+              "draft_n_accepted": 18,
+              "verify_steps": 12,
+              "accept_rate": 0.21428571428571427,
+              "mean_accept_len": 2.5
+            },
+            {
+              "token_sha256": "67beaf592e26550ee4f3c974fce25749fac45f4a119e961b219a68be57ecba2a",
+              "token_count": 53,
+              "content_sha256": "7c723994d9820ffe64cc35a56af46afff24c1ab30ccdd6219d4f74ed94438673",
+              "prompt_per_second": 242.67263461590312,
+              "predicted_per_second": 142.48729040254003,
+              "prefill_tok_s": 242.67263461590312,
+              "decode_tok_s": 142.48729040254003,
+              "wall_tok_s": 114.67060448559518,
+              "latency_ms": 462.19342993572354,
+              "draft_n": 105,
+              "draft_n_accepted": 37,
+              "verify_steps": 15,
+              "accept_rate": 0.3523809523809524,
+              "mean_accept_len": 3.466666666666667
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561572864,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561572864"
+            }
+          },
+          "p95_ms": 793.4515320230275,
+          "vram_after": {
+            "used_bytes": 2561593344,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561593344"
+            }
+          }
+        }
+      ],
+      "greedy_diffs": [],
+      "parity": 1.0,
+      "throughput": {
+        "prompt_per_second": {
+          "ratio": 1.0062998001142758,
+          "paired_ci95_ratio": [
+            0.9627086606284965,
+            1.0518647324196069
+          ],
+          "aa_drift_ratios": [
+            1.028026374995097,
+            0.9878619758135437
+          ],
+          "aa_band": [
+            0.9727376887628679,
+            1.028026374995097
+          ]
+        },
+        "predicted_per_second": {
+          "ratio": 1.0059893975932315,
+          "paired_ci95_ratio": [
+            0.9975583940348767,
+            1.0144916569511728
+          ],
+          "aa_drift_ratios": [
+            0.9990240481792793,
+            0.9936358253702083
+          ],
+          "aa_band": [
+            0.9936358253702083,
+            1.0064049367658623
+          ]
+        }
+      }
+    },
+    "architect_8083": {
+      "port": 18321,
+      "model_paths": [
+        "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+        "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf"
+      ],
+      "argv": {
+        "A": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18321",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+          "-md",
+          "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "-np",
+          "4",
+          "-c",
+          "32768",
+          "-t",
+          "8",
+          "-b",
+          "512",
+          "-ub",
+          "512",
+          "--flash-attn",
+          "on",
+          "-ctk",
+          "q8_0",
+          "-ctv",
+          "q4_0",
+          "--kv-unified",
+          "--no-mmap",
+          "-ngl",
+          "all",
+          "-ngld",
+          "99",
+          "--spec-type",
+          "draft-dflash",
+          "--spec-draft-n-max",
+          "7"
+        ],
+        "B": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/builds/v14.1-rc2-hip/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18321",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+          "-md",
+          "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "-np",
+          "4",
+          "-c",
+          "32768",
+          "-t",
+          "8",
+          "-b",
+          "512",
+          "-ub",
+          "512",
+          "--flash-attn",
+          "on",
+          "-ctk",
+          "q8_0",
+          "-ctv",
+          "q4_0",
+          "--kv-unified",
+          "--no-mmap",
+          "-ngl",
+          "all",
+          "-ngld",
+          "99",
+          "--spec-type",
+          "draft-dflash",
+          "--spec-draft-n-max",
+          "7"
+        ]
+      },
+      "runs": [
+        {
+          "block": 1,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-1-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 137.41454532962314,
+              "predicted_per_second": 99.63431094311659,
+              "prefill_tok_s": 137.41454532962314,
+              "decode_tok_s": 99.63431094311659,
+              "wall_tok_s": 91.22911518400224,
+              "latency_ms": 1403.0608511529863,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 179.26322813237593,
+              "predicted_per_second": 63.86043302362686,
+              "prefill_tok_s": 179.26322813237593,
+              "decode_tok_s": 63.86043302362686,
+              "wall_tok_s": 59.883028158702835,
+              "latency_ms": 2137.500456068665,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 197.5347661188369,
+              "predicted_per_second": 119.95149461436532,
+              "prefill_tok_s": 197.5347661188369,
+              "decode_tok_s": 119.95149461436532,
+              "wall_tok_s": 106.48391000634336,
+              "latency_ms": 1202.0595411304384,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 184.52454176405462,
+              "predicted_per_second": 96.98659614932905,
+              "prefill_tok_s": 184.52454176405462,
+              "decode_tok_s": 96.98659614932905,
+              "wall_tok_s": 87.60341390592156,
+              "latency_ms": 1461.1302721314132,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 2137.500456068665,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-1-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 126.338397397429,
+              "predicted_per_second": 99.21273147376638,
+              "prefill_tok_s": 126.338397397429,
+              "decode_tok_s": 99.21273147376638,
+              "wall_tok_s": 90.22926797520064,
+              "latency_ms": 1418.608427979052,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 180.0810364664099,
+              "predicted_per_second": 65.7270100526381,
+              "prefill_tok_s": 180.0810364664099,
+              "decode_tok_s": 65.7270100526381,
+              "wall_tok_s": 61.51814398433183,
+              "latency_ms": 2080.686960136518,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 199.34018399098983,
+              "predicted_per_second": 115.0297100172904,
+              "prefill_tok_s": 199.34018399098983,
+              "decode_tok_s": 115.0297100172904,
+              "wall_tok_s": 102.72384398809885,
+              "latency_ms": 1246.0592889692634,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 183.3927661742231,
+              "predicted_per_second": 96.68615748815405,
+              "prefill_tok_s": 183.3927661742231,
+              "decode_tok_s": 96.68615748815405,
+              "wall_tok_s": 87.65420184551266,
+              "latency_ms": 1460.2836749982089,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561552384,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561552384"
+            }
+          },
+          "p95_ms": 2080.686960136518,
+          "vram_after": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-1-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 137.86804304929643,
+              "predicted_per_second": 94.8537399792211,
+              "prefill_tok_s": 137.86804304929643,
+              "decode_tok_s": 94.8537399792211,
+              "wall_tok_s": 87.23938108981805,
+              "latency_ms": 1467.2272820025682,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 179.08131286500253,
+              "predicted_per_second": 65.85490209999965,
+              "prefill_tok_s": 179.08131286500253,
+              "decode_tok_s": 65.85490209999965,
+              "wall_tok_s": 61.61989329778306,
+              "latency_ms": 2077.2512438707054,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 195.73110460848886,
+              "predicted_per_second": 119.88015730524393,
+              "prefill_tok_s": 195.73110460848886,
+              "decode_tok_s": 119.88015730524393,
+              "wall_tok_s": 106.33979691822384,
+              "latency_ms": 1203.6885879933834,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 183.8460595661233,
+              "predicted_per_second": 92.64171468233663,
+              "prefill_tok_s": 183.8460595661233,
+              "decode_tok_s": 92.64171468233663,
+              "wall_tok_s": 84.61101754375574,
+              "latency_ms": 1512.8053498920053,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561548288,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561548288"
+            }
+          },
+          "p95_ms": 2077.2512438707054,
+          "vram_after": {
+            "used_bytes": 2561552384,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561552384"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-1-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 138.02503429059445,
+              "predicted_per_second": 99.02736559356076,
+              "prefill_tok_s": 138.02503429059445,
+              "decode_tok_s": 99.02736559356076,
+              "wall_tok_s": 90.74918151649027,
+              "latency_ms": 1410.4810408316553,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 179.5009872554299,
+              "predicted_per_second": 63.38933880462564,
+              "prefill_tok_s": 179.5009872554299,
+              "decode_tok_s": 63.38933880462564,
+              "wall_tok_s": 59.44630165735165,
+              "latency_ms": 2153.2037558499724,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 197.07151725361132,
+              "predicted_per_second": 119.33296601154734,
+              "prefill_tok_s": 197.07151725361132,
+              "decode_tok_s": 119.33296601154734,
+              "wall_tok_s": 106.00307365633518,
+              "latency_ms": 1207.512155873701,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 183.2154308107283,
+              "predicted_per_second": 96.41763297724091,
+              "prefill_tok_s": 183.2154308107283,
+              "decode_tok_s": 96.41763297724091,
+              "wall_tok_s": 87.71436311239782,
+              "latency_ms": 1459.2820999678224,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 2153.2037558499724,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-2-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 137.60008256004954,
+              "predicted_per_second": 95.68898687042442,
+              "prefill_tok_s": 137.60008256004954,
+              "decode_tok_s": 95.68898687042442,
+              "wall_tok_s": 87.91234174596379,
+              "latency_ms": 1455.9957960154861,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 180.46198267564966,
+              "predicted_per_second": 65.7576696303854,
+              "prefill_tok_s": 180.46198267564966,
+              "decode_tok_s": 65.7576696303854,
+              "wall_tok_s": 61.556797768513256,
+              "latency_ms": 2079.380420036614,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 198.8111095648025,
+              "predicted_per_second": 119.76350450469839,
+              "prefill_tok_s": 198.8111095648025,
+              "decode_tok_s": 119.76350450469839,
+              "wall_tok_s": 106.45853987989568,
+              "latency_ms": 1202.3460038471967,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 185.37971945869123,
+              "predicted_per_second": 92.6246869394126,
+              "prefill_tok_s": 185.37971945869123,
+              "decode_tok_s": 92.6246869394126,
+              "wall_tok_s": 84.61665206031698,
+              "latency_ms": 1512.704614084214,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 2079.380420036614,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-2-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 137.77425688010194,
+              "predicted_per_second": 99.09820632246557,
+              "prefill_tok_s": 137.77425688010194,
+              "decode_tok_s": 99.09820632246557,
+              "wall_tok_s": 90.82324990843941,
+              "latency_ms": 1409.3307619914412,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 164.29803663846218,
+              "predicted_per_second": 63.30099872161655,
+              "prefill_tok_s": 164.29803663846218,
+              "decode_tok_s": 63.30099872161655,
+              "wall_tok_s": 59.12912872462575,
+              "latency_ms": 2164.7536968812346,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 197.7437438823029,
+              "predicted_per_second": 119.12362240045267,
+              "prefill_tok_s": 197.7437438823029,
+              "decode_tok_s": 119.12362240045267,
+              "wall_tok_s": 105.86292780026433,
+              "latency_ms": 1209.110711934045,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 180.93725498080056,
+              "predicted_per_second": 96.4146553289058,
+              "prefill_tok_s": 180.93725498080056,
+              "decode_tok_s": 96.4146553289058,
+              "wall_tok_s": 87.5778708505242,
+              "latency_ms": 1461.5564269479364,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          },
+          "p95_ms": 2164.7536968812346,
+          "vram_after": {
+            "used_bytes": 2561564672,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561564672"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-2-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 133.06941233220778,
+              "predicted_per_second": 98.71683538504965,
+              "prefill_tok_s": 133.06941233220778,
+              "decode_tok_s": 98.71683538504965,
+              "wall_tok_s": 90.22923121933651,
+              "latency_ms": 1418.6090058647096,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 179.34181553697928,
+              "predicted_per_second": 65.17258515205579,
+              "prefill_tok_s": 179.34181553697928,
+              "decode_tok_s": 65.17258515205579,
+              "wall_tok_s": 61.00171038764773,
+              "latency_ms": 2098.3018211554736,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 194.6093217865136,
+              "predicted_per_second": 114.45443238202029,
+              "prefill_tok_s": 194.6093217865136,
+              "decode_tok_s": 114.45443238202029,
+              "wall_tok_s": 102.04063151311757,
+              "latency_ms": 1254.402271937579,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 183.84230415687875,
+              "predicted_per_second": 95.96108777890565,
+              "prefill_tok_s": 183.84230415687875,
+              "decode_tok_s": 95.96108777890565,
+              "wall_tok_s": 87.35977947065975,
+              "latency_ms": 1465.2051639277488,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561564672,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561564672"
+            }
+          },
+          "p95_ms": 2098.3018211554736,
+          "vram_after": {
+            "used_bytes": 2561568768,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561568768"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18321-2-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "a265d19851fd5fa04f074c4dd41281b8bd86307a604071354cbf9b281993809f",
+              "token_count": 128,
+              "content_sha256": "c909cc2889d7a182b723f6633f73b248e6ac4f39bb7c666c9eb62f3d12128b3b",
+              "prompt_per_second": 136.79422728360862,
+              "predicted_per_second": 98.7963821999793,
+              "prefill_tok_s": 136.79422728360862,
+              "decode_tok_s": 98.7963821999793,
+              "wall_tok_s": 90.49494452272968,
+              "latency_ms": 1414.4436540082097,
+              "draft_n": 222,
+              "draft_n_accepted": 95,
+              "verify_steps": 32,
+              "accept_rate": 0.42792792792792794,
+              "mean_accept_len": 3.96875
+            },
+            {
+              "token_sha256": "6771c2f7bda75e3c7e2245aad6a5a4d0a1d7e23d73b5c309b53eb1b20d78e297",
+              "token_count": 128,
+              "content_sha256": "28f9920dd7a53ee9f39d072aeaedeb191a41dbc9e25a68ce728f5ab816a98d80",
+              "prompt_per_second": 179.22396025210836,
+              "predicted_per_second": 63.49152809723331,
+              "prefill_tok_s": 179.22396025210836,
+              "decode_tok_s": 63.49152809723331,
+              "wall_tok_s": 59.5440200126549,
+              "latency_ms": 2149.670109152794,
+              "draft_n": 334,
+              "draft_n_accepted": 78,
+              "verify_steps": 49,
+              "accept_rate": 0.23353293413173654,
+              "mean_accept_len": 2.5918367346938775
+            },
+            {
+              "token_sha256": "ea4db167ace763c8f95e967a12e3abb7557f6c28480e95a3a6ba2dfb774f09d5",
+              "token_count": 128,
+              "content_sha256": "5913b0291b1a07585ef8bbe3c7b53e7787659f38e7c8df6d0c867e846a5610b7",
+              "prompt_per_second": 196.34600092282622,
+              "predicted_per_second": 118.18235537434262,
+              "prefill_tok_s": 196.34600092282622,
+              "decode_tok_s": 118.18235537434262,
+              "wall_tok_s": 104.99201516390809,
+              "latency_ms": 1219.140329863876,
+              "draft_n": 182,
+              "draft_n_accepted": 100,
+              "verify_steps": 26,
+              "accept_rate": 0.5494505494505495,
+              "mean_accept_len": 4.846153846153847
+            },
+            {
+              "token_sha256": "976443e059c44581774aefc875e98aee0080107413e43ff085bd4c6cf77b0402",
+              "token_count": 128,
+              "content_sha256": "edb6831edb948fbe2f82d9b6eed3732ae576decbb2a677f078ea88b5e3aa5e84",
+              "prompt_per_second": 182.9193935205886,
+              "predicted_per_second": 96.12005394738028,
+              "prefill_tok_s": 182.9193935205886,
+              "decode_tok_s": 96.12005394738028,
+              "wall_tok_s": 87.4518318039003,
+              "latency_ms": 1463.6628800071776,
+              "draft_n": 226,
+              "draft_n_accepted": 94,
+              "verify_steps": 33,
+              "accept_rate": 0.415929203539823,
+              "mean_accept_len": 3.8484848484848486
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 2149.670109152794,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        }
+      ],
+      "greedy_diffs": [],
+      "parity": 1.0,
+      "throughput": {
+        "prompt_per_second": {
+          "ratio": 0.9853322837796776,
+          "paired_ci95_ratio": [
+            0.932345004281432,
+            1.0413309504529842
+          ],
+          "aa_drift_ratios": [
+            0.9990730737981504,
+            0.9903976269876196
+          ],
+          "aa_band": [
+            0.9903976269876196,
+            1.0096954725563982
+          ]
+        },
+        "predicted_per_second": {
+          "ratio": 0.9976647032647716,
+          "paired_ci95_ratio": [
+            0.93328092468136,
+            1.0664900929805368
+          ],
+          "aa_drift_ratios": [
+            0.9938767851950111,
+            1.0051733420659137
+          ],
+          "aa_band": [
+            0.9938767851950111,
+            1.0061609395613236
+          ]
+        }
+      }
+    },
+    "knowline_8198": {
+      "port": 18322,
+      "model_paths": [
+        "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v5-r16-f16.gguf",
+        "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/KnowLine-4B-Gen5.5.Q8_0.gguf"
+      ],
+      "argv": {
+        "A": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18322",
+          "-m",
+          "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/KnowLine-4B-Gen5.5.Q8_0.gguf",
+          "--lora",
+          "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v5-r16-f16.gguf",
+          "-ngl",
+          "99",
+          "-fa",
+          "on",
+          "-t",
+          "4",
+          "-np",
+          "4",
+          "-c",
+          "16384",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "--no-mmap",
+          "--fit",
+          "off",
+          "--no-webui"
+        ],
+        "B": [
+          "env",
+          "-u",
+          "LLAMA_DSPRUCE_HEAD",
+          "-u",
+          "ROCR_VISIBLE_DEVICES",
+          "-u",
+          "CUDA_VISIBLE_DEVICES",
+          "-u",
+          "GPU_DEVICE_ORDINAL",
+          "HIP_VISIBLE_DEVICES=0",
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "0-15",
+          "/mnt/raid0/llm/builds/v14.1-rc2-hip/bin/llama-server",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "18322",
+          "-m",
+          "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/KnowLine-4B-Gen5.5.Q8_0.gguf",
+          "--lora",
+          "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v5-r16-f16.gguf",
+          "-ngl",
+          "99",
+          "-fa",
+          "on",
+          "-t",
+          "4",
+          "-np",
+          "4",
+          "-c",
+          "16384",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "--no-mmap",
+          "--fit",
+          "off",
+          "--no-webui"
+        ]
+      },
+      "runs": [
+        {
+          "block": 1,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-1-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 210.53185610147634,
+              "predicted_per_second": 126.58828741870659,
+              "prefill_tok_s": 210.53185610147634,
+              "decode_tok_s": 126.58828741870659,
+              "wall_tok_s": 117.55116528170082,
+              "latency_ms": 1088.887546909973,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 366.5390567728273,
+              "predicted_per_second": 126.54498575380276,
+              "prefill_tok_s": 366.5390567728273,
+              "decode_tok_s": 126.54498575380276,
+              "wall_tok_s": 119.32887483479412,
+              "latency_ms": 1072.6657749619335,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 405.128932282699,
+              "predicted_per_second": 126.81328131346856,
+              "prefill_tok_s": 405.128932282699,
+              "decode_tok_s": 126.81328131346856,
+              "wall_tok_s": 119.51731933638108,
+              "latency_ms": 1070.9744889754802,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 364.6012680021876,
+              "predicted_per_second": 119.22370465307763,
+              "prefill_tok_s": 364.6012680021876,
+              "decode_tok_s": 119.22370465307763,
+              "wall_tok_s": 111.83855353992874,
+              "latency_ms": 1144.5069338660687,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561540096,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561540096"
+            }
+          },
+          "p95_ms": 1144.5069338660687,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-1-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 210.6233133679984,
+              "predicted_per_second": 118.71142458346667,
+              "prefill_tok_s": 210.6233133679984,
+              "decode_tok_s": 118.71142458346667,
+              "wall_tok_s": 110.73965829131221,
+              "latency_ms": 1155.8641409501433,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 367.8423999673029,
+              "predicted_per_second": 126.27034876264923,
+              "prefill_tok_s": 367.8423999673029,
+              "decode_tok_s": 126.27034876264923,
+              "wall_tok_s": 119.08268786067224,
+              "latency_ms": 1074.8833629768342,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 409.17367376582996,
+              "predicted_per_second": 126.55136650758764,
+              "prefill_tok_s": 409.17367376582996,
+              "decode_tok_s": 126.55136650758764,
+              "wall_tok_s": 119.32623327332206,
+              "latency_ms": 1072.6895208936185,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 367.5044406786582,
+              "predicted_per_second": 126.73593577656455,
+              "prefill_tok_s": 367.5044406786582,
+              "decode_tok_s": 126.73593577656455,
+              "wall_tok_s": 119.52777631384222,
+              "latency_ms": 1070.880793966353,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561540096,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561540096"
+            }
+          },
+          "p95_ms": 1155.8641409501433,
+          "vram_after": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-1-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 209.6930617808183,
+              "predicted_per_second": 127.17236226637046,
+              "prefill_tok_s": 209.6930617808183,
+              "decode_tok_s": 127.17236226637046,
+              "wall_tok_s": 118.03457216346541,
+              "latency_ms": 1084.4280421733856,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 372.539685824865,
+              "predicted_per_second": 120.17481680381931,
+              "prefill_tok_s": 372.539685824865,
+              "decode_tok_s": 120.17481680381931,
+              "wall_tok_s": 113.73111033055675,
+              "latency_ms": 1125.4616228397936,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 415.6707887353216,
+              "predicted_per_second": 128.22593409587694,
+              "prefill_tok_s": 415.6707887353216,
+              "decode_tok_s": 128.22593409587694,
+              "wall_tok_s": 120.94721666721094,
+              "latency_ms": 1058.3129031583667,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 374.16592179932235,
+              "predicted_per_second": 127.62783722664709,
+              "prefill_tok_s": 374.16592179932235,
+              "decode_tok_s": 127.62783722664709,
+              "wall_tok_s": 120.42569138801692,
+              "latency_ms": 1062.896118965,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561531904,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561531904"
+            }
+          },
+          "p95_ms": 1125.4616228397936,
+          "vram_after": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          }
+        },
+        {
+          "block": 1,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-1-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 210.0564526716555,
+              "predicted_per_second": 126.57001200437458,
+              "prefill_tok_s": 210.0564526716555,
+              "decode_tok_s": 126.57001200437458,
+              "wall_tok_s": 117.50648241204132,
+              "latency_ms": 1089.3016059417278,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 367.9476696647588,
+              "predicted_per_second": 126.87940112922666,
+              "prefill_tok_s": 367.9476696647588,
+              "decode_tok_s": 126.87940112922666,
+              "wall_tok_s": 119.62589385614275,
+              "latency_ms": 1070.0024541001767,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 408.19658747652863,
+              "predicted_per_second": 126.69980658482652,
+              "prefill_tok_s": 408.19658747652863,
+              "decode_tok_s": 126.69980658482652,
+              "wall_tok_s": 119.4836044056385,
+              "latency_ms": 1071.276688016951,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 366.19603694511125,
+              "predicted_per_second": 119.40120296711989,
+              "prefill_tok_s": 366.19603694511125,
+              "decode_tok_s": 119.40120296711989,
+              "wall_tok_s": 112.94060799208764,
+              "latency_ms": 1133.3390378858894,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          },
+          "p95_ms": 1133.3390378858894,
+          "vram_after": {
+            "used_bytes": 2561568768,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561568768"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 1,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-2-1-A.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 208.80096048441823,
+              "predicted_per_second": 126.88707347851991,
+              "prefill_tok_s": 208.80096048441823,
+              "decode_tok_s": 126.88707347851991,
+              "wall_tok_s": 117.73148028757043,
+              "latency_ms": 1087.2198301367462,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 363.67309829275683,
+              "predicted_per_second": 126.69228226248661,
+              "prefill_tok_s": 363.67309829275683,
+              "decode_tok_s": 126.69228226248661,
+              "wall_tok_s": 119.37310605900426,
+              "latency_ms": 1072.2683209460229,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 406.0748802079103,
+              "predicted_per_second": 126.88241964774268,
+              "prefill_tok_s": 406.0748802079103,
+              "decode_tok_s": 126.88241964774268,
+              "wall_tok_s": 119.61485387982765,
+              "latency_ms": 1070.1012110803276,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 364.8377485457162,
+              "predicted_per_second": 126.60155917732723,
+              "prefill_tok_s": 364.8377485457162,
+              "decode_tok_s": 126.60155917732723,
+              "wall_tok_s": 119.34966128111309,
+              "latency_ms": 1072.4789549130946,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561531904,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561531904"
+            }
+          },
+          "p95_ms": 1087.2198301367462,
+          "vram_after": {
+            "used_bytes": 2561556480,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561556480"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 2,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-2-2-B.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 208.60495436766624,
+              "predicted_per_second": 128.30961109156394,
+              "prefill_tok_s": 208.60495436766624,
+              "decode_tok_s": 128.30961109156394,
+              "wall_tok_s": 118.96878429140207,
+              "latency_ms": 1075.9124821051955,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 366.50174088326924,
+              "predicted_per_second": 120.31861874225683,
+              "prefill_tok_s": 366.50174088326924,
+              "decode_tok_s": 120.31861874225683,
+              "wall_tok_s": 113.7560361336534,
+              "latency_ms": 1125.2150158397853,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 408.7722525394976,
+              "predicted_per_second": 128.47110353666898,
+              "prefill_tok_s": 408.7722525394976,
+              "decode_tok_s": 128.47110353666898,
+              "wall_tok_s": 121.04274517503708,
+              "latency_ms": 1057.4776688590646,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 303.10174115111306,
+              "predicted_per_second": 128.99363799346364,
+              "prefill_tok_s": 303.10174115111306,
+              "decode_tok_s": 128.99363799346364,
+              "wall_tok_s": 120.35439327805577,
+              "latency_ms": 1063.5257801041007,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561536000,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561536000"
+            }
+          },
+          "p95_ms": 1125.2150158397853,
+          "vram_after": {
+            "used_bytes": 2561552384,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561552384"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 3,
+          "arm": "B",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-2-3-B.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 210.59836259773078,
+              "predicted_per_second": 127.70589332766639,
+              "prefill_tok_s": 210.59836259773078,
+              "decode_tok_s": 127.70589332766639,
+              "wall_tok_s": 118.52766960807664,
+              "latency_ms": 1079.916617134586,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 364.741641337386,
+              "predicted_per_second": 127.73201822576236,
+              "prefill_tok_s": 364.741641337386,
+              "decode_tok_s": 127.73201822576236,
+              "wall_tok_s": 120.35647409899848,
+              "latency_ms": 1063.50739300251,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 407.6142338890474,
+              "predicted_per_second": 120.32099385140923,
+              "prefill_tok_s": 407.6142338890474,
+              "decode_tok_s": 120.32099385140923,
+              "wall_tok_s": 113.7459863343804,
+              "latency_ms": 1125.3144319634885,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 363.80540453139844,
+              "predicted_per_second": 127.31276569080106,
+              "prefill_tok_s": 363.80540453139844,
+              "decode_tok_s": 127.31276569080106,
+              "wall_tok_s": 119.9673059996598,
+              "latency_ms": 1066.9573592022061,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561540096,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561540096"
+            }
+          },
+          "p95_ms": 1125.3144319634885,
+          "vram_after": {
+            "used_bytes": 2561560576,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561560576"
+            }
+          }
+        },
+        {
+          "block": 2,
+          "position": 4,
+          "arm": "A",
+          "log": "/mnt/raid0/llm/tmp/v141-rc2-gate-7i_bei1u/18322-2-4-A.log",
+          "samples": [
+            {
+              "token_sha256": "b11619a5916702718047271f8c15e50aeee4ef6a957df0bd22c2dff785512575",
+              "token_count": 128,
+              "content_sha256": "9237c3eadd6f3692e043302dbf2c10a67ed20726ceb93ab95b3f777c4e6f7fd6",
+              "prompt_per_second": 210.2966497114993,
+              "predicted_per_second": 126.38717328175157,
+              "prefill_tok_s": 210.2966497114993,
+              "decode_tok_s": 126.38717328175157,
+              "wall_tok_s": 117.3681047371446,
+              "latency_ms": 1090.5858988408,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "47825ebf54de309720185556db69a84739238d50c3cd2dda6022a8461add8f25",
+              "token_count": 128,
+              "content_sha256": "cd1a011e1cc0762e239af5b5f6b72e542e249893c6232e90bc4b036c300e3f80",
+              "prompt_per_second": 365.2597402597402,
+              "predicted_per_second": 126.87499938049316,
+              "prefill_tok_s": 365.2597402597402,
+              "decode_tok_s": 126.87499938049316,
+              "wall_tok_s": 119.56280115398016,
+              "latency_ms": 1070.5670891329646,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "ed65755238259776f545f28b4cc21462019dbaee0cbc557b99df6196ea921707",
+              "token_count": 128,
+              "content_sha256": "b303d707b62dd88c8b533a4488690a6fdd8502a111e3534acbafc9b8cb51fb32",
+              "prompt_per_second": 407.48135772788396,
+              "predicted_per_second": 126.38143298772619,
+              "prefill_tok_s": 407.48135772788396,
+              "decode_tok_s": 126.38143298772619,
+              "wall_tok_s": 119.17011933057537,
+              "latency_ms": 1074.0947539452463,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            },
+            {
+              "token_sha256": "b6dce99167573bb0b26e153a97b801a43f087115c9684fa2d544b9e42bddbca8",
+              "token_count": 128,
+              "content_sha256": "3beebfea61a40353554697bfd74024a1a74a14a2261ede5ec246e01ff123213d",
+              "prompt_per_second": 363.739239380835,
+              "predicted_per_second": 119.2755871760107,
+              "prefill_tok_s": 363.739239380835,
+              "decode_tok_s": 119.2755871760107,
+              "wall_tok_s": 112.81306056613276,
+              "latency_ms": 1134.6204008441418,
+              "draft_n": null,
+              "draft_n_accepted": null,
+              "verify_steps": null,
+              "accept_rate": null,
+              "mean_accept_len": null
+            }
+          ],
+          "vram_ready": {
+            "used_bytes": 2561544192,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561544192"
+            }
+          },
+          "p95_ms": 1134.6204008441418,
+          "vram_after": {
+            "used_bytes": 2561564672,
+            "total_bytes": 68702699520,
+            "raw": {
+              "VRAM Total Memory (B)": "68702699520",
+              "VRAM Total Used Memory (B)": "2561564672"
+            }
+          }
+        }
+      ],
+      "greedy_diffs": [],
+      "parity": 1.0,
+      "throughput": {
+        "prompt_per_second": {
+          "ratio": 0.9938168859752149,
+          "paired_ci95_ratio": [
+            0.8189952926952695,
+            1.2059556528085746
+          ],
+          "aa_drift_ratios": [
+            1.003376431337365,
+            1.0029877402268355
+          ],
+          "aa_band": [
+            0.9966349305884485,
+            1.003376431337365
+          ]
+        },
+        "predicted_per_second": {
+          "ratio": 1.0028511306602745,
+          "paired_ci95_ratio": [
+            1.0011062953591927,
+            1.0045990070472448
+          ],
+          "aa_drift_ratios": [
+            1.0007721113335528,
+            0.9836179857675881
+          ],
+          "aa_band": [
+            0.9836179857675881,
+            1.0166548542924698
+          ]
+        }
+      }
+    }
+  },
+  "artifacts": {
+    "A": {
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/bin/llama-server",
+      "manifest": "/mnt/raid0/llm/kernels/builds/gpu-20261226-3be46ad2a-v14/SHA256SUMS",
+      "entries": {
+        "bin/libggml-base.so.0.16.0": {
+          "expected": "8dedbfb6589a21c75f2ecc70578b1dfbff6aa5c38e0311cac1090858d48694b3",
+          "actual": "8dedbfb6589a21c75f2ecc70578b1dfbff6aa5c38e0311cac1090858d48694b3"
+        },
+        "bin/libggml-cpu.so.0.16.0": {
+          "expected": "43191165ca664848ad245f739439121a587dcec21f5e024c7d5b00fc9d67889b",
+          "actual": "43191165ca664848ad245f739439121a587dcec21f5e024c7d5b00fc9d67889b"
+        },
+        "bin/libggml-hip.so.0.16.0": {
+          "expected": "e9817fe2f23701d12737eaefca1d9401077a74b7c3540dbce51a47894b2e47e7",
+          "actual": "e9817fe2f23701d12737eaefca1d9401077a74b7c3540dbce51a47894b2e47e7"
+        },
+        "bin/libggml.so.0.16.0": {
+          "expected": "10233ec82b2d7e40831eeabec273436f0167b41e54371a7e24e31b328a2be59a",
+          "actual": "10233ec82b2d7e40831eeabec273436f0167b41e54371a7e24e31b328a2be59a"
+        },
+        "bin/libllama-batched-bench-impl.so": {
+          "expected": "fea8e0a9d92de08d1b95a9f4c1f65e0ddaa96b97e079ede4e4e5ae8c7be81fad",
+          "actual": "fea8e0a9d92de08d1b95a9f4c1f65e0ddaa96b97e079ede4e4e5ae8c7be81fad"
+        },
+        "bin/libllama-bench-impl.so": {
+          "expected": "acb0b425136dac48e2157014ffa893bbf580723066f1752f5f52a47456881f86",
+          "actual": "acb0b425136dac48e2157014ffa893bbf580723066f1752f5f52a47456881f86"
+        },
+        "bin/libllama-cli-impl.so": {
+          "expected": "36aaf041d4e8a39c8f227c938a2d114719a4295f956c72d4efa439a712a4b84f",
+          "actual": "36aaf041d4e8a39c8f227c938a2d114719a4295f956c72d4efa439a712a4b84f"
+        },
+        "bin/libllama-common.so.0.0.11551": {
+          "expected": "1898edc2b1446a19229cc3cdd380dcfd8b1fafea1fe9336302bebc7734f654b8",
+          "actual": "1898edc2b1446a19229cc3cdd380dcfd8b1fafea1fe9336302bebc7734f654b8"
+        },
+        "bin/libllama-completion-impl.so": {
+          "expected": "2594037685f9d4ab985a9e80abeddf82d942b9029a7b032368b1a251438c2382",
+          "actual": "2594037685f9d4ab985a9e80abeddf82d942b9029a7b032368b1a251438c2382"
+        },
+        "bin/libllama-fit-params-impl.so": {
+          "expected": "9284fe8bb224de0ddaa12df47339914eb04efa7cced2e952be6a1edd345d697f",
+          "actual": "9284fe8bb224de0ddaa12df47339914eb04efa7cced2e952be6a1edd345d697f"
+        },
+        "bin/libllama-perplexity-impl.so": {
+          "expected": "ee93386f3ff1e6b4bddb052c98a929593fa0c42baa3630f6df44195bf227baa8",
+          "actual": "ee93386f3ff1e6b4bddb052c98a929593fa0c42baa3630f6df44195bf227baa8"
+        },
+        "bin/libllama-quantize-impl.so": {
+          "expected": "6f131d01dd975a6d2e1f09abe6f204cfdd7b48f48f579322353b0b7a160d2640",
+          "actual": "6f131d01dd975a6d2e1f09abe6f204cfdd7b48f48f579322353b0b7a160d2640"
+        },
+        "bin/libllama-server-impl.so": {
+          "expected": "2a8efc8348d806945c27e5d7b954e25091bf40411000f5da226e80c55533d311",
+          "actual": "2a8efc8348d806945c27e5d7b954e25091bf40411000f5da226e80c55533d311"
+        },
+        "bin/libllama.so.0.0.11551": {
+          "expected": "726d2e658e6d258af7da9591ac76fb0539f2ff12e1e872d0195cd64a22a8d7ce",
+          "actual": "726d2e658e6d258af7da9591ac76fb0539f2ff12e1e872d0195cd64a22a8d7ce"
+        },
+        "bin/libmtmd.so.0.0.11551": {
+          "expected": "aa7896ffee2b1fbf6279a69b4e4a0128a3ac3bd35536cfce4de6d5146614dfcd",
+          "actual": "aa7896ffee2b1fbf6279a69b4e4a0128a3ac3bd35536cfce4de6d5146614dfcd"
+        },
+        "bin/llama-batched-bench": {
+          "expected": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d",
+          "actual": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d"
+        },
+        "bin/llama-bench": {
+          "expected": "f7aed5b1b2ba165a2e67e4774c5637fc4cc2d39fcb40d7a210e1f1bcfe53e367",
+          "actual": "f7aed5b1b2ba165a2e67e4774c5637fc4cc2d39fcb40d7a210e1f1bcfe53e367"
+        },
+        "bin/llama-cli": {
+          "expected": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7",
+          "actual": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7"
+        },
+        "bin/llama-completion": {
+          "expected": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223",
+          "actual": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223"
+        },
+        "bin/llama-fit-params": {
+          "expected": "fcf9670492a182694d3244d16cb33ab47f346d54fe5d33c7e9be098feaf2f490",
+          "actual": "fcf9670492a182694d3244d16cb33ab47f346d54fe5d33c7e9be098feaf2f490"
+        },
+        "bin/llama-lookup": {
+          "expected": "6407ff4424b49ba970cc7ec1b19d8dc13c70e8c8572733c0784b1227d23d39bf",
+          "actual": "6407ff4424b49ba970cc7ec1b19d8dc13c70e8c8572733c0784b1227d23d39bf"
+        },
+        "bin/llama-mtmd-cli": {
+          "expected": "4f644e949c900dec548a192b9fcb92b6928ba24101af26152d50233f09cdc20e",
+          "actual": "4f644e949c900dec548a192b9fcb92b6928ba24101af26152d50233f09cdc20e"
+        },
+        "bin/llama-perplexity": {
+          "expected": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+          "actual": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149"
+        },
+        "bin/llama-quantize": {
+          "expected": "bbe5d1f4500799dfbf11026095f0761c7bcfe1c1ac8797ba5d70d979325d3e0a",
+          "actual": "bbe5d1f4500799dfbf11026095f0761c7bcfe1c1ac8797ba5d70d979325d3e0a"
+        },
+        "bin/llama-server": {
+          "expected": "8dc79900cfea7f0a4d4b8be7db28cea13cf589cc88effaafe961ef7be8309d22",
+          "actual": "8dc79900cfea7f0a4d4b8be7db28cea13cf589cc88effaafe961ef7be8309d22"
+        },
+        "bin/llama-speculative": {
+          "expected": "7a7ee2473a503ec85077abe73677827f006b1faf1986cd9fed399f100c279ead",
+          "actual": "7a7ee2473a503ec85077abe73677827f006b1faf1986cd9fed399f100c279ead"
+        },
+        "bin/test-backend-ops": {
+          "expected": "314283e7c8ef5fc36cbe658acaa24738913d922ef42a44c03efa46d797c5d270",
+          "actual": "314283e7c8ef5fc36cbe658acaa24738913d922ef42a44c03efa46d797c5d270"
+        },
+        "bin/test-grammar-llguidance": {
+          "expected": "e8263b06e90e39af40866422093d4d293c7f5ba6466eba0af0107275b4bdf796",
+          "actual": "e8263b06e90e39af40866422093d4d293c7f5ba6466eba0af0107275b4bdf796"
+        },
+        "bin/test-inkling2-anchor-strided": {
+          "expected": "49d348f53ca7a2823cb4e7b2c62195435b1361eac921186980da76222c3e0264",
+          "actual": "49d348f53ca7a2823cb4e7b2c62195435b1361eac921186980da76222c3e0264"
+        }
+      }
+    },
+    "B": {
+      "binary": "/mnt/raid0/llm/builds/v14.1-rc2-hip/bin/llama-server",
+      "manifest": "/mnt/raid0/llm/builds/v14.1-rc2-hip/SHA256SUMS",
+      "entries": {
+        "bin/libggml-base.so.0.16.0": {
+          "expected": "f341eff98ef86084a8bb3a6bf98d33d8a34e5fd11327974aa85dd8d63e908a5d",
+          "actual": "f341eff98ef86084a8bb3a6bf98d33d8a34e5fd11327974aa85dd8d63e908a5d"
+        },
+        "bin/libggml-cpu.so.0.16.0": {
+          "expected": "9088ac7193229e5169b3d606b1535e1b54436eb215f092566d2216e5633efb3a",
+          "actual": "9088ac7193229e5169b3d606b1535e1b54436eb215f092566d2216e5633efb3a"
+        },
+        "bin/libggml-hip.so.0.16.0": {
+          "expected": "aa8bb4c8beb8ba734b76f3f5b1e3c7f6bbc1d153e26ce3c331a67780b0ec3f81",
+          "actual": "aa8bb4c8beb8ba734b76f3f5b1e3c7f6bbc1d153e26ce3c331a67780b0ec3f81"
+        },
+        "bin/libggml.so.0.16.0": {
+          "expected": "563c5e4decd1cabb12666bc03b8e90de942b5807391322ae98684b809245423b",
+          "actual": "563c5e4decd1cabb12666bc03b8e90de942b5807391322ae98684b809245423b"
+        },
+        "bin/libllama-batched-bench-impl.so": {
+          "expected": "b9f0141908b154e444cc0b4196ee79c26845437606cd030199d2ee1ed8f9d688",
+          "actual": "b9f0141908b154e444cc0b4196ee79c26845437606cd030199d2ee1ed8f9d688"
+        },
+        "bin/libllama-bench-impl.so": {
+          "expected": "cca58f35d92dd93b5eba65f8e131bf518cea451ecdb08238dc31e97124264f29",
+          "actual": "cca58f35d92dd93b5eba65f8e131bf518cea451ecdb08238dc31e97124264f29"
+        },
+        "bin/libllama-cli-impl.so": {
+          "expected": "d04dfa4b3973174a61b660f957227653c8f0cf8c70d34994ccd7298348162e14",
+          "actual": "d04dfa4b3973174a61b660f957227653c8f0cf8c70d34994ccd7298348162e14"
+        },
+        "bin/libllama-common.so.0.0.11577": {
+          "expected": "e2c0ddc87751740be905e4ddeae34266ba91707b10a81c2dff8da923cdf81a9e",
+          "actual": "e2c0ddc87751740be905e4ddeae34266ba91707b10a81c2dff8da923cdf81a9e"
+        },
+        "bin/libllama-completion-impl.so": {
+          "expected": "6b634ff273e04f947d01fc7c0551cf38f2b4d6d34357b608b0a8227bf48486bf",
+          "actual": "6b634ff273e04f947d01fc7c0551cf38f2b4d6d34357b608b0a8227bf48486bf"
+        },
+        "bin/libllama-fit-params-impl.so": {
+          "expected": "749996e230040d901fbc20bed47f7f668522eb513d18151520ab0699ab49509e",
+          "actual": "749996e230040d901fbc20bed47f7f668522eb513d18151520ab0699ab49509e"
+        },
+        "bin/libllama-perplexity-impl.so": {
+          "expected": "8be2fc339d801318c89fc35de3c805e8f74391259f26bac2102e7e2225022ae6",
+          "actual": "8be2fc339d801318c89fc35de3c805e8f74391259f26bac2102e7e2225022ae6"
+        },
+        "bin/libllama-quantize-impl.so": {
+          "expected": "e0302ff32ff6a36530da7172c023c47dc74807c9b5df6aceda55bc290fc8a113",
+          "actual": "e0302ff32ff6a36530da7172c023c47dc74807c9b5df6aceda55bc290fc8a113"
+        },
+        "bin/libllama-server-impl.so": {
+          "expected": "5775b8a176ef1b5122eaa50376074f946f22b581079d3590e3ddad12ddc2d5ea",
+          "actual": "5775b8a176ef1b5122eaa50376074f946f22b581079d3590e3ddad12ddc2d5ea"
+        },
+        "bin/libllama.so.0.0.11577": {
+          "expected": "b05db1ae1f9578bf1782c5681ff5907863e6cafe24fbd08730a187749fe0e991",
+          "actual": "b05db1ae1f9578bf1782c5681ff5907863e6cafe24fbd08730a187749fe0e991"
+        },
+        "bin/libmtmd.so.0.0.11577": {
+          "expected": "62bdf7725de8fdef12c2b795eacaa943686c5f0bd921eca0052ef0e12adb0e71",
+          "actual": "62bdf7725de8fdef12c2b795eacaa943686c5f0bd921eca0052ef0e12adb0e71"
+        },
+        "bin/llama-batched-bench": {
+          "expected": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d",
+          "actual": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d"
+        },
+        "bin/llama-bench": {
+          "expected": "ae2826c8c144547582981ce3806ae8be5eb672a51d8d6515a5531d7cb2f9a1ea",
+          "actual": "ae2826c8c144547582981ce3806ae8be5eb672a51d8d6515a5531d7cb2f9a1ea"
+        },
+        "bin/llama-cli": {
+          "expected": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7",
+          "actual": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7"
+        },
+        "bin/llama-completion": {
+          "expected": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223",
+          "actual": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223"
+        },
+        "bin/llama-fit-params": {
+          "expected": "fcf9670492a182694d3244d16cb33ab47f346d54fe5d33c7e9be098feaf2f490",
+          "actual": "fcf9670492a182694d3244d16cb33ab47f346d54fe5d33c7e9be098feaf2f490"
+        },
+        "bin/llama-lookup": {
+          "expected": "a399c0534bf749101a2f81d9070a15dddad97ef86320f6bcfca006867a43343b",
+          "actual": "a399c0534bf749101a2f81d9070a15dddad97ef86320f6bcfca006867a43343b"
+        },
+        "bin/llama-mtmd-cli": {
+          "expected": "f16cb5343d0d1294904b065d10f63cb406d02cabc265c44addd6990cbc3108ee",
+          "actual": "f16cb5343d0d1294904b065d10f63cb406d02cabc265c44addd6990cbc3108ee"
+        },
+        "bin/llama-perplexity": {
+          "expected": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+          "actual": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149"
+        },
+        "bin/llama-quantize": {
+          "expected": "70feff19569ef41a1268834a86b6f860aa3c765e3922dc6a243b70f3b0c30a79",
+          "actual": "70feff19569ef41a1268834a86b6f860aa3c765e3922dc6a243b70f3b0c30a79"
+        },
+        "bin/llama-server": {
+          "expected": "35a1b9be844f30c9256c61ad449f8991f02142d6350c19d7140c09fa4cbaa4a5",
+          "actual": "35a1b9be844f30c9256c61ad449f8991f02142d6350c19d7140c09fa4cbaa4a5"
+        },
+        "bin/llama-speculative": {
+          "expected": "57308a933845d9d848f151f1ac2ad6ba4b3440df24c90fd78733bb78b66af73f",
+          "actual": "57308a933845d9d848f151f1ac2ad6ba4b3440df24c90fd78733bb78b66af73f"
+        },
+        "bin/test-backend-ops": {
+          "expected": "5976ed8f955fb47b3660563c6ccc838835891453fb5e57eca1d7ee8bdff59bfb",
+          "actual": "5976ed8f955fb47b3660563c6ccc838835891453fb5e57eca1d7ee8bdff59bfb"
+        },
+        "bin/test-dflash-fc-norm": {
+          "expected": "4bad42fb8eb2f0ad3647ebd1508cab038a607c250f53f0915f160c75e680d67b",
+          "actual": "4bad42fb8eb2f0ad3647ebd1508cab038a607c250f53f0915f160c75e680d67b"
+        },
+        "bin/test-dflash-hc-last-layer": {
+          "expected": "5a7a9843a374b63a279d3df901111a5692fb681061bf37b0f98c7262336fb1a4",
+          "actual": "5a7a9843a374b63a279d3df901111a5692fb681061bf37b0f98c7262336fb1a4"
+        },
+        "bin/test-inkling2-anchor-strided": {
+          "expected": "49d348f53ca7a2823cb4e7b2c62195435b1361eac921186980da76222c3e0264",
+          "actual": "49d348f53ca7a2823cb4e7b2c62195435b1361eac921186980da76222c3e0264"
+        },
+        "bin/test-lever-registry": {
+          "expected": "41b24fcd684084bfd645b20ec54fa5b97305b95a436541f8b1ccddf5339c032c",
+          "actual": "41b24fcd684084bfd645b20ec54fa5b97305b95a436541f8b1ccddf5339c032c"
+        },
+        "bin/test-qwen4-dflash-tap-source": {
+          "expected": "1d7c6a091e0485a2db92539340d41f1dcce930d17b7bb59629ba1aa0a663b434",
+          "actual": "1d7c6a091e0485a2db92539340d41f1dcce930d17b7bb59629ba1aa0a663b434"
+        }
+      }
+    }
+  },
+  "status": "COMPLETE",
+  "regressions": []
+}
