@@ -1,0 +1,66 @@
+{
+  "artifacts": {
+    "event_rows": 196,
+    "sqlite_path": "/mnt/raid0/llm/tmp/rcp_w2_v141_20261228/review_replay_rd12.sqlite",
+    "sqlite_sha256": "52c0a3923601941474744f42b51c8532b0ba9b2a092ff3b8c2ebac901adc9d7b"
+  },
+  "date": "2026-12-28",
+  "delta_scaffold": {
+    "overhead_delta_ms": 736.4795,
+    "reviewer_off_loop_mean_ms": 0.0005,
+    "reviewer_on_mean_latency_ms": 736.48
+  },
+  "endpoint": "http://127.0.0.1:8070/v1",
+  "gates": {
+    "enforcement_side_effects": 0,
+    "gate_pass": true,
+    "missing_session_ids": [],
+    "model_call_failures": 0,
+    "parse_failures": 0,
+    "tm8_coverage_pct": 100.0,
+    "total_invocations": 50,
+    "traced_invocations": 50
+  },
+  "kernel_pin": "v14.1@3c53936fc",
+  "n_questions": 50,
+  "off_baseline": {
+    "loop_ms_mean": 0.0005,
+    "loop_ms_total": 0.025011,
+    "n_questions": 50
+  },
+  "orchestrator_sha": "74b11cf29",
+  "phase_metadata": {
+    "executor_model_id_present": {
+      "n": 196,
+      "pct": 100.0
+    },
+    "n_rows": 196,
+    "phase_tagged": {
+      "n": 196,
+      "pct": 100.0
+    },
+    "phases_seen": [
+      "decision",
+      "reminder",
+      "review"
+    ],
+    "reminder_events": 50,
+    "untagged_session_ids": []
+  },
+  "questions_file": "data/trace/review_replay_50.json",
+  "rd12_decision_metrics": {
+    "latency_ms": {
+      "max": 884.538332,
+      "mean": 736.48,
+      "median": 735.64,
+      "min": 546.315698,
+      "p95": 845.1,
+      "total": 73647.71
+    },
+    "n_decisions": 146,
+    "tokens_in_total": 23420,
+    "tokens_out_total": 3764
+  },
+  "served_model": "Qwen4-35B-A3B-Q4_K_M (+ DFlash2 draft on GPU[0] MI210)",
+  "task_id": "RCP-W2"
+}
