@@ -1,0 +1,231 @@
+{
+  "winner": "v4_jepa_aux",
+  "ranking": [
+    "v4_jepa_aux"
+  ],
+  "rejected": {},
+  "deltas_vs_v3": {},
+  "arms": {
+    "v4_jepa_aux": {
+      "edges": {
+        "pre_routing": {
+          "nll": 0.928391758965427,
+          "auroc": 0.7654080218980961,
+          "accuracy": 0.6822916666666666
+        },
+        "post_frontdoor": {
+          "nll": 0.5103224703915842,
+          "auroc": 0.8247354497354497,
+          "accuracy": 0.7708333333333334
+        },
+        "post_specialist": {
+          "nll": 0.5624378914422169,
+          "auroc": 0.770935960591133,
+          "accuracy": 0.7181208053691275
+        },
+        "fast_worker_gate": {
+          "nll": 0.4117706668535575,
+          "auroc": 0.8234067897558071,
+          "accuracy": 0.8020833333333334
+        }
+      },
+      "aggregate": {
+        "nll": 0.6032306969131964,
+        "auroc": 0.7961215554951214,
+        "accuracy": 0.7433322846756152
+      },
+      "recipe": "jepa_aux_sft",
+      "base_ppl": 18.79708700100381,
+      "candidate_ppl": 18.927803194943987,
+      "jepa_guardrails_passed": true
+    }
+  },
+  "calibration": {
+    "v4_jepa_aux": {
+      "val": {
+        "split": "val",
+        "temperature_fit_split": "val",
+        "dataset_sha256": {
+          "summary.json": "94bdc46ea75f6cf2fcd186e94beb06eea93502a5349e77d6133445401d427aec",
+          "dm_counterfactual_v5_dropin_train.jsonl": "1ea04a1e8fed6df8a8d1349bd379935838dd1f7fcd0e4beaab6491b7e7d4e21f",
+          "dm_counterfactual_v5_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+          "dm_counterfactual_v5_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1"
+        },
+        "edges": {
+          "pre_routing": {
+            "route_tier": {
+              "options": [
+                "simple_worker",
+                "hard_code_math",
+                "architect_consult",
+                "uncertain"
+              ],
+              "n": 96,
+              "temperature": 3.639957303840024,
+              "temperature_fitted": true,
+              "uncalibrated": {
+                "ece_15bin": 0.21153565751779027,
+                "auroc": 0.7699935288476956,
+                "auroc_ovr_by_option": {
+                  "0": 0.812610229276896,
+                  "1": 0.7485795454545454,
+                  "2": 0.828125,
+                  "3": 0.6906593406593406
+                },
+                "accuracy": 0.6666666666666666,
+                "nll": 1.8253721075235154
+              },
+              "calibrated": {
+                "ece_15bin": 0.15689817926177507,
+                "auroc": 0.7590638431784265,
+                "auroc_ovr_by_option": {
+                  "0": 0.8051146384479717,
+                  "1": 0.734375,
+                  "2": 0.8352272727272727,
+                  "3": 0.6615384615384615
+                },
+                "accuracy": 0.6666666666666666,
+                "nll": 1.0739287164413585
+              }
+            },
+            "thinking_tier": {
+              "options": [
+                "none",
+                "concise",
+                "deep"
+              ],
+              "n": 96,
+              "temperature": 8.304880942090977,
+              "temperature_fitted": true,
+              "uncalibrated": {
+                "ece_15bin": 0.3020633718646212,
+                "auroc": 0.7719303930480269,
+                "auroc_ovr_by_option": {
+                  "0": 0.7621252204585538,
+                  "1": 0.7106261859582542,
+                  "2": 0.8430397727272727
+                },
+                "accuracy": 0.6979166666666666,
+                "nll": 3.732441837929177
+              },
+              "calibrated": {
+                "ece_15bin": 0.08371428508341754,
+                "auroc": 0.7717522006177656,
+                "auroc_ovr_by_option": {
+                  "0": 0.7630070546737213,
+                  "1": 0.7127609108159393,
+                  "2": 0.8394886363636365
+                },
+                "accuracy": 0.6979166666666666,
+                "nll": 0.7828548014894956
+              }
+            }
+          },
+          "post_frontdoor": {
+            "decision": {
+              "options": [
+                "accept",
+                "escalate"
+              ],
+              "n": 96,
+              "temperature": 3.1742656426451608,
+              "temperature_fitted": true,
+              "uncalibrated": {
+                "ece_15bin": 0.1617762294589114,
+                "auroc": 0.8245149911816577,
+                "auroc_ovr_by_option": {
+                  "0": 0.8245149911816578,
+                  "1": 0.8245149911816577
+                },
+                "accuracy": 0.7708333333333334,
+                "nll": 0.7765359142684378
+              },
+              "calibrated": {
+                "ece_15bin": 0.10643132391290736,
+                "auroc": 0.8247354497354497,
+                "auroc_ovr_by_option": {
+                  "0": 0.8247354497354498,
+                  "1": 0.8247354497354497
+                },
+                "accuracy": 0.7708333333333334,
+                "nll": 0.5103224703915842
+              }
+            }
+          },
+          "post_specialist": {
+            "decision": {
+              "options": [
+                "finalize",
+                "reinvestigate"
+              ],
+              "n": 149,
+              "temperature": 4.3087528285776955,
+              "temperature_fitted": true,
+              "uncalibrated": {
+                "ece_15bin": 0.21357942496965848,
+                "auroc": 0.7713148920045472,
+                "auroc_ovr_by_option": {
+                  "0": 0.7713148920045472,
+                  "1": 0.7713148920045472
+                },
+                "accuracy": 0.7181208053691275,
+                "nll": 1.0395788333563802
+              },
+              "calibrated": {
+                "ece_15bin": 0.051312236950792685,
+                "auroc": 0.770935960591133,
+                "auroc_ovr_by_option": {
+                  "0": 0.770935960591133,
+                  "1": 0.770935960591133
+                },
+                "accuracy": 0.7181208053691275,
+                "nll": 0.5624378914422169
+              }
+            }
+          },
+          "fast_worker_gate": {
+            "decision": {
+              "options": [
+                "yes",
+                "no"
+              ],
+              "n": 96,
+              "temperature": 2.2670382031663916,
+              "temperature_fitted": true,
+              "uncalibrated": {
+                "ece_15bin": 0.13709452349079274,
+                "auroc": 0.8243001786777844,
+                "auroc_ovr_by_option": {
+                  "0": 0.8243001786777845,
+                  "1": 0.8243001786777844
+                },
+                "accuracy": 0.8020833333333334,
+                "nll": 0.547333123281801
+              },
+              "calibrated": {
+                "ece_15bin": 0.07885274395002016,
+                "auroc": 0.8234067897558071,
+                "auroc_ovr_by_option": {
+                  "0": 0.8234067897558071,
+                  "1": 0.8234067897558071
+                },
+                "accuracy": 0.8020833333333334,
+                "nll": 0.4117706668535575
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "v3": null,
+  "v3_calibration": null,
+  "v3_adapter_available": false,
+  "plain_sft_skipped_budget_guard": false,
+  "single_arm": true,
+  "gpu": "NVIDIA L4",
+  "gpu_cu_per_hour": 1.75,
+  "estimated_cu_before_plain": 2.950524895494653,
+  "estimated_cu": 2.9505249234854167,
+  "max_cu_budget": 4.5
+}

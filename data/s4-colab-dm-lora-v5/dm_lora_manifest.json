@@ -1,0 +1,33 @@
+{
+  "version": "dm_counterfactual_v5_r16_jepa_aux",
+  "created_utc": "2026-12-28T09:17:37Z",
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "recipe": "jepa_aux_sft (V141: lambda=0.25, ema_decay=0.996, r=16, alpha=32, 3 epochs, TD-DM-M4 hard negatives)",
+  "colab_gpu": "NVIDIA L4",
+  "colab_cu_billed": 4.57,
+  "gguf_path": "/mnt/raid0/llm/models/adapters/dm_lora_v5/KnowLine-4B-Gen5.5-dm-counterfactual-v5-r16-f16.gguf",
+  "gguf_size_bytes": 42485440,
+  "gguf_sha256": "53fedcc3d2676848388bc6c23d32d2976f04f094520f6bb84783c294303737da",
+  "peft_adapter_dir": "/mnt/raid0/llm/models/adapters/dm_lora_v5/peft_adapter",
+  "peft_safetensors_sha256": "88c381cb13e94adc89086f7a01a3d74d88b94ceb277b27c2327d91655c3d227f",
+  "validation_calibration_path": "/mnt/raid0/llm/models/adapters/dm_lora_v5/validation_calibration.json",
+  "validation_calibration_sha256": "bae88a499534e538ed57bdf1f39044df727360a9bb52e130e7afd8e4801ff23b",
+  "dataset_sha256": {
+    "summary.json": "94bdc46ea75f6cf2fcd186e94beb06eea93502a5349e77d6133445401d427aec",
+    "dm_counterfactual_v5_dropin_train.jsonl": "1ea04a1e8fed6df8a8d1349bd379935838dd1f7fcd0e4beaab6491b7e7d4e21f",
+    "dm_counterfactual_v5_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+    "dm_counterfactual_v5_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1"
+  },
+  "wikitext2_ppl": {
+    "base_ppl": 18.79708700100381,
+    "candidate_ppl": 18.927803194943987,
+    "jepa_guardrails_passed": true
+  },
+  "per_edge_temperatures": {
+    "pre_routing.route_tier": 3.639957303840024,
+    "pre_routing.thinking_tier": 8.304880942090977,
+    "post_frontdoor.decision": 3.1742656426451608,
+    "post_specialist.decision": 4.3087528285776955,
+    "fast_worker_gate.decision": 2.2670382031663916
+  }
+}

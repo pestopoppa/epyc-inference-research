@@ -1,0 +1,72 @@
+{
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "dataset_sha256": {
+    "summary.json": "94bdc46ea75f6cf2fcd186e94beb06eea93502a5349e77d6133445401d427aec",
+    "dm_counterfactual_v5_dropin_train.jsonl": "1ea04a1e8fed6df8a8d1349bd379935838dd1f7fcd0e4beaab6491b7e7d4e21f",
+    "dm_counterfactual_v5_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+    "dm_counterfactual_v5_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1"
+  },
+  "adapters": {
+    "v4_jepa_aux": {
+      "adapter_dir": "/content/dm_v5_out/v4_jepa_aux",
+      "gguf": "/content/dm_v5_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+      "config": {
+        "r": 16,
+        "lora_alpha": 32,
+        "lora_dropout": 0.05,
+        "bias": "none",
+        "task_type": "CAUSAL_LM",
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      },
+      "export_command": [
+        "/usr/bin/python3",
+        "/content/work/dm_v5/llama.cpp/convert_lora_to_gguf.py",
+        "/content/dm_v5_out/v4_jepa_aux",
+        "--outfile",
+        "/content/dm_v5_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+        "--outtype",
+        "f16"
+      ]
+    }
+  },
+  "holdout_splits": [
+    "val"
+  ],
+  "seed": 42,
+  "epochs": 3,
+  "max_steps": -1,
+  "learning_rate": 0.0002,
+  "batch_size": 2,
+  "grad_accum": 4,
+  "group_by_length": true,
+  "jepa_aux": {
+    "enabled": true,
+    "jepa_aux_lambda": 0.25,
+    "jepa_ema_decay": 0.996,
+    "max_ppl_regression_ratio": 1.05,
+    "min_effective_rank": 4.0,
+    "min_feature_std": 0.001,
+    "proof_adapter_sha256": "168075a66d2771d93c1a9977015df7d5447149ad6de290bcb98d0d83638b402d",
+    "discrete_answer_labels": true
+  },
+  "max_cu_budget": 4.5,
+  "single_arm": true,
+  "v3_adapter_dir": null,
+  "llama_server": [
+    "llama-server",
+    "-m",
+    "KnowLine-4B-Gen5.5.Q8_0.gguf",
+    "--port",
+    "8198",
+    "--lora",
+    "/content/dm_v5_out/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf"
+  ]
+}
