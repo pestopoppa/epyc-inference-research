@@ -1,0 +1,223 @@
+{
+ "experiment": "CS-22.T1",
+ "leg": "CS-4 human-recorded confirmation",
+ "prompt_sha256": "d7a70e5a45f41a18d95bb5a9e616759c618dc41e0866bfbed4307b90ccb30838",
+ "prompt_source": "/mnt/raid0/llm/tmp/cs22_t1/run_cs22_t1_text_eot.py",
+ "model": {
+  "path": "/mnt/raid0/llm/models/Qwen3-1.7B-Q8_0.gguf",
+  "size_bytes": 1834426016,
+  "sha256_prefix": "061b54daade076b5"
+ },
+ "binary_sha256": "b847ff1b057991779b4c0e01ba92dad6e7f203187d75cef2a350b57abc2a3b9c",
+ "gpu_libs_in_ldd": 0,
+ "port": 18335,
+ "cpus": "16-17",
+ "hip_visible_devices": "-1",
+ "request": {
+  "temperature": 0.0,
+  "n_predict": 4,
+  "n_probs": 20,
+  "cache_prompt": true
+ },
+ "gates_s": [
+  0.1,
+  0.2,
+  0.3
+ ],
+ "thresholds": [
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  0.9,
+  "argmax"
+ ],
+ "split_counts": {
+  "selection": 20,
+  "confirmation": 12
+ },
+ "chosen_frozen_on_selection": {
+  "n_complete": 10,
+  "n_incomplete": 10,
+  "eot_recall": 0.0,
+  "eot_fpr": 0.0,
+  "lat_p50": null,
+  "pasr_pair": 0.0,
+  "gate_s": 0.2,
+  "theta": 0.9,
+  "n_candidates": 69,
+  "malformed_count": 0,
+  "malformed_rate": 0.0
+ },
+ "confirmation_arm": {
+  "n_complete": 6,
+  "n_incomplete": 6,
+  "eot_recall": 0.0,
+  "eot_fpr": 0.0,
+  "lat_p50": null,
+  "pasr_pair": 0.0,
+  "gate_s": 0.2,
+  "theta": 0.9,
+  "n_candidates": 29,
+  "malformed_count": 0,
+  "malformed_rate": 0.0
+ },
+ "malformed_in_denominator": {
+  "count": 0,
+  "n_candidates": 29
+ },
+ "silence_baselines_confirmation": {
+  "T0.3": {
+   "n_complete": 6,
+   "n_incomplete": 6,
+   "eot_recall": 0.0,
+   "eot_fpr": 0.166667,
+   "lat_p50": null,
+   "pasr_pair": 0.0
+  },
+  "T0.5": {
+   "n_complete": 6,
+   "n_incomplete": 6,
+   "eot_recall": 0.166667,
+   "eot_fpr": 0.0,
+   "lat_p50": 0.381,
+   "pasr_pair": 0.166667
+  },
+  "T0.75": {
+   "n_complete": 6,
+   "n_incomplete": 6,
+   "eot_recall": 0.0,
+   "eot_fpr": 0.0,
+   "lat_p50": null,
+   "pasr_pair": 0.0
+  },
+  "T1.0": {
+   "n_complete": 6,
+   "n_incomplete": 6,
+   "eot_recall": 0.0,
+   "eot_fpr": 0.0,
+   "lat_p50": null,
+   "pasr_pair": 0.0
+  },
+  "T1.2": {
+   "n_complete": 6,
+   "n_incomplete": 6,
+   "eot_recall": 0.0,
+   "eot_fpr": 0.0,
+   "lat_p50": null,
+   "pasr_pair": 0.0
+  }
+ },
+ "matched_silence": "T0.3",
+ "constant_baseline_pasr_pair": {
+  "always_finished": 0.166667,
+  "never": 0.0
+ },
+ "bootstrap": {
+  "draws": 10000,
+  "seed": 7,
+  "cluster": "dialogue_id",
+  "vs": {
+   "T0.3": {
+    "eot_fpr": {
+     "delta": -0.166667,
+     "ci95": [
+      -0.5,
+      0.0
+     ]
+    },
+    "eot_recall": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "T0.5": {
+    "eot_fpr": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "eot_recall": {
+     "delta": -0.166667,
+     "ci95": [
+      -0.5,
+      0.0
+     ]
+    }
+   },
+   "T0.75": {
+    "eot_fpr": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "eot_recall": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "T1.0": {
+    "eot_fpr": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "eot_recall": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "T1.2": {
+    "eot_fpr": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "eot_recall": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   }
+  }
+ },
+ "signed_pause_to_decision_ms": {
+  "p10": 1003.750832,
+  "p50": 2032.785554,
+  "p90": 7130.04846,
+  "p95": 7417.190079
+ },
+ "extra_llm_prefill_ms": {
+  "p50": 180.334,
+  "p95": 1796.427
+ },
+ "new_prompt_tokens": {
+  "p50": 8.0,
+  "p95": 19.8
+ },
+ "cs47_decision": "NO_ADVANCE_RETAIN_SILERO_OR_LATENCY_BOUNDED",
+ "note": "assistant context is empty string: the human corpus has no preceding assistant turn"
+}
