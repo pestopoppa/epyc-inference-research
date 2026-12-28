@@ -1,0 +1,474 @@
+{
+  "claim_refs": [
+    "intake-2590#record",
+    "intake-2596#record"
+  ],
+  "cohorts": {
+    "auxiliary_agent_transcripts": {
+      "by_source_kind": {},
+      "pooled": {
+        "all_episodes": {
+          "cumulative_token_turns": {
+            "block_shares_observed": {
+              "assistant_reasoning": null,
+              "fresh_tool_result": null,
+              "stale_tool_result": null,
+              "system_prefix": null,
+              "tool_call": null,
+              "user_prompt": null
+            },
+            "effective_resident_token_turns": 0,
+            "stale_tool_token_turns": 0,
+            "stale_tool_token_turns_share": null,
+            "total_resident_token_turns": 0,
+            "usage_calibrated_token_turns_stale_share": null
+          },
+          "decode_steps_above_threshold": {
+            "decode_output_tokens_ge_threshold": 0,
+            "decode_output_tokens_ge_threshold_share": null,
+            "decode_output_tokens_total": 0,
+            "decode_steps_ge_threshold": 0,
+            "decode_steps_ge_threshold_share": null,
+            "decode_steps_total": 0,
+            "threshold_tokens": 49152
+          },
+          "episode_count": 0,
+          "episodes_with_reported_prompt_tokens": 0,
+          "final_resident_block_shares_observed": {
+            "assistant_reasoning": null,
+            "fresh_tool_result": null,
+            "stale_tool_result": null,
+            "system_prefix": null,
+            "tool_call": null,
+            "user_prompt": null
+          },
+          "stale_tool_result_share": {
+            "observed_blocks": {
+              "max": null,
+              "mean": null,
+              "median": null,
+              "p75": null,
+              "p90": null,
+              "token_weighted_aggregate": null
+            },
+            "usage_calibrated": {
+              "max": null,
+              "mean": null,
+              "median": null,
+              "p75": null,
+              "p90": null,
+              "token_weighted_aggregate": null
+            }
+          },
+          "token_unit": "est_tokens_chars_div4",
+          "total_turns": 0
+        },
+        "long_loops": {
+          "cumulative_token_turns": {
+            "block_shares_observed": {
+              "assistant_reasoning": null,
+              "fresh_tool_result": null,
+              "stale_tool_result": null,
+              "system_prefix": null,
+              "tool_call": null,
+              "user_prompt": null
+            },
+            "effective_resident_token_turns": 0,
+            "stale_tool_token_turns": 0,
+            "stale_tool_token_turns_share": null,
+            "total_resident_token_turns": 0,
+            "usage_calibrated_token_turns_stale_share": null
+          },
+          "decode_steps_above_threshold": {
+            "decode_output_tokens_ge_threshold": 0,
+            "decode_output_tokens_ge_threshold_share": null,
+            "decode_output_tokens_total": 0,
+            "decode_steps_ge_threshold": 0,
+            "decode_steps_ge_threshold_share": null,
+            "decode_steps_total": 0,
+            "threshold_tokens": 49152
+          },
+          "episode_count": 0,
+          "episodes_with_reported_prompt_tokens": 0,
+          "final_resident_block_shares_observed": {
+            "assistant_reasoning": null,
+            "fresh_tool_result": null,
+            "stale_tool_result": null,
+            "system_prefix": null,
+            "tool_call": null,
+            "user_prompt": null
+          },
+          "stale_tool_result_share": {
+            "observed_blocks": {
+              "max": null,
+              "mean": null,
+              "median": null,
+              "p75": null,
+              "p90": null,
+              "token_weighted_aggregate": null
+            },
+            "usage_calibrated": {
+              "max": null,
+              "mean": null,
+              "median": null,
+              "p75": null,
+              "p90": null,
+              "token_weighted_aggregate": null
+            }
+          },
+          "token_unit": "est_tokens_chars_div4",
+          "total_turns": 0
+        }
+      },
+      "scan_stats": {}
+    },
+    "orchestrator_native": {
+      "all_episodes": {
+        "cumulative_token_turns": {
+          "block_shares_observed": {
+            "assistant_reasoning": 0.011607,
+            "fresh_tool_result": 0.025115,
+            "stale_tool_result": 0.015595,
+            "system_prefix": 0.946366,
+            "tool_call": 0.001316,
+            "user_prompt": 0.0
+          },
+          "effective_resident_token_turns": 128887874,
+          "stale_tool_token_turns": 1868801,
+          "stale_tool_token_turns_share": 0.015595,
+          "total_resident_token_turns": 119830582,
+          "usage_calibrated_token_turns_stale_share": 0.014499
+        },
+        "decode_steps_above_threshold": {
+          "decode_output_tokens_ge_threshold": 113064,
+          "decode_output_tokens_ge_threshold_share": 0.019111,
+          "decode_output_tokens_total": 5916151,
+          "decode_steps_ge_threshold": 159,
+          "decode_steps_ge_threshold_share": 0.008595,
+          "decode_steps_total": 18499,
+          "threshold_tokens": 49152
+        },
+        "episode_count": 8383,
+        "episodes_with_reported_prompt_tokens": 8370,
+        "final_resident_block_shares_observed": {
+          "assistant_reasoning": 0.010158,
+          "fresh_tool_result": 0.019109,
+          "stale_tool_result": 0.011393,
+          "system_prefix": 0.958229,
+          "tool_call": 0.00111,
+          "user_prompt": 0.0
+        },
+        "stale_tool_result_share": {
+          "observed_blocks": {
+            "max": 0.781143,
+            "mean": 0.011159,
+            "median": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "token_weighted_aggregate": 0.011393
+          },
+          "usage_calibrated": {
+            "max": 1.0,
+            "mean": 0.017886,
+            "median": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "token_weighted_aggregate": 0.010737
+          }
+        },
+        "token_unit": "est_tokens_chars_div4",
+        "total_turns": 18499
+      },
+      "long_loops": {
+        "cumulative_token_turns": {
+          "block_shares_observed": {
+            "assistant_reasoning": 0.006562,
+            "fresh_tool_result": 0.000446,
+            "stale_tool_result": 0.000391,
+            "system_prefix": 0.992074,
+            "tool_call": 0.000528,
+            "user_prompt": 0.0
+          },
+          "effective_resident_token_turns": 1300047,
+          "stale_tool_token_turns": 488,
+          "stale_tool_token_turns_share": 0.000391,
+          "total_resident_token_turns": 1247367,
+          "usage_calibrated_token_turns_stale_share": 0.000375
+        },
+        "decode_steps_above_threshold": {
+          "decode_output_tokens_ge_threshold": 0,
+          "decode_output_tokens_ge_threshold_share": 0.0,
+          "decode_output_tokens_total": 26113,
+          "decode_steps_ge_threshold": 0,
+          "decode_steps_ge_threshold_share": 0.0,
+          "decode_steps_total": 48,
+          "threshold_tokens": 49152
+        },
+        "episode_count": 6,
+        "episodes_with_reported_prompt_tokens": 6,
+        "final_resident_block_shares_observed": {
+          "assistant_reasoning": 0.016267,
+          "fresh_tool_result": 0.000457,
+          "stale_tool_result": 0.001306,
+          "system_prefix": 0.980975,
+          "tool_call": 0.000996,
+          "user_prompt": 0.0
+        },
+        "stale_tool_result_share": {
+          "observed_blocks": {
+            "max": 0.003443,
+            "mean": 0.001293,
+            "median": 0.000849,
+            "p75": 0.002385,
+            "p90": 0.003029,
+            "token_weighted_aggregate": 0.001306
+          },
+          "usage_calibrated": {
+            "max": 0.003109,
+            "mean": 0.001248,
+            "median": 0.000934,
+            "p75": 0.002349,
+            "p90": 0.00281,
+            "token_weighted_aggregate": 0.001288
+          }
+        },
+        "token_unit": "est_tokens_chars_div4",
+        "total_turns": 48
+      }
+    }
+  },
+  "gate_readout": {
+    "auxiliary_agent_readout": {
+      "by_source_kind": {},
+      "conflated_with_orchestrator": false,
+      "note": "Auxiliary Claude Code and Codex agent-loop transcripts are non-orchestrator developer harnesses reported solely as external behavioral context.",
+      "pooled": {
+        "decode_steps_ge_threshold_share": null,
+        "long_loop_count": 0,
+        "meets_ge48k_threshold": null,
+        "meets_stale_threshold_observed": null,
+        "meets_stale_threshold_usage_calibrated": null,
+        "signal": "INSUFFICIENT_DATA",
+        "stale_share_observed_median": null,
+        "stale_share_usage_calibrated_median": null,
+        "would_trigger_probe_observed": false,
+        "would_trigger_probe_usage_calibrated": false
+      }
+    },
+    "orchestrator_gate": {
+      "decode_steps_ge_threshold_share": 0.0,
+      "long_loop_count": 6,
+      "meets_ge48k_threshold": false,
+      "meets_stale_threshold_observed": false,
+      "meets_stale_threshold_usage_calibrated": false,
+      "reason": "Evaluated 6 eligible orchestrator long loops (median_stale_share_usage_calibrated=0.000934, decode_ge_48k_share=0.0).",
+      "signal": "DROP",
+      "stale_share_observed_median": 0.000849,
+      "stale_share_usage_calibrated_median": 0.000934,
+      "status": "DROP",
+      "would_trigger_probe_observed": false,
+      "would_trigger_probe_usage_calibrated": false
+    },
+    "thresholds": {
+      "decode_steps_above_48k_min": 0.2,
+      "stale_tool_result_median_min": 0.4
+    }
+  },
+  "generated_utc": "2026-12-28T13:33:52Z",
+  "gpu_touches": 0,
+  "handoff": "handoffs/active/context-and-token-economy.md:87",
+  "orchestrator_inventory": {
+    "bep_sandbox": {
+      "files": 62,
+      "gap_reason": "BEP traces omit tool-output text and full prompt (CF-AB-3/2026-11-01 audit).",
+      "has_per_turn_tool_result_attribution": false,
+      "turns": 384
+    },
+    "eval_summaries": {
+      "files": 186,
+      "gap_reason": "Eval summaries store per-question totals only, not per-turn tool-result ages.",
+      "has_per_turn_tool_result_attribution": false,
+      "prompt_tokens_ge_threshold": 0,
+      "role_results": 19677,
+      "turns_ge_min_turns": 30,
+      "with_prompt_tokens": 1115
+    },
+    "inference_tap": {
+      "events": 476529,
+      "gap_reason": "Raw HTTP prompt capture without REPL turn-age block attribution.",
+      "has_per_turn_tool_result_attribution": false,
+      "path": "<raid0_llm_tmp>/inference_tap_events.jsonl",
+      "present": true,
+      "prompt_len_ge_threshold_chars_est": 1,
+      "prompt_truncated_rows": 2147,
+      "rows_with_prompt_len": 10289,
+      "unique_tasks_ge_threshold_chars_est": 1
+    },
+    "progress_and_audit_logs": {
+      "gap_reason": "Lifecycle/routing/standalone-tool logs without multi-turn resident context.",
+      "has_per_turn_tool_result_attribution": false,
+      "orchestrator_progress_files": 126,
+      "planner_archive_present": true,
+      "tool_call_audit_present": true,
+      "workspace_progress_files": 19
+    },
+    "serving_calls": {
+      "private": {
+        "bad_lines": 0,
+        "decode_steps_ge_threshold": 0,
+        "decode_steps_ge_threshold_share": 0.0,
+        "decode_steps_with_tokens": 10198,
+        "gap_reason": "aggregate HTTP call ledger only; no per-turn surviving tool-response tokens",
+        "has_per_turn_tool_result_attribution": false,
+        "max_prompt_chars": 13521,
+        "max_prompt_tokens": 3421,
+        "path": "epyc-orchestrator/logs/serving_calls/serving_calls.private.jsonl",
+        "present": true,
+        "records": 10309,
+        "records_with_prompt_tokens": 10198,
+        "roles": {
+          "architect_critic": 81,
+          "champion_sidecar": 9635,
+          "coder": 5,
+          "frontdoor": 39,
+          "worker_fast": 1,
+          "worker_general": 548
+        }
+      },
+      "public": {
+        "bad_lines": 0,
+        "decode_steps_ge_threshold": 0,
+        "decode_steps_ge_threshold_share": 0.0,
+        "decode_steps_with_tokens": 173,
+        "gap_reason": "aggregate HTTP call ledger only; no per-turn surviving tool-response tokens",
+        "has_per_turn_tool_result_attribution": false,
+        "max_prompt_chars": 78076,
+        "max_prompt_tokens": 2919,
+        "path": "epyc-orchestrator/logs/serving_calls/serving_calls.jsonl",
+        "present": true,
+        "records": 261,
+        "records_with_prompt_tokens": 175,
+        "roles": {
+          "architect_critic": 11,
+          "architect_general": 13,
+          "champion_sidecar": 3,
+          "coder": 2,
+          "coder_escalation": 58,
+          "frontdoor": 92,
+          "test_role": 1,
+          "worker": 17,
+          "worker_fast": 60,
+          "worker_general": 4
+        }
+      }
+    },
+    "trajectory_artifact_dryrun": {
+      "bad_lines": 0,
+      "files_discovered": 0,
+      "files_ge_48k_tokens": 0,
+      "files_ge_min_turns": 0,
+      "files_gt_16k_tokens": 0,
+      "files_with_bad_lines": 0,
+      "files_with_repl_tool_text": 0,
+      "files_without_repl_tool_text": 0,
+      "max_prompt_chars": 0,
+      "max_prompt_tokens": 0,
+      "max_turns_per_file": 0,
+      "observable_episodes_found": 0,
+      "path": "<raid0_llm_tmp>/compute-flags/dryrun",
+      "scope_note": "Dryrun trajectory artifacts only; none emit repl_tool_use/repl_tool_result text.",
+      "turns_total": 0
+    },
+    "trajectory_artifact_live": {
+      "bad_lines": 0,
+      "files_discovered": 8527,
+      "files_ge_48k_tokens": 85,
+      "files_ge_min_turns": 151,
+      "files_gt_16k_tokens": 1142,
+      "files_with_bad_lines": 0,
+      "files_with_repl_tool_text": 8383,
+      "files_without_repl_tool_text": 144,
+      "max_prompt_chars": 3433235,
+      "max_prompt_tokens": 110487,
+      "max_turns_per_file": 15,
+      "path": "<raid0_llm_tmp>/sprint_c_trajectories",
+      "turns_total": 18834
+    }
+  },
+  "parameters": {
+    "block_kinds": [
+      "system_prefix",
+      "user_prompt",
+      "assistant_reasoning",
+      "tool_call",
+      "fresh_tool_result",
+      "stale_tool_result"
+    ],
+    "chars_per_token_proxy": 4,
+    "context_threshold_tokens": 49152,
+    "min_long_loop_final_tokens": 16384,
+    "min_long_loop_turns": 8,
+    "stale_age": 2
+  },
+  "schema": "epyc.cf_akv0_resident_context_screen.v1",
+  "task_id": "CF-AKV-0",
+  "zero_inference": true,
+  "sensitivity_min4turns_8k": {
+    "cumulative_token_turns": {
+      "block_shares_observed": {
+        "assistant_reasoning": 0.005288,
+        "fresh_tool_result": 0.012335,
+        "stale_tool_result": 0.003853,
+        "system_prefix": 0.978269,
+        "tool_call": 0.000255,
+        "user_prompt": 0.0
+      },
+      "effective_resident_token_turns": 21630706,
+      "stale_tool_token_turns": 73679,
+      "stale_tool_token_turns_share": 0.003853,
+      "total_resident_token_turns": 19121398,
+      "usage_calibrated_token_turns_stale_share": 0.003406
+    },
+    "decode_steps_above_threshold": {
+      "decode_output_tokens_ge_threshold": 48293,
+      "decode_output_tokens_ge_threshold_share": 0.114116,
+      "decode_output_tokens_total": 423194,
+      "decode_steps_ge_threshold": 56,
+      "decode_steps_ge_threshold_share": 0.066508,
+      "decode_steps_total": 842,
+      "threshold_tokens": 49152
+    },
+    "episode_count": 172,
+    "episodes_with_reported_prompt_tokens": 172,
+    "final_resident_block_shares_observed": {
+      "assistant_reasoning": 0.009879,
+      "fresh_tool_result": 0.017378,
+      "stale_tool_result": 0.012881,
+      "system_prefix": 0.959281,
+      "tool_call": 0.00058,
+      "user_prompt": 0.0
+    },
+    "stale_tool_result_share": {
+      "observed_blocks": {
+        "max": 0.472113,
+        "mean": 0.012366,
+        "median": 0.0,
+        "p75": 0.0,
+        "p90": 0.000472,
+        "token_weighted_aggregate": 0.012881
+      },
+      "usage_calibrated": {
+        "max": 0.994947,
+        "mean": 0.021522,
+        "median": 0.0,
+        "p75": 0.0,
+        "p90": 0.000234,
+        "token_weighted_aggregate": 0.011596
+      }
+    },
+    "token_unit": "est_tokens_chars_div4",
+    "total_turns": 842
+  },
+  "live_trajectory_files_scanned": 8526,
+  "verdict": "DROP_NO_ESCALATION_TO_KV_DROP_PROBE"
+}
