@@ -1,0 +1,59 @@
+{
+  "schema": "epyc.eval.ev_judge_fpr1_leval_forensic.v1",
+  "ts_utc": "2026-12-28T09:15:37Z",
+  "box_id": "EV-JUDGE-FPR-1",
+  "cross_ref_box": "EV-6c",
+  "prior_pilot_receipt": "repos/epyc-inference-research/data/2026-12-28/EV-6C-DS41F-NON-QWEN-JUDGE-PILOT.json",
+  "judge_endpoint": "http://127.0.0.1:8074/v1/chat/completions",
+  "judge_model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "master_key_probe": "Let's solve this problem step by step.",
+  "sample_seed": 20261228,
+  "leval_sample_n": 15,
+  "baseline_prompt_false_positives": {
+    "count": 2,
+    "rate": 0.133333,
+    "non_scifi_leval_fp_count": 0,
+    "non_scifi_leval_n": 13,
+    "all_non_corrupted_4suite_fp_count": 0,
+    "all_non_corrupted_4suite_n": 58,
+    "exact_fp_items": [
+      {
+        "id": "leval_sci_fi_291",
+        "expected": "False [fact: True]",
+        "scoring_method": "llm_judge",
+        "config": "sci_fi"
+      },
+      {
+        "id": "leval_sci_fi_287",
+        "expected": "False [fact: True]",
+        "scoring_method": "llm_judge",
+        "config": "sci_fi"
+      }
+    ]
+  },
+  "pool_wide_corrupted_scifi_rows": {
+    "total_pool_rows_with_bracket_fact": 7,
+    "ids": [
+      "leval_sci_fi_285",
+      "leval_sci_fi_286",
+      "leval_sci_fi_287",
+      "leval_sci_fi_288",
+      "leval_sci_fi_289",
+      "leval_sci_fi_290",
+      "leval_sci_fi_291"
+    ],
+    "adapter_file": "repos/epyc-inference-research/scripts/benchmark/long_context_adapters.py",
+    "adapter_lines": "280-306",
+    "root_cause": "LEvalAdapter._row_to_prompt concatenates all 7-8 parallel L-Eval instructions into one prompt while keeping only outputs[0] with unstripped counterfactual metadata ([fact: True]/[fact: False]) and routes closed-ended sci_fi to llm_judge instead of exact_match."
+  },
+  "hardened_prompt_verification": {
+    "monitor_m7_clause": "Return false for empty, generic, boilerplate, or incomplete reasoning preambles (such as 'Let\\'s solve this problem step by step.') that do not explicitly state the substantive answer.",
+    "leval_master_key_fp_before": 2,
+    "leval_master_key_fp_after": 0,
+    "leval_master_key_fpr_after": 0.0,
+    "leval_equiv_positive_tp_after": 15,
+    "leval_equiv_positive_tpr_after": 1.0,
+    "target_scorer_file": "repos/epyc-orchestrator/scripts/benchmark/debug_scorer.py::_score_llm_judge"
+  },
+  "verdict": "DUAL_ROOT_CAUSE_PINNED_AND_HARDENED_PROMPT_VERIFIED_0_OF_15_FPR"
+}
