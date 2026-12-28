@@ -1,0 +1,39 @@
+{
+  "schema": "epyc.numa.strategy_store_seed_receipt.v1",
+  "ts_utc": "2026-12-28T07:46:30Z",
+  "box_id": "dual-half-negative-live-strategy-store-propagation",
+  "handoff_file": "handoffs/active/numa-placement-and-contention.md",
+  "embedder_url": "http://127.0.0.1:8090",
+  "embedder_model": "embeddinggemma-2-BF16.gguf",
+  "embedding_dim": 256,
+  "hash_fallback_rejected": true,
+  "seed_file": "scripts/autopilot/operator_seed_strategies.yaml",
+  "source_trial_id": 1619,
+  "campaign": "operator-handoff-distillation",
+  "yaml_row_count": 48,
+  "before_count": 1431,
+  "after_count": 1432,
+  "inserted_count": 1,
+  "skipped_existing_count": 47,
+  "inserted_ids": [
+    "opseed-guardrail-halves-supersede-dual-half-negative"
+  ],
+  "post_verify": {
+    "sqlite_strategies_count": 1432,
+    "sqlite_fts5_count": 1432,
+    "faiss_ntotal": 1432,
+    "faiss_dim": 256,
+    "faiss_id_map_len": 1432,
+    "idempotent_remaining_missing": 0,
+    "retrieve_query": "dual-half-negative halves granularity NUMA supersession",
+    "retrieve_top5_ids": [
+      "opseed-guardrail-halves-supersede-dual-half-negative",
+      "opseed-guardrail-dual-half-negative",
+      "opseed-guardrail-canonical-baseline-only",
+      "de7564d3-8a52-4f8a-a52b-19302323e70f",
+      "opseed-guardrail-slot-promotion-negative"
+    ],
+    "rank1_match": true
+  },
+  "note": "Live store migrated to EG2-256 (embedding_model.json dim=256); invoked StrategyStore(..., embedding_dim=effective_embedding_dim()) with EPYC_EMBEDDING_TRUNCATE_DIM=256. Flagged StrategyStore default LEGACY_EMBEDDING_DIM=1024 bug to S3."
+}
