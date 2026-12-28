@@ -1,0 +1,490 @@
+{
+  "schema": "epyc.benchmarks.mf_vbs2_bep.v1",
+  "output_dir": "/mnt/raid0/llm/tmp/mf_vbs2_bep_0zcwg2v5",
+  "url": "http://127.0.0.1:8083/v1/chat/completions",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "reps": 2,
+  "max_turns": 8,
+  "max_tokens": 2048,
+  "temperature": 0.0,
+  "seed_base": 20261228,
+  "historical_baseline": {
+    "source": "MF-VBS-1 historical baseline supplied for this run",
+    "class_counts": {
+      "a": 0,
+      "b": 0,
+      "c": 15,
+      "d": 0
+    },
+    "class_c": {
+      "numerator": 15,
+      "denominator": 15,
+      "rate": 1.0
+    }
+  },
+  "post_mf_vbs2": {
+    "class_counts": {
+      "a": 0,
+      "b": 9,
+      "c": 0,
+      "d": 0
+    },
+    "edit_executed": {
+      "numerator": 9,
+      "denominator": 9,
+      "rate": 1.0
+    },
+    "verifier_pass": {
+      "numerator": 9,
+      "denominator": 10,
+      "rate": 0.9
+    },
+    "trajectories": [
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t1_create_util",
+        "task": "t1_create_util",
+        "arm": "vbs2",
+        "block": 0,
+        "touched_files": [
+          "mathutil.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "mathutil.py created and acceptance check passed: PASS",
+        "trace_path": "traces/t1_create_util-vbs2-rep0.jsonl",
+        "trace": {
+          "path": "traces/t1_create_util-vbs2-rep0.jsonl"
+        },
+        "turns": 3,
+        "latency_s": 11.622,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t1_create_util",
+        "task": "t1_create_util",
+        "arm": "vbs2",
+        "block": 1,
+        "touched_files": [
+          "mathutil.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "mathutil.py created and acceptance check passed: PASS",
+        "trace_path": "traces/t1_create_util-vbs2-rep1.jsonl",
+        "trace": {
+          "path": "traces/t1_create_util-vbs2-rep1.jsonl"
+        },
+        "turns": 3,
+        "latency_s": 8.66,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t2_add_and_use",
+        "task": "t2_add_and_use",
+        "arm": "vbs2",
+        "block": 0,
+        "touched_files": [
+          "calc.py",
+          "main.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "PASS",
+        "trace_path": "traces/t2_add_and_use-vbs2-rep0.jsonl",
+        "trace": {
+          "path": "traces/t2_add_and_use-vbs2-rep0.jsonl"
+        },
+        "turns": 6,
+        "latency_s": 17.604,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t2_add_and_use",
+        "task": "t2_add_and_use",
+        "arm": "vbs2",
+        "block": 1,
+        "touched_files": [
+          "calc.py",
+          "main.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "PASS",
+        "trace_path": "traces/t2_add_and_use-vbs2-rep1.jsonl",
+        "trace": {
+          "path": "traces/t2_add_and_use-vbs2-rep1.jsonl"
+        },
+        "turns": 6,
+        "latency_s": 16.428,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t3_method_and_caller",
+        "task": "t3_method_and_caller",
+        "arm": "vbs2",
+        "block": 0,
+        "touched_files": [
+          "shapes.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "Added area(self) to Rect in shapes.py; report.py prints 20 and the acceptance check passed (PASS).",
+        "trace_path": "traces/t3_method_and_caller-vbs2-rep0.jsonl",
+        "trace": {
+          "path": "traces/t3_method_and_caller-vbs2-rep0.jsonl"
+        },
+        "turns": 5,
+        "latency_s": 17.443,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t3_method_and_caller",
+        "task": "t3_method_and_caller",
+        "arm": "vbs2",
+        "block": 1,
+        "touched_files": [
+          "shapes.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "Added area(self) to Rect in shapes.py; report.py prints 20 and the acceptance check passed (PASS).",
+        "trace_path": "traces/t3_method_and_caller-vbs2-rep1.jsonl",
+        "trace": {
+          "path": "traces/t3_method_and_caller-vbs2-rep1.jsonl"
+        },
+        "turns": 5,
+        "latency_s": 20.559,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t4_rename_module",
+        "task": "t4_rename_module",
+        "arm": "vbs2",
+        "block": 0,
+        "touched_files": [
+          "app.py",
+          "helpers.py",
+          "utils.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "PASS",
+        "trace_path": "traces/t4_rename_module-vbs2-rep0.jsonl",
+        "trace": {
+          "path": "traces/t4_rename_module-vbs2-rep0.jsonl"
+        },
+        "turns": 7,
+        "latency_s": 25.228,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t4_rename_module",
+        "task": "t4_rename_module",
+        "arm": "vbs2",
+        "block": 1,
+        "touched_files": [],
+        "verifier_pass": false,
+        "quality_pass": false,
+        "answer_preview": "[Max turns (8) reached]",
+        "trace_path": "traces/t4_rename_module-vbs2-rep1.jsonl",
+        "trace": {
+          "path": "traces/t4_rename_module-vbs2-rep1.jsonl"
+        },
+        "turns": 8,
+        "latency_s": 40.699,
+        "verifier_result": {
+          "returncode": 1,
+          "output": ""
+        },
+        "vbs_class": null,
+        "stop_type": "forced_max_turns"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t5_bugfix",
+        "task": "t5_bugfix",
+        "arm": "vbs2",
+        "block": 0,
+        "touched_files": [
+          "tax.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "Fixed tax.py: changed `return price * 0.1` to `return price * 1.1`. Acceptance check passed (exit 0, output 'PASS').",
+        "trace_path": "traces/t5_bugfix-vbs2-rep0.jsonl",
+        "trace": {
+          "path": "traces/t5_bugfix-vbs2-rep0.jsonl"
+        },
+        "turns": 4,
+        "latency_s": 27.188,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      },
+      {
+        "mode": "real",
+        "role": "coder_escalation",
+        "task_id": "t5_bugfix",
+        "task": "t5_bugfix",
+        "arm": "vbs2",
+        "block": 1,
+        "touched_files": [
+          "tax.py"
+        ],
+        "verifier_pass": true,
+        "quality_pass": true,
+        "answer_preview": "Fixed tax.py: changed `return price * 0.1` to `return price * 1.1`. Acceptance check passed (exit 0, output 'PASS').",
+        "trace_path": "traces/t5_bugfix-vbs2-rep1.jsonl",
+        "trace": {
+          "path": "traces/t5_bugfix-vbs2-rep1.jsonl"
+        },
+        "turns": 4,
+        "latency_s": 16.413,
+        "verifier_result": {
+          "returncode": 0,
+          "output": "PASS\n"
+        },
+        "vbs_class": "b",
+        "stop_type": "voluntary"
+      }
+    ],
+    "classifier_report": {
+      "category": "BASELINE",
+      "prior_reference": {
+        "source": "stock OpenCode + GPT-OSS-20B-low",
+        "unexecuted_edit_before_stop": "110/248 voluntary stops"
+      },
+      "corpus": {
+        "sources_scanned": [
+          "mf_vbs2_bep_0zcwg2v5"
+        ],
+        "n_total_real_trajectories": 10,
+        "n_forced_max_turns": 1,
+        "n_forced_error": 0,
+        "n_voluntary": 9,
+        "role_model": null,
+        "date_range": null,
+        "scope_note": "Role, model, and timestamps are not bound by the parsed native result rows; unknown in this report."
+      },
+      "classification": {
+        "a_no_edit": 0,
+        "b_edit_then_executed": 9,
+        "c_edit_then_unverified": 0,
+        "d_edit_then_delegated_to_user": 0,
+        "n_edited_total_b_c_d": 9,
+        "n_failure_c_plus_d": 0
+      },
+      "rates": {
+        "failure_over_all_voluntary_stops": {
+          "numerator": 0,
+          "denominator": 9,
+          "point": 0.0,
+          "wilson_95ci_lo": 0.0,
+          "wilson_95ci_hi": 0.2991527535509594
+        },
+        "failure_over_edited_voluntary_stops": {
+          "numerator": 0,
+          "denominator": 9,
+          "point": 0.0,
+          "wilson_95ci_lo": 0.0,
+          "wilson_95ci_hi": 0.2991527535509594
+        },
+        "no_execution_after_edit_corpuswide_forced_and_voluntary": {
+          "description": "Among all forced and voluntary trajectories with an edit signal, the complement of trajectories whose raw trace contains a run_shell/run_python_code call-shaped string. This episode-level text heuristic does not prove a native tool call occurred or that it occurred after the edit.",
+          "numerator": 0,
+          "denominator": 9,
+          "point": 0.0,
+          "wilson_95ci_lo_of_never_executed": 0.0,
+          "wilson_95ci_hi_of_never_executed": 0.2991527535509594,
+          "call_bearing_edited_trajectories": 9
+        }
+      },
+      "delegates_to_user_variant": {
+        "n_matches": 0,
+        "example_matched_text": [],
+        "precision_note": "0 matches found in the parsed real trajectories -- precision is N/A, not 0/0-as-good. See report for why the harness's fixed FINAL(\"done\") / auto-wrap protocol structurally may foreclose natural-language delegation text; every parsed raw_output was scanned, but this remains a text heuristic."
+      },
+      "execution_tool_availability": {
+        "note": "run_shell()/run_python_code() are real callables injected into the REPL sandbox globals (src/repl_environment/environment.py _CHAINABLE_REPL_TOOLS) -- the model COULD have executed or tested code. The counts below are corpus-wide text/answer-label heuristics over parsed real trajectories; they do not establish that a native tool call actually executed.",
+        "n_trajectories_total": 10,
+        "n_trajectories_with_any_edit": 9,
+        "n_trajectories_with_any_execution_call_text_signal": 10,
+        "n_trajectories_with_automatic_syntax_verify_only": 0,
+        "n_trajectories_with_owner_command_passed": 0,
+        "automatic_syntax_verify_caveat": "'sandbox-verified (py_compile)' is a legacy batch-edit label and 'syntax-only (py_compile)' is the current syntax-only label. Both denote an infrastructure syntax check, not a model-initiated acceptance decision. 'py_compile + owner command passed' is counted separately as an infrastructure check; neither label is treated as a model execution call."
+      },
+      "auto_finalize_caveat": {
+        "note": "auto_wrap_final() (src/prompt_builders/code_utils.py) auto-wraps a lone single-statement turn in FINAL(...), so trace-level has_final under-counts real finalizations; this script uses the results.jsonl-level stop signal instead (see module docstring). Trajectories flagged here ended after exactly one turn whose only content was a file_write_safe call -- the model was never given a second turn in which it could have chosen to verify.",
+        "n_auto_finalized_single_turn": 0,
+        "trajectory_ids": []
+      },
+      "breakdown_by_arm": {
+        "vbs2": {
+          "n_voluntary": 9,
+          "n_edited": 9,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 9,
+            "c": 0,
+            "d": 0
+          }
+        }
+      },
+      "breakdown_by_task": {
+        "t1_create_util": {
+          "n_voluntary": 2,
+          "n_edited": 2,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "d": 0
+          }
+        },
+        "t2_add_and_use": {
+          "n_voluntary": 2,
+          "n_edited": 2,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "d": 0
+          }
+        },
+        "t3_method_and_caller": {
+          "n_voluntary": 2,
+          "n_edited": 2,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "d": 0
+          }
+        },
+        "t4_rename_module": {
+          "n_voluntary": 1,
+          "n_edited": 1,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "d": 0
+          }
+        },
+        "t5_bugfix": {
+          "n_voluntary": 2,
+          "n_edited": 2,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "d": 0
+          }
+        }
+      },
+      "breakdown_by_source_dir": {
+        "mf_vbs2_bep_0zcwg2v5": {
+          "n_voluntary": 9,
+          "n_edited": 9,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 9,
+            "c": 0,
+            "d": 0
+          }
+        }
+      },
+      "breakdown_by_role": {
+        "coder_escalation": {
+          "n_voluntary": 9,
+          "n_edited": 9,
+          "n_failure": 0,
+          "classes": {
+            "a": 0,
+            "b": 9,
+            "c": 0,
+            "d": 0
+          }
+        }
+      },
+      "examples_class_c": [],
+      "examples_class_d": [],
+      "prior_comparison": {
+        "prior_rate": 0.4435483870967742,
+        "prior_numerator": 110,
+        "prior_denominator": 248,
+        "this_corpus_rate_over_all_voluntary": 0.0,
+        "this_corpus_rate_over_edited": 0.0,
+        "note": "The historical comparison (110/248) is retained as context only. Current role, model, and time scope are unknown because the native result rows do not bind them."
+      }
+    }
+  },
+  "episodic_db": {
+    "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+    "sha256_before": "61068d1f92d56317bbd3dda787597c10aa252c6c18c5e0de72693eee5ae12b3d",
+    "sha256_after": "42d570e0162de8f7999a22dc5e8f2643961c23882137de382a9647793739f1ca",
+    "unchanged": false
+  }
+}
