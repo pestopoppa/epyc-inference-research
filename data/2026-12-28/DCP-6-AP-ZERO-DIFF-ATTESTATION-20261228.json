@@ -1,0 +1,47 @@
+{
+  "api_git_sha": "80f36946f",
+  "attest_fix_sha": "d2310ec4d",
+  "autopilot_stopped": true,
+  "box_id": "DCP-6-AP",
+  "date": "2026-12-28",
+  "dcp6_live_ab_receipt": "data/2026-12-28/DCP-6-AP-LIVE-8000-AB-AND-ATTESTATION-20261228.json",
+  "dcp6_live_ab_verdict": "KEEP_OFF (off p50=28.016s vs on p50=50.945s, +81.8% slower, avg_dcp_total_ms=6735.1ms, -2.58% tokens, 3/3 vs 3/3 deleg)",
+  "eval_instrument": {
+    "missing_files": [],
+    "missing_tool_sentinel_env": [],
+    "status": "ok"
+  },
+  "feature_flags": {
+    "env_diffs_count": 0,
+    "errors_count": 0,
+    "heterogeneous_count": 0,
+    "intent_diffs_count": 0,
+    "status": "ok",
+    "too_few_workers": false,
+    "workers_seen": 6
+  },
+  "host_quiet_confirmed": true,
+  "raw_attestation_path": "/mnt/raid0/llm/tmp/dcp6_wave2_20261228/attest_zero_diff/latest.json",
+  "raw_attestation_sha256_chunks": [
+    "878d0cd9",
+    "1ba36723",
+    "0b2e4680",
+    "71073d02",
+    "a3686bec",
+    "29a3cf74",
+    "129429f1",
+    "fbe83f82"
+  ],
+  "schema": "epyc.dcp6_ap_zero_diff_attestation.v1",
+  "verdict": "DCP-6-AP_CLOSED_KEEP_OFF",
+  "verify_kernel_store": {
+    "backends_passed": 4,
+    "backends_total": 4,
+    "exit_code": 0,
+    "versioned_custody_verified": [
+      "cpu-20261226-3be46ad2a-v14",
+      "gpu-20261226-3be46ad2a-v14",
+      "tts-20261207-aca703283-speech-v2"
+    ]
+  }
+}
