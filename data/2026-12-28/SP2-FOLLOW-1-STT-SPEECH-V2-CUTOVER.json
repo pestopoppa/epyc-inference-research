@@ -1,0 +1,42 @@
+{
+  "task": "SP2-FOLLOW-1",
+  "date_utc": "2026-12-28T16:36:18Z",
+  "status": "CLOSED",
+  "kernel_store": {
+    "production_stt": "/mnt/raid0/llm/kernels/builds/stt-20261228-0e3be1cc-speech-v2/bin",
+    "production_tts": "/mnt/raid0/llm/kernels/builds/tts-20261207-aca703283-speech-v2",
+    "whisper_commit": "0e3be1cc",
+    "whisper_branch": "experimental/s2-sp2-follow1-cs50-cs51-20261208",
+    "whisper_server_sha256": "9ba600792c71a6815d4f2d9e3ea946a0134c282ee2643b124155f88a79541ec2",
+    "libggml_hip_sha256": "45fc448ad63c980e6df7a95f4c7f3b97e095f603d591ea41adb40a32e3de1bef",
+    "libwhisper_sha256": "dacc1485bfbc05bf38601cfc3a19f498fb8e52f6d58b642ff29067fca25545d2",
+    "sha256sums_files_verified": 22,
+    "rpath_origin_baked": true,
+    "ambient_ld_library_path_leaks": 0,
+    "verify_kernel_store_backends_passed": "4/4",
+    "verify_kernel_store_unversioned_warnings": 0,
+    "verify_ggml_linkage": ["whisper-server:PASS", "whisper-cli:PASS", "parakeet-cli:PASS"]
+  },
+  "unit_and_parity_checks": {
+    "test_common_utf8": "PASS",
+    "test_parakeet": "PASS",
+    "cpu_jfk_large_v3_turbo_parity_vs_b3073792": "EXACT_MATCH"
+  },
+  "live_9000_reload": {
+    "pid": 4099169,
+    "exe": "/mnt/raid0/llm/kernels/builds/stt-20261228-0e3be1cc-speech-v2/bin/whisper-server",
+    "hip_visible_devices": "1",
+    "gpu_device": "AMD Instinct MI210 gfx90a:sramecc+:xnack-",
+    "rocm0_model_mb": 1623.92,
+    "flash_attn": true,
+    "health_http": 200,
+    "jfk_smoke_text": " And so, my fellow Americans, ask not what your country can\n do for you, ask what you can do for your country.\n",
+    "sibling_ports_untouched_200": [8000, 8070, 8083, 8102, 9002]
+  },
+  "sp2_follow_1_items": {
+    "item1_cs50_whisper_threadpool": "PASS (EIR@b9d6f33ae, live on 0e3be1cc)",
+    "item2_cs51_parakeet_threadpool": "PASS (EIR@b9d6f33ae, staged in stt-speech-v2)",
+    "item3_cs52_gpu_idle_pool_cap": "PASS (EIR@be4b3a117 & e1b4fee50, live on :9002 --threads 8)",
+    "item4_kvu11c_tts_threads_cutover": "PASS (live :9002 on tts-20261207-aca703283-speech-v2 --threads 8, zero SHIM_NPROCS/LD_PRELOAD; live :9000 on stt-20261228-0e3be1cc-speech-v2)"
+  }
+}
