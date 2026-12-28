@@ -1,0 +1,241 @@
+{
+  "box_id": "EV-13b",
+  "date_utc": "2026-12-28",
+  "device": "2x MI210 gfx90a (GPU0 reader :18310, GPU1 primary+swap judges :18311/:18312; v14@3be46ad2a)",
+  "license_hygiene": "sanitized numeric summary + SHA-256 digests only; zero unlicensed Augment-v1 comment text or diff quotes included",
+  "roles": [
+    [
+      "Qwen3.8-27B",
+      "Q8_0"
+    ],
+    [
+      "gemma-4-31B-it",
+      "Q4_K_M"
+    ],
+    [
+      "Qwen4-35B-A3B",
+      "Q4_K_M"
+    ]
+  ],
+  "runs_per_case": 3,
+  "n_cases": 5,
+  "n_golden_total": 12,
+  "n_golden_scored": 10,
+  "calibrations": {
+    "Qwen4-35B-A3B__Q4_K_M": {
+      "sha256": "de9cdb6d2ec00924c814c5f87ee7cb6060dcef6de45649b807cec00e33d7cb3c",
+      "bar": 0.95,
+      "n_positive": 97,
+      "n_negative": 50,
+      "positive_rate": 1.0,
+      "negative_rate": 1.0,
+      "parse_fail": 0,
+      "valid": true
+    },
+    "gemma-4-31B-it__Q4_K_M": {
+      "sha256": "f0273084e7b03c942558de824507c9876469dd7b83d01aab665bf1eb0c15b603",
+      "bar": 0.95,
+      "n_positive": 97,
+      "n_negative": 50,
+      "positive_rate": 1.0,
+      "negative_rate": 1.0,
+      "parse_fail": 0,
+      "valid": true
+    }
+  },
+  "gate": {
+    "all_runs_valid": true,
+    "dataset_sha256": "16492adc60df024f0219d78cbbdb3d941d81f2db5028fe25dbea92454aeda4cf",
+    "gate_ok": false,
+    "gate_pp": 2.0,
+    "golden_checksum": "76ecd91a3ab6ebf4207cb10f82464baa8637838d80d226b7ca95881bab5a6b86",
+    "judge_swap_delta_pp": 4.166666667,
+    "judges": {
+      "Qwen4-35B-A3B__Q4_K_M": {
+        "bootstrap_ci": {
+          "confidence_level": 0.95,
+          "f1": {
+            "ci95": [
+              0.2608695652173913,
+              0.7142857142857143
+            ],
+            "point": 0.45833333333333326
+          },
+          "method": "case_percentile_bootstrap",
+          "n_bootstrap": 1000,
+          "n_cases": 5,
+          "precision": {
+            "ci95": [
+              0.3157894736842105,
+              0.9285714285714286
+            ],
+            "point": 0.6111111111111112
+          },
+          "recall": {
+            "ci95": [
+              0.2222222222222222,
+              0.6190476190476191
+            ],
+            "point": 0.36666666666666664
+          },
+          "seed": 42
+        },
+        "judge_key": "Qwen4-35B-A3B__Q4_K_M",
+        "matcher": "semantic-judge.v1",
+        "mean_f1": 0.4568627450980392,
+        "n_runs": 3,
+        "note": "internal-only F1; not comparable to Factory/Augment leaderboards",
+        "per_run": [
+          {
+            "cases": 5,
+            "duplicate_fp": 1,
+            "f1": 0.47058823529411764,
+            "file_in_diff_rate": 1.0,
+            "fn": 6,
+            "fp": 3,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 7,
+            "neutral_low": 0,
+            "precision": 0.5714285714285714,
+            "recall": 0.4,
+            "run_index": 0,
+            "tp": 4
+          },
+          {
+            "cases": 5,
+            "duplicate_fp": 0,
+            "f1": 0.5,
+            "file_in_diff_rate": 1.0,
+            "fn": 6,
+            "fp": 2,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 6,
+            "neutral_low": 0,
+            "precision": 0.6666666666666666,
+            "recall": 0.4,
+            "run_index": 1,
+            "tp": 4
+          },
+          {
+            "cases": 5,
+            "duplicate_fp": 0,
+            "f1": 0.4,
+            "file_in_diff_rate": 1.0,
+            "fn": 7,
+            "fp": 2,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 5,
+            "neutral_low": 0,
+            "precision": 0.6,
+            "recall": 0.3,
+            "run_index": 2,
+            "tp": 3
+          }
+        ],
+        "protocol_ok": true,
+        "std_f1": 0.04196261678241704
+      },
+      "gemma-4-31B-it__Q4_K_M": {
+        "bootstrap_ci": {
+          "confidence_level": 0.95,
+          "f1": {
+            "ci95": [
+              0.21428571428571427,
+              0.7058823529411765
+            ],
+            "point": 0.4166666666666667
+          },
+          "method": "case_percentile_bootstrap",
+          "n_bootstrap": 1000,
+          "n_cases": 5,
+          "precision": {
+            "ci95": [
+              0.2777777777777778,
+              0.9285714285714286
+            ],
+            "point": 0.5555555555555556
+          },
+          "recall": {
+            "ci95": [
+              0.16666666666666666,
+              0.6190476190476191
+            ],
+            "point": 0.3333333333333333
+          },
+          "seed": 42
+        },
+        "judge_key": "gemma-4-31B-it__Q4_K_M",
+        "matcher": "semantic-judge.v1",
+        "mean_f1": 0.4151960784313726,
+        "n_runs": 3,
+        "note": "internal-only F1; not comparable to Factory/Augment leaderboards",
+        "per_run": [
+          {
+            "cases": 5,
+            "duplicate_fp": 1,
+            "f1": 0.47058823529411764,
+            "file_in_diff_rate": 1.0,
+            "fn": 6,
+            "fp": 3,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 7,
+            "neutral_low": 0,
+            "precision": 0.5714285714285714,
+            "recall": 0.4,
+            "run_index": 0,
+            "tp": 4
+          },
+          {
+            "cases": 5,
+            "duplicate_fp": 0,
+            "f1": 0.37499999999999994,
+            "file_in_diff_rate": 1.0,
+            "fn": 7,
+            "fp": 3,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 6,
+            "neutral_low": 0,
+            "precision": 0.5,
+            "recall": 0.3,
+            "run_index": 1,
+            "tp": 3
+          },
+          {
+            "cases": 5,
+            "duplicate_fp": 0,
+            "f1": 0.4,
+            "file_in_diff_rate": 1.0,
+            "fn": 7,
+            "fp": 2,
+            "judge_parse_fail_rate": 0.0,
+            "location_validity_rate": 1.0,
+            "malfunction": false,
+            "n_findings": 5,
+            "neutral_low": 0,
+            "precision": 0.6,
+            "recall": 0.3,
+            "run_index": 2,
+            "tp": 3
+          }
+        ],
+        "protocol_ok": true,
+        "std_f1": 0.04047606932028044
+      }
+    },
+    "reader": "Qwen3.8-27B__Q8_0",
+    "reader_max_tokens_resumed": 4096,
+    "reader_non_json_runs_resumed": 1
+  },
+  "verdict": "GATE_FAIL_SWAP_DELTA_4_17PP",
+  "note": "Both judges passed 147/147 (100% positive, 100% negative, 0 parse fails) calibration. Reader Qwen3.8-27B:Q8_0 achieved 0.4152 mean F1 under cross-family gemma-4-31B-it:Q4_K_M vs 0.4569 mean F1 under same-family Qwen4-35B-A3B:Q4_K_M (delta 4.17 pp > 2.0 pp gate). Run0 (0.4706) and Run2 (0.4000) agreed identically; 1 single finding on Run1 (4 TP vs 3 TP on n=10) drove the entire 4.17 pp delta, replicating the 2026-09-16 2.94 pp same-family Qwen judge leniency bias. Box remains [ ] OPEN pending operator decision on judge-pair / gate threshold."
+}
