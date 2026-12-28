@@ -1,0 +1,121 @@
+{
+  "task_id": "V141-BF16-ACT-QWEN4-GFX90A-AB-1",
+  "mode": "OPTION_A_CAPABILITY_AND_FALLBACK_GATE",
+  "branch": "fork/experimental/v14.1-bf16-act-qwen4@7e9ba2a0f",
+  "sealed_v14_ref": "3be46ad2a",
+  "device": "HIP_VISIBLE_DEVICES=0",
+  "host_rocm_version": "6.2.0-66",
+  "upstream_commit": "fa786e7e9",
+  "upstream_rocm_min_version_blocker": "ROCm >= 6.3 required by upstream #31617 (278a89cb7) *_sync warp primitives",
+  "ggml_cuda_bf16_kernel_gap_commits": [
+    "2090f60f0",
+    "31953bcf7",
+    "7fce5439f",
+    "09c141064",
+    "3fcb10c06",
+    "279ba5e94",
+    "77e37107f",
+    "3f4c934b9",
+    "127699c61"
+  ],
+  "wall_s": 73.6164067639038,
+  "all_rc_zero": true,
+  "resolver_fail_closed_to_f32": true,
+  "parity_cand_f32_vs_sealed_v14": true,
+  "parity_cand_bf16_eff_f32_vs_cand_f32": true,
+  "verdict": "STOP_CLEANLY_CAPABILITY_FALLBACK_F32",
+  "probes": {
+    "cand_bf16_single_mi210": {
+      "rc": 0,
+      "resolver_lines": [
+        "0.06.080.202 W resolve_act_type: act_type = bf16 is not used, MUL_MAT (linear_attn_out-0) is not supported on ROCm0 - using f32"
+      ],
+      "output_sha256": "0e8b335b086ba368c986c8f6ec36478c4a7b688dc6f0f2e099480038cbe98c64",
+      "output_preview": "CDNA2 matrix core instructions accelerate BF16 matmuls by executing fused multiply-add operations on 4x4 blocks of data "
+    },
+    "cand_f32_single_mi210": {
+      "rc": 0,
+      "resolver_lines": [],
+      "output_sha256": "0e8b335b086ba368c986c8f6ec36478c4a7b688dc6f0f2e099480038cbe98c64",
+      "output_preview": "CDNA2 matrix core instructions accelerate BF16 matmuls by executing fused multiply-add operations on 4x4 blocks of data "
+    },
+    "cand_bf16_host_kv_fallback": {
+      "rc": 0,
+      "resolver_lines": [
+        "0.09.870.150 W resolve_act_type: act_type = bf16 is not used, the KV cache must be offloaded - using f32"
+      ],
+      "output_sha256": "d6c8a6a6091357ae2341d10beed189c9a0d01520d32110fdd331f696876a4062",
+      "output_preview": "CDNA2 matrix core instructions accelerate BF16 matmuls by executing fused multiply-add operations on 4x4x1 matrix tiles,"
+    },
+    "cand_bf16_moe_cache_fallback": {
+      "rc": 0,
+      "resolver_lines": [
+        "0.05.442.241 W resolve_act_type: act_type = bf16 is not used, the MoE cache is not supported - using f32"
+      ],
+      "output_sha256": "8d45ed1b9bdd8afd44a83d7367312ac19b7bb2cfea3adfc3ce7723a336badbe7",
+      "output_preview": "CDNA2 matrix core instructions accelerate BF16 matmuls by executing a single instruction that performs a 4x4x4 matrix mu"
+    },
+    "sealed_v14_ref": {
+      "rc": 0,
+      "resolver_lines": [],
+      "output_sha256": "0e8b335b086ba368c986c8f6ec36478c4a7b688dc6f0f2e099480038cbe98c64",
+      "output_preview": "CDNA2 matrix core instructions accelerate BF16 matmuls by executing fused multiply-add operations on 4x4 blocks of data "
+    }
+  },
+  "bench": {
+    "sealed_v14": {
+      "rc": 0,
+      "resolver_lines": [],
+      "rows": [
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "avg_ts": 3391.049332,
+          "stddev_ts": 25.403216
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "avg_ts": 140.101157,
+          "stddev_ts": 0.40693
+        }
+      ]
+    },
+    "cand_f32": {
+      "rc": 0,
+      "resolver_lines": [],
+      "rows": [
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "avg_ts": 3287.945991,
+          "stddev_ts": 217.651979
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "avg_ts": 140.672768,
+          "stddev_ts": 0.418333
+        }
+      ]
+    },
+    "cand_bf16": {
+      "rc": 0,
+      "resolver_lines": [],
+      "rows": [
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "avg_ts": 3397.571053,
+          "stddev_ts": 26.745402
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "avg_ts": 137.413186,
+          "stddev_ts": 4.849713
+        }
+      ]
+    }
+  }
+}
