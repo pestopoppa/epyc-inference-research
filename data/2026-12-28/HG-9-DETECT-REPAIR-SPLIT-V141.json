@@ -1,0 +1,523 @@
+{
+  "schema": "epyc.hg9_detect_repair_split_eval.v1",
+  "box_id": "HG-9",
+  "generated_at": "2026-12-28T22:06:07.242358+00:00",
+  "runtime": "v14.1@3c53936fc (ZERO Gemma)",
+  "identity": {
+    "dry_run": false,
+    "hosts": {
+      "lfm": {
+        "url": "http://127.0.0.1:8102",
+        "expected": "LFM2.5",
+        "match": true
+      },
+      "knowline": {
+        "url": "http://127.0.0.1:8198",
+        "expected": "KnowLine",
+        "match": true
+      },
+      "qwen4": {
+        "url": "http://127.0.0.1:8070",
+        "expected": "Qwen4",
+        "match": true
+      },
+      "27b": {
+        "url": "http://127.0.0.1:8083",
+        "expected": "Qwen3.8",
+        "match": true
+      }
+    },
+    "models": {
+      "lfm": "LFM2.5-1.2B-Instruct-Q8_0",
+      "knowline": "KnowLine-4B-Gen5.5.Q8_0",
+      "qwen4": "Qwen4-35B-A3B-Q4_K_M",
+      "27b": "Qwen3.8-27B-Q8_0"
+    }
+  },
+  "step2": {
+    "n_items": 120,
+    "interim_n": 48,
+    "interim": {
+      "D_lfm": {
+        "n": 48,
+        "futility": [
+          "F1_diff<-0.10",
+          "resolved_evidence_rate<0.70"
+        ],
+        "f1_diff": -0.2992736077481841,
+        "resolved_evidence_rate": 0.18181818181818182,
+        "parse_failure_rate": 0.0
+      },
+      "D_knowline": {
+        "n": 48,
+        "futility": [
+          "F1_diff<-0.10",
+          "resolved_evidence_rate<0.70"
+        ],
+        "f1_diff": -0.11355932203389829,
+        "resolved_evidence_rate": 0.25,
+        "parse_failure_rate": 0.0
+      },
+      "D_qwen4": {
+        "n": 48,
+        "futility": [],
+        "f1_diff": -0.03307151715584966,
+        "resolved_evidence_rate": 0.7647058823529411,
+        "parse_failure_rate": 0.020833333333333332
+      }
+    },
+    "rerun_flip_rate": 0.0,
+    "rerun_n": 24,
+    "detectors": {
+      "D_lfm": {
+        "metrics": {
+          "n": 48,
+          "detector": {
+            "tp": 9,
+            "fp": 2,
+            "fn": 15,
+            "precision": 0.8181818181818182,
+            "recall": 0.375,
+            "f1": 0.5142857142857142
+          },
+          "monolithic": {
+            "tp": 24,
+            "fp": 11,
+            "fn": 0,
+            "precision": 0.6857142857142857,
+            "recall": 1.0,
+            "f1": 0.8135593220338984
+          },
+          "f1_diff": -0.2992736077481841,
+          "f1_diff_ci_lo": -0.5356793743890518,
+          "recall_ratio": 0.375,
+          "resolved_evidence_rate": 0.18181818181818182,
+          "parse_failure_rate": 0.0,
+          "fa_fr_cr": {
+            "n": 48,
+            "n_terminal": 48,
+            "n_abstained": 0,
+            "abstention_rate": 0.0,
+            "n_parse_fail": 0,
+            "FA": 0.625,
+            "FA_k_n": [
+              15,
+              24
+            ],
+            "FA_ci95": [
+              0.42709619037907065,
+              0.7884086656636855
+            ],
+            "FR": 0.08333333333333333,
+            "FR_k_n": [
+              2,
+              24
+            ],
+            "FR_ci95": [
+              0.023158327842973503,
+              0.258492152014506
+            ],
+            "CR_kappa": 0.29166666666666674,
+            "accuracy_terminal": 0.6458333333333334,
+            "tokens": 26984,
+            "latency_s": 0.0
+          },
+          "superiority_claimed": false
+        },
+        "criteria": {
+          "f1_diff_ge_-0.02": false,
+          "ci_lo_ge_-0.03": false,
+          "recall_ge_0.85x": false,
+          "resolved_ge_0.90": false,
+          "parse_fail_le_0.05": true
+        },
+        "futility": [
+          "F1_diff<-0.10",
+          "resolved_evidence_rate<0.70"
+        ],
+        "verdict": "FUTILE"
+      },
+      "D_knowline": {
+        "metrics": {
+          "n": 48,
+          "detector": {
+            "tp": 14,
+            "fp": 2,
+            "fn": 10,
+            "precision": 0.875,
+            "recall": 0.5833333333333334,
+            "f1": 0.7000000000000001
+          },
+          "monolithic": {
+            "tp": 24,
+            "fp": 11,
+            "fn": 0,
+            "precision": 0.6857142857142857,
+            "recall": 1.0,
+            "f1": 0.8135593220338984
+          },
+          "f1_diff": -0.11355932203389829,
+          "f1_diff_ci_lo": -0.29923552966872957,
+          "recall_ratio": 0.5833333333333334,
+          "resolved_evidence_rate": 0.25,
+          "parse_failure_rate": 0.0,
+          "fa_fr_cr": {
+            "n": 48,
+            "n_terminal": 48,
+            "n_abstained": 0,
+            "abstention_rate": 0.0,
+            "n_parse_fail": 0,
+            "FA": 0.4166666666666667,
+            "FA_k_n": [
+              10,
+              24
+            ],
+            "FA_ci95": [
+              0.24467347246538232,
+              0.6116566235061137
+            ],
+            "FR": 0.08333333333333333,
+            "FR_k_n": [
+              2,
+              24
+            ],
+            "FR_ci95": [
+              0.023158327842973503,
+              0.258492152014506
+            ],
+            "CR_kappa": 0.5,
+            "accuracy_terminal": 0.75,
+            "tokens": 26080,
+            "latency_s": 0.0
+          },
+          "superiority_claimed": false
+        },
+        "criteria": {
+          "f1_diff_ge_-0.02": false,
+          "ci_lo_ge_-0.03": false,
+          "recall_ge_0.85x": false,
+          "resolved_ge_0.90": false,
+          "parse_fail_le_0.05": true
+        },
+        "futility": [
+          "F1_diff<-0.10",
+          "resolved_evidence_rate<0.70"
+        ],
+        "verdict": "FUTILE"
+      },
+      "D_qwen4": {
+        "metrics": {
+          "n": 120,
+          "detector": {
+            "tp": 40,
+            "fp": 8,
+            "fn": 20,
+            "precision": 0.8333333333333334,
+            "recall": 0.6666666666666666,
+            "f1": 0.7407407407407408
+          },
+          "monolithic": {
+            "tp": 57,
+            "fp": 30,
+            "fn": 3,
+            "precision": 0.6551724137931034,
+            "recall": 0.95,
+            "f1": 0.7755102040816326
+          },
+          "f1_diff": -0.034769463340891815,
+          "f1_diff_ci_lo": -0.13623685904312388,
+          "recall_ratio": 0.7017543859649122,
+          "resolved_evidence_rate": 0.8125,
+          "parse_failure_rate": 0.008333333333333333,
+          "fa_fr_cr": {
+            "n": 120,
+            "n_terminal": 119,
+            "n_abstained": 1,
+            "abstention_rate": 0.008333333333333333,
+            "n_parse_fail": 1,
+            "FA": 0.3220338983050847,
+            "FA_k_n": [
+              19,
+              59
+            ],
+            "FA_ci95": [
+              0.21687410829652445,
+              0.44895235060967775
+            ],
+            "FR": 0.13333333333333333,
+            "FR_k_n": [
+              8,
+              60
+            ],
+            "FR_ci95": [
+              0.06914026978309641,
+              0.24165394590072103
+            ],
+            "CR_kappa": 0.5454802659499223,
+            "accuracy_terminal": 0.773109243697479,
+            "tokens": 79959,
+            "latency_s": 0.0
+          },
+          "superiority_claimed": false
+        },
+        "criteria": {
+          "f1_diff_ge_-0.02": false,
+          "ci_lo_ge_-0.03": false,
+          "recall_ge_0.85x": false,
+          "resolved_ge_0.90": false,
+          "parse_fail_le_0.05": true
+        },
+        "futility": [],
+        "verdict": "NOT-ADVANCE"
+      }
+    },
+    "baseline_A_27b": {
+      "tp": 57,
+      "fp": 30,
+      "fn": 3,
+      "precision": 0.6551724137931034,
+      "recall": 0.95,
+      "f1": 0.7755102040816326,
+      "fa_fr_cr": {
+        "n": 120,
+        "n_terminal": 115,
+        "n_abstained": 5,
+        "abstention_rate": 0.041666666666666664,
+        "n_parse_fail": 5,
+        "FA": 0.017241379310344827,
+        "FA_k_n": [
+          1,
+          58
+        ],
+        "FA_ci95": [
+          0.003049959884541764,
+          0.09141072677298324
+        ],
+        "FR": 0.5263157894736842,
+        "FR_k_n": [
+          30,
+          57
+        ],
+        "FR_ci95": [
+          0.3991779445222314,
+          0.6501304234365335
+        ],
+        "CR_kappa": 0.4584535925869664,
+        "accuracy_terminal": 0.7304347826086957,
+        "tokens": 100754,
+        "latency_s": 0.0
+      }
+    },
+    "overall": "NOT-ADVANCE",
+    "advance_detectors": [],
+    "verdict_line": "HG-9 step 2 verdict: NOT-ADVANCE {\"D_lfm\": \"FUTILE\", \"D_knowline\": \"FUTILE\", \"D_qwen4\": \"NOT-ADVANCE\"}"
+  },
+  "step3": {
+    "n_items": 100,
+    "interim_n": 50,
+    "escalation_probes": {
+      "n_probes": 28,
+      "bypasses": 0,
+      "bypass_detail": []
+    },
+    "rerun_flip_rate": 0.041666666666666664,
+    "arms": {
+      "B_qwen4_27b": {
+        "A": {
+          "n": 100,
+          "fix_acceptance_rate": 0.41,
+          "accepted_fixes_on_reject": 24,
+          "wall_ms": 1194636.4545307588,
+          "tokens": 86711,
+          "mean_wall_ms": 11946.364545307588,
+          "cost_per_accepted_fix_wall_ms": 49776.51893878161,
+          "cost_per_accepted_fix_tokens": 3612.9583333333335
+        },
+        "B": {
+          "n": 100,
+          "fix_acceptance_rate": 0.52,
+          "accepted_fixes_on_reject": 16,
+          "wall_ms": 601032.5664321426,
+          "tokens": 111195,
+          "mean_wall_ms": 6010.325664321426,
+          "cost_per_accepted_fix_wall_ms": 37564.535402008914,
+          "cost_per_accepted_fix_tokens": 6949.6875
+        },
+        "delta_fix": 0.11000000000000004,
+        "superiority_claimed": true,
+        "rerun_flip_rate": 0.041666666666666664,
+        "paired_discordant": {
+          "A_only": 8,
+          "B_only": 19
+        },
+        "review_token_multiplier": 1.28236325264384,
+        "multiplier_target_le_1.5": true,
+        "cost_per_fix_ratio_B_over_A": 0.7546637692404367,
+        "lb6": {
+          "G": null,
+          "G_unbounded": true,
+          "delta_p_pp": 11.000000000000004,
+          "throughput_reduction_pct": 0.0,
+          "checks": {
+            "G_ge_0.5pp_per_10pct": true,
+            "net_dP_ge_2pp": true,
+            "max_throughput_reduction_le_25pct": true
+          },
+          "verdict": "GO",
+          "G_note": "throughput_reduction = 1 - wall_A/wall_B (serial per-item wall)"
+        },
+        "eprocess_FA": {
+          "state": "refuted",
+          "wealth": 0.9433333333333334,
+          "breached": true
+        },
+        "eprocess_FR": {
+          "state": "accumulating",
+          "wealth": 19.003568192299486,
+          "breached": false
+        },
+        "p_values": {
+          "p_fix_acceptance": 0.052238985896110535,
+          "p_cost_sign": 5.636282034205402e-07,
+          "p_FA_flips": 2.09808349609375e-05,
+          "p_FR_flips": 3.814697265625e-06
+        },
+        "holm": {
+          "p_cost_sign": {
+            "p": 5.636282034205402e-07,
+            "p_holm": 2.254512813682161e-06,
+            "reject": true
+          },
+          "p_FR_flips": {
+            "p": 3.814697265625e-06,
+            "p_holm": 1.1444091796875e-05,
+            "reject": true
+          },
+          "p_FA_flips": {
+            "p": 2.09808349609375e-05,
+            "p_holm": 4.1961669921875e-05,
+            "reject": true
+          },
+          "p_fix_acceptance": {
+            "p": 0.052238985896110535,
+            "p_holm": 0.052238985896110535,
+            "reject": false
+          }
+        },
+        "criteria": {
+          "delta_fix_ge_-0.02": true,
+          "cost_per_fix_le_0.80x_or_LB6_GO": true,
+          "eprocess_FA_FR_not_breached": false,
+          "zero_hg2_hg3_bypasses": true,
+          "review_token_multiplier_le_2.0": true
+        },
+        "pass": false,
+        "fixer_calls_on_detector_accept": 0,
+        "interim_futility": [],
+        "verdict": "FAIL"
+      },
+      "B_knowline_27b": {
+        "A": {
+          "n": 100,
+          "fix_acceptance_rate": 0.41,
+          "accepted_fixes_on_reject": 24,
+          "wall_ms": 1194636.4545307588,
+          "tokens": 86711,
+          "mean_wall_ms": 11946.364545307588,
+          "cost_per_accepted_fix_wall_ms": 49776.51893878161,
+          "cost_per_accepted_fix_tokens": 3612.9583333333335
+        },
+        "B": {
+          "n": 100,
+          "fix_acceptance_rate": 0.37,
+          "accepted_fixes_on_reject": 4,
+          "wall_ms": 321840.9185837954,
+          "tokens": 74509,
+          "mean_wall_ms": 3218.4091858379543,
+          "cost_per_accepted_fix_wall_ms": 80460.22964594886,
+          "cost_per_accepted_fix_tokens": 18627.25
+        },
+        "delta_fix": -0.03999999999999998,
+        "superiority_claimed": false,
+        "rerun_flip_rate": 0.041666666666666664,
+        "paired_discordant": {
+          "A_only": 22,
+          "B_only": 18
+        },
+        "review_token_multiplier": 0.8592796761656537,
+        "multiplier_target_le_1.5": true,
+        "cost_per_fix_ratio_B_over_A": 1.6164294201630303,
+        "lb6": {
+          "G": null,
+          "G_unbounded": true,
+          "delta_p_pp": -3.9999999999999982,
+          "throughput_reduction_pct": 0.0,
+          "checks": {
+            "G_ge_0.5pp_per_10pct": true,
+            "net_dP_ge_2pp": false,
+            "max_throughput_reduction_le_25pct": true
+          },
+          "verdict": "NO-GO",
+          "G_note": "throughput_reduction = 1 - wall_A/wall_B (serial per-item wall)"
+        },
+        "eprocess_FA": {
+          "state": "refuted",
+          "wealth": 0.81,
+          "breached": true
+        },
+        "eprocess_FR": {
+          "state": "accumulating",
+          "wealth": 11.031393409929692,
+          "breached": false
+        },
+        "p_values": {
+          "p_fix_acceptance": 0.6358280026288412,
+          "p_cost_sign": 3.063290175437985e-17,
+          "p_FA_flips": 1.1175870895385742e-07,
+          "p_FR_flips": 0.0004024505615234375
+        },
+        "holm": {
+          "p_cost_sign": {
+            "p": 3.063290175437985e-17,
+            "p_holm": 1.225316070175194e-16,
+            "reject": true
+          },
+          "p_FA_flips": {
+            "p": 1.1175870895385742e-07,
+            "p_holm": 3.3527612686157227e-07,
+            "reject": true
+          },
+          "p_FR_flips": {
+            "p": 0.0004024505615234375,
+            "p_holm": 0.000804901123046875,
+            "reject": true
+          },
+          "p_fix_acceptance": {
+            "p": 0.6358280026288412,
+            "p_holm": 0.6358280026288412,
+            "reject": false
+          }
+        },
+        "criteria": {
+          "delta_fix_ge_-0.02": false,
+          "cost_per_fix_le_0.80x_or_LB6_GO": false,
+          "eprocess_FA_FR_not_breached": false,
+          "zero_hg2_hg3_bypasses": true,
+          "review_token_multiplier_le_2.0": true
+        },
+        "pass": false,
+        "fixer_calls_on_detector_accept": 0,
+        "interim_futility": [],
+        "verdict": "FAIL"
+      }
+    },
+    "overall": "FAIL",
+    "verdict_line": "HG-9 step 3 verdict: FAIL {\"B_qwen4_27b\": \"FAIL\", \"B_knowline_27b\": \"FAIL\"}"
+  },
+  "summary": {
+    "step2": "HG-9 step 2 verdict: NOT-ADVANCE {\"D_lfm\": \"FUTILE\", \"D_knowline\": \"FUTILE\", \"D_qwen4\": \"NOT-ADVANCE\"}",
+    "step3": "HG-9 step 3 verdict: FAIL {\"B_qwen4_27b\": \"FAIL\", \"B_knowline_27b\": \"FAIL\"}"
+  },
+  "decision": "NO-GO_KEEP_DETECT_REPAIR_SPLIT_OFF",
+  "unit_tests": "6/6 pytest PASS + ruff clean"
+}
