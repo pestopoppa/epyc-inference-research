@@ -1247,6 +1247,10 @@ server_mode:
         v: q4_0
       kv_kib_per_token_f16: 64.0
       vram_non_kv_gib: 38.03
+      vram_runtime_growth_gib: 8.08
+      vram_runtime_growth_evidence: >-
+        kv-cache-program.md KVU-16h measured +8.08 GiB peak above 38.03 GiB load
+        (59.80 GiB total at 393216 ctx); growth bounded to ~1.42 GiB post-656c9a66b.
       vram_non_kv_drafter: dflash2
       vram_non_kv_ubatch: 512
       kv_bytes_per_token: 34816
