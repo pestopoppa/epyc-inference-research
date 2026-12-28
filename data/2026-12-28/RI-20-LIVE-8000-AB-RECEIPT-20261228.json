@@ -1,0 +1,241 @@
+{
+  "box_id": "RI-20",
+  "date": "2026-12-28",
+  "off_errors": 0,
+  "off_passed": 3,
+  "off_rows": [
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "coding",
+      "latency_ms": 3565,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "architecture",
+      "latency_ms": 3648,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "math",
+      "latency_ms": 3451,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "search_delegation",
+      "latency_ms": 1792,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "multi_step",
+      "latency_ms": 8938,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 0,
+      "case": "dependency_plan",
+      "latency_ms": 1718,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "architecture",
+      "latency_ms": 9171,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "math",
+      "latency_ms": 20687,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "search_delegation",
+      "latency_ms": 1885,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "multi_step",
+      "latency_ms": 2351,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "dependency_plan",
+      "latency_ms": 3170,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "off",
+      "block": 1,
+      "case": "coding",
+      "latency_ms": 1528,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    }
+  ],
+  "on_errors": 0,
+  "on_passed": 4,
+  "on_rows": [
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "coding",
+      "latency_ms": 5193,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "architecture",
+      "latency_ms": 2959,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "math",
+      "latency_ms": 2551,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "search_delegation",
+      "latency_ms": 1785,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "multi_step",
+      "latency_ms": 14665,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 0,
+      "case": "dependency_plan",
+      "latency_ms": 2856,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "architecture",
+      "latency_ms": 3904,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "math",
+      "latency_ms": 2493,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "search_delegation",
+      "latency_ms": 1181,
+      "mode": "real",
+      "passed": true,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "multi_step",
+      "latency_ms": 2585,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "dependency_plan",
+      "latency_ms": 1694,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    },
+    {
+      "arm": "on",
+      "block": 1,
+      "case": "coding",
+      "latency_ms": 3214,
+      "mode": "real",
+      "passed": false,
+      "status": "ok"
+    }
+  ],
+  "orchestrator_commit": "b74df446e",
+  "schedule": "ABBA (B0:off, B0:on, B1:on, B1:off)",
+  "schema": "epyc.ri20_live_8000_abba_receipt.v1",
+  "summary": {
+    "blocks": 2,
+    "error_pairs": 0,
+    "median_paired_latency_delta_ms": -348.0,
+    "mode": "real",
+    "off_only_correct": 1,
+    "on_only_correct": 2,
+    "pairs": 12,
+    "verdict": "WIRE_GRAPH_PATH"
+  }
+}
