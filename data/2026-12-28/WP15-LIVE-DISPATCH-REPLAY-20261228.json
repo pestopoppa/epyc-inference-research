@@ -1,0 +1,827 @@
+{
+  "n": 21323,
+  "fit": {
+    "round_robin": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 3.021068,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 2.14396,
+          "imbalance_p95": 3.456224,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 2.097431,
+          "imbalance_p95": 2.451981,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "random": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 3.054862,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 2.259492,
+          "imbalance_p95": 3.75191,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 2.535792,
+          "imbalance_p95": 3.54131,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "kv_prompt": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.024016,
+          "imbalance_p95": 2.571774,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.544057,
+          "imbalance_p95": 2.898088,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.791028,
+          "imbalance_p95": 2.51091,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "kv_total": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.024001,
+          "imbalance_p95": 2.571774,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.545808,
+          "imbalance_p95": 2.910571,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.791028,
+          "imbalance_p95": 2.51091,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "weighted_1_0": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.045994,
+          "imbalance_p95": 2.653532,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.799205,
+          "imbalance_p95": 3.038777,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 2.112735,
+          "imbalance_p95": 2.51091,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "weighted_1_1000": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.045994,
+          "imbalance_p95": 2.653532,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.799205,
+          "imbalance_p95": 3.038777,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 2.112735,
+          "imbalance_p95": 2.51091,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "weighted_0_1": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.025613,
+          "imbalance_p95": 2.563126,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.49538,
+          "imbalance_p95": 2.714791,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.926938,
+          "imbalance_p95": 2.51091,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "sticky_p2c_1": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.46941,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.799262,
+          "imbalance_p95": 3.058175,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.679251,
+          "imbalance_p95": 2.445351,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "sticky_p2c_2": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.46941,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.799262,
+          "imbalance_p95": 3.058175,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.679251,
+          "imbalance_p95": 2.445351,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "sticky_p2c_5": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.46941,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.799262,
+          "imbalance_p95": 3.058175,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.679251,
+          "imbalance_p95": 2.445351,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null
+    },
+    "two_tier_2048": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.879837,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.960101,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.962581,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_4096": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 2.970261,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 1.73112,
+          "imbalance_p95": 2.306477,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.617236,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_8192": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 3.227028,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 2.069455,
+          "imbalance_p95": 2.737539,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 1.612841,
+          "imbalance_p95": 2.152529,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_16384": {
+      "strata": {
+        "idle": {
+          "n": 856,
+          "imbalance_mean": 3.244313,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "light": {
+          "n": 9801,
+          "imbalance_mean": 2.251497,
+          "imbalance_p95": 2.963751,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 4,
+          "imbalance_mean": 2.528242,
+          "imbalance_p95": 3.022561,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 0,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": null,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    }
+  },
+  "holdout": {
+    "round_robin": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 3.132294,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 1.0,
+          "reprefill_fraction": 1.0
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 2.187835,
+          "imbalance_p95": 3.531738,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 2.184503,
+          "imbalance_p95": 3.018536,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 5,
+      "reprefill_prompt_fraction": 1.0
+    },
+    "random": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 3.183993,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.6,
+          "reprefill_fraction": 0.686541
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 2.263824,
+          "imbalance_p95": 3.732872,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.787373,
+          "imbalance_p95": 2.618957,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 3,
+      "reprefill_prompt_fraction": 0.597009
+    },
+    "kv_prompt": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.045144,
+          "imbalance_p95": 2.63251,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.584759,
+          "imbalance_p95": 2.958969,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.566483,
+          "imbalance_p95": 2.30318,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471
+    },
+    "kv_total": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.04674,
+          "imbalance_p95": 2.726436,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.583105,
+          "imbalance_p95": 2.954767,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.5584,
+          "imbalance_p95": 2.30318,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471
+    },
+    "weighted_1_0": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.052225,
+          "imbalance_p95": 2.63251,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.83051,
+          "imbalance_p95": 3.133588,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.714931,
+          "imbalance_p95": 1.973696,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471
+    },
+    "weighted_1_1000": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.052225,
+          "imbalance_p95": 2.63251,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.83051,
+          "imbalance_p95": 3.133588,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.714931,
+          "imbalance_p95": 1.973696,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471
+    },
+    "weighted_0_1": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.046024,
+          "imbalance_p95": 2.593946,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.548346,
+          "imbalance_p95": 2.815831,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.633217,
+          "imbalance_p95": 2.615045,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471
+    },
+    "sticky_p2c_1": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.586685,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.0,
+          "reprefill_fraction": 0.357791
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.823132,
+          "imbalance_p95": 3.128002,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.697345,
+          "imbalance_p95": 2.784741,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": 0.0
+    },
+    "sticky_p2c_2": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.586685,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.0,
+          "reprefill_fraction": 0.357791
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.823132,
+          "imbalance_p95": 3.128002,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.697345,
+          "imbalance_p95": 2.784741,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": 0.0
+    },
+    "sticky_p2c_5": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.586685,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.0,
+          "reprefill_fraction": 0.357791
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.823132,
+          "imbalance_p95": 3.128002,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.697345,
+          "imbalance_p95": 2.784741,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": 0.0
+    },
+    "two_tier_2048": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 2.80641,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.0,
+          "reprefill_fraction": 0.357791
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.955246,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.960867,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 0,
+      "reprefill_prompt_fraction": 0.0,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_4096": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 3.218774,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 1.711005,
+          "imbalance_p95": 2.316992,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 1.620309,
+          "imbalance_p95": 2.0,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_8192": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 3.586506,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 2.070723,
+          "imbalance_p95": 2.761108,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 2.021809,
+          "imbalance_p95": 2.402007,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    },
+    "two_tier_16384": {
+      "strata": {
+        "idle": {
+          "n": 1077,
+          "imbalance_mean": 3.615242,
+          "imbalance_p95": 4.0,
+          "sticky_leave_rate": 0.4,
+          "reprefill_fraction": 0.529158
+        },
+        "light": {
+          "n": 9568,
+          "imbalance_mean": 2.256628,
+          "imbalance_p95": 2.979843,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        },
+        "busy": {
+          "n": 17,
+          "imbalance_mean": 2.012451,
+          "imbalance_p95": 2.862507,
+          "sticky_leave_rate": null,
+          "reprefill_fraction": null
+        }
+      },
+      "returning_requests": 5,
+      "sticky_leave_total": 2,
+      "reprefill_prompt_fraction": 0.392471,
+      "tier_crossings": 0,
+      "tier_crossing_migrations": 0
+    }
+  },
+  "verdicts": {
+    "kv_prompt": {
+      "keep": true,
+      "gains": [
+        0.634453,
+        0.769415
+      ],
+      "window_variation": 0.134962,
+      "reprefill_up": false
+    },
+    "kv_total": {
+      "keep": true,
+      "gains": [
+        0.633874,
+        0.772129
+      ],
+      "window_variation": 0.138255,
+      "reprefill_up": false
+    }
+  }
+}
