@@ -1,0 +1,133 @@
+{
+  "schema": "epyc.stt_parakeet_9000_promotion.v1",
+  "generated_at": "2026-12-28T21:19:56.150482+00:00",
+  "status": "PROMOTED_LIVE_ON_9000",
+  "source_box": "CS-8.STT6",
+  "server_script": "/mnt/raid0/llm/kernels/scripts/parakeet_server.py",
+  "lib_dir": "/mnt/raid0/llm/kernels/production/stt",
+  "libparakeet_version": "1.9.1",
+  "model_path": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+  "model_sha256": "833bffc9513b2cae867ee9e51633cfd11e4d51aaa5597c8ac02159385a2b426f",
+  "gpu_env": "HIP_VISIBLE_DEVICES=1 (ROCm0, 1255.65 MB weights + 412.6 MB buffers)",
+  "endpoints": [
+    "/health",
+    "/inference",
+    "/v1/audio/transcriptions"
+  ],
+  "unit_tests": "24/24 pytest PASS (incl. C++17 static_assert ctypes layout vs parakeet.h) + ruff clean",
+  "live_9000_dropin_smoke": {
+    "whisper_http_transcriber_health": true,
+    "en_inference_ms": 55.0,
+    "en_text": "I say, you do know what this means, and you must tell us.",
+    "it_inference_ms": 69.4,
+    "it_text": "\u00c8, inoltre, un elemento strutturale delle cellule della mucosa gastrica in continuo rinnovamento.",
+    "it_openai_compat_ms": 60.1,
+    "it_openai_compat_rtf": 0.0057
+  },
+  "side_by_side_vs_whisper_large_v3_turbo_en4_it4": {
+    "n_clips": 8,
+    "parakeet_mean_ms": 60.3,
+    "parakeet_mean_rtf": 0.0096,
+    "whisper_mean_ms": 351.3,
+    "whisper_mean_rtf": 0.0564,
+    "speedup_x": 5.83,
+    "clips": [
+      {
+        "lang": "en",
+        "file": "cs4-s1-lang-en-sel-01.wav",
+        "audio_s": 5.0,
+        "ref": "I say you do know what this means and you must tell us",
+        "parakeet_ms": 39.8,
+        "parakeet_rtf": 0.008,
+        "whisper_ms": 239.0,
+        "whisper_rtf": 0.0478,
+        "parakeet_text": "I say, you do know what this means, and you must tell us.",
+        "whisper_text": "I say, you do know what this means, and you must tell us."
+      },
+      {
+        "lang": "en",
+        "file": "cs4-s1-lang-en-sel-02.wav",
+        "audio_s": 10.0,
+        "ref": "The task will not be difficult returned david hesitating though i greatly fear your presence would rather increase than mitigate his unhappy fortunes",
+        "parakeet_ms": 74.4,
+        "parakeet_rtf": 0.0074,
+        "whisper_ms": 332.3,
+        "whisper_rtf": 0.0332,
+        "parakeet_text": "The task will not be difficult, returned David, hesitating, though I greatly fear your presence would rather increase than mitigate his unhappy fortunes.",
+        "whisper_text": "The task will not be difficult, returned David, hesitating,\n though I greatly fear your presence would rather increase\n than mitigate his unhappy fortunes."
+      },
+      {
+        "lang": "en",
+        "file": "cs4-s1-lang-en-sel-03.wav",
+        "audio_s": 6.53,
+        "ref": "These thoughts agitated me all day and my imagination scarcely calmed down after several hours sleep",
+        "parakeet_ms": 52.1,
+        "parakeet_rtf": 0.008,
+        "whisper_ms": 483.4,
+        "whisper_rtf": 0.074,
+        "parakeet_text": "These thoughts agitated me all day, and my imagination scarcely calmed down after several hours' sleep.",
+        "whisper_text": "These thoughts agitated me all day, and my imagination scar\ncely calmed down after several\n hours sleep."
+      },
+      {
+        "lang": "en",
+        "file": "cs4-s1-lang-en-sel-04.wav",
+        "audio_s": 4.0,
+        "ref": "On august twenty seventh eighteen thirty seven she writes",
+        "parakeet_ms": 49.3,
+        "parakeet_rtf": 0.0123,
+        "whisper_ms": 314.2,
+        "whisper_rtf": 0.0785,
+        "parakeet_text": "On august twenty seventh, eighteen thirty seven, she writes",
+        "whisper_text": "On August 27, 1837, she writes,"
+      },
+      {
+        "lang": "it",
+        "file": "cs4-s1-lang-it-sel-01.wav",
+        "audio_s": 8.65,
+        "ref": "\u00c8 inoltre un elemento strutturale delle cellule della mucosa gastrica in continuo rinnovamento.",
+        "parakeet_ms": 55.8,
+        "parakeet_rtf": 0.0064,
+        "whisper_ms": 533.7,
+        "whisper_rtf": 0.0617,
+        "parakeet_text": "\u00c8, inoltre, un elemento strutturale delle cellule della mucosa gastrica in continuo rinnovamento.",
+        "whisper_text": "\u00e8 inoltre un elemento strutturale delle cellule della muc\nosa gastrica in continuo rinnovamento."
+      },
+      {
+        "lang": "it",
+        "file": "cs4-s1-lang-it-sel-02.wav",
+        "audio_s": 6.91,
+        "ref": "Una bambina uccide la madre nella vasca da bagno gettando dentro un asciugacapelli acceso.",
+        "parakeet_ms": 127.6,
+        "parakeet_rtf": 0.0185,
+        "whisper_ms": 423.4,
+        "whisper_rtf": 0.0613,
+        "parakeet_text": "Una bambina uccide la madre nella vasca da bagno gettando dentro un asciugacapelli acceso",
+        "whisper_text": "Una bambina uccide la madre nella vasca da bagno, gettando\n dentro un asciugacapelli acceso."
+      },
+      {
+        "lang": "it",
+        "file": "cs4-s1-lang-it-sel-03.wav",
+        "audio_s": 4.82,
+        "ref": "Le volte, comprese quelle delle cupole, hanno il soffitto a cassettoni.",
+        "parakeet_ms": 42.1,
+        "parakeet_rtf": 0.0087,
+        "whisper_ms": 224.2,
+        "whisper_rtf": 0.0465,
+        "parakeet_text": "Le volte, comprese quelle delle cupole, hanno un soffitto a tassatoni.",
+        "whisper_text": "Le volte, comprese quelle delle cupole, hanno un soffitto a\n tassottoni."
+      },
+      {
+        "lang": "it",
+        "file": "cs4-s1-lang-it-sel-04.wav",
+        "audio_s": 5.42,
+        "ref": "\u00c8 il co-protagonista della serie, insieme al fratello Charlie.",
+        "parakeet_ms": 41.2,
+        "parakeet_rtf": 0.0076,
+        "whisper_ms": 260.1,
+        "whisper_rtf": 0.048,
+        "parakeet_text": "\u00c8 il coprotagonista della serie, insieme al fratello Charlie.",
+        "whisper_text": "il coprotagonista della serie, insieme al fratello Charlie."
+      }
+    ]
+  }
+}
