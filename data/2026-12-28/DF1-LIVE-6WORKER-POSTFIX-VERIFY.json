@@ -1,0 +1,124 @@
+{
+  "schema": "epyc.memory.df1_live_6worker_cold_verify.v1",
+  "ts_utc": "2026-12-28T08:43:36Z",
+  "box_id": "D-f1",
+  "handoff_file": "handoffs/active/memory-program.md",
+  "api_url": "http://127.0.0.1:8000",
+  "orchestrator_fix_commits": [
+    "38ece9ba8",
+    "4218acf35"
+  ],
+  "zero_warmup_cold_worker_probe": {
+    "session_id": "df1-cold-verify-88bc5c6491",
+    "lease_tokens_observed": [
+      1,
+      2
+    ],
+    "both_cold_workers_attempted_restore": true,
+    "live_unreleased_leases": 0
+  },
+  "full_session_serialization_verify": {
+    "session_id": "b44da9ac-ed1e-448d-a1ad-45a930879a69",
+    "req1": {
+      "tag": "req1",
+      "status": 200,
+      "t_start": 1798447389.765906,
+      "t_end": 1798447403.611476,
+      "elapsed_s": 13.84557,
+      "routed_to": "architect_general",
+      "turns": 1,
+      "session_persistence": {
+        "session_id": "b44da9ac-ed1e-448d-a1ad-45a930879a69",
+        "restore_attempted": true,
+        "restore_found_checkpoint": false,
+        "restore_success": false,
+        "restored_globals": 0,
+        "claimed_globals": 0,
+        "unavailable_globals": {},
+        "skipped_globals": [],
+        "restore_error": null,
+        "checkpoint_saved": true,
+        "checkpoint_id": "42c78c6b-24c4-4c9d-9fc5-91e6d51ec698",
+        "saved_globals": 0,
+        "save_error": null,
+        "restore_protocol": {},
+        "save_protocol_version": 1,
+        "lease_token": 1,
+        "lease_error": null,
+        "lease_lost": false
+      }
+    },
+    "req2": {
+      "tag": "req2",
+      "status": 200,
+      "t_start": 1798447390.066159,
+      "t_end": 1798447416.49032,
+      "elapsed_s": 26.424161,
+      "routed_to": "architect_general",
+      "turns": 1,
+      "session_persistence": {
+        "session_id": "b44da9ac-ed1e-448d-a1ad-45a930879a69",
+        "restore_attempted": true,
+        "restore_found_checkpoint": true,
+        "restore_success": true,
+        "restored_globals": 0,
+        "claimed_globals": 0,
+        "unavailable_globals": {},
+        "skipped_globals": [],
+        "restore_error": null,
+        "checkpoint_saved": true,
+        "checkpoint_id": "a58becf4-3702-4122-ad0b-915ff62d3310",
+        "saved_globals": 0,
+        "save_error": null,
+        "restore_protocol": {
+          "source_version": 1,
+          "target_version": 1,
+          "version_present": true,
+          "parse_error": false,
+          "compat_mode": "exact",
+          "dropped_fields": [],
+          "missing_required_fields": []
+        },
+        "save_protocol_version": 1,
+        "lease_token": 2,
+        "lease_error": null,
+        "lease_lost": false
+      }
+    },
+    "lease_tokens_observed": [
+      1,
+      2
+    ],
+    "post_check_sqlite": {
+      "checkpoints_count": 2,
+      "checkpoints": [
+        {
+          "id": "42c78c6b-24c4-4c9d-9fc5-91e6d51ec698",
+          "created_at": "2026-12-28T08:43:23.380084+00:00",
+          "execution_count": 1
+        },
+        {
+          "id": "a58becf4-3702-4122-ad0b-915ff62d3310",
+          "created_at": "2026-12-28T08:43:36.245958+00:00",
+          "execution_count": 2
+        }
+      ],
+      "lease_rows": [
+        [
+          "b44da9ac-ed1e-448d-a1ad-45a930879a69",
+          2239529,
+          2,
+          1798447403.8946888,
+          1798447416.2826061
+        ]
+      ],
+      "live_unreleased_leases": 0,
+      "graph_snapshots_total": 0,
+      "graph_snapshots_distinct_runs": 0,
+      "graph_snapshots_max_per_run": 0,
+      "within_retention_defaults_100x100": true
+    },
+    "cleanup_delete_status": 200
+  },
+  "verdict": "PASS_COLD_6WORKER_SERIALIZED"
+}
