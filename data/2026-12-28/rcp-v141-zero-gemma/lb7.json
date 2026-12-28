@@ -1,0 +1,158 @@
+{
+  "box": "LB-7",
+  "policies": {
+    "full_plane_A1_two_axis+A3": {
+      "task_rate_per_h": 28.288313259153835,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.5285281123474361,
+      "delta_p_success_pp": 2.083333333333333,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 0.9021794594260295,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": -0.9281,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": -0.989,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": -0.9589,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": 0.39417644675139285,
+        "G_unbounded": false,
+        "delta_p_pp": 2.083333333333333,
+        "throughput_reduction_pct": 52.85281123474361,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": false,
+          "net_dP_ge_2pp": true,
+          "max_throughput_reduction_le_25pct": false
+        },
+        "verdict": "NO-GO"
+      }
+    },
+    "baseline_A0": {
+      "task_rate_per_h": 60.0,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.0,
+      "delta_p_success_pp": 0.0,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 1.727442751697477,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": 0.1,
+          "wealth": 1.5668414981383012,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": 0.1,
+          "wealth": 1.6451835730452162,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": 0.1,
+          "wealth": 1.727442751697477,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": null,
+        "G_unbounded": true,
+        "delta_p_pp": 0.0,
+        "throughput_reduction_pct": 0.0,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": true,
+          "net_dP_ge_2pp": false,
+          "max_throughput_reduction_le_25pct": true
+        },
+        "verdict": "NO-GO"
+      }
+    },
+    "baseline_A1": {
+      "task_rate_per_h": 33.03009906153685,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.4494983489743858,
+      "delta_p_success_pp": 9.166666666666666,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 0.926663617203526,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": -0.7352,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": -0.8557,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": -0.9098,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": 2.0393104196227028,
+        "G_unbounded": false,
+        "delta_p_pp": 9.166666666666666,
+        "throughput_reduction_pct": 44.94983489743858,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": true,
+          "net_dP_ge_2pp": true,
+          "max_throughput_reduction_le_25pct": false
+        },
+        "verdict": "NO-GO"
+      }
+    }
+  },
+  "plane_vs_baseline_gate_T_conservative": {
+    "baseline_A0": {
+      "G": 0.39417644675139285,
+      "G_unbounded": false,
+      "delta_p_pp": 2.083333333333333,
+      "throughput_reduction_pct": 52.85281123474361,
+      "checks": {
+        "G_ge_0.5pp_per_10pct": false,
+        "net_dP_ge_2pp": true,
+        "max_throughput_reduction_le_25pct": false
+      },
+      "verdict": "NO-GO"
+    },
+    "baseline_A1": {
+      "G": -4.934073605102663,
+      "G_unbounded": false,
+      "delta_p_pp": -7.083333333333333,
+      "throughput_reduction_pct": 14.35595392417327,
+      "checks": {
+        "G_ge_0.5pp_per_10pct": false,
+        "net_dP_ge_2pp": false,
+        "max_throughput_reduction_le_25pct": true
+      },
+      "verdict": "NO-GO"
+    }
+  },
+  "verdict": "NO-GO",
+  "p_retry_assumed": 0.5,
+  "parallel_reviewer_model": "MAX (MI210-split)",
+  "wall_s": 0.004788920981809497
+}

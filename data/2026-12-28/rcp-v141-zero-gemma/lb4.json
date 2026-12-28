@@ -1,0 +1,133 @@
+{
+  "policies": {
+    "k25_A1": {
+      "task_rate_per_h": 52.017861744055594,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.13303563759907344,
+      "delta_p_success_pp": 3.3333333333333335,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 0.9915986191417718,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": -0.0848,
+          "wealth": 0.9915986191417718,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": 0.0972,
+          "wealth": 0.9915986191417718,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": -0.2383,
+          "wealth": 0.9915986191417718,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": 2.5055942854792987,
+        "G_unbounded": false,
+        "delta_p_pp": 3.3333333333333335,
+        "throughput_reduction_pct": 13.303563759907345,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": true,
+          "net_dP_ge_2pp": true,
+          "max_throughput_reduction_le_25pct": true
+        },
+        "verdict": "GO"
+      }
+    },
+    "k100_A1": {
+      "task_rate_per_h": 33.03009906153685,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.4494983489743858,
+      "delta_p_success_pp": 9.166666666666666,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 0.926663617203526,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": -0.7352,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": -0.8557,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": -0.9098,
+          "wealth": 0.926663617203526,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": 2.0393104196227028,
+        "G_unbounded": false,
+        "delta_p_pp": 9.166666666666666,
+        "throughput_reduction_pct": 44.94983489743858,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": true,
+          "net_dP_ge_2pp": true,
+          "max_throughput_reduction_le_25pct": false
+        },
+        "verdict": "NO-GO"
+      }
+    },
+    "k100_A1+A3_parallel": {
+      "task_rate_per_h": 28.288313259153835,
+      "baseline_task_rate_per_h": 60.0,
+      "throughput_reduction_frac": 0.5285281123474361,
+      "delta_p_success_pp": 2.083333333333333,
+      "eprocess_final_state": "refuted",
+      "eprocess_wealth": 0.9021794594260295,
+      "eprocess_trials": 12,
+      "eprocess_tail": [
+        {
+          "k": 10,
+          "z": -0.9281,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        },
+        {
+          "k": 11,
+          "z": -0.989,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        },
+        {
+          "k": 12,
+          "z": -0.9589,
+          "wealth": 0.9021794594260295,
+          "state": "refuted"
+        }
+      ],
+      "lb6_gate": {
+        "G": 0.39417644675139285,
+        "G_unbounded": false,
+        "delta_p_pp": 2.083333333333333,
+        "throughput_reduction_pct": 52.85281123474361,
+        "checks": {
+          "G_ge_0.5pp_per_10pct": false,
+          "net_dP_ge_2pp": true,
+          "max_throughput_reduction_le_25pct": false
+        },
+        "verdict": "NO-GO"
+      }
+    }
+  },
+  "p_retry_assumed": 0.5,
+  "base_task_s": 60.0,
+  "parallel_reviewer_model": "MAX (MI210-split)",
+  "box": "LB-4",
+  "stopping": "12 paired trials of 10 tasks; e-process verdict per policy (never single-trial)",
+  "wall_s": 645.6652318020351
+}
