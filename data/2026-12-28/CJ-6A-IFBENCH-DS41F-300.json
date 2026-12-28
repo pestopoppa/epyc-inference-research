@@ -1,0 +1,36 @@
+{
+  "schema": "epyc.benchmarks.cj6a_ifbench_ds41f.v1",
+  "corpus_sha256": "d2ada7da94a38cfe406351614c4e686846ed2da6d1b339db95fa5ead19554a4a",
+  "generation": {
+    "model": "DS41F-1214",
+    "url": "http://127.0.0.1:8074/v1/chat/completions",
+    "dry_run": false,
+    "temperature": 0.0,
+    "seed": 20261031,
+    "max_tokens": 4096,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "requested": 300,
+  "captured": 300,
+  "errors": 0,
+  "scores": {
+    "prompt_strict": 0.36666666666666664,
+    "instruction_strict": 0.39825581395348836,
+    "prompt_loose": 0.4033333333333333,
+    "instruction_loose": 0.4331395348837209
+  },
+  "scored_prompts": 300,
+  "responses": "/mnt/raid0/llm/tmp/cj6a_ifbench_ds41f_receipt.responses.jsonl",
+  "responses_sha256": "2e98c86febd9302cec77c1d84a168a86e28c6f25efe42a6ac14657ea9a856789",
+  "responses_bytes": 605717,
+  "ifbench_repo_commit": "36e538d6c7fd293a810c662db36f2e359f87855d",
+  "ifbench_repo_disk_mib": 8.795,
+  "corpus_bytes": 421499,
+  "nltk_seed_dir": "/mnt/raid0/llm/cache/ifbench-nltk",
+  "nltk_manifest_files": 159,
+  "network_denied_during_scoring": true,
+  "server_build": "cpu-20261228-3c53936fc-v14.1",
+  "note": "Prompts 1-78 ran on v14@3be46ad2a; prompts 79-300 ran on v14.1@3c53936fc (3/3 bit-exact parity proved at EIR@d474c0c89); 8 long 4096-tok prompts retried at concurrency=1 timeout=600 -> 300/300 exact join, 0 errors."
+}
