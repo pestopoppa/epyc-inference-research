@@ -1,0 +1,2310 @@
+{
+  "checkpoint": {
+    "binding": {
+      "arm": "lastkv_full_recurrence",
+      "config": {
+        "chunk": 256,
+        "eps": 1e-05,
+        "heads": 9,
+        "intermediate": 1536,
+        "kv_heads": 3,
+        "layers": 30,
+        "qk_norm": false,
+        "theta": 100000.0,
+        "tied": true,
+        "vocab": 49152,
+        "width": 576
+      },
+      "data": {
+        "test": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+        "train": "74da360f23826045b3e6ac6375411fdb15f003030aa74f2596ed08b857cb9212",
+        "validation": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c"
+      },
+      "length": 2048,
+      "model": {
+        "repo": "HuggingFaceTB/SmolLM2-135M",
+        "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
+      },
+      "seed": 731,
+      "steps": 200
+    },
+    "seed": 731,
+    "sha256": "18c8db275274413c7f9ffd5d9de25b3f855808e4f223ef4f5dff43ad85aa8bc2",
+    "step": 200
+  },
+  "decode": "append_one_token",
+  "metadata": {
+    "general.architecture": "lastkv",
+    "lastkv.attention.head_count": 9,
+    "lastkv.attention.head_count_kv": 3,
+    "lastkv.attention.layer_norm_rms_epsilon": 1e-05,
+    "lastkv.block_count": 30,
+    "lastkv.chunk_size": 256,
+    "lastkv.context_length": 32768,
+    "lastkv.contract_version": 1,
+    "lastkv.deep_rescale_mode": "v",
+    "lastkv.detachment_mode": "full_recurrence",
+    "lastkv.embedding_length": 576,
+    "lastkv.feed_forward_length": 1536,
+    "lastkv.global_kv_sharing": true,
+    "lastkv.kv_layout": "raw_final_layer_completed_chunks_and_private_raw_rings",
+    "lastkv.local_ring_size": 512,
+    "lastkv.previous_chunk_blend": "sigmoid_per_kv_head",
+    "lastkv.qk_norm": "none",
+    "lastkv.rope.dimension_count": 64,
+    "lastkv.rope.freq_base": 100000.0,
+    "lastkv.rope.scaling.type": "none",
+    "lastkv.shared_layer_idx": 29,
+    "lastkv.tie_word_embeddings": true,
+    "lastkv.vocab_size": 49152
+  },
+  "metadata_types": {
+    "general.architecture": "STRING",
+    "lastkv.attention.head_count": "UINT32",
+    "lastkv.attention.head_count_kv": "UINT32",
+    "lastkv.attention.layer_norm_rms_epsilon": "FLOAT32",
+    "lastkv.block_count": "UINT32",
+    "lastkv.chunk_size": "UINT32",
+    "lastkv.context_length": "UINT32",
+    "lastkv.contract_version": "UINT32",
+    "lastkv.deep_rescale_mode": "STRING",
+    "lastkv.detachment_mode": "STRING",
+    "lastkv.embedding_length": "UINT32",
+    "lastkv.feed_forward_length": "UINT32",
+    "lastkv.global_kv_sharing": "BOOL",
+    "lastkv.kv_layout": "STRING",
+    "lastkv.local_ring_size": "UINT32",
+    "lastkv.previous_chunk_blend": "STRING",
+    "lastkv.qk_norm": "STRING",
+    "lastkv.rope.dimension_count": "UINT32",
+    "lastkv.rope.freq_base": "FLOAT32",
+    "lastkv.rope.scaling.type": "STRING",
+    "lastkv.shared_layer_idx": "UINT32",
+    "lastkv.tie_word_embeddings": "BOOL",
+    "lastkv.vocab_size": "UINT32"
+  },
+  "parity_max_abs": {
+    "bfloat16": 0.01,
+    "float32": 0.001
+  },
+  "per_layer_parameters": [
+    "self_attn.prev_chunk_alphas",
+    "self_attn.deep_v_scale"
+  ],
+  "physical_accounting": "unique_allocated_source_and_ring_storages",
+  "position_base": 0,
+  "prefill": "split_at_chunk_boundary",
+  "source_owner": "sequence",
+  "tensors": {
+    "lm_head.weight": {
+      "dtype": "float32",
+      "shape": [
+        49152,
+        576
+      ]
+    },
+    "model.embed_tokens.weight": {
+      "dtype": "float32",
+      "shape": [
+        49152,
+        576
+      ]
+    },
+    "model.layers.0.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.0.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.0.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.0.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.0.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.0.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.0.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.0.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.0.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.0.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.0.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.1.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.1.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.1.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.1.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.1.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.1.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.1.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.1.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.1.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.1.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.1.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.10.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.10.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.10.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.10.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.10.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.10.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.10.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.10.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.10.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.10.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.10.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.11.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.11.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.11.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.11.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.11.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.11.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.11.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.11.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.11.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.11.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.11.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.12.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.12.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.12.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.12.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.12.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.12.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.12.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.12.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.12.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.12.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.12.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.13.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.13.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.13.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.13.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.13.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.13.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.13.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.13.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.13.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.13.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.13.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.14.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.14.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.14.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.14.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.14.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.14.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.14.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.14.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.14.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.14.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.14.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.15.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.15.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.15.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.15.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.15.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.15.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.15.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.15.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.15.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.15.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.15.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.16.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.16.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.16.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.16.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.16.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.16.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.16.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.16.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.16.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.16.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.16.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.17.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.17.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.17.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.17.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.17.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.17.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.17.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.17.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.17.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.17.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.17.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.18.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.18.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.18.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.18.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.18.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.18.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.18.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.18.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.18.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.18.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.18.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.19.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.19.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.19.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.19.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.19.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.19.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.19.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.19.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.19.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.19.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.19.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.2.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.2.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.2.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.2.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.2.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.2.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.2.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.2.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.2.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.2.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.2.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.20.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.20.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.20.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.20.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.20.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.20.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.20.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.20.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.20.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.20.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.20.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.21.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.21.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.21.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.21.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.21.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.21.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.21.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.21.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.21.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.21.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.21.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.22.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.22.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.22.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.22.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.22.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.22.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.22.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.22.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.22.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.22.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.22.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.23.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.23.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.23.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.23.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.23.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.23.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.23.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.23.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.23.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.23.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.23.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.24.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.24.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.24.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.24.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.24.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.24.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.24.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.24.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.24.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.24.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.24.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.25.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.25.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.25.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.25.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.25.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.25.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.25.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.25.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.25.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.25.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.25.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.26.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.26.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.26.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.26.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.26.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.26.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.26.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.26.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.26.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.26.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.26.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.27.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.27.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.27.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.27.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.27.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.27.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.27.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.27.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.27.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.27.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.27.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.28.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.28.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.28.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.28.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.28.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.28.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.28.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.28.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.28.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.28.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.28.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.29.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.29.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.29.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.29.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.29.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.29.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.29.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.29.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.29.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.29.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.29.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.3.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.3.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.3.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.3.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.3.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.3.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.3.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.3.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.3.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.3.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.3.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.4.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.4.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.4.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.4.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.4.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.4.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.4.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.4.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.4.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.4.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.4.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.5.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.5.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.5.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.5.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.5.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.5.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.5.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.5.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.5.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.5.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.5.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.6.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.6.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.6.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.6.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.6.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.6.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.6.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.6.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.6.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.6.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.6.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.7.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.7.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.7.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.7.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.7.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.7.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.7.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.7.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.7.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.7.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.7.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.8.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.8.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.8.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.8.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.8.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.8.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.8.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.8.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.8.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.8.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.8.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.9.input_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.9.mlp.down_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        1536
+      ]
+    },
+    "model.layers.9.mlp.gate_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.9.mlp.up_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        1536,
+        576
+      ]
+    },
+    "model.layers.9.post_attention_layernorm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    },
+    "model.layers.9.self_attn.deep_v_scale": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.9.self_attn.k_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.layers.9.self_attn.o_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.9.self_attn.prev_chunk_alphas": {
+      "dtype": "float32",
+      "shape": [
+        3
+      ]
+    },
+    "model.layers.9.self_attn.q_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        576,
+        576
+      ]
+    },
+    "model.layers.9.self_attn.v_proj.weight": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        576
+      ]
+    },
+    "model.norm.weight": {
+      "dtype": "float32",
+      "shape": [
+        576
+      ]
+    }
+  }
+}

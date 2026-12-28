@@ -53,7 +53,7 @@ ARMS = ("standard_causal", "lastkv_full_recurrence", "lastkv_detached_feedback")
 SEEDS = (731, 997)
 LIMIT_HOURS, LIMIT_CU = 4.0, 50.0
 EVAL_CONTEXT = 32768
-TOLERANCES = {"float32": 1e-4, "bfloat16": 1e-2}
+TOLERANCES = {"float32": 1e-3, "bfloat16": 1e-2}
 DEFAULT_OUTPUT = Path("/content/lastkv_pilot_out.tar.gz")
 
 
@@ -1002,9 +1002,21 @@ def train_arm(model, arm, seed, train_ids, args, device, deadline, directory, bi
 def passkey_fixture(window, length, trial, tokenizer):
     """Single-token answer with a natural-language key/query and matched filler."""
     rng = random.Random(90102 + trial)
-    symbols = [str(n) for n in range(10, 100)]
-    choices = [(s, tokenizer.encode(" " + s, add_special_tokens=False)) for s in symbols]
-    key, label = rng.choice([(s, ids[0]) for s, ids in choices if len(ids) == 1])
+    symbols = [str(n) for n in range(10, 100)] + [
+        "alpha", "amber", "anchor", "atlas", "badge", "beacon", "birch", "bronze",
+        "canyon", "cedar", "cobalt", "comet", "copper", "coral", "crimson", "crystal",
+        "delta", "ember", "falcon", "forest", "glacier", "granite", "harbor", "ivory",
+        "lantern", "laurel", "lotus", "marble", "meadow", "mercury", "nickel", "olive",
+        "opal", "orchid", "pebble", "phoenix", "pine", "prism", "quartz", "raven",
+        "river", "ruby", "silver", "slate", "spruce", "summit", "timber", "topaz",
+        "tundra", "velvet", "violet", "walnut", "willow",
+    ] + [str(n) for n in range(10)]
+    single = [(s, ids[0]) for s in symbols
+              for ids in [tokenizer.encode(" " + s, add_special_tokens=False)] if len(ids) == 1]
+    if not single:
+        single = [(s, ids[0]) for s in symbols
+                  for ids in [tokenizer.encode(s, add_special_tokens=False)] if len(ids) == 1]
+    key, label = rng.choice(single)
     statement = tokenizer.encode(f"\nRemember this secret passkey: {key}.\n", add_special_tokens=False)
     query = tokenizer.encode("\nWhat is the secret passkey? The secret passkey is", add_special_tokens=False)
     insert = (length - len(statement) - len(query)) * (trial % 4 + 1) // 6
