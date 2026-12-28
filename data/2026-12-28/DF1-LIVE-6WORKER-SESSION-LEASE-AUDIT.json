@@ -1,0 +1,66 @@
+{
+  "schema": "epyc.memory.df1_live_6worker_lease_audit.v1",
+  "ts_utc": "2026-12-28T07:54:00Z",
+  "box_id": "D-f1",
+  "handoff_file": "handoffs/active/memory-program.md",
+  "api_url": "http://127.0.0.1:8000",
+  "uvicorn_workers": 6,
+  "worker_pids_observed": [1727308, 1727309, 1727310, 1727311, 1727312, 1727313],
+  "target_backend": "architect_general -> http://127.0.0.1:8074 (DS41F-1214, zero GPU contention)",
+  "verdict": "FAIL_COLD_WORKER_LAZY_INIT_BUG_PASS_WARMED_6WORKER",
+  "box_closed": false,
+  "cold_worker_finding": {
+    "root_cause": "src/api/dependencies.py:139 dep_session_store() lazily sets state.session_store only on first /sessions|/v1|/voice request per uvicorn worker; src/api/routes/chat_pipeline/repl_executor.py:343 reads getattr(state, \"session_store\", None) without calling dep_session_store(), silently bypassing HeldSessionLease and checkpoint restore/save on any cold worker.",
+    "trial_1_unwarmed": {
+      "session_id": "df1-live-lease-check-fc8da3e3ee",
+      "req1": {"status": 200, "elapsed_s": 37.808406, "lease_token": null, "checkpoint_saved": false, "restore_attempted": false},
+      "req2": {"status": 200, "elapsed_s": 39.076595, "lease_token": null, "checkpoint_saved": false, "restore_attempted": false}
+    },
+    "trial_2_partially_warmed": {
+      "session_id": "27e2f4d7-6eca-4c7b-9f8b-f0793689228d",
+      "req1": {"status": 200, "elapsed_s": 10.251728, "owner_pid": 1727308, "lease_token": 1, "checkpoint_saved": true, "checkpoint_id": "1bf3acae-b2c8-42db-87df-cb88343533f6"},
+      "req2": {"status": 200, "elapsed_s": 9.249403, "lease_token": null, "checkpoint_saved": false, "restore_attempted": false, "raced_concurrently": true}
+    }
+  },
+  "warmed_6worker_serialization_check": {
+    "session_id": "6fe4e603-29f2-46c7-bc0e-c3ceaa52dd0b",
+    "req1": {
+      "status": 200,
+      "t_start": 1798444412.923298,
+      "t_end": 1798444424.731214,
+      "elapsed_s": 11.807916,
+      "lease_token": 1,
+      "restore_attempted": true,
+      "restore_found_checkpoint": false,
+      "checkpoint_saved": true,
+      "checkpoint_id": "f7d8127d-1fcc-4fb5-a26c-f97ecee679fa"
+    },
+    "req2": {
+      "status": 200,
+      "t_start": 1798444413.323517,
+      "t_end": 1798444434.869865,
+      "elapsed_s": 21.546348,
+      "owner_pid": 1727313,
+      "lease_token": 2,
+      "lease_acquired_at": 1798444424.782979,
+      "lease_released_at": 1798444434.866456,
+      "serialized_after_req1_gap_s": 0.051765,
+      "restore_attempted": true,
+      "restore_found_checkpoint": true,
+      "restore_success": true,
+      "checkpoint_saved": true,
+      "checkpoint_id": "02a55066-45d9-4a7f-862a-741e58867e7e"
+    },
+    "post_check_sqlite": {
+      "checkpoints_count": 2,
+      "execution_counts": [1, 2],
+      "live_unreleased_leases": 0,
+      "graph_snapshots_total": 0,
+      "graph_snapshots_distinct_runs": 0,
+      "graph_snapshots_max_per_run": 0,
+      "within_retention_defaults_100x100": true
+    }
+  },
+  "cleanup_deleted_test_sessions": true,
+  "reported_to_s3_for_fix": true
+}
