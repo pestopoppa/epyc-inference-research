@@ -524,7 +524,7 @@ runtime_defaults:
   # registration run. REGISTRY_ARTIFACT_PINS_STRICT=0 is the explicit opt-out for both.
   artifact_integrity:
     pins_strict: false
-    template_pins_strict: false
+    template_pins_strict: true
   binaries:
     # Binary path - override with ORCHESTRATOR_PATHS_LLAMA_CPP_BIN env var
     base_dir: /mnt/raid0/llm/kernels/production/cpu
@@ -858,6 +858,9 @@ runtime_defaults:
     description: "Alias for three_stage_summarization (deprecated)"
     redirect_to: three_stage_summarization
 server_mode:
+  worker_fast:
+    chat_template:
+      served_template_sha256: f05bf4b967dc993bdc7a2fe6e43759ee218eb0eb340d68b063e1c4f8ad148176
   # Production topology - orchestrator_stack.py launcher
   # Port 8000: Orchestrator API (uvicorn)
   # Ports 8080-8085: Model servers (llama-server) — NOT AUTHORITATIVE, four live exceptions:
