@@ -1,0 +1,105 @@
+{
+ "probe": "DHM-5.2",
+ "agents_md_bytes": 14331,
+ "agents_md_chars": 14412,
+ "order": "ABBA",
+ "codex_subagent": {
+  "model": "gpt-6-luna",
+  "reasoning": "low",
+  "n_per_arm": 3,
+  "present": {
+   "input_tokens": [
+    19926,
+    19926,
+    19926
+   ],
+   "cached_input_tokens": [
+    11904,
+    11904,
+    11904
+   ],
+   "cache_write": [
+    0,
+    0,
+    0
+   ]
+  },
+  "absent": {
+   "input_tokens": [
+    16252,
+    16252,
+    16252
+   ],
+   "cached_input_tokens": [
+    11904,
+    11904,
+    11904
+   ],
+   "cache_write": [
+    0,
+    0,
+    0
+   ]
+  },
+  "input_includes_cached": true,
+  "median_present": 19926.0,
+  "median_absent": 16252.0,
+  "median_delta_tokens": 3674.0,
+  "chars_per_token": 3.9227,
+  "deterministic": true
+ },
+ "opencode": {
+  "model": "google/gemini-3.1-flash-lite",
+  "n_per_arm": 3,
+  "present": {
+   "input": [
+    3103,
+    3103,
+    3103
+   ],
+   "cache_read": [
+    10176,
+    10176,
+    10176
+   ],
+   "cache_write": [
+    0,
+    0,
+    0
+   ],
+   "total_prompt": [
+    13279,
+    13279,
+    13279
+   ]
+  },
+  "absent": {
+   "input": [
+    3192,
+    3192,
+    3192
+   ],
+   "cache_read": [
+    6089,
+    6089,
+    6089
+   ],
+   "cache_write": [
+    0,
+    0,
+    0
+   ],
+   "total_prompt": [
+    9281,
+    9281,
+    9281
+   ]
+  },
+  "input_includes_cache_read": false,
+  "median_present": 13279.0,
+  "median_absent": 9281.0,
+  "median_delta_tokens": 3998.0,
+  "chars_per_token": 3.604802,
+  "deterministic": true
+ }
+}

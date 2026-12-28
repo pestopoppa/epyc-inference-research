@@ -1,0 +1,35 @@
+{
+ "claude_code_main": {
+  "units": 92,
+  "turns": 3185,
+  "first_turn_prompt_p50": 30698.5,
+  "first_turn_prompt_mean": 33590.815217,
+  "mean_prompt_per_turn": 52813.800348,
+  "cache_read_share": 0.863533
+ },
+ "codex_last60d": {
+  "units": 1414,
+  "turns": 193124,
+  "first_turn_prompt_p50": 24774.5,
+  "first_turn_prompt_mean": 26368.819661,
+  "mean_prompt_per_turn": 73355.901476,
+  "cache_read_share": 0.945174
+ },
+ "opencode": {
+  "units": 1230,
+  "turns": 40502,
+  "first_turn_prompt_p50": 34102.0,
+  "first_turn_prompt_mean": 32211.877236,
+  "mean_prompt_per_turn": 81960.278102,
+  "cache_read_share": 0.893734
+ },
+ "gemini_antigravity": {
+  "rows_with_input_tokens": 78663,
+  "note": "usage rows only; no per-turn prompt/always-on separation"
+ },
+ "always_on_est_tokens_at_3.6cpt": {
+  "memory_md": 2557.222222,
+  "CLAUDE.md_epyc": 4003.333333,
+  "AGENTS.md_epyc": 4003.333333
+ }
+}

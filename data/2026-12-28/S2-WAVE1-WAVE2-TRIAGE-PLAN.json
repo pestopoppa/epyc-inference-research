@@ -1,0 +1,221 @@
+{
+  "scope": "25 boxes from the supplied 2026-12-24 snapshot, including later receipts where available",
+  "execution_policy": "Only plan here. Warm runs require verified AutoPilot pause after Trial #1941 and their individual prerequisites. Isolated runs require their own approved allocation.",
+  "command_convention": "Null means no verified runnable command for the required live step was found. Shell variables are explicit preflight bindings. Non-null commands identify verified entrypoints and flags for the indicated stage, and do not imply all closure prerequisites are met. Estimates are planning minutes, not reservations. Null estimates are traffic- or design-dependent.",
+  "offline_closable": [
+    {
+      "box_id": "EXL3-10",
+      "file": "quantization-and-low-bit.md",
+      "reason": "The sealed v14@3be46ad2a regression package has CPU and MI210 sign-offs (EIR 2bae91fa3, 5c06471f2 and ff1929b5b); the final operator cutover is separate. Retain the recorded c8 exception rather than calling every row exact."
+    }
+  ],
+  "wave2_live_queue": [
+    {
+      "box_id": "TB-2",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8070 / :8083 / :8074",
+      "exact_command": null,
+      "est_mins": 360,
+      "why_live_required": "A pinned per-model multi-budget sweep must measure accuracy and token cost to test the 90% hypothesis beyond the CAP-04 pilot."
+    },
+    {
+      "box_id": "TB-3",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8070 / :8083 / :8074",
+      "exact_command": null,
+      "est_mins": 30,
+      "why_live_required": "The offline role inventory needs measured TB-1 knees before ceiling shortfalls can be identified."
+    },
+    {
+      "box_id": "TOC-CMP-11",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8070 / :8083 / :8074",
+      "exact_command": null,
+      "est_mins": 30,
+      "why_live_required": "Per-role default selection and the flag decision depend on measured TB-1/E-2 curves for the current model recipes."
+    },
+    {
+      "box_id": "TOC-CMP-9",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": 180,
+      "why_live_required": "A live depth-arm comparison must quantify rescue value, correct-answer harm and escalation wall time before selecting a threshold."
+    },
+    {
+      "box_id": "DCP-6",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8000",
+      "exact_command": "python3 /mnt/raid0/llm/epyc-orchestrator/scripts/benchmark/dcp_j7_ab.py --real --host-quiet-confirmed --api-url http://127.0.0.1:8000 --reps \"${DCP_AB_REPS:?set preregistered repetitions}\" --output /mnt/raid0/llm/tmp/wave2-dcp6",
+      "est_mins": 240,
+      "why_live_required": "The larger quality-scored live delegation comparison must measure end-to-end effects on current models after DCP-12 sizing."
+    },
+    {
+      "box_id": "TOC-CMP-13",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": 120,
+      "why_live_required": "The ColBERT flag requires a dedicated quality and latency comparison with DCP held on in both live arms."
+    },
+    {
+      "box_id": "CF-3c",
+      "file": "context-and-token-economy.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": 120,
+      "why_live_required": "After the enable decision and upstream anti-thrashing work, ordinary traffic must exercise destructive compaction and produce quality and task-outcome telemetry."
+    },
+    {
+      "box_id": "M-20",
+      "file": "memory-program.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": null,
+      "why_live_required": "Flagged live REPL traffic must produce actual recall and route-advice calls with answer attribution before the keep, re-prompt or remove decision."
+    },
+    {
+      "box_id": "M-27d.1",
+      "file": "memory-program.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": null,
+      "why_live_required": "The composition rerun and flagged comparison require genuine source-labelled writes and measured retrieval under both policies."
+    },
+    {
+      "box_id": "RCP-W2",
+      "file": "eval-tower-program.md",
+      "target_port": ":8083",
+      "exact_command": null,
+      "est_mins": 120,
+      "why_live_required": "The same 50 questions must generate both live seed-42 arms to measure shadow overhead and review-ledger coverage."
+    },
+    {
+      "box_id": "UTM-P1a.3",
+      "file": "memory-program.md",
+      "target_port": ":8083",
+      "exact_command": "python3 /mnt/raid0/llm/epyc-orchestrator/scripts/review/review_replay_50.py --mode shadow --base-url http://127.0.0.1:8083/v1 --model \"${REVIEW_MODEL_ID:?bind served model ID}\" --questions \"/mnt/raid0/llm/epyc-orchestrator/data/trace/review_replay_50.json\" --trace-db /mnt/raid0/llm/tmp/wave2-utm-p1a3.sqlite --preserve-trace-db --looped-review --max-review-turns \"${UTM_REVIEW_TURNS:?set turn count greater than one}\" --report /mnt/raid0/llm/tmp/wave2-utm-p1a3.json",
+      "est_mins": 120,
+      "why_live_required": "A live common-corpus run and looped replay must produce real cross-harness trace rows with aligned turns."
+    },
+    {
+      "box_id": "UTM-V3",
+      "file": "memory-program.md",
+      "target_port": "local Cool-48T/MI210",
+      "exact_command": null,
+      "est_mins": 120,
+      "why_live_required": "A separately versioned semantic judge must score human-labelled cases to measure per-class false passes and false fails."
+    },
+    {
+      "box_id": "CJ-16",
+      "file": "benchmark-suites.md",
+      "target_port": "local Cool-48T/MI210",
+      "exact_command": "python3 /mnt/raid0/llm/views/epyc-inference-research-main/scripts/benchmark/cj16_local_cascade_shadow.py --live --margins-json \"${CJ16_MARGINS:?bind signed margins JSON}\" --first-stage-url \"${CJ16_FIRST_URL:?bind local compact lane}\" --fallback-url \"${CJ16_FALLBACK_URL:?bind local fallback lane}\" --incumbent-url \"${CJ16_INCUMBENT_URL:?bind local incumbent lane}\" --first-stage-model-path \"${CJ16_FIRST_GGUF:?}\" --first-stage-gguf-sha256 \"${CJ16_FIRST_SHA256:?}\" --first-stage-server-build \"${CJ16_FIRST_BUILD:?}\" --fallback-model-path \"${CJ16_FALLBACK_GGUF:?}\" --fallback-gguf-sha256 \"${CJ16_FALLBACK_SHA256:?}\" --fallback-server-build \"${CJ16_FALLBACK_BUILD:?}\" --query-incumbent-on-accept --require-health --checkpoint-jsonl /mnt/raid0/llm/tmp/wave2-cj16.jsonl --output-json /mnt/raid0/llm/tmp/wave2-cj16.json",
+      "est_mins": 60,
+      "why_live_required": "The MI210 window must measure realized sequential cascade latency and cost against pinned margins."
+    },
+    {
+      "box_id": "EV-13",
+      "file": "eval-tower-program.md",
+      "target_port": ":8083 / :8074",
+      "exact_command": "python3 /mnt/raid0/llm/views/epyc-inference-research-main/scripts/benchmark/review_f1/harness.py --golden \"${EV13_GOLDEN:?bind assembled 145-bug golden set}\" --out /mnt/raid0/llm/tmp/wave2-ev13 --server-url http://127.0.0.1:8083 --model \"${EV13_MODEL:?}\" --quant \"${EV13_QUANT:?}\"",
+      "est_mins": 360,
+      "why_live_required": "The review suite needs live model outputs and a cross-family scoring comparison that resolves the previous swap-gate miss."
+    },
+    {
+      "box_id": "RE-4.3",
+      "file": "eval-tower-program.md",
+      "target_port": "local Cool-48T/MI210 (isolated CPU quarter lanes)",
+      "exact_command": "python3 /mnt/raid0/llm/views/epyc-inference-research-main/scripts/benchmark/longcot_mini_stack_runner.py --run-id \"${LONGCOT_RUN_ID:?set fresh run ID}\" --role-ports \"frontdoor=${LONGCOT_FRONTDOOR_PORTS:?bind approved isolated quarter ports}\" --role-ports \"worker_general=${LONGCOT_WORKER_PORTS:?bind approved isolated quarter ports}\" --endpoint chat --prompt-mode standard --two-phase --reasoning-budget 4096 --final-answer-max-tokens 64 --seed 42 --timeout 900 --output-dir /mnt/raid0/llm/tmp/wave2-longcot",
+      "est_mins": 720,
+      "why_live_required": "After RE-4.2 passes, both roles must generate two-phase answers for all 402 items at R=4096."
+    },
+    {
+      "box_id": "CJ-6a",
+      "file": "benchmark-suites.md",
+      "target_port": "local isolated CPU inference",
+      "exact_command": null,
+      "est_mins": 600,
+      "why_live_required": "The new IFBench cohort needs actual generated responses joined to all 300 pinned prompts and scored by both official scorers."
+    },
+    {
+      "box_id": "EV-14a",
+      "file": "eval-tower-program.md",
+      "target_port": ":8000",
+      "exact_command": "cd /mnt/raid0/llm/epyc-orchestrator && python3 /mnt/raid0/llm/epyc-orchestrator/scripts/autopilot/core_v2_calibrate.py --n 300 --repeats 3 --seed 4242 --trial-id-base \"${EV14_TRIAL_ID_BASE:?reserve unused calibration trial IDs}\" --out-jsonl /mnt/raid0/llm/tmp/wave2-ev14a.jsonl",
+      "est_mins": 720,
+      "why_live_required": "Unchanged-config repetitions with realized generation and vision lanes must provide clean per-suite spread for the resolution bands."
+    },
+    {
+      "box_id": "EV-31",
+      "file": "eval-tower-program.md",
+      "target_port": "local Cool-48T/MI210 (disjoint NUMA fleets)",
+      "exact_command": null,
+      "est_mins": 180,
+      "why_live_required": "E5 must quantify NUMA and batch interactions on hardware and an EV-4-class consumer must validate the scheduler with real measured arms."
+    },
+    {
+      "box_id": "P2-2",
+      "file": "numa-placement-and-contention.md",
+      "target_port": ":8000",
+      "exact_command": null,
+      "est_mins": null,
+      "why_live_required": "Each missing role needs at least 50 identity-eligible ordinary production serving calls for its independent anchor."
+    },
+    {
+      "box_id": "TOC-CMP-3",
+      "file": "context-and-token-economy.md",
+      "target_port": "local isolated CPU inference; production tenant follow-up :8000",
+      "exact_command": null,
+      "est_mins": null,
+      "why_live_required": "A new evaluator must pass observed-evidence controls and validate operative compaction semantics after the latest qualified attempt failed."
+    }
+  ],
+  "other_open": [
+    {
+      "box_id": "UTM-V2",
+      "file": "memory-program.md",
+      "reason": "Recorded-trace shadow and human-label comparison are still missing; the deterministic ScopedWriteProposer can be run offline but an end-to-end model-backed proposer is not present and no new warm-stack run is prescribed for the recorded-trace stage."
+    },
+    {
+      "box_id": "UTM-V7",
+      "file": "memory-program.md",
+      "reason": "The checklist and deterministic audit exist but the retained run reported store_not_found and no current ProfileStore was located; obtain a real store snapshot and human-label its sample before closure."
+    },
+    {
+      "box_id": "DHM-5",
+      "file": "memory-program.md",
+      "reason": "The retained DHM-5.1 aggregate leaves Codex subagent and opencode unmeasured; DHM-5.2 requires paired calls through those harnesses, outside the local warm-stack queue."
+    },
+    {
+      "box_id": "CJ-5a",
+      "file": "benchmark-suites.md",
+      "reason": "The registration guard exists but eligible CJ-GATE cohort results and the operator adoption decision are still pending; registration itself is an offline follow-on."
+    }
+  ],
+  "run_notes": {
+    "TB-2": "EIR tb1_tb2_budget_curve_analyzer.py consumes captured rows; tb_sem1_thinking_budget_probe.py is a single-prompt serving-control probe, not the TB-1 sweep.",
+    "TB-3": "EIR scripts/analysis/tb3_budget_ceiling_inventory.py is the offline follow-on; the Dec 1 inventory marked 17/17 AWAITING_TB1_KNEE.",
+    "DCP-6": "Verified command is the existing baseline harness only; DCP-12 sizing, independent quality grading, minimal-context and verbatim edit-site arms must be bound before the full run.",
+    "CF-3c": "EIR validate_compaction_live.py is a synthetic C1/C3 smoke; it does not supply the required ordinary traffic or threshold calibration.",
+    "M-20": "python3 /mnt/raid0/llm/epyc-orchestrator/src/repl_environment/recall_telemetry.py \"${RECALL_TELEMETRY_JSONL:?bind the flagged production capture}\" --format json is an offline follow-on. Enable ORCHESTRATOR_RECALL_TELEMETRY in the approved serving configuration before capture.",
+    "RCP-W2": {
+      "verified_replay_cli_reference": [
+        "python3 /mnt/raid0/llm/epyc-orchestrator/scripts/review/review_replay_50.py --mode off --base-url http://127.0.0.1:8083/v1 --model \"${REVIEW_MODEL_ID:?bind served model ID}\" --questions \"/mnt/raid0/llm/epyc-orchestrator/data/trace/review_replay_50.json\" --report /mnt/raid0/llm/tmp/wave2-rd12-off.json",
+        "python3 /mnt/raid0/llm/epyc-orchestrator/scripts/review/review_replay_50.py --mode shadow --base-url http://127.0.0.1:8083/v1 --model \"${REVIEW_MODEL_ID:?bind served model ID}\" --questions \"/mnt/raid0/llm/epyc-orchestrator/data/trace/review_replay_50.json\" --trace-db /mnt/raid0/llm/tmp/wave2-rd12.sqlite --report /mnt/raid0/llm/tmp/wave2-rd12-on.json --artifacts-dir /mnt/raid0/llm/tmp/wave2-rd12-artifacts",
+        "python3 /mnt/raid0/llm/epyc-orchestrator/scripts/review/review_replay_50.py --mode delta --on-report /mnt/raid0/llm/tmp/wave2-rd12-on.json --off-report /mnt/raid0/llm/tmp/wave2-rd12-off.json --report /mnt/raid0/llm/tmp/wave2-rd12-delta.json"
+      ],
+      "blocker": "Confirm real production shadow-OFF/ON path and effective seed 42 before launch; the standalone replay CLI has no seed flag and its shadow trace DB is separate from the required production ledger."
+    },
+    "UTM-P1a.3": "The command is the verified looped replay leg; separately drive the same pinned corpus through the real delegator and join via src/trace/pairing.py using a read-only multi-DB pairing.",
+    "CJ-16": "Bind both model identities and numerical noninferiority and cost margins before calls; the prior Colab stage cannot discharge the MI210 latency gate.",
+    "EV-13": "The command generates review outputs. Bind the real golden data and source diffs, then run the separately configured second-family scoring arm and compare via the orchestrator review_finding_f1 scorer.",
+    "RE-4.3": "Use the isolated quarter-port allocation specified by the approved RE-4.2/RE-4.3 protocol; do not substitute shared warm aliases. Run score_longcot_run.py on result files and package the bundle after the gate.",
+    "CJ-6a": "Existing v7 cohort is sealed at 36/300 and index 36 is immutable UNKNOWN; no redraw or v7 rerun. The documented native worker is in epyc-root, and the orchestrator scorer adapter is not a replacement for a qualified generator.",
+    "EV-14a": "Pin unchanged configuration and verify working vision and architect lanes before repeats. The earlier degraded repeat did not produce a band.",
+    "EV-31": "The EIR ev31_cross_fleet_scheduler.py --plan-json interface only computes the schedule; the E5 measurements and live EV-4-class consumer must be bound.",
+    "P2-2": "Passive production collection only; preserve role attribution across aliases, server identity, population and context depth, then compute median and ±10% band per role.",
+    "TOC-CMP-3": "The existing evaluator lineage is parked after three failed qualifications. Require a separately sealed successor; do not rerun the old packets.",
+    "UTM-V7": "python3 /mnt/raid0/llm/epyc-orchestrator/src/user_modeling/write_audit.py \"${PROFILE_DB:?bind current profile-store snapshot}\" exports deterministic findings and a sample for human labelling."
+  }
+}
