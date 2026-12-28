@@ -1,0 +1,19 @@
+{
+  "schema": "epyc.worker_task_brief_live_8070.v1",
+  "box_id": "WORKER-TASK-BRIEF",
+  "date": "2026-12-28",
+  "orchestrator_commit": "eee3d4ae5",
+  "target_port": 8070,
+  "off_has_brief": false,
+  "on_has_brief": true,
+  "prefix_byte_identical": true,
+  "prefix_bytes": 210,
+  "brief_suffix_bytes": 234,
+  "acceptance_runner_passed": true,
+  "acceptance_returncode": 0,
+  "off_calls": 9,
+  "on_calls": 9,
+  "off_output_nonempty": true,
+  "on_output_nonempty": true,
+  "verdict": "LIVE_CALLER_WIRED_AND_VERIFIED_ON_8070"
+}
