@@ -1,0 +1,2063 @@
+{
+ "audit": {
+  "sources": {
+   "/mnt/raid0/llm/tmp/inference_tap_events.jsonl": {
+    "turns": 2299,
+    "completed": 2298,
+    "blank": 105
+   },
+   "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.jsonl": {
+    "turns": 58,
+    "completed": 14,
+    "blank": null
+   },
+   "/mnt/raid0/llm/tmp/sprint_c_trajectories": {
+    "files": 8624,
+    "turns": 5832,
+    "completed": 5154,
+    "blank": null
+   }
+  },
+  "total": 8189,
+  "completed": 7466,
+  "blank": 105,
+  "tap_completed": 2298,
+  "tap_blank": 105,
+  "ok_final_rate": 0.9117108316033704,
+  "blank_rate": 0.04569190600522193,
+  "trigger_ge30_met": true
+ },
+ "props_model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+ "max_tokens": 900,
+ "n": 80,
+ "arms": {
+  "arm0_embedded": {
+   "overall": {
+    "n": 80,
+    "overall_accuracy": 0.775,
+    "completed_only_accuracy": 0.9682539682539683,
+    "truncation_rate": 0.21250000000000002,
+    "mean_completion_tokens": 464.025,
+    "median_completion_tokens": 400.5,
+    "mean_thinking_chars": 977.55
+   },
+   "cruxeval_output": {
+    "n": 40,
+    "overall_accuracy": 0.85,
+    "completed_only_accuracy": 0.9428571428571428,
+    "truncation_rate": 0.125,
+    "mean_completion_tokens": 327.4,
+    "median_completion_tokens": 209.5,
+    "mean_thinking_chars": 727.775
+   },
+   "cruxeval_input": {
+    "n": 40,
+    "overall_accuracy": 0.7,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.30000000000000004,
+    "mean_completion_tokens": 600.65,
+    "median_completion_tokens": 582.0,
+    "mean_thinking_chars": 1227.325
+   }
+  },
+  "arm2_epyc_v1_med": {
+   "overall": {
+    "n": 80,
+    "overall_accuracy": 0.85,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.15000000000000002,
+    "mean_completion_tokens": 423.225,
+    "median_completion_tokens": 306.0,
+    "mean_thinking_chars": 751.5375
+   },
+   "cruxeval_output": {
+    "n": 40,
+    "overall_accuracy": 0.875,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.125,
+    "mean_completion_tokens": 387.125,
+    "median_completion_tokens": 284.0,
+    "mean_thinking_chars": 662.475
+   },
+   "cruxeval_input": {
+    "n": 40,
+    "overall_accuracy": 0.825,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.17500000000000004,
+    "mean_completion_tokens": 459.325,
+    "median_completion_tokens": 396.5,
+    "mean_thinking_chars": 840.6
+   }
+  },
+  "arm2_epyc_v1_terse": {
+   "overall": {
+    "n": 80,
+    "overall_accuracy": 0.8125,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.1875,
+    "mean_completion_tokens": 460.75,
+    "median_completion_tokens": 399.0,
+    "mean_thinking_chars": 760.6375
+   },
+   "cruxeval_output": {
+    "n": 40,
+    "overall_accuracy": 0.85,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.15000000000000002,
+    "mean_completion_tokens": 395.625,
+    "median_completion_tokens": 304.5,
+    "mean_thinking_chars": 594.2
+   },
+   "cruxeval_input": {
+    "n": 40,
+    "overall_accuracy": 0.775,
+    "completed_only_accuracy": 1.0,
+    "truncation_rate": 0.22499999999999998,
+    "mean_completion_tokens": 525.875,
+    "median_completion_tokens": 509.5,
+    "mean_thinking_chars": 927.075
+   }
+  }
+ },
+ "flips": {
+  "arm0_vs_arm2_med": {
+   "a_only": 3,
+   "b_only": 9,
+   "p": 0.14599609375
+  },
+  "arm0_vs_arm2_terse": {
+   "a_only": 5,
+   "b_only": 8,
+   "p": 0.5810546875
+  }
+ },
+ "verdict": "CT-10 re-check: NO SIGNIFICANT DIFFERENCE (delta=+0.037, p=0.581)",
+ "rows": {
+  "arm0_embedded": [
+   {
+    "id": "cruxeval_output_0026",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 330,
+    "think_chars": 1043
+   },
+   {
+    "id": "cruxeval_input_0026",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 691,
+    "think_chars": 2604
+   },
+   {
+    "id": "cruxeval_output_0030",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 183,
+    "think_chars": 659
+   },
+   {
+    "id": "cruxeval_input_0030",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 540,
+    "think_chars": 2146
+   },
+   {
+    "id": "cruxeval_output_0031",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 267,
+    "think_chars": 825
+   },
+   {
+    "id": "cruxeval_input_0031",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 442,
+    "think_chars": 1603
+   },
+   {
+    "id": "cruxeval_output_0047",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 173,
+    "think_chars": 615
+   },
+   {
+    "id": "cruxeval_input_0047",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 504,
+    "think_chars": 1932
+   },
+   {
+    "id": "cruxeval_output_0092",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 105,
+    "think_chars": 370
+   },
+   {
+    "id": "cruxeval_input_0092",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 435,
+    "think_chars": 1646
+   },
+   {
+    "id": "cruxeval_output_0130",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2864
+   },
+   {
+    "id": "cruxeval_input_0130",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0131",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0131",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0142",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 114,
+    "think_chars": 424
+   },
+   {
+    "id": "cruxeval_input_0142",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 539,
+    "think_chars": 1965
+   },
+   {
+    "id": "cruxeval_output_0148",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 890,
+    "think_chars": 2460
+   },
+   {
+    "id": "cruxeval_input_0148",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0170",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 80,
+    "think_chars": 237
+   },
+   {
+    "id": "cruxeval_input_0170",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 170,
+    "think_chars": 592
+   },
+   {
+    "id": "cruxeval_output_0219",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 425,
+    "think_chars": 1458
+   },
+   {
+    "id": "cruxeval_input_0219",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 399,
+    "think_chars": 1320
+   },
+   {
+    "id": "cruxeval_output_0221",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 207,
+    "think_chars": 601
+   },
+   {
+    "id": "cruxeval_input_0221",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0229",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "stop",
+    "tokens": 564,
+    "think_chars": 1684
+   },
+   {
+    "id": "cruxeval_input_0229",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0243",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 112,
+    "think_chars": 456
+   },
+   {
+    "id": "cruxeval_input_0243",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 301,
+    "think_chars": 1163
+   },
+   {
+    "id": "cruxeval_output_0246",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 286,
+    "think_chars": 901
+   },
+   {
+    "id": "cruxeval_input_0246",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 752,
+    "think_chars": 2765
+   },
+   {
+    "id": "cruxeval_output_0254",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0254",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0273",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 307,
+    "think_chars": 996
+   },
+   {
+    "id": "cruxeval_input_0273",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0343",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 270,
+    "think_chars": 569
+   },
+   {
+    "id": "cruxeval_input_0343",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 853,
+    "think_chars": 3135
+   },
+   {
+    "id": "cruxeval_output_0379",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 185,
+    "think_chars": 560
+   },
+   {
+    "id": "cruxeval_input_0379",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 312,
+    "think_chars": 1149
+   },
+   {
+    "id": "cruxeval_output_0387",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 146,
+    "think_chars": 390
+   },
+   {
+    "id": "cruxeval_input_0387",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 326,
+    "think_chars": 1088
+   },
+   {
+    "id": "cruxeval_output_0420",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 111,
+    "think_chars": 459
+   },
+   {
+    "id": "cruxeval_input_0420",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 214,
+    "think_chars": 927
+   },
+   {
+    "id": "cruxeval_output_0425",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0425",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0434",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 189,
+    "think_chars": 507
+   },
+   {
+    "id": "cruxeval_input_0434",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 566,
+    "think_chars": 1983
+   },
+   {
+    "id": "cruxeval_output_0448",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 246,
+    "think_chars": 800
+   },
+   {
+    "id": "cruxeval_input_0448",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 432,
+    "think_chars": 1746
+   },
+   {
+    "id": "cruxeval_output_0494",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 165,
+    "think_chars": 410
+   },
+   {
+    "id": "cruxeval_input_0494",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 502,
+    "think_chars": 1552
+   },
+   {
+    "id": "cruxeval_output_0500",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "stop",
+    "tokens": 402,
+    "think_chars": 1121
+   },
+   {
+    "id": "cruxeval_input_0500",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0512",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 121,
+    "think_chars": 402
+   },
+   {
+    "id": "cruxeval_input_0512",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 411,
+    "think_chars": 1469
+   },
+   {
+    "id": "cruxeval_output_0529",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 279,
+    "think_chars": 791
+   },
+   {
+    "id": "cruxeval_input_0529",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 598,
+    "think_chars": 2096
+   },
+   {
+    "id": "cruxeval_output_0557",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 457,
+    "think_chars": 1418
+   },
+   {
+    "id": "cruxeval_input_0557",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 878,
+    "think_chars": 2930
+   },
+   {
+    "id": "cruxeval_output_0606",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 84,
+    "think_chars": 261
+   },
+   {
+    "id": "cruxeval_input_0606",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 242,
+    "think_chars": 891
+   },
+   {
+    "id": "cruxeval_output_0632",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 623,
+    "think_chars": 1514
+   },
+   {
+    "id": "cruxeval_input_0632",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0641",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 126,
+    "think_chars": 543
+   },
+   {
+    "id": "cruxeval_input_0641",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 230,
+    "think_chars": 954
+   },
+   {
+    "id": "cruxeval_output_0663",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 94,
+    "think_chars": 364
+   },
+   {
+    "id": "cruxeval_input_0663",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 782,
+    "think_chars": 3271
+   },
+   {
+    "id": "cruxeval_output_0675",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 128,
+    "think_chars": 437
+   },
+   {
+    "id": "cruxeval_input_0675",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 375,
+    "think_chars": 1407
+   },
+   {
+    "id": "cruxeval_output_0692",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 143,
+    "think_chars": 550
+   },
+   {
+    "id": "cruxeval_input_0692",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 654,
+    "think_chars": 2650
+   },
+   {
+    "id": "cruxeval_output_0703",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 212,
+    "think_chars": 596
+   },
+   {
+    "id": "cruxeval_input_0703",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 599,
+    "think_chars": 2173
+   },
+   {
+    "id": "cruxeval_output_0746",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 100,
+    "think_chars": 429
+   },
+   {
+    "id": "cruxeval_input_0746",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 227,
+    "think_chars": 985
+   },
+   {
+    "id": "cruxeval_output_0766",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 366,
+    "think_chars": 1123
+   },
+   {
+    "id": "cruxeval_input_0766",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0769",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 106,
+    "think_chars": 274
+   },
+   {
+    "id": "cruxeval_input_0769",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 252,
+    "think_chars": 951
+   },
+   {
+    "id": "cruxeval_output_0779",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0779",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   }
+  ],
+  "arm2_epyc_v1_med": [
+   {
+    "id": "cruxeval_output_0026",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 348,
+    "think_chars": 523
+   },
+   {
+    "id": "cruxeval_input_0026",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 516,
+    "think_chars": 1101
+   },
+   {
+    "id": "cruxeval_output_0030",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 263,
+    "think_chars": 582
+   },
+   {
+    "id": "cruxeval_input_0030",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 369,
+    "think_chars": 1036
+   },
+   {
+    "id": "cruxeval_output_0031",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 290,
+    "think_chars": 479
+   },
+   {
+    "id": "cruxeval_input_0031",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 424,
+    "think_chars": 861
+   },
+   {
+    "id": "cruxeval_output_0047",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 260,
+    "think_chars": 342
+   },
+   {
+    "id": "cruxeval_input_0047",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 228,
+    "think_chars": 530
+   },
+   {
+    "id": "cruxeval_output_0092",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 200,
+    "think_chars": 489
+   },
+   {
+    "id": "cruxeval_input_0092",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 160,
+    "think_chars": 380
+   },
+   {
+    "id": "cruxeval_output_0130",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 849,
+    "think_chars": 1447
+   },
+   {
+    "id": "cruxeval_input_0130",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0131",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1921
+   },
+   {
+    "id": "cruxeval_input_0131",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2209
+   },
+   {
+    "id": "cruxeval_output_0142",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 121,
+    "think_chars": 319
+   },
+   {
+    "id": "cruxeval_input_0142",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 198,
+    "think_chars": 462
+   },
+   {
+    "id": "cruxeval_output_0148",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0148",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0170",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 179,
+    "think_chars": 245
+   },
+   {
+    "id": "cruxeval_input_0170",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 146,
+    "think_chars": 315
+   },
+   {
+    "id": "cruxeval_output_0219",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 543,
+    "think_chars": 800
+   },
+   {
+    "id": "cruxeval_input_0219",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 269,
+    "think_chars": 650
+   },
+   {
+    "id": "cruxeval_output_0221",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 279,
+    "think_chars": 465
+   },
+   {
+    "id": "cruxeval_input_0221",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0229",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1835
+   },
+   {
+    "id": "cruxeval_input_0229",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0243",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 153,
+    "think_chars": 308
+   },
+   {
+    "id": "cruxeval_input_0243",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 199,
+    "think_chars": 532
+   },
+   {
+    "id": "cruxeval_output_0246",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 271,
+    "think_chars": 397
+   },
+   {
+    "id": "cruxeval_input_0246",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 424,
+    "think_chars": 1071
+   },
+   {
+    "id": "cruxeval_output_0254",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1987
+   },
+   {
+    "id": "cruxeval_input_0254",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2039
+   },
+   {
+    "id": "cruxeval_output_0273",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 596,
+    "think_chars": 960
+   },
+   {
+    "id": "cruxeval_input_0273",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 866,
+    "think_chars": 2055
+   },
+   {
+    "id": "cruxeval_output_0343",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 468,
+    "think_chars": 571
+   },
+   {
+    "id": "cruxeval_input_0343",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 589,
+    "think_chars": 1126
+   },
+   {
+    "id": "cruxeval_output_0379",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 279,
+    "think_chars": 405
+   },
+   {
+    "id": "cruxeval_input_0379",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 227,
+    "think_chars": 432
+   },
+   {
+    "id": "cruxeval_output_0387",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 236,
+    "think_chars": 407
+   },
+   {
+    "id": "cruxeval_input_0387",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 231,
+    "think_chars": 431
+   },
+   {
+    "id": "cruxeval_output_0420",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 108,
+    "think_chars": 318
+   },
+   {
+    "id": "cruxeval_input_0420",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 134,
+    "think_chars": 388
+   },
+   {
+    "id": "cruxeval_output_0425",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 375,
+    "think_chars": 660
+   },
+   {
+    "id": "cruxeval_input_0425",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 560,
+    "think_chars": 1200
+   },
+   {
+    "id": "cruxeval_output_0434",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 362,
+    "think_chars": 661
+   },
+   {
+    "id": "cruxeval_input_0434",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 664,
+    "think_chars": 1224
+   },
+   {
+    "id": "cruxeval_output_0448",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 241,
+    "think_chars": 438
+   },
+   {
+    "id": "cruxeval_input_0448",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 224,
+    "think_chars": 677
+   },
+   {
+    "id": "cruxeval_output_0494",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 289,
+    "think_chars": 324
+   },
+   {
+    "id": "cruxeval_input_0494",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 303,
+    "think_chars": 566
+   },
+   {
+    "id": "cruxeval_output_0500",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 387,
+    "think_chars": 665
+   },
+   {
+    "id": "cruxeval_input_0500",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 698,
+    "think_chars": 1422
+   },
+   {
+    "id": "cruxeval_output_0512",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 180,
+    "think_chars": 261
+   },
+   {
+    "id": "cruxeval_input_0512",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 262,
+    "think_chars": 487
+   },
+   {
+    "id": "cruxeval_output_0529",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 406,
+    "think_chars": 545
+   },
+   {
+    "id": "cruxeval_input_0529",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1891
+   },
+   {
+    "id": "cruxeval_output_0557",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 489,
+    "think_chars": 945
+   },
+   {
+    "id": "cruxeval_input_0557",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 662,
+    "think_chars": 1171
+   },
+   {
+    "id": "cruxeval_output_0606",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 201,
+    "think_chars": 304
+   },
+   {
+    "id": "cruxeval_input_0606",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 181,
+    "think_chars": 336
+   },
+   {
+    "id": "cruxeval_output_0632",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1259
+   },
+   {
+    "id": "cruxeval_input_0632",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 586,
+    "think_chars": 1499
+   },
+   {
+    "id": "cruxeval_output_0641",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 148,
+    "think_chars": 416
+   },
+   {
+    "id": "cruxeval_input_0641",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 246,
+    "think_chars": 633
+   },
+   {
+    "id": "cruxeval_output_0663",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 161,
+    "think_chars": 280
+   },
+   {
+    "id": "cruxeval_input_0663",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 277,
+    "think_chars": 756
+   },
+   {
+    "id": "cruxeval_output_0675",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 152,
+    "think_chars": 278
+   },
+   {
+    "id": "cruxeval_input_0675",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 139,
+    "think_chars": 314
+   },
+   {
+    "id": "cruxeval_output_0692",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 205,
+    "think_chars": 408
+   },
+   {
+    "id": "cruxeval_input_0692",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 143,
+    "think_chars": 405
+   },
+   {
+    "id": "cruxeval_output_0703",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 309,
+    "think_chars": 518
+   },
+   {
+    "id": "cruxeval_input_0703",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 468,
+    "think_chars": 1638
+   },
+   {
+    "id": "cruxeval_output_0746",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 161,
+    "think_chars": 365
+   },
+   {
+    "id": "cruxeval_input_0746",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 174,
+    "think_chars": 437
+   },
+   {
+    "id": "cruxeval_output_0766",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 459,
+    "think_chars": 655
+   },
+   {
+    "id": "cruxeval_input_0766",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 626,
+    "think_chars": 1248
+   },
+   {
+    "id": "cruxeval_output_0769",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 262,
+    "think_chars": 375
+   },
+   {
+    "id": "cruxeval_input_0769",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 331,
+    "think_chars": 587
+   },
+   {
+    "id": "cruxeval_output_0779",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 755,
+    "think_chars": 2342
+   },
+   {
+    "id": "cruxeval_input_0779",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 549,
+    "think_chars": 1515
+   }
+  ],
+  "arm2_epyc_v1_terse": [
+   {
+    "id": "cruxeval_output_0026",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 424,
+    "think_chars": 623
+   },
+   {
+    "id": "cruxeval_input_0026",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 538,
+    "think_chars": 1190
+   },
+   {
+    "id": "cruxeval_output_0030",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 275,
+    "think_chars": 584
+   },
+   {
+    "id": "cruxeval_input_0030",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 445,
+    "think_chars": 1231
+   },
+   {
+    "id": "cruxeval_output_0031",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 298,
+    "think_chars": 494
+   },
+   {
+    "id": "cruxeval_input_0031",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 499,
+    "think_chars": 957
+   },
+   {
+    "id": "cruxeval_output_0047",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 238,
+    "think_chars": 332
+   },
+   {
+    "id": "cruxeval_input_0047",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 434,
+    "think_chars": 1220
+   },
+   {
+    "id": "cruxeval_output_0092",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 320,
+    "think_chars": 636
+   },
+   {
+    "id": "cruxeval_input_0092",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 179,
+    "think_chars": 389
+   },
+   {
+    "id": "cruxeval_output_0130",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1463
+   },
+   {
+    "id": "cruxeval_input_0130",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0131",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1964
+   },
+   {
+    "id": "cruxeval_input_0131",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0142",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 126,
+    "think_chars": 340
+   },
+   {
+    "id": "cruxeval_input_0142",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 393,
+    "think_chars": 710
+   },
+   {
+    "id": "cruxeval_output_0148",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0148",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0170",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 184,
+    "think_chars": 273
+   },
+   {
+    "id": "cruxeval_input_0170",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 155,
+    "think_chars": 327
+   },
+   {
+    "id": "cruxeval_output_0219",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 526,
+    "think_chars": 781
+   },
+   {
+    "id": "cruxeval_input_0219",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 741,
+    "think_chars": 1591
+   },
+   {
+    "id": "cruxeval_output_0221",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 262,
+    "think_chars": 341
+   },
+   {
+    "id": "cruxeval_input_0221",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2005
+   },
+   {
+    "id": "cruxeval_output_0229",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1662
+   },
+   {
+    "id": "cruxeval_input_0229",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2293
+   },
+   {
+    "id": "cruxeval_output_0243",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 212,
+    "think_chars": 406
+   },
+   {
+    "id": "cruxeval_input_0243",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 220,
+    "think_chars": 557
+   },
+   {
+    "id": "cruxeval_output_0246",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 359,
+    "think_chars": 575
+   },
+   {
+    "id": "cruxeval_input_0246",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 747,
+    "think_chars": 1768
+   },
+   {
+    "id": "cruxeval_output_0254",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_input_0254",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 2423
+   },
+   {
+    "id": "cruxeval_output_0273",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 631,
+    "think_chars": 1090
+   },
+   {
+    "id": "cruxeval_input_0273",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 587,
+    "think_chars": 1453
+   },
+   {
+    "id": "cruxeval_output_0343",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 422,
+    "think_chars": 595
+   },
+   {
+    "id": "cruxeval_input_0343",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1742
+   },
+   {
+    "id": "cruxeval_output_0379",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 263,
+    "think_chars": 359
+   },
+   {
+    "id": "cruxeval_input_0379",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 298,
+    "think_chars": 677
+   },
+   {
+    "id": "cruxeval_output_0387",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 230,
+    "think_chars": 338
+   },
+   {
+    "id": "cruxeval_input_0387",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 439,
+    "think_chars": 735
+   },
+   {
+    "id": "cruxeval_output_0420",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 129,
+    "think_chars": 318
+   },
+   {
+    "id": "cruxeval_input_0420",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 136,
+    "think_chars": 372
+   },
+   {
+    "id": "cruxeval_output_0425",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 371,
+    "think_chars": 687
+   },
+   {
+    "id": "cruxeval_input_0425",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 520,
+    "think_chars": 976
+   },
+   {
+    "id": "cruxeval_output_0434",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 355,
+    "think_chars": 488
+   },
+   {
+    "id": "cruxeval_input_0434",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0448",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 217,
+    "think_chars": 313
+   },
+   {
+    "id": "cruxeval_input_0448",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 123,
+    "think_chars": 406
+   },
+   {
+    "id": "cruxeval_output_0494",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 283,
+    "think_chars": 321
+   },
+   {
+    "id": "cruxeval_input_0494",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 483,
+    "think_chars": 727
+   },
+   {
+    "id": "cruxeval_output_0500",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 434,
+    "think_chars": 733
+   },
+   {
+    "id": "cruxeval_input_0500",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 743,
+    "think_chars": 1448
+   },
+   {
+    "id": "cruxeval_output_0512",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 162,
+    "think_chars": 167
+   },
+   {
+    "id": "cruxeval_input_0512",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 288,
+    "think_chars": 490
+   },
+   {
+    "id": "cruxeval_output_0529",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 454,
+    "think_chars": 647
+   },
+   {
+    "id": "cruxeval_input_0529",
+    "task_type": "input",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 0
+   },
+   {
+    "id": "cruxeval_output_0557",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 489,
+    "think_chars": 847
+   },
+   {
+    "id": "cruxeval_input_0557",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 733,
+    "think_chars": 1399
+   },
+   {
+    "id": "cruxeval_output_0606",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 185,
+    "think_chars": 208
+   },
+   {
+    "id": "cruxeval_input_0606",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 228,
+    "think_chars": 532
+   },
+   {
+    "id": "cruxeval_output_0632",
+    "task_type": "output",
+    "correct": false,
+    "finish_reason": "length",
+    "tokens": 900,
+    "think_chars": 1435
+   },
+   {
+    "id": "cruxeval_input_0632",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 737,
+    "think_chars": 2192
+   },
+   {
+    "id": "cruxeval_output_0641",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 262,
+    "think_chars": 779
+   },
+   {
+    "id": "cruxeval_input_0641",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 198,
+    "think_chars": 561
+   },
+   {
+    "id": "cruxeval_output_0663",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 154,
+    "think_chars": 277
+   },
+   {
+    "id": "cruxeval_input_0663",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 381,
+    "think_chars": 788
+   },
+   {
+    "id": "cruxeval_output_0675",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 149,
+    "think_chars": 254
+   },
+   {
+    "id": "cruxeval_input_0675",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 157,
+    "think_chars": 366
+   },
+   {
+    "id": "cruxeval_output_0692",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 206,
+    "think_chars": 411
+   },
+   {
+    "id": "cruxeval_input_0692",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 175,
+    "think_chars": 458
+   },
+   {
+    "id": "cruxeval_output_0703",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 311,
+    "think_chars": 499
+   },
+   {
+    "id": "cruxeval_input_0703",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 627,
+    "think_chars": 1127
+   },
+   {
+    "id": "cruxeval_output_0746",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 166,
+    "think_chars": 309
+   },
+   {
+    "id": "cruxeval_input_0746",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 143,
+    "think_chars": 391
+   },
+   {
+    "id": "cruxeval_output_0766",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 405,
+    "think_chars": 550
+   },
+   {
+    "id": "cruxeval_input_0766",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 584,
+    "think_chars": 1105
+   },
+   {
+    "id": "cruxeval_output_0769",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 267,
+    "think_chars": 465
+   },
+   {
+    "id": "cruxeval_input_0769",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 356,
+    "think_chars": 646
+   },
+   {
+    "id": "cruxeval_output_0779",
+    "task_type": "output",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 656,
+    "think_chars": 1204
+   },
+   {
+    "id": "cruxeval_input_0779",
+    "task_type": "input",
+    "correct": true,
+    "finish_reason": "stop",
+    "tokens": 648,
+    "think_chars": 1831
+   }
+  ]
+ }
+}
