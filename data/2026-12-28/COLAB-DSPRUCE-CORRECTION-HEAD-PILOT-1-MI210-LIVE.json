@@ -1,0 +1,277 @@
+{
+  "package": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1",
+  "date_utc": "2026-12-28",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0)",
+  "verdict": "DROP",
+  "branch": "fork/experimental/v14.1-dspruce-hook@d0036383ce97580bb1e95927458b0929f2be2826",
+  "gguf": "dspruce-head-Q8_0.gguf",
+  "gguf_sha256": "429788b0fe641af3b40be2c0b154df38b55c755f33b3fd4262ae01693e307716",
+  "production_drafter": "df2-ft1-w4-scaleup-H-Q8_0.gguf (block_size=16)",
+  "colab_training_drafter": "RadixArk/Qwen4-35B-A3B-Dflash2@162f0a55c9d0 (block_size=8)",
+  "c24_static_gate": "8650/8650 0 violations",
+  "unit_tests": "test-dspruce-hook PASS (4.19e-7 max|diff| vs FP64, zero-correction recovery PASS, 129th-token off-shortlist PASS); test-lever-registry 415 levers PASS",
+  "strict_predeclared_gate": {
+    "status": "LIVE_FAILED",
+    "verdict": "DROP",
+    "error": "Raw target tokens differ from production frontdoor",
+    "arm_a_completed_prompts": 16,
+    "arm_b_failed_prompt_index": 2,
+    "greedy_diffs": [
+      {
+        "arm": "B",
+        "block": 1,
+        "prompt_index": 2,
+        "expected": "a3efdf9a28b217e3523488d1dfa7fbb43716891080f50dc36952f6e94ff27936",
+        "actual": "1aaa977f1cc3c2169be1fda224c22d9032b3278ef7aa1d92b78f6cb4d13c1e94"
+      }
+    ]
+  },
+  "full_16prompt_1x_abba_diagnostic": {
+    "order": "ABBA",
+    "n_prompts": 16,
+    "samples_per_arm": 32,
+    "arms": {
+      "A": {
+        "n_samples": 32,
+        "accepted": 2690,
+        "drafted": 9316,
+        "accept_rate": 0.2887505367110348,
+        "mean_accept_len": 3.435625,
+        "mean_decode_tok_s": 140.2690625,
+        "median_decode_tok_s": 123.56,
+        "mean_prefill_tok_s": 281.2103125
+      },
+      "B": {
+        "n_samples": 32,
+        "accepted": 2616,
+        "drafted": 9820,
+        "accept_rate": 0.2663951120162933,
+        "mean_accept_len": 3.3137499999999998,
+        "mean_decode_tok_s": 130.304375,
+        "median_decode_tok_s": 114.615,
+        "mean_prefill_tok_s": 277.8184375
+      }
+    },
+    "run_means_decode_tok_s": {
+      "A": [
+        139.195,
+        141.343125
+      ],
+      "B": [
+        130.5275,
+        130.08125
+      ]
+    },
+    "paired_decode_ratio": 0.9289601903484598,
+    "paired_decode_delta_pct": -7.103980965154022,
+    "per_prompt_geomean_ratio": 0.9195114851716891,
+    "accept_rate_delta_pp": -2.23554246947415,
+    "mean_accept_len_delta": -0.12187500000000018,
+    "prompts_improved_accept": 3,
+    "prompts_tied_accept": 3,
+    "prompts_regressed_accept": 10,
+    "per_prompt": [
+      {
+        "prompt_index": 0,
+        "a_acc_rate": 0.49,
+        "b_acc_rate": 0.49,
+        "delta_acc_pp": 0.0,
+        "a_mean_len": 4.38,
+        "b_mean_len": 4.38,
+        "a_decode_tok_s": 178.36,
+        "b_decode_tok_s": 166.10000000000002,
+        "ratio": 0.9312626149360844
+      },
+      {
+        "prompt_index": 1,
+        "a_acc_rate": 0.5964912280701754,
+        "b_acc_rate": 0.5964912280701754,
+        "delta_acc_pp": 0.0,
+        "a_mean_len": 5.08,
+        "b_mean_len": 5.08,
+        "a_decode_tok_s": 199.32999999999998,
+        "b_decode_tok_s": 191.26999999999998,
+        "ratio": 0.9595645412130638
+      },
+      {
+        "prompt_index": 2,
+        "a_acc_rate": 0.2563291139240506,
+        "b_acc_rate": 0.2032967032967033,
+        "delta_acc_pp": -5.303241062734731,
+        "a_mean_len": 2.76,
+        "b_mean_len": 2.4,
+        "a_decode_tok_s": 116.83,
+        "b_decode_tok_s": 98.11,
+        "ratio": 0.839767183086536
+      },
+      {
+        "prompt_index": 3,
+        "a_acc_rate": 0.3049645390070922,
+        "b_acc_rate": 0.2604501607717042,
+        "delta_acc_pp": -4.451437823538801,
+        "a_mean_len": 3.1,
+        "b_mean_len": 2.76,
+        "a_decode_tok_s": 130.28,
+        "b_decode_tok_s": 108.55,
+        "ratio": 0.8332054037457783
+      },
+      {
+        "prompt_index": 4,
+        "a_acc_rate": 0.25396825396825395,
+        "b_acc_rate": 0.28378378378378377,
+        "delta_acc_pp": 2.9815529815529818,
+        "a_mean_len": 2.7,
+        "b_mean_len": 2.95,
+        "a_decode_tok_s": 110.27,
+        "b_decode_tok_s": 119.675,
+        "ratio": 1.085290650222182
+      },
+      {
+        "prompt_index": 5,
+        "a_acc_rate": 0.463768115942029,
+        "b_acc_rate": 0.4253393665158371,
+        "delta_acc_pp": -3.84287494261919,
+        "a_mean_len": 4.1,
+        "b_mean_len": 3.85,
+        "a_decode_tok_s": 168.66500000000002,
+        "b_decode_tok_s": 146.165,
+        "ratio": 0.8665994723268015
+      },
+      {
+        "prompt_index": 6,
+        "a_acc_rate": 0.6358024691358025,
+        "b_acc_rate": 0.5771428571428572,
+        "delta_acc_pp": -5.865961199294533,
+        "a_mean_len": 5.29,
+        "b_mean_len": 4.88,
+        "a_decode_tok_s": 220.95,
+        "b_decode_tok_s": 194.265,
+        "ratio": 0.8792260692464359
+      },
+      {
+        "prompt_index": 7,
+        "a_acc_rate": 0.12236286919831224,
+        "b_acc_rate": 0.16461916461916462,
+        "delta_acc_pp": 4.225629542085238,
+        "a_mean_len": 1.84,
+        "b_mean_len": 2.14,
+        "a_decode_tok_s": 78.37,
+        "b_decode_tok_s": 85.1,
+        "ratio": 1.0858746969503634
+      },
+      {
+        "prompt_index": 8,
+        "a_acc_rate": 0.16666666666666666,
+        "b_acc_rate": 0.15625,
+        "delta_acc_pp": -1.0416666666666656,
+        "a_mean_len": 2.14,
+        "b_mean_len": 2.07,
+        "a_decode_tok_s": 88.15,
+        "b_decode_tok_s": 84.245,
+        "ratio": 0.955700510493477
+      },
+      {
+        "prompt_index": 9,
+        "a_acc_rate": 0.7571428571428571,
+        "b_acc_rate": 0.8181818181818182,
+        "delta_acc_pp": 6.103896103896112,
+        "a_mean_len": 6.3,
+        "b_mean_len": 6.68,
+        "a_decode_tok_s": 250.97,
+        "b_decode_tok_s": 259.99,
+        "ratio": 1.035940550663426
+      },
+      {
+        "prompt_index": 10,
+        "a_acc_rate": 0.49238578680203043,
+        "b_acc_rate": 0.49238578680203043,
+        "delta_acc_pp": 0.0,
+        "a_mean_len": 4.34,
+        "b_mean_len": 4.34,
+        "a_decode_tok_s": 169.98,
+        "b_decode_tok_s": 168.635,
+        "ratio": 0.9920873043887516
+      },
+      {
+        "prompt_index": 11,
+        "a_acc_rate": 0.1925133689839572,
+        "b_acc_rate": 0.15058823529411763,
+        "delta_acc_pp": -4.192513368983958,
+        "a_mean_len": 2.31,
+        "b_mean_len": 2.03,
+        "a_decode_tok_s": 97.09,
+        "b_decode_tok_s": 81.94999999999999,
+        "ratio": 0.8440622103203212
+      },
+      {
+        "prompt_index": 12,
+        "a_acc_rate": 0.24012158054711247,
+        "b_acc_rate": 0.1566265060240964,
+        "delta_acc_pp": -8.349507452301609,
+        "a_mean_len": 2.68,
+        "b_mean_len": 2.05,
+        "a_decode_tok_s": 109.515,
+        "b_decode_tok_s": 83.13,
+        "ratio": 0.7590740994384331
+      },
+      {
+        "prompt_index": 13,
+        "a_acc_rate": 0.1277056277056277,
+        "b_acc_rate": 0.11428571428571428,
+        "delta_acc_pp": -1.341991341991343,
+        "a_mean_len": 1.88,
+        "b_mean_len": 1.79,
+        "a_decode_tok_s": 79.445,
+        "b_decode_tok_s": 71.14,
+        "ratio": 0.895462269494619
+      },
+      {
+        "prompt_index": 14,
+        "a_acc_rate": 0.4377880184331797,
+        "b_acc_rate": 0.3865546218487395,
+        "delta_acc_pp": -5.123339658444021,
+        "a_mean_len": 3.97,
+        "b_mean_len": 3.71,
+        "a_decode_tok_s": 158.56,
+        "b_decode_tok_s": 150.325,
+        "ratio": 0.9480638244197779
+      },
+      {
+        "prompt_index": 15,
+        "a_acc_rate": 0.16097560975609757,
+        "b_acc_rate": 0.13274336283185842,
+        "delta_acc_pp": -2.8232246924239144,
+        "a_mean_len": 2.1,
+        "b_mean_len": 1.91,
+        "a_decode_tok_s": 87.53999999999999,
+        "b_decode_tok_s": 76.22,
+        "ratio": 0.8706876856294267
+      }
+    ]
+  },
+  "checklist": [
+    {
+      "check": "export/load/row parity incl. zero-correction recovery",
+      "result": "PASS offline (test-dspruce-hook 4.19e-7, 0.0 zero-corr); FAIL live target-token parity on prompt 2 (spec-batch drift)"
+    },
+    {
+      "check": "held-out mean acceptance length > DFlash2",
+      "result": false,
+      "detail": "3.3137 vs 3.4356 (-0.1219)"
+    },
+    {
+      "check": "acceptance rate >= DFlash2",
+      "result": false,
+      "detail": "26.64% vs 28.88% (-2.24 pp)"
+    },
+    {
+      "check": "tok/s >= +5% outside A/A on MI210",
+      "result": false,
+      "detail": "130.30 vs 140.27 t/s (-7.10%)"
+    },
+    {
+      "check": "DROP at cap or first failed export/parity gate",
+      "result": true
+    }
+  ]
+}
