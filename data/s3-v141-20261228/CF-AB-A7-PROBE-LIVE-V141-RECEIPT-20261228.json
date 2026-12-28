@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-28",
+  "decision": {
+    "reason": "A7 search-call precondition failed",
+    "verdict": "STOP_FUTILITY",
+    "winner": null
+  },
+  "elapsed_s": 80.293986,
+  "endpoint": "http://127.0.0.1:8070/v1/chat/completions",
+  "inline_leaks": [],
+  "kernel_pin": "v14.1@3c53936fc",
+  "log_bytes": 10951,
+  "manifest_sha256": "ef4877a9d1e8d3af857a3ef6bdadafefb4fda5dfe53b362f971d76194c599b05",
+  "metrics": {
+    "bare_search_control": {
+      "combined_accuracy": 9.52381,
+      "counting_accuracy": 33.333333,
+      "exact_recall_accuracy": 5.555556,
+      "mean_tokens_per_question": 326.761905,
+      "n": 21,
+      "token_ratio_vs_summary_only": 1.820642
+    },
+    "forced_first_search": {
+      "combined_accuracy": 33.333333,
+      "counting_accuracy": 33.333333,
+      "exact_recall_accuracy": 33.333333,
+      "mean_tokens_per_question": 399.142857,
+      "n": 21,
+      "token_ratio_vs_summary_only": 2.223932
+    },
+    "full_history": {
+      "combined_accuracy": 85.714286,
+      "counting_accuracy": 0.0,
+      "exact_recall_accuracy": 100.0,
+      "mean_tokens_per_question": 3758.571429,
+      "n": 21,
+      "token_ratio_vs_summary_only": 20.941894
+    },
+    "pointer_only": {
+      "combined_accuracy": 4.761905,
+      "counting_accuracy": 0.0,
+      "exact_recall_accuracy": 5.555556,
+      "mean_tokens_per_question": 189.619048,
+      "n": 21,
+      "token_ratio_vs_summary_only": 1.056514
+    },
+    "summary_only": {
+      "combined_accuracy": 9.52381,
+      "counting_accuracy": 66.666667,
+      "exact_recall_accuracy": 0.0,
+      "mean_tokens_per_question": 179.47619,
+      "n": 21,
+      "token_ratio_vs_summary_only": 1.0
+    },
+    "summary_pointer": {
+      "combined_accuracy": 14.285714,
+      "counting_accuracy": 66.666667,
+      "exact_recall_accuracy": 5.555556,
+      "mean_tokens_per_question": 304.285714,
+      "n": 21,
+      "token_ratio_vs_summary_only": 1.69541
+    }
+  },
+  "n_items": 21,
+  "precondition": {
+    "ok": false,
+    "per_arm": {
+      "bare_search_control": false,
+      "forced_first_search": true,
+      "pointer_only": false,
+      "summary_pointer": false
+    }
+  },
+  "schema": "epyc.cf_ab_a7_probe.v1",
+  "served_model": "Qwen4-35B-A3B-Q4_K_M (+ DFlash2 on GPU[0])",
+  "task_id": "CF-AB-A7-PROBE"
+}
