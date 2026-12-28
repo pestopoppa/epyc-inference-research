@@ -1,0 +1,262 @@
+{
+  "schema": "epyc.build.ch28d_path_independent_repro.v1",
+  "commit": "3c53936fc",
+  "target": "cpu",
+  "sha256sums_exact": true,
+  "sha256sums_diffs": [],
+  "n_bin_files": 41,
+  "ui_cpp_exact": true,
+  "rpath_line": "0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN]",
+  "zero_worktree_path_leaks": true,
+  "leaks": {
+    "bin/llama-server": false,
+    "bin/libggml-cpu.so.0.16.0": false,
+    "bin/libllama.so.0.0.11577": false
+  },
+  "fold_gate_verdict": null,
+  "fold_gate_record": {
+    "base": {
+      "sha256s_path": "/mnt/raid0/llm/tmp/ch28d-out-alpha/SHA256SUMS",
+      "sha256s_sha256": "aa2b1f7fb7c2d8d6f71889c4d71827d47190e1d80317e511cd82ee36e07ac0d0",
+      "store_path": "/mnt/raid0/llm/tmp/ch28d-out-alpha"
+    },
+    "candidate": {
+      "sha256s_path": "/mnt/raid0/llm/tmp/ch28d-out-beta/SHA256SUMS",
+      "sha256s_sha256": "aa2b1f7fb7c2d8d6f71889c4d71827d47190e1d80317e511cd82ee36e07ac0d0",
+      "store_path": "/mnt/raid0/llm/tmp/ch28d-out-beta"
+    },
+    "exceptions": [],
+    "gate_verdict": "PASS",
+    "gate_version": "fold_gate.v4",
+    "libraries": [
+      {
+        "base_soname": "libggml-base.so.0.16.0",
+        "candidate_soname": "libggml-base.so.0.16.0",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libggml-base.so.0.16.0 -> libggml-base.so.0.16.0: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libggml-base.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libggml-cpu.so.0.16.0",
+        "candidate_soname": "libggml-cpu.so.0.16.0",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libggml-cpu.so.0.16.0 -> libggml-cpu.so.0.16.0: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libggml-cpu.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libggml.so.0.16.0",
+        "candidate_soname": "libggml.so.0.16.0",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libggml.so.0.16.0 -> libggml.so.0.16.0: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libggml.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-batched-bench-impl.so",
+        "candidate_soname": "libllama-batched-bench-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-batched-bench-impl.so -> libllama-batched-bench-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-batched-bench-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-bench-impl.so",
+        "candidate_soname": "libllama-bench-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-bench-impl.so -> libllama-bench-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-bench-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-cli-impl.so",
+        "candidate_soname": "libllama-cli-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-cli-impl.so -> libllama-cli-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-cli-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-common.so.0.0.11577",
+        "candidate_soname": "libllama-common.so.0.0.11577",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-common.so.0.0.11577 -> libllama-common.so.0.0.11577: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-common.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-completion-impl.so",
+        "candidate_soname": "libllama-completion-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-completion-impl.so -> libllama-completion-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-completion-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-fit-params-impl.so",
+        "candidate_soname": "libllama-fit-params-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-fit-params-impl.so -> libllama-fit-params-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-fit-params-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-perplexity-impl.so",
+        "candidate_soname": "libllama-perplexity-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-perplexity-impl.so -> libllama-perplexity-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-perplexity-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-quantize-impl.so",
+        "candidate_soname": "libllama-quantize-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-quantize-impl.so -> libllama-quantize-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-quantize-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama-server-impl.so",
+        "candidate_soname": "libllama-server-impl.so",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama-server-impl.so -> libllama-server-impl.so: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama-server-impl.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libllama.so.0.0.11577",
+        "candidate_soname": "libllama.so.0.0.11577",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libllama.so.0.0.11577 -> libllama.so.0.0.11577: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libllama.so",
+        "verdict_class": "SAME"
+      },
+      {
+        "base_soname": "libmtmd.so.0.0.11577",
+        "candidate_soname": "libmtmd.so.0.0.11577",
+        "code_identical": true,
+        "decided_proposition": "Fold gate v4 classified SAME for libmtmd.so.0.0.11577 -> libmtmd.so.0.0.11577: executable code is identical between base store /mnt/raid0/llm/tmp/ch28d-out-alpha and candidate store /mnt/raid0/llm/tmp/ch28d-out-beta.",
+        "differing_sections": [],
+        "record_type": "library",
+        "soname_stem": "libmtmd.so",
+        "verdict_class": "SAME"
+      }
+    ],
+    "recorded_at": "2026-12-28T14:38:00Z",
+    "schema": "epyc.champion_fold_gate.v1",
+    "symlinks": [
+      {
+        "base_target": "libggml-base.so.0",
+        "candidate_target": "libggml-base.so.0",
+        "candidate_target_exists": true,
+        "name": "libggml-base.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libggml-base.so.0.16.0",
+        "candidate_target": "libggml-base.so.0.16.0",
+        "candidate_target_exists": true,
+        "name": "libggml-base.so.0",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libggml-cpu.so.0",
+        "candidate_target": "libggml-cpu.so.0",
+        "candidate_target_exists": true,
+        "name": "libggml-cpu.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libggml-cpu.so.0.16.0",
+        "candidate_target": "libggml-cpu.so.0.16.0",
+        "candidate_target_exists": true,
+        "name": "libggml-cpu.so.0",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libggml.so.0",
+        "candidate_target": "libggml.so.0",
+        "candidate_target_exists": true,
+        "name": "libggml.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libggml.so.0.16.0",
+        "candidate_target": "libggml.so.0.16.0",
+        "candidate_target_exists": true,
+        "name": "libggml.so.0",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libllama-common.so.0",
+        "candidate_target": "libllama-common.so.0",
+        "candidate_target_exists": true,
+        "name": "libllama-common.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libllama-common.so.0.0.11577",
+        "candidate_target": "libllama-common.so.0.0.11577",
+        "candidate_target_exists": true,
+        "name": "libllama-common.so.0",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libllama.so.0",
+        "candidate_target": "libllama.so.0",
+        "candidate_target_exists": true,
+        "name": "libllama.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libllama.so.0.0.11577",
+        "candidate_target": "libllama.so.0.0.11577",
+        "candidate_target_exists": true,
+        "name": "libllama.so.0",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libmtmd.so.0",
+        "candidate_target": "libmtmd.so.0",
+        "candidate_target_exists": true,
+        "name": "libmtmd.so",
+        "verdict_class": "MATCHED"
+      },
+      {
+        "base_target": "libmtmd.so.0.0.11577",
+        "candidate_target": "libmtmd.so.0.0.11577",
+        "candidate_target_exists": true,
+        "name": "libmtmd.so.0",
+        "verdict_class": "MATCHED"
+      }
+    ]
+  }
+}
