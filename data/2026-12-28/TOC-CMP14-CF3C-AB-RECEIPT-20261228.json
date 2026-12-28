@@ -1,0 +1,98 @@
+{
+  "schema": "epyc.toc_cmp14_cf3c_ab.v1",
+  "deploy_sha": "d0134cbe7",
+  "arm_a_baseline": {
+    "n": 6,
+    "passed": 4,
+    "accuracy": 0.666667,
+    "mean_latency_s": 1.700726,
+    "rows": [
+      {
+        "id": "cf1",
+        "ok": true,
+        "elapsed_s": 1.917243,
+        "error": null
+      },
+      {
+        "id": "cf2",
+        "ok": true,
+        "elapsed_s": 1.087177,
+        "error": null
+      },
+      {
+        "id": "cf3",
+        "ok": false,
+        "elapsed_s": 1.290922,
+        "error": null
+      },
+      {
+        "id": "cf4",
+        "ok": true,
+        "elapsed_s": 1.186921,
+        "error": null
+      },
+      {
+        "id": "cf5",
+        "ok": false,
+        "elapsed_s": 3.619736,
+        "error": null
+      },
+      {
+        "id": "cf6",
+        "ok": true,
+        "elapsed_s": 1.102355,
+        "error": null
+      }
+    ]
+  },
+  "arm_b_compaction_shadow": {
+    "n": 6,
+    "passed": 4,
+    "accuracy": 0.666667,
+    "mean_latency_s": 1.729069,
+    "rows": [
+      {
+        "id": "cf1",
+        "ok": true,
+        "elapsed_s": 2.529347,
+        "error": null
+      },
+      {
+        "id": "cf2",
+        "ok": true,
+        "elapsed_s": 1.816223,
+        "error": null
+      },
+      {
+        "id": "cf3",
+        "ok": false,
+        "elapsed_s": 1.066091,
+        "error": null
+      },
+      {
+        "id": "cf4",
+        "ok": true,
+        "elapsed_s": 1.039724,
+        "error": null
+      },
+      {
+        "id": "cf5",
+        "ok": false,
+        "elapsed_s": 2.765908,
+        "error": null
+      },
+      {
+        "id": "cf6",
+        "ok": true,
+        "elapsed_s": 1.157122,
+        "error": null
+      }
+    ]
+  },
+  "delta_accuracy": 0.0,
+  "delta_mean_latency_s": 0.028343,
+  "quality_ge_baseline": true,
+  "auto_reverted_to_baseline": true,
+  "compaction_log_files": [],
+  "verdict": "PASS_BOUNDED_SHADOW"
+}
