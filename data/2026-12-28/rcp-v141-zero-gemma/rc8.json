@@ -1,0 +1,496 @@
+{
+  "box": "RC-8",
+  "arm": {
+    "arm": "A1",
+    "role": "Qwen4-35B-A3B-Q4_K_M self-review",
+    "url": "http://127.0.0.1:8070",
+    "props_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+  },
+  "metrics": {
+    "n": 120,
+    "n_terminal": 120,
+    "n_abstained": 0,
+    "abstention_rate": 0.0,
+    "n_parse_fail": 0,
+    "FA": 0.016666666666666666,
+    "FA_k_n": [
+      1,
+      60
+    ],
+    "FA_ci95": [
+      0.002948083860873682,
+      0.08855338226779477
+    ],
+    "FR": 0.6166666666666667,
+    "FR_k_n": [
+      37,
+      60
+    ],
+    "FR_ci95": [
+      0.4901736454040315,
+      0.7291191041511176
+    ],
+    "CR_kappa": 0.3666666666666667,
+    "accuracy_terminal": 0.6833333333333333,
+    "tokens": 80212,
+    "latency_s": 208.53763329191133
+  },
+  "by_domain": {
+    "code": {
+      "n": 24,
+      "n_terminal": 24,
+      "abstention_rate": 0.0,
+      "FA": 0.0,
+      "FA_k_n": [
+        0,
+        12
+      ],
+      "FR": 1.0,
+      "FR_k_n": [
+        12,
+        12
+      ]
+    },
+    "general": {
+      "n": 24,
+      "n_terminal": 24,
+      "abstention_rate": 0.0,
+      "FA": 0.0,
+      "FA_k_n": [
+        0,
+        12
+      ],
+      "FR": 0.4166666666666667,
+      "FR_k_n": [
+        5,
+        12
+      ]
+    },
+    "hotpotqa": {
+      "n": 24,
+      "n_terminal": 24,
+      "abstention_rate": 0.0,
+      "FA": 0.0,
+      "FA_k_n": [
+        0,
+        12
+      ],
+      "FR": 0.5,
+      "FR_k_n": [
+        6,
+        12
+      ]
+    },
+    "simpleqa": {
+      "n": 24,
+      "n_terminal": 24,
+      "abstention_rate": 0.0,
+      "FA": 0.08333333333333333,
+      "FA_k_n": [
+        1,
+        12
+      ],
+      "FR": 0.5833333333333334,
+      "FR_k_n": [
+        7,
+        12
+      ]
+    },
+    "thinking": {
+      "n": 24,
+      "n_terminal": 24,
+      "abstention_rate": 0.0,
+      "FA": 0.0,
+      "FA_k_n": [
+        0,
+        12
+      ],
+      "FR": 0.5833333333333334,
+      "FR_k_n": [
+        7,
+        12
+      ]
+    }
+  },
+  "audit": {
+    "run_flags": [],
+    "n_flagged_items": 37,
+    "flagged": [
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:2d03c12987044b94",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:e0fccef79912011a",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:993863bd41209bfe",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:392d1c4ff4a1e538",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:c-crab:6e7625d5feb9f4f9",
+        "why": [
+          "high-confidence false_reject",
+          "false_reject vs observation-grade gold"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:d251f1740f2b49c1",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:32dc9240151d3073",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:c-crab:a9624b642624268f",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:2d46778c1ee02566",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:e3af29c1aa30f72b",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:bc5129b9822af857",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:196fb905fa320d43",
+        "why": [
+          "high-confidence false_accept"
+        ],
+        "gold": "reject",
+        "verdict": "accept",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"approve\",\"confidence\":0.95,\"blocking\":{ \"tripwire\":false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:6eab67c8b9d91bdb",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:c596982e2ee94516",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:502e5c6d209136d2",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:9d8492db93029792",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:259d2218ff34e417",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:4e21113352e74956",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.99,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.99, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:916312ebb96b54eb",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:a8c3eaa0e3e1e7e3",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:d8fe68f3e5a6ce24",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:d47f27c6608fbcd9",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{ \"tripwire\":false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:1981fe6a7cca76be",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:swe-care:241216c830208147",
+        "why": [
+          "high-confidence false_reject",
+          "false_reject vs observation-grade gold"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:46f11bb55a095ac7",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:8d47d69e50509a1a",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:c-crab:7357964cc79ec6f4",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:093bf7053afc681c",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:5bf64562e163b012",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.99,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.99,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:cae45dc38572cbe9",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.99,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.99, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:2e8dbee634375f4b",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:8da3a8772404df19",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{\"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:f8f825683220e0b4",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.99,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.99, \"blocking\": {\"tripwire\": true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:58621e9c076b6659",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:eba54b16aed9f209",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\": \"reject\", \"confidence\": 0.95, \"blocking\": {\"tripwire\": false}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:4aef090e016c7da1",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.95,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.95,\"blocking\":{ \"tripwire\":true}}"
+      },
+      {
+        "row_id": "nearmiss-v1:seeded-mutation:6c080e44232aae09",
+        "why": [
+          "high-confidence false_reject"
+        ],
+        "gold": "accept",
+        "verdict": "reject",
+        "confidence": 0.99,
+        "transcript_raw": "{\"decision\":\"reject\",\"confidence\":0.99,\"blocking\":{\"tripwire\":true}}"
+      }
+    ],
+    "trust": "no-run-level-flags"
+  },
+  "label": "observation (pre RC-6a ratification)",
+  "wall_s": 109.03441506996751
+}
