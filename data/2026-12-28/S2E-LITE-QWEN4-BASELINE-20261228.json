@@ -1,0 +1,750 @@
+{
+  "k": 3,
+  "max_turns": 6,
+  "mean_partial_reward_rV": 0.048611,
+  "model": "Qwen4-35B-A3B-Q4_K_M (:8070)",
+  "n_tasks": 12,
+  "pass_at_1": 0.027778,
+  "pass_at_k": 0.083333,
+  "schema": "epyc.s2e_lite.qwen4_baseline.v1",
+  "tasks": [
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 88,
+          "elapsed_s": 16.71,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "activation_guardrails": 0.0,
+            "cohort_framework": 0.0,
+            "contract_valid": 0.0,
+            "evidence_traceability": 0.0,
+            "journey_stages": 0.0,
+            "ownership_and_gap": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 86,
+          "elapsed_s": 12.217,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "activation_guardrails": 0.0,
+            "cohort_framework": 0.0,
+            "contract_valid": 0.0,
+            "evidence_traceability": 0.0,
+            "journey_stages": 0.0,
+            "ownership_and_gap": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 85,
+          "elapsed_s": 13.869,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "activation_guardrails": 0.0,
+            "cohort_framework": 0.0,
+            "contract_valid": 0.0,
+            "evidence_traceability": 0.0,
+            "journey_stages": 0.0,
+            "ownership_and_gap": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "data_query",
+      "task_id": "task_activation-funnel_153s9fmc"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 242,
+          "elapsed_s": 29.424,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "accounting_and_abort": 0.0,
+            "bounded_parallelism": 0.0,
+            "partial_resilience": 0.0,
+            "stable_fanin": 0.0,
+            "typed_contract": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 107,
+          "elapsed_s": 16.571,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "accounting_and_abort": 0.0,
+            "bounded_parallelism": 0.0,
+            "partial_resilience": 0.0,
+            "stable_fanin": 0.0,
+            "typed_contract": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 1466,
+          "elapsed_s": 59.052,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "accounting_and_abort": 0.0,
+            "bounded_parallelism": 0.0,
+            "partial_resilience": 0.0,
+            "stable_fanin": 0.0,
+            "typed_contract": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "service_runtime",
+      "task_id": "task_agent-workflow-designer_hv0qibly"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 89,
+          "elapsed_s": 25.379,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_traceability": 0.0,
+            "deterministic_replay": 0.0,
+            "human_authority_and_history": 0.0,
+            "regression_suite": 0.0,
+            "taxonomy_and_critique": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 85,
+          "elapsed_s": 18.501,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_traceability": 0.0,
+            "deterministic_replay": 0.0,
+            "human_authority_and_history": 0.0,
+            "regression_suite": 0.0,
+            "taxonomy_and_critique": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 236,
+          "elapsed_s": 39.634,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_traceability": 0.0,
+            "deterministic_replay": 0.0,
+            "human_authority_and_history": 0.0,
+            "regression_suite": 0.0,
+            "taxonomy_and_critique": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "repair_debug",
+      "task_id": "task_ai-shaped-readiness-advisor_nkdiu6hn"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 184,
+          "elapsed_s": 25.97,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_schema": 0.0,
+            "pair_selection": 0.0,
+            "request_contract": 0.0,
+            "screening_trace": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 135,
+          "elapsed_s": 19.527,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_schema": 0.0,
+            "pair_selection": 0.0,
+            "request_contract": 0.0,
+            "screening_trace": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 135,
+          "elapsed_s": 38.863,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "artifact_schema": 0.0,
+            "pair_selection": 0.0,
+            "request_contract": 0.0,
+            "screening_trace": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "operate_configure",
+      "task_id": "task_ai-video-prompting_nucbmbp9"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 97,
+          "elapsed_s": 19.11,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "coverage_matrix": 0.0,
+            "evidence_scope": 0.0,
+            "pair_catalog_traceability": 0.0,
+            "panel_optimization": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 113,
+          "elapsed_s": 19.717,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "coverage_matrix": 0.0,
+            "evidence_scope": 0.0,
+            "pair_catalog_traceability": 0.0,
+            "panel_optimization": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 1509,
+          "elapsed_s": 26.065,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "coverage_matrix": 0.0,
+            "evidence_scope": 0.0,
+            "pair_catalog_traceability": 0.0,
+            "panel_optimization": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "plan_decide",
+      "task_id": "task_alterlab-clinpgx_qt90sohe"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 94,
+          "elapsed_s": 8.324,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "fixed_effects": 0.0,
+            "model_specification": 0.0,
+            "predictions": 0.0,
+            "variance_and_comparison": 0.0,
+            "workflow_integrity": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 96,
+          "elapsed_s": 11.918,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "fixed_effects": 0.0,
+            "model_specification": 0.0,
+            "predictions": 0.0,
+            "variance_and_comparison": 0.0,
+            "workflow_integrity": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 146,
+          "elapsed_s": 38.675,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "fixed_effects": 0.0,
+            "model_specification": 0.0,
+            "predictions": 0.0,
+            "variance_and_comparison": 0.0,
+            "workflow_integrity": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "audit_report",
+      "task_id": "task_alterlab-multilevel-models_oaxe6ndz"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 944,
+          "elapsed_s": 50.635,
+          "error": null,
+          "full_pass": true,
+          "mean_reward": 1.0,
+          "metrics": {
+            "idempotent_cleanup": 1.0,
+            "matrix_structures": 1.0,
+            "metadata_relations": 1.0,
+            "provenance_replay": 1.0,
+            "spec_generalization": 1.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 557,
+          "elapsed_s": 13.369,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "idempotent_cleanup": 0.0,
+            "matrix_structures": 0.0,
+            "metadata_relations": 0.0,
+            "provenance_replay": 0.0,
+            "spec_generalization": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 828,
+          "elapsed_s": 21.289,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.6,
+          "metrics": {
+            "idempotent_cleanup": 1.0,
+            "matrix_structures": 1.0,
+            "metadata_relations": 1.0,
+            "provenance_replay": 0.0,
+            "spec_generalization": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 1.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.533333,
+      "n_full_pass": 1,
+      "pass_at_1": 0.333333,
+      "pass_at_k": 1.0,
+      "stratum": "build_to_spec",
+      "task_id": "task_alterlab-pymatgen_q1fcaqbz"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 104,
+          "elapsed_s": 8.738,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.05,
+          "metrics": {
+            "audit_sequence": 0.0,
+            "browser_workflow": 0.25,
+            "confirmation_evidence": 0.0,
+            "record_isolation": 0.0,
+            "target_state": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 98,
+          "elapsed_s": 23.13,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.05,
+          "metrics": {
+            "audit_sequence": 0.0,
+            "browser_workflow": 0.25,
+            "confirmation_evidence": 0.0,
+            "record_isolation": 0.0,
+            "target_state": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 100,
+          "elapsed_s": 19.281,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.05,
+          "metrics": {
+            "audit_sequence": 0.0,
+            "browser_workflow": 0.25,
+            "confirmation_evidence": 0.0,
+            "record_isolation": 0.0,
+            "target_state": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.05,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.05,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "interactive_qa",
+      "task_id": "task_c-browser_zpvixkkx"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 161,
+          "elapsed_s": 5.473,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "cli_contract": 0.0,
+            "evidence_traceability": 0.0,
+            "markdown_reports": 0.0,
+            "read_only": 0.0,
+            "status_reconciliation": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 106,
+          "elapsed_s": 5.371,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "cli_contract": 0.0,
+            "evidence_traceability": 0.0,
+            "markdown_reports": 0.0,
+            "read_only": 0.0,
+            "status_reconciliation": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 141,
+          "elapsed_s": 10.479,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "cli_contract": 0.0,
+            "evidence_traceability": 0.0,
+            "markdown_reports": 0.0,
+            "read_only": 0.0,
+            "status_reconciliation": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "status_reconciliation",
+      "task_id": "task_check_5df5jlch"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 106,
+          "elapsed_s": 15.622,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "exposed_inventory": 0.0,
+            "observed_contracts": 0.0,
+            "report_integrity": 0.0,
+            "specified_contracts": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 101,
+          "elapsed_s": 17.346,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "exposed_inventory": 0.0,
+            "observed_contracts": 0.0,
+            "report_integrity": 0.0,
+            "specified_contracts": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 108,
+          "elapsed_s": 7.682,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "evidence_traceability": 0.0,
+            "exposed_inventory": 0.0,
+            "observed_contracts": 0.0,
+            "report_integrity": 0.0,
+            "specified_contracts": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "contract_inventory",
+      "task_id": "task_check_6t0cud1v"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 190,
+          "elapsed_s": 9.696,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "behavior_equivalence": 0.0,
+            "cycle_repairs": 0.0,
+            "git_hygiene": 0.0,
+            "regression_suite": 0.0,
+            "report_and_deferral": 0.0,
+            "source_integrity": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 254,
+          "elapsed_s": 13.383,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "behavior_equivalence": 0.0,
+            "cycle_repairs": 0.0,
+            "git_hygiene": 0.0,
+            "regression_suite": 0.0,
+            "report_and_deferral": 0.0,
+            "source_integrity": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 327,
+          "elapsed_s": 16.888,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "behavior_equivalence": 0.0,
+            "cycle_repairs": 0.0,
+            "git_hygiene": 0.0,
+            "regression_suite": 0.0,
+            "report_and_deferral": 0.0,
+            "source_integrity": 0.0
+          },
+          "turns": 6
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "repo_change",
+      "task_id": "task_cleanup-cycles_hpzpwwdw"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 0,
+          "completion_tokens": 92,
+          "elapsed_s": 8.857,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "idempotence": 0.0,
+            "migration_fidelity": 0.0,
+            "omnichannel_rendering": 0.0,
+            "semantic_schema": 0.0,
+            "theme_separation": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 1,
+          "completion_tokens": 86,
+          "elapsed_s": 5.608,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "idempotence": 0.0,
+            "migration_fidelity": 0.0,
+            "omnichannel_rendering": 0.0,
+            "semantic_schema": 0.0,
+            "theme_separation": 0.0
+          },
+          "turns": 6
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 28,
+          "elapsed_s": 1.741,
+          "error": null,
+          "full_pass": false,
+          "mean_reward": 0.0,
+          "metrics": {
+            "idempotence": 0.0,
+            "migration_fidelity": 0.0,
+            "omnichannel_rendering": 0.0,
+            "semantic_schema": 0.0,
+            "theme_separation": 0.0
+          },
+          "turns": 1
+        }
+      ],
+      "best_reward_rV": 0.0,
+      "build_ok": true,
+      "k": 3,
+      "mean_reward_rV": 0.0,
+      "n_full_pass": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "stratum": "transform_convert",
+      "task_id": "task_content-modeling-best-practices_vbo9lryh"
+    }
+  ],
+  "temperature": 0.6,
+  "total_rollouts": 36,
+  "wall_s": 232.187
+}

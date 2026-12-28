@@ -1,0 +1,1442 @@
+{
+  "build_ok": 50,
+  "cpuset": "48-95",
+  "dataset": "skill2env/skill2env-lite",
+  "expected_strata": {
+    "audit_report": 7,
+    "author_tests": 1,
+    "author_to_constraints": 1,
+    "build_to_spec": 6,
+    "contract_inventory": 1,
+    "creative_build": 1,
+    "data_query": 5,
+    "edit_preserve": 1,
+    "harden_secure": 1,
+    "interactive_qa": 1,
+    "investigate_synthesize": 1,
+    "operate_configure": 5,
+    "optimize_metric": 1,
+    "plan_decide": 2,
+    "repair_debug": 8,
+    "repo_change": 2,
+    "service_runtime": 2,
+    "status_reconciliation": 1,
+    "system_build_repair": 1,
+    "tool_driven_diagnostics": 1,
+    "transform_convert": 1
+  },
+  "m1_parity_floor": 47,
+  "m1_parity_gate_pass": true,
+  "nop_0_0_pass": 50,
+  "oracle_1_0_pass": 50,
+  "parity_pass": 50,
+  "sample_size": 50,
+  "schema": "epyc.s2e_lite.oracle_nop_replay.v1",
+  "strata_count": 21,
+  "tasks": [
+    {
+      "build_ok": true,
+      "build_s": 0.313,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "activation_guardrails": 0.0,
+        "cohort_framework": 0.0,
+        "contract_valid": 0.0,
+        "evidence_traceability": 0.0,
+        "journey_stages": 0.0,
+        "ownership_and_gap": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.226,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "activation_guardrails": 1.0,
+        "cohort_framework": 1.0,
+        "contract_valid": 1.0,
+        "evidence_traceability": 1.0,
+        "journey_stages": 1.0,
+        "ownership_and_gap": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.483,
+      "parity_pass": true,
+      "stratum": "data_query",
+      "task_id": "task_activation-funnel_153s9fmc"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.458,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "accounting_and_abort": 0.0,
+        "bounded_parallelism": 0.0,
+        "partial_resilience": 0.0,
+        "stable_fanin": 0.0,
+        "typed_contract": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 2.273,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "accounting_and_abort": 1.0,
+        "bounded_parallelism": 1.0,
+        "partial_resilience": 1.0,
+        "stable_fanin": 1.0,
+        "typed_contract": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 4.12,
+      "parity_pass": true,
+      "stratum": "service_runtime",
+      "task_id": "task_agent-workflow-designer_hv0qibly"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.265,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "cross_file_invariants": 0.0,
+        "differential_replay": 0.0,
+        "evidence_traceability": 0.0,
+        "main_burndown": 0.0,
+        "main_metrics": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.378,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "cross_file_invariants": 1.0,
+        "differential_replay": 1.0,
+        "evidence_traceability": 1.0,
+        "main_burndown": 1.0,
+        "main_metrics": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.583,
+      "parity_pass": true,
+      "stratum": "data_query",
+      "task_id": "task_agile-product-owner_sh84z1wy"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.29,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_traceability": 0.0,
+        "deterministic_replay": 0.0,
+        "human_authority_and_history": 0.0,
+        "regression_suite": 0.0,
+        "taxonomy_and_critique": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 1.103,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_traceability": 1.0,
+        "deterministic_replay": 1.0,
+        "human_authority_and_history": 1.0,
+        "regression_suite": 1.0,
+        "taxonomy_and_critique": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 2.119,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_ai-shaped-readiness-advisor_nkdiu6hn"
+    },
+    {
+      "build_ok": true,
+      "build_s": 11.509,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_schema": 0.0,
+        "pair_selection": 0.0,
+        "request_contract": 0.0,
+        "screening_trace": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.292,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_schema": 1.0,
+        "pair_selection": 1.0,
+        "request_contract": 1.0,
+        "screening_trace": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.534,
+      "parity_pass": true,
+      "stratum": "operate_configure",
+      "task_id": "task_ai-video-prompting_nucbmbp9"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.526,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "alternative_routing": 0.0,
+        "audit_records": 0.0,
+        "batch_contract": 0.0,
+        "chai_boundaries": 0.0,
+        "safe_clarification": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.345,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "alternative_routing": 1.0,
+        "audit_records": 1.0,
+        "batch_contract": 1.0,
+        "chai_boundaries": 1.0,
+        "safe_clarification": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.475,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_alterlab-chai_pvckwlwa"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.332,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "coverage_matrix": 0.0,
+        "evidence_scope": 0.0,
+        "pair_catalog_traceability": 0.0,
+        "panel_optimization": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.531,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "coverage_matrix": 1.0,
+        "evidence_scope": 1.0,
+        "pair_catalog_traceability": 1.0,
+        "panel_optimization": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.777,
+      "parity_pass": true,
+      "stratum": "plan_decide",
+      "task_id": "task_alterlab-clinpgx_qt90sohe"
+    },
+    {
+      "build_ok": true,
+      "build_s": 87.476,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "evidence_traceability": 0.0,
+        "fixed_effects": 0.0,
+        "model_specification": 0.0,
+        "predictions": 0.0,
+        "variance_and_comparison": 0.0,
+        "workflow_integrity": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 1.985,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "evidence_traceability": 1.0,
+        "fixed_effects": 1.0,
+        "model_specification": 1.0,
+        "predictions": 1.0,
+        "variance_and_comparison": 1.0,
+        "workflow_integrity": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 5.112,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_alterlab-multilevel-models_oaxe6ndz"
+    },
+    {
+      "build_ok": true,
+      "build_s": 105.43,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "idempotent_cleanup": 0.0,
+        "matrix_structures": 0.0,
+        "metadata_relations": 0.0,
+        "provenance_replay": 0.0,
+        "spec_generalization": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 4.228,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "idempotent_cleanup": 1.0,
+        "matrix_structures": 1.0,
+        "metadata_relations": 1.0,
+        "provenance_replay": 1.0,
+        "spec_generalization": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 7.784,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_alterlab-pymatgen_q1fcaqbz"
+    },
+    {
+      "build_ok": true,
+      "build_s": 26.3,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "bam_delivery": 0.0,
+        "boundary_and_flag_cases": 0.0,
+        "manifest_accuracy": 0.0,
+        "record_fidelity": 0.0,
+        "selection_semantics": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.573,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "bam_delivery": 1.0,
+        "boundary_and_flag_cases": 1.0,
+        "manifest_accuracy": 1.0,
+        "record_fidelity": 1.0,
+        "selection_semantics": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.681,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_alterlab-pysam_2rkgr5b4"
+    },
+    {
+      "build_ok": true,
+      "build_s": 125.846,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifacts_and_convergence": 0.0,
+        "closed_system_control": 0.0,
+        "open_system_dynamics": 0.0,
+        "regression_suite": 0.0,
+        "solver_model_contract": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 6.307,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifacts_and_convergence": 1.0,
+        "closed_system_control": 1.0,
+        "open_system_dynamics": 1.0,
+        "regression_suite": 1.0,
+        "solver_model_contract": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 6.483,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_alterlab-qutip_0ukmfbpo"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.485,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "pipeline_equivalence": 0.0,
+        "placement_quality": 0.0,
+        "research_signals": 0.0,
+        "strategy_equivalence": 0.0,
+        "traceability_filters": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.239,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "pipeline_equivalence": 1.0,
+        "placement_quality": 1.0,
+        "research_signals": 1.0,
+        "strategy_equivalence": 1.0,
+        "traceability_filters": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.469,
+      "parity_pass": true,
+      "stratum": "data_query",
+      "task_id": "task_app-store-optimization_a2kmtb2l"
+    },
+    {
+      "build_ok": true,
+      "build_s": 2.01,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "cms_language_map": 0.0,
+        "html_hreflang": 0.0,
+        "input_validation": 0.0,
+        "reusable_deterministic_cli": 0.0,
+        "sitemap_alternates": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.656,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "cms_language_map": 1.0,
+        "html_hreflang": 1.0,
+        "input_validation": 1.0,
+        "reusable_deterministic_cli": 1.0,
+        "sitemap_alternates": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.863,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_blog-multilingual_y6haejlo"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.308,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "analytics": 0.0,
+        "metamorphic_invariants": 0.0,
+        "pipeline_runs": 0.0,
+        "rebalance_validity": 0.0,
+        "reconciliation": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.228,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "analytics": 1.0,
+        "metamorphic_invariants": 1.0,
+        "pipeline_runs": 1.0,
+        "rebalance_validity": 1.0,
+        "reconciliation": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.597,
+      "parity_pass": true,
+      "stratum": "operate_configure",
+      "task_id": "task_business-investment-advisor_7dyt3zf5"
+    },
+    {
+      "build_ok": true,
+      "build_s": 242.311,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "audit_sequence": 0.0,
+        "browser_workflow": 0.0,
+        "confirmation_evidence": 0.0,
+        "record_isolation": 0.0,
+        "target_state": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.218,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "audit_sequence": 1.0,
+        "browser_workflow": 1.0,
+        "confirmation_evidence": 1.0,
+        "record_isolation": 1.0,
+        "target_state": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 3.294,
+      "parity_pass": true,
+      "stratum": "interactive_qa",
+      "task_id": "task_c-browser_zpvixkkx"
+    },
+    {
+      "build_ok": true,
+      "build_s": 59.773,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifacts_valid": 0.0,
+        "cohort_selection": 0.0,
+        "dataset_accounting": 0.0,
+        "feature_panel": 0.0,
+        "raw_counts": 0.0,
+        "workflow_discipline": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 2.708,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifacts_valid": 1.0,
+        "cohort_selection": 1.0,
+        "dataset_accounting": 1.0,
+        "feature_panel": 1.0,
+        "raw_counts": 1.0,
+        "workflow_discipline": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 3.525,
+      "parity_pass": true,
+      "stratum": "data_query",
+      "task_id": "task_cellxgene-census_hlsdqw4c"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.289,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "export_metadata": 0.0,
+        "filter_integrity": 0.0,
+        "ordered_selection": 0.0,
+        "record_schema": 0.0,
+        "response_fidelity": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.205,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "export_metadata": 1.0,
+        "filter_integrity": 1.0,
+        "ordered_selection": 1.0,
+        "record_schema": 1.0,
+        "response_fidelity": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.317,
+      "parity_pass": true,
+      "stratum": "operate_configure",
+      "task_id": "task_charles-proxy-extract_uw9l1idc"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.349,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "cli_contract": 0.0,
+        "evidence_traceability": 0.0,
+        "markdown_reports": 0.0,
+        "read_only": 0.0,
+        "status_reconciliation": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.318,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "cli_contract": 1.0,
+        "evidence_traceability": 1.0,
+        "markdown_reports": 1.0,
+        "read_only": 1.0,
+        "status_reconciliation": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.985,
+      "parity_pass": true,
+      "stratum": "status_reconciliation",
+      "task_id": "task_check_5df5jlch"
+    },
+    {
+      "build_ok": true,
+      "build_s": 6.079,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "evidence_traceability": 0.0,
+        "exposed_inventory": 0.0,
+        "observed_contracts": 0.0,
+        "report_integrity": 0.0,
+        "specified_contracts": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.197,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "evidence_traceability": 1.0,
+        "exposed_inventory": 1.0,
+        "observed_contracts": 1.0,
+        "report_integrity": 1.0,
+        "specified_contracts": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.287,
+      "parity_pass": true,
+      "stratum": "contract_inventory",
+      "task_id": "task_check_6t0cud1v"
+    },
+    {
+      "build_ok": true,
+      "build_s": 103.262,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "behavior_equivalence": 0.0,
+        "cycle_repairs": 0.0,
+        "git_hygiene": 0.0,
+        "regression_suite": 0.0,
+        "report_and_deferral": 0.0,
+        "source_integrity": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 4.38,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "behavior_equivalence": 1.0,
+        "cycle_repairs": 1.0,
+        "git_hygiene": 1.0,
+        "regression_suite": 1.0,
+        "report_and_deferral": 1.0,
+        "source_integrity": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 7.399,
+      "parity_pass": true,
+      "stratum": "repo_change",
+      "task_id": "task_cleanup-cycles_hpzpwwdw"
+    },
+    {
+      "build_ok": true,
+      "build_s": 24.302,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "idempotence": 0.0,
+        "migration_fidelity": 0.0,
+        "omnichannel_rendering": 0.0,
+        "semantic_schema": 0.0,
+        "theme_separation": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.798,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "idempotence": 1.0,
+        "migration_fidelity": 1.0,
+        "omnichannel_rendering": 1.0,
+        "semantic_schema": 1.0,
+        "theme_separation": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 1.347,
+      "parity_pass": true,
+      "stratum": "transform_convert",
+      "task_id": "task_content-modeling-best-practices_vbo9lryh"
+    },
+    {
+      "build_ok": true,
+      "build_s": 9.722,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_integrity": 0.0,
+        "clarifications_scope": 0.0,
+        "classification_inventory": 0.0,
+        "issue_audit": 0.0,
+        "matrices_constraints": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.205,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_integrity": 1.0,
+        "clarifications_scope": 1.0,
+        "classification_inventory": 1.0,
+        "issue_audit": 1.0,
+        "matrices_constraints": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.3,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_cuopt-routing-formulation_6hrh8f4s"
+    },
+    {
+      "build_ok": true,
+      "build_s": 7.014,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "asset_behavior": 0.0,
+        "evolution_integration": 0.0,
+        "metamorphic_contract": 0.0,
+        "repository_ci_and_regressions": 0.0,
+        "validation_contract": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.268,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "asset_behavior": 1.0,
+        "evolution_integration": 1.0,
+        "metamorphic_contract": 1.0,
+        "repository_ci_and_regressions": 1.0,
+        "validation_contract": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 1.28,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_cuopt-skill-evolution_k2d95nt3"
+    },
+    {
+      "build_ok": true,
+      "build_s": 79.527,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "constraints_behavior": 0.0,
+        "data_and_queries": 0.0,
+        "evidence_traceability": 0.0,
+        "representations": 0.0,
+        "schema_structure": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 2.563,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "constraints_behavior": 1.0,
+        "data_and_queries": 1.0,
+        "evidence_traceability": 1.0,
+        "representations": 1.0,
+        "schema_structure": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 3.788,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_database-designer_203v7ala"
+    },
+    {
+      "build_ok": true,
+      "build_s": 9.001,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "competing_causes": 0.0,
+        "diagnosis_core": 0.0,
+        "evidence_traceability": 0.0,
+        "retry_manifest": 0.0,
+        "scheduler_simulation": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.239,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "competing_causes": 1.0,
+        "diagnosis_core": 1.0,
+        "evidence_traceability": 1.0,
+        "retry_manifest": 1.0,
+        "scheduler_simulation": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.748,
+      "parity_pass": true,
+      "stratum": "operate_configure",
+      "task_id": "task_debug-pipeline_d3a2c4ip"
+    },
+    {
+      "build_ok": true,
+      "build_s": 15.318,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "crazy8s_render": 0.0,
+        "evidence_grounding": 0.0,
+        "idea_divergence": 0.0,
+        "solution_storyboards": 0.0,
+        "traceability_integrity": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.237,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "crazy8s_render": 1.0,
+        "evidence_grounding": 1.0,
+        "idea_divergence": 1.0,
+        "solution_storyboards": 1.0,
+        "traceability_integrity": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.644,
+      "parity_pass": true,
+      "stratum": "author_to_constraints",
+      "task_id": "task_design-sprint_vzr65424"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.412,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "evidence_traceability": 0.0,
+        "parameter_reconciliation": 0.0,
+        "preservation_guards": 0.0,
+        "surface_reconciliation": 0.0,
+        "validator_clean": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.511,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "evidence_traceability": 1.0,
+        "parameter_reconciliation": 1.0,
+        "preservation_guards": 1.0,
+        "surface_reconciliation": 1.0,
+        "validator_clean": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.653,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_doc-drift-detector_vqnekueg"
+    },
+    {
+      "build_ok": true,
+      "build_s": 82.557,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_hardening": 0.0,
+        "context_hygiene": 0.0,
+        "offline_pipeline": 0.0,
+        "runtime_contract": 0.0,
+        "stage_graph": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.175,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_hardening": 1.0,
+        "context_hygiene": 1.0,
+        "offline_pipeline": 1.0,
+        "runtime_contract": 1.0,
+        "stage_graph": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 7.84,
+      "parity_pass": true,
+      "stratum": "system_build_repair",
+      "task_id": "task_docker-development_fvq87fb4"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.447,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_protocol": 0.0,
+        "atlas_handoff": 0.0,
+        "frontend_discovery": 0.0,
+        "negative_classification": 0.0,
+        "positive_recovery": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 4.363,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_protocol": 1.0,
+        "atlas_handoff": 1.0,
+        "frontend_discovery": 1.0,
+        "negative_classification": 1.0,
+        "positive_recovery": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 5.313,
+      "parity_pass": true,
+      "stratum": "operate_configure",
+      "task_id": "task_dynamo-router-starter_j2uuvzxm"
+    },
+    {
+      "build_ok": true,
+      "build_s": 9.463,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "adversarial_recipient_traces": 0.0,
+        "audit_alignment": 0.0,
+        "journey_architecture": 0.0,
+        "lifecycle_safety": 0.0,
+        "public_recipient_traces": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.219,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "adversarial_recipient_traces": 1.0,
+        "audit_alignment": 1.0,
+        "journey_architecture": 1.0,
+        "lifecycle_safety": 1.0,
+        "public_recipient_traces": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.285,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_email-sequence_8e6m3u6g"
+    },
+    {
+      "build_ok": true,
+      "build_s": 248.679,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "editorial_system": 0.0,
+        "motion_and_input": 0.0,
+        "navigation_and_details": 0.0,
+        "offline_asset_quality": 0.0,
+        "responsive_composition": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 14.183,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "editorial_system": 1.0,
+        "motion_and_input": 1.0,
+        "navigation_and_details": 1.0,
+        "offline_asset_quality": 1.0,
+        "responsive_composition": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 18.461,
+      "parity_pass": true,
+      "stratum": "creative_build",
+      "task_id": "task_frontend-design_7a46tovv"
+    },
+    {
+      "build_ok": true,
+      "build_s": 7.527,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "behavior_and_isolation": 0.0,
+        "registry_and_graph": 0.0,
+        "status_extension_corpus": 0.0,
+        "system_boundaries": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.327,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "behavior_and_isolation": 1.0,
+        "registry_and_graph": 1.0,
+        "status_extension_corpus": 1.0,
+        "system_boundaries": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.531,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_game-technical-director_ryuus6pm"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.843,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "analytics_processors": 0.0,
+        "assessment_accuracy": 0.0,
+        "identifier_controls": 0.0,
+        "rights_retention": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 3.871,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "analytics_processors": 1.0,
+        "assessment_accuracy": 1.0,
+        "identifier_controls": 1.0,
+        "rights_retention": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 3.689,
+      "parity_pass": true,
+      "stratum": "harden_secure",
+      "task_id": "task_gdpr-dsgvo-expert_d5xx4v1b"
+    },
+    {
+      "build_ok": true,
+      "build_s": 38.645,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "adversarial_behavior": 0.0,
+        "configuration_audit": 0.0,
+        "git_state_classification": 0.0,
+        "protocol_and_schema": 0.0,
+        "traceability_and_privacy": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.315,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "adversarial_behavior": 1.0,
+        "configuration_audit": 1.0,
+        "git_state_classification": 1.0,
+        "protocol_and_schema": 1.0,
+        "traceability_and_privacy": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.662,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_git-worktree-manager_5wpwrdyk"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.341,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "config_contract": 0.0,
+        "cost_efficiency": 0.0,
+        "hidden_resilience": 0.0,
+        "recorded_trace_slo": 0.0,
+        "result_evidence": 0.0,
+        "safe_scaling": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.26,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "config_contract": 1.0,
+        "cost_efficiency": 1.0,
+        "hidden_resilience": 1.0,
+        "recorded_trace_slo": 1.0,
+        "result_evidence": 1.0,
+        "safe_scaling": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.316,
+      "parity_pass": true,
+      "stratum": "optimize_metric",
+      "task_id": "task_gke-cost_o3h7lxzq"
+    },
+    {
+      "build_ok": true,
+      "build_s": 4.55,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "cross_tenant_isolation": 0.0,
+        "dns_egress_hardening": 0.0,
+        "policy_safety": 0.0,
+        "required_connectivity": 0.0,
+        "tenant_default_deny": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.188,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "cross_tenant_isolation": 1.0,
+        "dns_egress_hardening": 1.0,
+        "policy_safety": 1.0,
+        "required_connectivity": 1.0,
+        "tenant_default_deny": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.243,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_gke-multitenancy_2u33xe4g"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.305,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "gcloud_protocol": 0.0,
+        "operation_corpus": 0.0,
+        "policy_reasoning": 0.0,
+        "policy_state": 0.0,
+        "resilience_readiness": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.424,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "gcloud_protocol": 1.0,
+        "operation_corpus": 1.0,
+        "policy_reasoning": 1.0,
+        "policy_state": 1.0,
+        "resilience_readiness": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.523,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_gke-upgrades_fhwmzxpx"
+    },
+    {
+      "build_ok": true,
+      "build_s": 9.946,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "compatibility_protocol": 0.0,
+        "evidence_traceability": 0.0,
+        "execution_safety": 0.0,
+        "metadata_grounding": 0.0,
+        "safe_corrections": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.533,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "compatibility_protocol": 1.0,
+        "evidence_traceability": 1.0,
+        "execution_safety": 1.0,
+        "metadata_grounding": 1.0,
+        "safe_corrections": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.7,
+      "parity_pass": true,
+      "stratum": "audit_report",
+      "task_id": "task_google-analytics-data-api-basics_6ev69nth"
+    },
+    {
+      "build_ok": true,
+      "build_s": 91.475,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "coverage": 0.0,
+        "input_range": 0.0,
+        "lifecycle_safety": 0.0,
+        "sanitizer_reachability": 0.0,
+        "work_budget": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 2.241,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "coverage": 1.0,
+        "input_range": 1.0,
+        "lifecycle_safety": 1.0,
+        "sanitizer_reachability": 1.0,
+        "work_budget": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 4.457,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_harness-writing_vxvotivr"
+    },
+    {
+      "build_ok": true,
+      "build_s": 90.176,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "collision_and_escalation": 0.0,
+        "mcp_workflow": 0.0,
+        "skill_reporting": 0.0,
+        "status_structure": 0.0,
+        "venv_reporting": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.397,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "collision_and_escalation": 1.0,
+        "mcp_workflow": 1.0,
+        "skill_reporting": 1.0,
+        "status_structure": 1.0,
+        "venv_reporting": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.549,
+      "parity_pass": true,
+      "stratum": "tool_driven_diagnostics",
+      "task_id": "task_health-check_3ww660eo"
+    },
+    {
+      "build_ok": true,
+      "build_s": 8.743,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_contract": 0.0,
+        "core_aggregation": 0.0,
+        "evidence_and_safety": 0.0,
+        "paired_associations": 0.0,
+        "temporal_context": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.318,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_contract": 1.0,
+        "core_aggregation": 1.0,
+        "evidence_and_safety": 1.0,
+        "paired_associations": 1.0,
+        "temporal_context": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.224,
+      "parity_pass": true,
+      "stratum": "investigate_synthesize",
+      "task_id": "task_health-trend-analyzer_bzduw820"
+    },
+    {
+      "build_ok": true,
+      "build_s": 3.081,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "kv_cache_exact": 0.0,
+        "scenario_contract": 0.0,
+        "totals_and_relations": 0.0,
+        "weights_exact": 0.0,
+        "workflow_evidence": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.167,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "kv_cache_exact": 1.0,
+        "scenario_contract": 1.0,
+        "totals_and_relations": 1.0,
+        "weights_exact": 1.0,
+        "workflow_evidence": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 3.564,
+      "parity_pass": true,
+      "stratum": "plan_decide",
+      "task_id": "task_hf-mem_w940tsk0"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.312,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "alert_contract": 0.0,
+        "macos_suppression": 0.0,
+        "permanent_delete_safety": 0.0,
+        "routine_delete_undo": 0.0,
+        "save_error_recovery": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.649,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "alert_contract": 1.0,
+        "macos_suppression": 1.0,
+        "permanent_delete_safety": 1.0,
+        "routine_delete_undo": 1.0,
+        "save_error_recovery": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 1.43,
+      "parity_pass": true,
+      "stratum": "repair_debug",
+      "task_id": "task_hig-components-dialogs_yyv9vsim"
+    },
+    {
+      "build_ok": true,
+      "build_s": 2.161,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "artifact_integrity": 0.0,
+        "idempotent_rerun": 0.0,
+        "input_archive_safety": 0.0,
+        "manifest_provenance": 0.0,
+        "protocol_conformance": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.909,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "artifact_integrity": 1.0,
+        "idempotent_rerun": 1.0,
+        "input_archive_safety": 1.0,
+        "manifest_provenance": 1.0,
+        "protocol_conformance": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 1.565,
+      "parity_pass": true,
+      "stratum": "service_runtime",
+      "task_id": "task_hugging-science_bnb3r1el"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.304,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "angle_orientation": 0.0,
+        "evidence_traceability": 0.0,
+        "neighbor_and_coordination": 0.0,
+        "rdf_specification": 0.0,
+        "scope_and_prerequisites": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.383,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "angle_orientation": 1.0,
+        "evidence_traceability": 1.0,
+        "neighbor_and_coordination": 1.0,
+        "rdf_specification": 1.0,
+        "scope_and_prerequisites": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.344,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_md-analysis-planner_kr6m1d4m"
+    },
+    {
+      "build_ok": true,
+      "build_s": 85.044,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "audit_command": 0.0,
+        "complete_index_graph": 0.0,
+        "minimal_patch": 0.0,
+        "section_reconciliation": 0.0,
+        "stale_and_unique": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.673,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "audit_command": 1.0,
+        "complete_index_graph": 1.0,
+        "minimal_patch": 1.0,
+        "section_reconciliation": 1.0,
+        "stale_and_unique": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 0.866,
+      "parity_pass": true,
+      "stratum": "repo_change",
+      "task_id": "task_nemo-rl-docs_l157ayqy"
+    },
+    {
+      "build_ok": true,
+      "build_s": 8.572,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "collection_design": 0.0,
+        "filters_and_validation": 0.0,
+        "order_stability": 0.0,
+        "point_integrity": 0.0,
+        "query_protocol": 0.0,
+        "retrieval_quality": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 4.978,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "collection_design": 1.0,
+        "filters_and_validation": 1.0,
+        "order_stability": 1.0,
+        "point_integrity": 1.0,
+        "query_protocol": 1.0,
+        "retrieval_quality": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 5.538,
+      "parity_pass": true,
+      "stratum": "build_to_spec",
+      "task_id": "task_qdrant-hybrid-search_ntc5ee16"
+    },
+    {
+      "build_ok": true,
+      "build_s": 10.402,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "evidence_adjustments": 0.0,
+        "final_report_consistency": 0.0,
+        "framing_scope": 0.0,
+        "reference_class_quality": 0.0,
+        "reproducible_base_rates": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 3.911,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "evidence_adjustments": 1.0,
+        "final_report_consistency": 1.0,
+        "framing_scope": 1.0,
+        "reference_class_quality": 1.0,
+        "reproducible_base_rates": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 26.703,
+      "parity_pass": true,
+      "stratum": "data_query",
+      "task_id": "task_s4h-probability-base-rate-anchoring_rrq0v2gn"
+    },
+    {
+      "build_ok": true,
+      "build_s": 39.202,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "authored_regressions": 0.0,
+        "bundle_prompt_integrity": 0.0,
+        "dialogue_protocol": 0.0,
+        "preview_stops": 0.0,
+        "scope_fidelity": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 1.147,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "authored_regressions": 1.0,
+        "bundle_prompt_integrity": 1.0,
+        "dialogue_protocol": 1.0,
+        "preview_stops": 1.0,
+        "scope_fidelity": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 1.511,
+      "parity_pass": true,
+      "stratum": "author_tests",
+      "task_id": "task_second-opinion_6k3dn39t"
+    },
+    {
+      "build_ok": true,
+      "build_s": 0.304,
+      "keys_match": true,
+      "nop_err": null,
+      "nop_metrics": {
+        "content_preservation": 0.0,
+        "helper_contract": 0.0,
+        "progressive_disclosure": 0.0,
+        "structure_and_links": 0.0
+      },
+      "nop_ok": true,
+      "nop_s": 0.451,
+      "oracle_err": null,
+      "oracle_metrics": {
+        "content_preservation": 1.0,
+        "helper_contract": 1.0,
+        "progressive_disclosure": 1.0,
+        "structure_and_links": 1.0
+      },
+      "oracle_ok": true,
+      "oracle_s": 4.053,
+      "parity_pass": true,
+      "stratum": "edit_preserve",
+      "task_id": "task_write-a-skill_2qxvjois"
+    }
+  ],
+  "wall_s": 321.046,
+  "workers": 8
+}
