@@ -1,0 +1,99 @@
+{
+  "audit_date": "2026-12-28",
+  "method": "Source inspection only. Historical probe results were not rerun.",
+  "upstream": {
+    "ref": "origin/master",
+    "sha": "df263f8d224348370e1c5cd0cab7cd04c863f953",
+    "tag": "b13758",
+    "committer_date": "2026-12-28T22:36:35+08:00",
+    "fetch": "succeeded"
+  },
+  "fork": {
+    "build": "v14.1",
+    "sha": "3c53936fc3271a5a8c2bba4d548da6792a18b2d7",
+    "committer_date": "2026-12-28T09:20:45Z",
+    "source": "/mnt/raid0/llm/builds/v14.1-rc2-hip-src",
+    "inspected_files_match_commit": true
+  },
+  "draft_source": {
+    "ref": "origin/main",
+    "sha": "90e9c43a44de3af38cdc442d59f41c0c0ab290e2",
+    "directory": "artifacts/ec-wrapup-20261006"
+  },
+  "external_publication_authorized": false,
+  "issues": {
+    "H1": {
+      "draft_claim": "kv-cache: K-shift re-applies the YaRN mscale on every shift",
+      "upstream_status": "STILL_PRESENT",
+      "fixing_commit": null,
+      "upstream_locations": {
+        "src/llama-kv-cache.cpp": "2404–2411, 2426–2437, 2453–2455, 2513",
+        "src/llama-model.cpp": "3029–3044",
+        "src/llama-context.cpp": "319–330",
+        "ggml/src/ggml-cpu/ops.cpp": "6377–6388"
+      },
+      "v14_1_locations": {
+        "src/llama-kv-cache.cpp": "3992–4014, 4035–4053, 4136",
+        "ggml/src/ggml-cpu/ops.cpp": "10441–10452"
+      },
+      "source_finding": "Upstream build_rope_shift takes per-layer RoPE parameters and passes rp.attn_factor and rp.ext_factor to ggml. The default model getter forwards the context factor. Context-time cancellation offsets ggml’s logarithmic term for the matching frequency scale, leaving the forward-pass magnitude, which the shift applies again. With default mscale derivation, model multiplier 1, and frequency scale 0.5, the effective shift magnitude is 1 + 0.1 × ln(2). The fork instead supplies the reciprocal kernel term using the shift’s own per-layer scale, or 1 with extension disabled.",
+      "draft_updates": "The historical patch and test fixture predate the per-model RoPE interface. For a graph-level replay use the current build_rope_shift path and report the effective magnitude for the chosen model and layer. The historical CPU ratios remain historical measurements.",
+      "refreshed_draft": "drafts/ISSUE_H1.md"
+    },
+    "H2": {
+      "draft_claim": "kv-cells: pos_div records the K-shift with the wrong sign",
+      "upstream_status": "STILL_PRESENT",
+      "fixing_commit": null,
+      "upstream_locations": {
+        "src/llama-kv-cells.h": "571, 606–613, 635–646",
+        "src/llama-kv-cache.cpp": "694, 832, 1816–1827, 2435–2437, 2453–2455, 2488"
+      },
+      "v14_1_locations": {
+        "src/llama-kv-cells.h": "605, 651–661, 699–713",
+        "src/llama-kv-cache.cpp": "1069, 2673–2695"
+      },
+      "source_finding": "Upstream pos_div accumulates old minus new. pos_add accumulates the delta to add. set_input_k_shift copies get_shift directly into the RoPE shift input. The cache-copy consumer propagates the stored delta with its sign intact. The fork uses new minus old and both its fast and scalar input paths preserve that sign.",
+      "draft_updates": "The draft’s old line numbers are historical. The positive-position fixture still predicts the reported sign reversal upstream. For the general rule describe the new position as C++ integer division, which equals floor for this fixture’s nonnegative positions.",
+      "refreshed_draft": "drafts/ISSUE_H2.md"
+    },
+    "H3": {
+      "draft_claim": "kv-cache: Hadamard K-shift for quantized K uses full head dim for nrot but the n_rot-wide view; CPU quantized shift aborts",
+      "upstream_status": "FIXED_UPSTREAM",
+      "fixing_commit": "6023692b1e13a6d4ee6b93f989c4713e474e6165",
+      "upstream_locations": {
+        "src/llama-kv-cache.cpp": "263, 470–498, 2404–2469, 2506–2515",
+        "ggml/src/ggml-cpu/ops.cpp": "270–321"
+      },
+      "v14_1_locations": {
+        "src/llama-kv-cache.cpp": "2583–2601, 4016–4044, 4098, 4120–4136",
+        "ggml/src/ggml-cpu/ops.cpp": "591–682"
+      },
+      "source_finding": "Upstream build_graph_shift passes the original layer.k tensor and per-layer layer.k_rot. The quantized path casts and reshapes whole rows to full heads before inverse Hadamard, applies RoPE to rp.n_rot dimensions with an offset when needed, restores Hadamard rotation, and copies to the original contiguous K tensor for the reported layout. The CPU quantized copy still requires a contiguous destination. The fork creates the rotation input in build_input_k_rot and selects the full-head view for the reported non-MLA quantized case with active K rotation. Its nonzero-offset case still takes the narrow view.",
+      "draft_updates": "The old narrow-view corruption and CPU abort describe the historical graph. Upstream commit 6023692b1e13a6d4ee6b93f989c4713e474e6165 replaced that path. Hold this draft as a historical record for sign-off. The source finding covers the reported non-MLA q8_0 fixture; MLA runtime behavior was outside this check.",
+      "refreshed_draft": "drafts/ISSUE_H3.md"
+    },
+    "ATTNFACTOR": {
+      "draft_claim": "context: user --yarn-attn-factor is silently discarded when yarn_ext_factor != 0",
+      "upstream_status": "STILL_PRESENT",
+      "fixing_commit": null,
+      "upstream_locations": {
+        "common/arg.cpp": "2475–2479",
+        "common/common.h": "503",
+        "src/llama-context.cpp": "220, 319–330",
+        "src/llama-model.cpp": "3059–3087",
+        "src/models/deepseek2.cpp": "3–13",
+        "src/models/olmo2.cpp": "3–17",
+        "ggml/src/ggml-cpu/ops.cpp": "6377–6388"
+      },
+      "v14_1_locations": {
+        "common/arg.cpp": "2407–2411",
+        "common/common.h": "533",
+        "src/llama-context.cpp": "266, 404–440",
+        "ggml/src/ggml-cpu/ops.cpp": "10441–10452"
+      },
+      "source_finding": "Both revisions parse the flag and initially accept nonnegative values. Upstream delegates to get_yarn_attn_factor, whose default implementation discards the explicit value when extension is enabled. The DeepSeek2 and OLMo2 overrides delegate or return a constant for their special cases. Context then applies kernel compensation and the model multiplier. The fork still overwrites the explicit value in its inline derivation before compensation and the model multiplier.",
+      "draft_updates": "Use a model on the default getter path for the two-value CLI repro. Identical effective factors are a source prediction; logits have yet to be compared. Update the historical patch for the virtual getter and specify whether the explicit value represents pre-compensation kernel input or the effective magnitude before the model multiplier. Guarding the derivation alone gives the latter for a matching frequency scale.",
+      "refreshed_draft": "drafts/ISSUE_ATTNFACTOR.md"
+    }
+  }
+}
