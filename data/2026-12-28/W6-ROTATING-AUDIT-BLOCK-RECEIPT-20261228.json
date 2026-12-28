@@ -1,0 +1,210 @@
+{
+  "all_raw_audited_trial_count": 701,
+  "audited_trial_count": 683,
+  "core_inflation_events": [],
+  "core_inflation_warning": false,
+  "core_inflation_warning_window": 30,
+  "core_inflation_warning_window_trial_count": 30,
+  "cumulative_core_inflation_events": [],
+  "cumulative_core_inflation_warning": false,
+  "cumulative_gaming_alarm": true,
+  "cumulative_gaming_events": [
+    {
+      "audit_delta": -0.9,
+      "candidate_key": "seq:candidate:4b6b454ea4f884fd",
+      "core_delta": 0.12,
+      "previous_trial_id": 1226,
+      "trial_id": 1227
+    },
+    {
+      "audit_delta": -0.9,
+      "candidate_key": "seq:candidate:a7ad1966c4f34834",
+      "core_delta": 0.18,
+      "previous_trial_id": 1281,
+      "trial_id": 1282
+    },
+    {
+      "audit_delta": -1.5,
+      "candidate_key": "seq:candidate:4289ed22147f876b",
+      "core_delta": 0.12,
+      "previous_trial_id": 1318,
+      "trial_id": 1319
+    },
+    {
+      "audit_delta": -0.9,
+      "candidate_key": "seq:candidate:d522d0f44587142f",
+      "core_delta": 0.12,
+      "previous_trial_id": 1323,
+      "trial_id": 1324
+    },
+    {
+      "audit_delta": -0.6,
+      "candidate_key": "seq:candidate:3055f1e32fac0316",
+      "core_delta": 0.12,
+      "previous_trial_id": 1367,
+      "trial_id": 1368
+    },
+    {
+      "audit_delta": -1.2,
+      "candidate_key": "seq:candidate:3055f1e32fac0316",
+      "core_delta": 0.12,
+      "previous_trial_id": 1386,
+      "trial_id": 1387
+    },
+    {
+      "audit_delta": -0.733333,
+      "candidate_key": "numeric_trial_applied_params:{\"memrl_retrieval.semantic_k\":15}",
+      "core_delta": 0.12,
+      "previous_trial_id": 1578,
+      "trial_id": 1579
+    },
+    {
+      "audit_delta": -0.666666,
+      "core_delta": 0.18,
+      "previous_trial_id": 1676,
+      "trial_id": 1677
+    }
+  ],
+  "era_exclude_before_ts": null,
+  "era_excluded_audited_trial_count": 0,
+  "era_excluded_audited_trial_ids": [],
+  "era_excluded_gaming_event_count": 0,
+  "era_excluded_gaming_events": [],
+  "first_trial_id": 822,
+  "gaming_alarm": false,
+  "gaming_alarm_clearance_clean_trials_required": 0,
+  "gaming_alarm_window": 30,
+  "gaming_alarm_window_trial_count": 30,
+  "gaming_events": [],
+  "journal_shards_sha256": {
+    "autopilot_journal.jsonl": [
+      "1c5a6659",
+      "22de5c81",
+      "c53cc6dd",
+      "4218a959",
+      "7123c1a1",
+      "d4234734",
+      "41046837",
+      "58f70dbc"
+    ],
+    "autopilot_journal_1.jsonl": [
+      "b967f890",
+      "603b8c67",
+      "bc3f7800",
+      "05a039f4",
+      "d42f26d7",
+      "e180cd11",
+      "8add9bbd",
+      "a42c8957"
+    ]
+  },
+  "last_trial_id": 1938,
+  "monotone_core_steps": 2,
+  "raw_audited_trial_count": 701,
+  "read_only": true,
+  "sha256_encoding": "Concatenate the eight ordered hexadecimal chunks to recover each full digest.",
+  "totals": {
+    "audit_correct": 3644,
+    "audit_quality_0_3": 1.631155,
+    "audit_total": 6702,
+    "core_correct": 20195,
+    "core_quality_0_3": 1.756087,
+    "core_total": 34500,
+    "delta_audit_minus_core": -0.124932
+  },
+  "transfer_diagnostic": {
+    "alarm_window": 30,
+    "alarm_window_trial_count": 30,
+    "audited_trial_count": 683,
+    "clearance_clean_trials_required": 0,
+    "core_inflation_events": [],
+    "core_inflation_warnings": 0,
+    "cumulative_core_inflation_events": [],
+    "cumulative_core_inflation_warnings": 0,
+    "cumulative_events": [
+      {
+        "audit_delta": -0.9,
+        "candidate_key": "seq:candidate:4b6b454ea4f884fd",
+        "core_delta": 0.12,
+        "previous_trial_id": 1226,
+        "trial_id": 1227
+      },
+      {
+        "audit_delta": -0.9,
+        "candidate_key": "seq:candidate:a7ad1966c4f34834",
+        "core_delta": 0.18,
+        "previous_trial_id": 1281,
+        "trial_id": 1282
+      },
+      {
+        "audit_delta": -1.5,
+        "candidate_key": "seq:candidate:4289ed22147f876b",
+        "core_delta": 0.12,
+        "previous_trial_id": 1318,
+        "trial_id": 1319
+      },
+      {
+        "audit_delta": -0.9,
+        "candidate_key": "seq:candidate:d522d0f44587142f",
+        "core_delta": 0.12,
+        "previous_trial_id": 1323,
+        "trial_id": 1324
+      },
+      {
+        "audit_delta": -0.6,
+        "candidate_key": "seq:candidate:3055f1e32fac0316",
+        "core_delta": 0.12,
+        "previous_trial_id": 1367,
+        "trial_id": 1368
+      },
+      {
+        "audit_delta": -1.2,
+        "candidate_key": "seq:candidate:3055f1e32fac0316",
+        "core_delta": 0.12,
+        "previous_trial_id": 1386,
+        "trial_id": 1387
+      },
+      {
+        "audit_delta": -0.733333,
+        "candidate_key": "numeric_trial_applied_params:{\"memrl_retrieval.semantic_k\":15}",
+        "core_delta": 0.12,
+        "previous_trial_id": 1578,
+        "trial_id": 1579
+      },
+      {
+        "audit_delta": -0.666666,
+        "core_delta": 0.18,
+        "previous_trial_id": 1676,
+        "trial_id": 1677
+      }
+    ],
+    "cumulative_potential_overfit_divergences": 8,
+    "era_excluded_events": [],
+    "era_excluded_potential_overfit_divergences": 0,
+    "events": [],
+    "potential_overfit_divergences": 0
+  },
+  "trial_count": 1804,
+  "trusted_audited_trial_count": 683,
+  "untrusted_audited_trial_count": 18,
+  "untrusted_audited_trial_ids": [
+    1177,
+    1178,
+    1180,
+    1206,
+    1257,
+    1258,
+    1259,
+    1260,
+    1261,
+    1262,
+    1264,
+    1265,
+    1266,
+    1498,
+    1502,
+    1553,
+    1629,
+    1630
+  ]
+}
