@@ -115,6 +115,10 @@ class TimedBackend:
     def cancel_orchestrator(self) -> None:
         self._hook("orchestrator", self._inner.cancel_orchestrator)
 
+    def cancel_orchestrator_call(self) -> None:
+        fn = getattr(self._inner, "cancel_orchestrator_call", self._inner.cancel_orchestrator)
+        self._hook("orchestrator", fn)
+
     def __getattr__(self, item):  # ingest / respond / inject / health pass through
         return getattr(self._inner, item)
 

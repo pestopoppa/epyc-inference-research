@@ -1,0 +1,134 @@
+{
+  "schema": "epyc.cs49.fdb15_smoke_and_live_cascade_probe.v1",
+  "task_id": "CS-49",
+  "date_utc": "2026-12-28T08:10:38+00:00",
+  "verdict": "PARTIAL_FDB15_SMOKE_AND_LIVE_BUG_CATCH__STAYS_OPEN_FOR_CS48_HOOK_FIX_AND_AEC",
+  "cs48_integration_bug_caught": {
+    "file": "scripts/voice/barge_in/bi_session.py (TimedBackend) vs src/voice/controller.py:1324",
+    "detail": "VoiceController calls getattr(backend, 'cancel_orchestrator_call', backend.cancel_orchestrator); TimedBackend only wrapped cancel_orchestrator so __getattr__ bypassed TimedBackend logging and triggered RunRefused ('queue','generation','vocoder' missing 'orchestrator').",
+    "in_memory_fix_verified_live": true
+  },
+  "stepA_fdb15_fake_smoke": {
+    "total_samples": 498,
+    "wall_s": 36.75,
+    "integrity_ok_count": 476,
+    "run_refused_hook_bug_count": 22,
+    "per_class_counts": {
+      "backchannel": 98,
+      "background_speech": 100,
+      "talking_to_others": 100,
+      "user_interruption": 200
+    },
+    "both_merge_gap_readings_present": true
+  },
+  "stepB_live_9000_9002_8102_with_hook_fix": {
+    "endpoints": {
+      "stt": "http://127.0.0.1:9000",
+      "tts": "http://127.0.0.1:9002",
+      "llm": "http://127.0.0.1:8102"
+    },
+    "rows": [
+      {
+        "id": "fdb15/user_interruption/1",
+        "class": "user_interruption",
+        "arm": "never_cancel",
+        "integrity_ok": true,
+        "label": "continue",
+        "chain_fired": false,
+        "t_stop_ms": null,
+        "t_resp_ms": null,
+        "chain_latency_ms": null,
+        "wall_s": 35.2
+      },
+      {
+        "id": "fdb15/user_interruption/1",
+        "class": "user_interruption",
+        "arm": "immediate(+0.0s)",
+        "integrity_ok": true,
+        "label": "silent",
+        "chain_fired": true,
+        "t_stop_ms": 0.062,
+        "t_resp_ms": null,
+        "chain_latency_ms": 0.464,
+        "wall_s": 35.16
+      },
+      {
+        "id": "fdb15/user_backchannel/1",
+        "class": "backchannel",
+        "arm": "never_cancel",
+        "integrity_ok": true,
+        "label": "continue",
+        "chain_fired": false,
+        "t_stop_ms": null,
+        "t_resp_ms": null,
+        "chain_latency_ms": null,
+        "wall_s": 30.59
+      },
+      {
+        "id": "fdb15/user_backchannel/1",
+        "class": "backchannel",
+        "arm": "immediate(+0.0s)",
+        "integrity_ok": true,
+        "label": "silent",
+        "chain_fired": true,
+        "t_stop_ms": 0.062,
+        "t_resp_ms": null,
+        "chain_latency_ms": 0.172,
+        "wall_s": 30.6
+      },
+      {
+        "id": "fdb15/background_speech/1",
+        "class": "background_speech",
+        "arm": "never_cancel",
+        "integrity_ok": true,
+        "label": "continue",
+        "chain_fired": false,
+        "t_stop_ms": null,
+        "t_resp_ms": null,
+        "chain_latency_ms": null,
+        "wall_s": 30.24
+      },
+      {
+        "id": "fdb15/background_speech/1",
+        "class": "background_speech",
+        "arm": "immediate(+0.0s)",
+        "integrity_ok": true,
+        "label": "silent",
+        "chain_fired": true,
+        "t_stop_ms": 0.062,
+        "t_resp_ms": null,
+        "chain_latency_ms": 0.18,
+        "wall_s": 30.24
+      },
+      {
+        "id": "fdb15/talking_to_other/1",
+        "class": "talking_to_others",
+        "arm": "never_cancel",
+        "integrity_ok": true,
+        "label": "continue",
+        "chain_fired": false,
+        "t_stop_ms": null,
+        "t_resp_ms": null,
+        "chain_latency_ms": null,
+        "wall_s": 31.08
+      },
+      {
+        "id": "fdb15/talking_to_other/1",
+        "class": "talking_to_others",
+        "arm": "immediate(+0.0s)",
+        "integrity_ok": true,
+        "label": "silent",
+        "chain_fired": true,
+        "t_stop_ms": 0.062,
+        "t_resp_ms": null,
+        "chain_latency_ms": 0.115,
+        "wall_s": 31.08
+      }
+    ]
+  },
+  "remaining_blockers": [
+    "Land 1-line TimedBackend.cancel_orchestrator_call wrapper in EIR scripts/voice/barge_in/bi_session.py",
+    "Verify LocalVQE AEC binary/model for optional AEC pre-stage A/B",
+    "Run full CS-45 manifest + FDB v1.5 per-policy sweep & confirmation"
+  ]
+}
