@@ -1,0 +1,51 @@
+{
+  "arm_fixed_slot0_seq": {
+    "concurrency": 1,
+    "divergent_ids": [],
+    "exact_finish_reason_3of3": 20,
+    "exact_text_3of3": 20,
+    "exact_text_rate": 1.0,
+    "exact_token_count_3of3": 20,
+    "id_slot": 0,
+    "mc_consistent_3of3": 20,
+    "mc_flip_count": 0,
+    "mc_flip_rate": 0.0,
+    "n_prompts": 20,
+    "replays_per_prompt": 3,
+    "total_calls": 60
+  },
+  "arm_free_slot_conc4": {
+    "concurrency": 4,
+    "divergent_ids": [],
+    "exact_finish_reason_3of3": 20,
+    "exact_text_3of3": 20,
+    "exact_text_rate": 1.0,
+    "exact_token_count_3of3": 20,
+    "id_slot": -1,
+    "mc_consistent_3of3": 20,
+    "mc_flip_count": 0,
+    "mc_flip_rate": 0.0,
+    "n_prompts": 20,
+    "replays_per_prompt": 3,
+    "total_calls": 60
+  },
+  "date": "2026-12-28",
+  "elapsed_s": 37.653442,
+  "endpoint": "http://127.0.0.1:8070/v1/chat/completions",
+  "kernel_pin": "v14.1@3c53936fc",
+  "sampling": {
+    "cache_prompt": false,
+    "max_tokens": 256,
+    "seed_base": 20261228,
+    "temperature": 0.0,
+    "top_k": 1,
+    "top_p": 1.0
+  },
+  "served_model": "Qwen4-35B-A3B-Q4_K_M (+ DFlash2 draft on GPU[0] MI210, -np 4, --reasoning off)",
+  "task_id": "AP-56",
+  "verdict": {
+    "fixed_slot0_seq_certified_for_n1": true,
+    "free_slot_conc4_certified_for_n1": true,
+    "recommendation": "CERTIFIED_N1_FIXED_AND_CONCURRENT"
+  }
+}
