@@ -1,0 +1,81 @@
+{
+  "schema": "epyc.ep5.post_epd1b_probe.v1",
+  "embedding_model": "ggml-org/embeddinggemma-2-GGUF/embeddinggemma-2-BF16.gguf",
+  "embedding_dim": 256,
+  "faiss_ntotal": 69723,
+  "epd1b_backfill_receipt": "EIR@9767e2c84",
+  "subsets": [
+    {
+      "subset": "all_post_epd1b",
+      "n_total": 69723,
+      "n_eval": 20000,
+      "pos_rate": 0.77035,
+      "cv5_auroc": 0.838987,
+      "cv5_accuracy": 0.8424,
+      "shuffled_control_auroc": 0.510399,
+      "auroc_lift_over_shuffle": 0.328589
+    },
+    {
+      "subset": "update_count_gt_0_backfilled",
+      "n_total": 8194,
+      "n_eval": 8194,
+      "pos_rate": 0.82414,
+      "cv5_auroc": 0.769004,
+      "cv5_accuracy": 0.854772,
+      "shuffled_control_auroc": 0.492547,
+      "auroc_lift_over_shuffle": 0.276457
+    },
+    {
+      "subset": "post_2026_09_24_era",
+      "n_total": 5331,
+      "n_eval": 5331,
+      "pos_rate": 0.741512,
+      "cv5_auroc": 0.881982,
+      "cv5_accuracy": 0.828175,
+      "shuffled_control_auroc": 0.519318,
+      "auroc_lift_over_shuffle": 0.362664
+    }
+  ],
+  "per_action": [
+    {
+      "subset": "action:frontdoor",
+      "n_total": 36004,
+      "n_eval": 20000,
+      "pos_rate": 0.77445,
+      "cv5_auroc": 0.90782,
+      "cv5_accuracy": 0.87755,
+      "shuffled_control_auroc": 0.510943,
+      "auroc_lift_over_shuffle": 0.396877
+    },
+    {
+      "subset": "action:worker_general",
+      "n_total": 7108,
+      "n_eval": 7108,
+      "pos_rate": 0.669809,
+      "cv5_auroc": 0.834717,
+      "cv5_accuracy": 0.786579,
+      "shuffled_control_auroc": 0.505447,
+      "auroc_lift_over_shuffle": 0.32927
+    },
+    {
+      "subset": "action:coder_escalation",
+      "n_total": 7858,
+      "n_eval": 7858,
+      "pos_rate": 0.768007,
+      "cv5_auroc": 0.787661,
+      "cv5_accuracy": 0.819292,
+      "shuffled_control_auroc": 0.495611,
+      "auroc_lift_over_shuffle": 0.29205
+    },
+    {
+      "subset": "action:architect_general",
+      "n_total": 6704,
+      "n_eval": 6704,
+      "pos_rate": 0.745376,
+      "cv5_auroc": 0.769134,
+      "cv5_accuracy": 0.809069,
+      "shuffled_control_auroc": 0.504221,
+      "auroc_lift_over_shuffle": 0.264912
+    }
+  ]
+}
