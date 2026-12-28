@@ -1,0 +1,484 @@
+{
+ "rows": [
+  {
+   "prompt": "Explain why the sky is blue.",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 14.407706912606955,
+    "first_clause_ready_ms": 70.89339708909392,
+    "llm_done_ms": 3446.246007923037,
+    "ttfa_ms": 184.03364904224873,
+    "cascade_metric_first_pcm_ms": 184.0228,
+    "tts_segments": 2,
+    "pcm_bytes": 495360,
+    "pcm_even": true,
+    "pcm_rms": 2897.470344691877,
+    "audio_s": 10.32,
+    "valid_pcm": true,
+    "answer": "The sky appears blue because of a phenomenon called Rayleigh scattering. Shorter blue wavelengths of light are scattered more by the Earth's atmosphere than other colors."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 12.42877310141921,
+    "first_clause_ready_ms": 67.640878027305,
+    "llm_done_ms": 147.92349212802947,
+    "ttfa_ms": 284.95295718312263,
+    "cascade_metric_first_pcm_ms": 284.9388,
+    "tts_segments": 1,
+    "pcm_bytes": 556800,
+    "pcm_even": true,
+    "pcm_rms": 1327.9233676869287,
+    "audio_s": 11.6,
+    "valid_pcm": true,
+    "answer": "The sky appears blue because of a phenomenon called Rayleigh scattering. Shorter blue wavelengths of light are scattered more by the Earth's atmosphere than other colors."
+   }
+  },
+  {
+   "prompt": "Give me tips for a good night's sleep.",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 14.209883054718375,
+    "first_clause_ready_ms": 71.84692611917853,
+    "llm_done_ms": 279.1628709528595,
+    "ttfa_ms": 434.2153749894351,
+    "cascade_metric_first_pcm_ms": 434.2035,
+    "tts_segments": 1,
+    "pcm_bytes": 629760,
+    "pcm_even": true,
+    "pcm_rms": 1669.9216806150935,
+    "audio_s": 13.12,
+    "valid_pcm": true,
+    "answer": "Prioritize a consistent sleep schedule to regulate your body clock. Create a calming bedtime routine to signal your body it's time to wind down. Ensure your sleep environment is dark, quiet, and at a comfortable temperature."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 8.41380306519568,
+    "first_clause_ready_ms": 44.15079997852445,
+    "llm_done_ms": 6307.471310021356,
+    "ttfa_ms": 146.7866930179298,
+    "cascade_metric_first_pcm_ms": 146.7661,
+    "tts_segments": 3,
+    "pcm_bytes": 579840,
+    "pcm_even": true,
+    "pcm_rms": 1811.5353437186382,
+    "audio_s": 12.08,
+    "valid_pcm": true,
+    "answer": "Prioritize a consistent sleep schedule to regulate your body clock. Create a calming bedtime routine to signal your body it's time to wind down. Ensure your sleep environment is dark, quiet, and at a comfortable temperature."
+   }
+  },
+  {
+   "prompt": "What is the difference between a virus and a bacterium?",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 22.883288096636534,
+    "first_clause_ready_ms": 81.96116797626019,
+    "llm_done_ms": 6541.428947122768,
+    "ttfa_ms": 189.73803310655057,
+    "cascade_metric_first_pcm_ms": 189.7246,
+    "tts_segments": 3,
+    "pcm_bytes": 675840,
+    "pcm_even": true,
+    "pcm_rms": 1662.0455040664785,
+    "audio_s": 14.08,
+    "valid_pcm": true,
+    "answer": "Viruses are tiny infectious particles that can only replicate inside a host cell, while bacteria are single-celled organisms that can live independently. Viruses require a host to reproduce, whereas bacteria can survive and reproduce on their own."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 11.80827897042036,
+    "first_clause_ready_ms": 83.94262590445578,
+    "llm_done_ms": 209.35909007675946,
+    "ttfa_ms": 370.7658019848168,
+    "cascade_metric_first_pcm_ms": 370.7522,
+    "tts_segments": 1,
+    "pcm_bytes": 756480,
+    "pcm_even": true,
+    "pcm_rms": 1427.4575349511936,
+    "audio_s": 15.76,
+    "valid_pcm": true,
+    "answer": "Viruses are tiny infectious particles that can only replicate inside a host cell, while bacteria are single-celled organisms that can live independently. Viruses require a host to reproduce, whereas bacteria can survive and reproduce on their own."
+   }
+  },
+  {
+   "prompt": "Describe how a bicycle stays upright.",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 12.315386906266212,
+    "first_clause_ready_ms": 79.67255800031126,
+    "llm_done_ms": 140.07463189773262,
+    "ttfa_ms": 296.8064530286938,
+    "cascade_metric_first_pcm_ms": 296.7874,
+    "tts_segments": 1,
+    "pcm_bytes": 687360,
+    "pcm_even": true,
+    "pcm_rms": 2201.6473258551873,
+    "audio_s": 14.32,
+    "valid_pcm": true,
+    "answer": "A bicycle stays upright due to its center of gravity being positioned slightly forward of the wheels. This balance allows the rider to lean without falling off. The bike's design also helps maintain stability through steering and weight distribution."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 8.765146834775805,
+    "first_clause_ready_ms": 48.62280283123255,
+    "llm_done_ms": 7075.546737993136,
+    "ttfa_ms": 160.5148238595575,
+    "cascade_metric_first_pcm_ms": 160.4963,
+    "tts_segments": 3,
+    "pcm_bytes": 625920,
+    "pcm_even": true,
+    "pcm_rms": 1745.060167798876,
+    "audio_s": 13.04,
+    "valid_pcm": true,
+    "answer": "A bicycle stays upright due to its center of gravity being positioned slightly forward of the wheels. This balance allows the rider to lean without falling off. The bike's design also helps maintain stability through steering and weight distribution."
+   }
+  },
+  {
+   "prompt": "How do I make a simple tomato pasta sauce?",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 18.51022895425558,
+    "first_clause_ready_ms": 62.64974409714341,
+    "llm_done_ms": 5044.362453976646,
+    "ttfa_ms": 188.22594708763063,
+    "cascade_metric_first_pcm_ms": 188.2059,
+    "tts_segments": 2,
+    "pcm_bytes": 456960,
+    "pcm_even": true,
+    "pcm_rms": 1807.3338576101942,
+    "audio_s": 9.52,
+    "valid_pcm": true,
+    "answer": "Start by saut\u00e9ing onions and garlic in olive oil, then add crushed tomatoes and seasonings. Simmer until thickened, and finish with a sprinkle of Parmesan."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 10.638047009706497,
+    "first_clause_ready_ms": 95.91837483458221,
+    "llm_done_ms": 158.79464987665415,
+    "ttfa_ms": 303.6254569888115,
+    "cascade_metric_first_pcm_ms": 303.6102,
+    "tts_segments": 1,
+    "pcm_bytes": 483840,
+    "pcm_even": true,
+    "pcm_rms": 1148.7099639755918,
+    "audio_s": 10.08,
+    "valid_pcm": true,
+    "answer": "Start by saut\u00e9ing onions and garlic in olive oil, then add crushed tomatoes and seasonings. Simmer until thickened, and finish with a sprinkle of Parmesan."
+   }
+  },
+  {
+   "prompt": "Why do cats purr?",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 19.127836916595697,
+    "first_clause_ready_ms": 105.61571107245982,
+    "llm_done_ms": 258.93398304469883,
+    "ttfa_ms": 424.6978310402483,
+    "cascade_metric_first_pcm_ms": 424.6836,
+    "tts_segments": 1,
+    "pcm_bytes": 618240,
+    "pcm_even": true,
+    "pcm_rms": 1241.6820169828204,
+    "audio_s": 12.88,
+    "valid_pcm": true,
+    "answer": "Cats purr to communicate comfort, relaxation, and even to heal themselves. It can also help them produce warmth and soothe their bodies. Purring often occurs during play, rest, or when they are feeling anxious."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 13.7221768964082,
+    "first_clause_ready_ms": 79.61625512689352,
+    "llm_done_ms": 7469.519899925217,
+    "ttfa_ms": 189.20177593827248,
+    "cascade_metric_first_pcm_ms": 189.1864,
+    "tts_segments": 3,
+    "pcm_bytes": 687360,
+    "pcm_even": true,
+    "pcm_rms": 1848.9516724371852,
+    "audio_s": 14.32,
+    "valid_pcm": true,
+    "answer": "Cats purr to communicate comfort, relaxation, and even to heal themselves. It can also help them produce warmth and soothe their bodies. Purring often occurs during play, rest, or when they are feeling anxious."
+   }
+  },
+  {
+   "prompt": "Summarize what photosynthesis does for a plant.",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 13.565693981945515,
+    "first_clause_ready_ms": 65.47997798770666,
+    "llm_done_ms": 6611.643600976095,
+    "ttfa_ms": 165.3695530258119,
+    "cascade_metric_first_pcm_ms": 165.3559,
+    "tts_segments": 3,
+    "pcm_bytes": 564480,
+    "pcm_even": true,
+    "pcm_rms": 1724.198191769066,
+    "audio_s": 11.76,
+    "valid_pcm": true,
+    "answer": "Photosynthesis converts sunlight into chemical energy stored in glucose. It produces oxygen as a byproduct, essential for plant respiration. This process sustains plant growth and supports the food chain."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 9.119089925661683,
+    "first_clause_ready_ms": 39.53981911763549,
+    "llm_done_ms": 96.67463693767786,
+    "ttfa_ms": 317.6402829121798,
+    "cascade_metric_first_pcm_ms": 317.6242,
+    "tts_segments": 1,
+    "pcm_bytes": 556800,
+    "pcm_even": true,
+    "pcm_rms": 1003.6470637142098,
+    "audio_s": 11.6,
+    "valid_pcm": true,
+    "answer": "Photosynthesis converts sunlight into chemical energy stored in glucose. It produces oxygen as a byproduct, essential for plant respiration. This process sustains plant growth and supports the food chain."
+   }
+  },
+  {
+   "prompt": "What should I pack for a weekend hiking trip?",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 27.763983933255076,
+    "first_clause_ready_ms": 94.11468985490501,
+    "llm_done_ms": 205.3095898590982,
+    "ttfa_ms": 357.51716094091535,
+    "cascade_metric_first_pcm_ms": 357.5029,
+    "tts_segments": 1,
+    "pcm_bytes": 480000,
+    "pcm_even": true,
+    "pcm_rms": 1359.541092893726,
+    "audio_s": 10.0,
+    "valid_pcm": true,
+    "answer": "Pack comfortable hiking shoes, a good backpack, and plenty of water. Don't forget a first-aid kit, sunscreen, and a map of the area. Bring snacks and a light meal for energy."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 11.326105101034045,
+    "first_clause_ready_ms": 73.86755594052374,
+    "llm_done_ms": 6729.832041077316,
+    "ttfa_ms": 187.50229105353355,
+    "cascade_metric_first_pcm_ms": 187.4875,
+    "tts_segments": 3,
+    "pcm_bytes": 529920,
+    "pcm_even": true,
+    "pcm_rms": 1760.5519076117523,
+    "audio_s": 11.04,
+    "valid_pcm": true,
+    "answer": "Pack comfortable hiking shoes, a good backpack, and plenty of water. Don't forget a first-aid kit, sunscreen, and a map of the area. Bring snacks and a light meal for energy."
+   }
+  },
+  {
+   "prompt": "Explain what an API is to a beginner.",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 14.27972293458879,
+    "first_clause_ready_ms": 79.8296700231731,
+    "llm_done_ms": 6957.916202954948,
+    "ttfa_ms": 187.18450795859098,
+    "cascade_metric_first_pcm_ms": 187.1735,
+    "tts_segments": 3,
+    "pcm_bytes": 572160,
+    "pcm_even": true,
+    "pcm_rms": 1905.8231507097714,
+    "audio_s": 11.92,
+    "valid_pcm": true,
+    "answer": "An API is a way for different software programs to communicate with each other. It acts like a bridge, allowing one system to request information or services from another. This helps apps and websites work together seamlessly."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 9.017277043312788,
+    "first_clause_ready_ms": 116.95321020670235,
+    "llm_done_ms": 181.25485302880406,
+    "ttfa_ms": 333.8094300124794,
+    "cascade_metric_first_pcm_ms": 333.7954,
+    "tts_segments": 1,
+    "pcm_bytes": 602880,
+    "pcm_even": true,
+    "pcm_rms": 1699.197032809825,
+    "audio_s": 12.56,
+    "valid_pcm": true,
+    "answer": "An API is a way for different software programs to communicate with each other. It acts like a bridge, allowing one system to request information or services from another. This helps apps and websites work together seamlessly."
+   }
+  },
+  {
+   "prompt": "How does a refrigerator keep food cold?",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 26.80729399435222,
+    "first_clause_ready_ms": 108.25263196602464,
+    "llm_done_ms": 157.94406598433852,
+    "ttfa_ms": 371.06576608493924,
+    "cascade_metric_first_pcm_ms": 371.0521,
+    "tts_segments": 1,
+    "pcm_bytes": 422400,
+    "pcm_even": true,
+    "pcm_rms": 3515.557742044181,
+    "audio_s": 8.8,
+    "valid_pcm": true,
+    "answer": "A refrigerator uses a cooling system with a compressor and refrigerant to absorb heat from inside. This heat is then released outside, keeping the interior cool."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 8.685150183737278,
+    "first_clause_ready_ms": 50.881522009149194,
+    "llm_done_ms": 3972.8969500865787,
+    "ttfa_ms": 161.26173501834273,
+    "cascade_metric_first_pcm_ms": 161.2415,
+    "tts_segments": 2,
+    "pcm_bytes": 472320,
+    "pcm_even": true,
+    "pcm_rms": 1795.5026625362123,
+    "audio_s": 9.84,
+    "valid_pcm": true,
+    "answer": "A refrigerator uses a cooling system with a compressor and refrigerant to absorb heat from inside. This heat is then released outside, keeping the interior cool."
+   }
+  },
+  {
+   "prompt": "Tell me about the history of the printing press.",
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 14.434063108637929,
+    "first_clause_ready_ms": 100.65508191473782,
+    "llm_done_ms": 10837.656096089631,
+    "ttfa_ms": 213.94473896361887,
+    "cascade_metric_first_pcm_ms": 213.9309,
+    "tts_segments": 5,
+    "pcm_bytes": 883200,
+    "pcm_even": true,
+    "pcm_rms": 1602.3344196191367,
+    "audio_s": 18.4,
+    "valid_pcm": true,
+    "answer": "The printing press was invented by Johannes Gutenberg in the mid-15th century, revolutionizing the way information was shared. It allowed for mass production of books, significantly increasing literacy and spreading knowledge. This innovation played a crucial role in the Renaissance and the Reformation."
+   },
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 10.32731612212956,
+    "first_clause_ready_ms": 54.92347199469805,
+    "llm_done_ms": 127.22836202010512,
+    "ttfa_ms": 305.1168171223253,
+    "cascade_metric_first_pcm_ms": 305.1013,
+    "tts_segments": 1,
+    "pcm_bytes": 768000,
+    "pcm_even": true,
+    "pcm_rms": 2382.707720285325,
+    "audio_s": 16.0,
+    "valid_pcm": true,
+    "answer": "The printing press was invented by Johannes Gutenberg in the mid-15th century, revolutionizing the way information was shared. It allowed for mass production of books, significantly increasing literacy and spreading knowledge. This innovation played a crucial role in the Renaissance and the Reformation."
+   }
+  },
+  {
+   "prompt": "What are good habits for learning a language?",
+   "full": {
+    "incremental": false,
+    "err": null,
+    "llm_first_token_ms": 16.93756110034883,
+    "first_clause_ready_ms": 40.18899309448898,
+    "llm_done_ms": 91.19454910978675,
+    "ttfa_ms": 231.50252318009734,
+    "cascade_metric_first_pcm_ms": 231.4856,
+    "tts_segments": 1,
+    "pcm_bytes": 572160,
+    "pcm_even": true,
+    "pcm_rms": 2431.9140384970397,
+    "audio_s": 11.92,
+    "valid_pcm": true,
+    "answer": "Consistent practice is key to improving language skills. Immersing yourself in the language through media and conversation helps retention. Setting small, achievable goals keeps motivation high."
+   },
+   "streamed": {
+    "incremental": true,
+    "err": null,
+    "llm_first_token_ms": 8.613316807895899,
+    "first_clause_ready_ms": 31.780806835740805,
+    "llm_done_ms": 6832.551744999364,
+    "ttfa_ms": 126.27301388420165,
+    "cascade_metric_first_pcm_ms": 126.2578,
+    "tts_segments": 3,
+    "pcm_bytes": 633600,
+    "pcm_even": true,
+    "pcm_rms": 1641.2922108562198,
+    "audio_s": 13.2,
+    "valid_pcm": true,
+    "answer": "Consistent practice is key to improving language skills. Immersing yourself in the language through media and conversation helps retention. Setting small, achievable goals keeps motivation high."
+   }
+  }
+ ],
+ "summary": {
+  "complete": true,
+  "pairs": 12,
+  "valid_pairs": 12,
+  "distinct_prompts": 12,
+  "llm_first_token_ms": {
+   "n": 12,
+   "p50": 13.643935439176857,
+   "p95": 20.478105568327006,
+   "mean": 13.133866906476518
+  },
+  "first_clause_ready_ms": {
+   "n": 12,
+   "p50": 68.18668753840029,
+   "p95": 90.3734292485751,
+   "mean": 65.86573181751494
+  },
+  "streamed_ttfa_ms": {
+   "n": 12,
+   "p50": 185.60907850041986,
+   "p95": 200.63105074223128,
+   "mean": 175.00306349635744
+  },
+  "full_answer_ttfa_ms": {
+   "n": 12,
+   "p50": 325.7248564623296,
+   "p95": 428.98072581738234,
+   "mean": 335.9763212890054
+  },
+  "full_answer_llm_done_ms": {
+   "n": 12,
+   "p50": 158.36935793049634,
+   "p95": 268.03698260337114,
+   "mean": 171.1545645763787
+  },
+  "ttfa_savings_ms": {
+   "n": 12,
+   "p50": 149.44782597012818,
+   "p95": 258.865737193264,
+   "mean": 160.97325779264793
+  },
+  "ttfa_savings_pct": {
+   "n": 12,
+   "p50": 46.73684304086371,
+   "p95": 60.8852416840606,
+   "mean": 46.75895187989347
+  },
+  "all_pcm_valid": true,
+  "streamed_tts_segments_mean": 2.9166666666666665
+ },
+ "notes": [
+  "Real CascadeBackend(incremental_tts True vs False) + real QwenTtsHttpSynthesizer.stream_pcm -> :9002; tokens streamed live from :8102 (LFM2.5-1.2B) via a thin VoiceTurnService adapter (not the /voice route SSE answer.delta; same text_delta -> _extract_speakable_segment path).",
+  "Transcript supplied directly (STT :9000 not in this leg). No text normalization/respell (English).",
+  "TTFA measured from turn start (t0 = respond() call) to first audio_chunk event; savings = full - streamed, paired per prompt.",
+  "Arm order alternated per prompt; 2 warmup pairs discarded; LLM temp 0; 1 rep x 12 prompts (TTS is slow; first 2-rep run exceeded the 10 min background cap and was killed).",
+  "Streaming legs only: the Omni Talker half remains BLOCKED on CS-34."
+ ],
+ "blocked": {
+  "omni_talker_half": "blocked on CS-34"
+ }
+}
