@@ -1,0 +1,259 @@
+{
+  "actions": {
+    "": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 5.9e-05,
+      "mask_reasons": [
+        "insufficient_support",
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 4,
+      "n_success": 3,
+      "outcome_rate": 0.75,
+      "reward_variance": 0.1875
+    },
+    "architect_critic": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.003772,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 256,
+      "n_success": 208,
+      "outcome_rate": 0.8125,
+      "reward_variance": 0.152344
+    },
+    "architect_general": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.098774,
+      "mask_reasons": [],
+      "n_rows": 6704,
+      "n_success": 4970,
+      "outcome_rate": 0.741348,
+      "reward_variance": 0.191751
+    },
+    "architect_general:direct": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.001576,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 107,
+      "n_success": 79,
+      "outcome_rate": 0.738318,
+      "reward_variance": 0.193205
+    },
+    "coder_escalation": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.115777,
+      "mask_reasons": [],
+      "n_rows": 7858,
+      "n_success": 6005,
+      "outcome_rate": 0.764189,
+      "reward_variance": 0.180204
+    },
+    "coder_escalation:direct": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.001694,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 115,
+      "n_success": 65,
+      "outcome_rate": 0.565217,
+      "reward_variance": 0.245747
+    },
+    "frontdoor": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.530469,
+      "mask_reasons": [],
+      "n_rows": 36004,
+      "n_success": 27868,
+      "outcome_rate": 0.774025,
+      "reward_variance": 0.17491
+    },
+    "frontdoor:direct": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.002534,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 172,
+      "n_success": 151,
+      "outcome_rate": 0.877907,
+      "reward_variance": 0.107186
+    },
+    "frontdoor:repl": {
+      "eligible": false,
+      "loo_non_degenerate": false,
+      "marginal_propensity": 0.002431,
+      "mask_reasons": [
+        "propensity_below_epsilon",
+        "saturated_reward"
+      ],
+      "n_rows": 165,
+      "n_success": 165,
+      "outcome_rate": 1.0,
+      "reward_variance": 0.0
+    },
+    "ingest_long_context": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.110237,
+      "mask_reasons": [],
+      "n_rows": 7482,
+      "n_success": 5817,
+      "outcome_rate": 0.777466,
+      "reward_variance": 0.173013
+    },
+    "proactive_delegation": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.0033,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 224,
+      "n_success": 60,
+      "outcome_rate": 0.267857,
+      "reward_variance": 0.19611
+    },
+    "toolrunner": {
+      "eligible": false,
+      "loo_non_degenerate": false,
+      "marginal_propensity": 2.9e-05,
+      "mask_reasons": [
+        "insufficient_support",
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 2,
+      "n_success": 1,
+      "outcome_rate": 0.5,
+      "reward_variance": 0.25
+    },
+    "vision_escalation": {
+      "eligible": false,
+      "loo_non_degenerate": false,
+      "marginal_propensity": 2.9e-05,
+      "mask_reasons": [
+        "insufficient_support",
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 2,
+      "n_success": 1,
+      "outcome_rate": 0.5,
+      "reward_variance": 0.25
+    },
+    "worker": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.002461,
+      "mask_reasons": [
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 167,
+      "n_success": 122,
+      "outcome_rate": 0.730539,
+      "reward_variance": 0.196852
+    },
+    "worker_general": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.104712,
+      "mask_reasons": [],
+      "n_rows": 7107,
+      "n_success": 4723,
+      "outcome_rate": 0.664556,
+      "reward_variance": 0.222921
+    },
+    "worker_math": {
+      "eligible": false,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.000427,
+      "mask_reasons": [
+        "insufficient_support",
+        "propensity_below_epsilon"
+      ],
+      "n_rows": 29,
+      "n_success": 26,
+      "outcome_rate": 0.896552,
+      "reward_variance": 0.092747
+    },
+    "worker_vision": {
+      "eligible": true,
+      "loo_non_degenerate": true,
+      "marginal_propensity": 0.021717,
+      "mask_reasons": [],
+      "n_rows": 1474,
+      "n_success": 1470,
+      "outcome_rate": 0.997286,
+      "reward_variance": 0.002706
+    }
+  },
+  "eligible_actions": [
+    "architect_general",
+    "coder_escalation",
+    "frontdoor",
+    "ingest_long_context",
+    "worker_general",
+    "worker_vision"
+  ],
+  "logged_value": 0.762229,
+  "masked_actions": [
+    "",
+    "architect_critic",
+    "architect_general:direct",
+    "coder_escalation:direct",
+    "frontdoor:direct",
+    "frontdoor:repl",
+    "proactive_delegation",
+    "toolrunner",
+    "vision_escalation",
+    "worker",
+    "worker_math"
+  ],
+  "n_actions": 17,
+  "n_rows": 67872,
+  "n_strata": 33876,
+  "params": {
+    "clip": 20.0,
+    "epsilon": 0.01,
+    "min_reward_var": 0.001,
+    "min_support": 30
+  },
+  "propensity": {
+    "ess": 35725.750164,
+    "ess_fraction": 0.526369,
+    "n_clipped_weights": 141,
+    "positivity_violations": [
+      "",
+      "architect_critic",
+      "architect_general:direct",
+      "coder_escalation:direct",
+      "frontdoor:direct",
+      "frontdoor:repl",
+      "proactive_delegation",
+      "toolrunner",
+      "vision_escalation",
+      "worker",
+      "worker_math"
+    ]
+  },
+  "saturation": {
+    "saturated_fraction": 0.99448,
+    "single_action_fraction": 0.970333,
+    "single_action_strata": 32871,
+    "strata_all_failure": 9143,
+    "strata_all_success": 24546
+  },
+  "schema": "td11.propensity_support_audit.v1",
+  "source_db": "episodic.db"
+}
