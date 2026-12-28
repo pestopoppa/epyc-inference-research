@@ -1,0 +1,67 @@
+{
+  "schema": "epyc.m20.live_verdict.v1",
+  "live_env_recall_telemetry": "1",
+  "trials_audited": [
+    1942,
+    1943,
+    1944
+  ],
+  "n_live_queries": 635,
+  "total_tool_calls_observed": 35,
+  "recall_or_route_advice_tool_calls": 0,
+  "default_log_path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/recall_telemetry.jsonl",
+  "default_log_exists": false,
+  "summarize_recall_telemetry": {
+    "schema": "epyc.m20.recall_telemetry.v1",
+    "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/recall_telemetry.jsonl",
+    "exists": false,
+    "malformed_lines": 0,
+    "call_count": 0,
+    "recall_call_count": 0,
+    "route_advice_call_count": 0,
+    "calls_with_hits": 0,
+    "hit_rate": 0.0,
+    "attribution_count": 0,
+    "used_recall_hits_count": 0,
+    "answer_use_rate": 0.0,
+    "advice_evaluated_count": 0,
+    "advice_followed_count": 0,
+    "advice_follow_rate": null,
+    "mean_token_overlap_ratio": 0.0,
+    "per_tool": {
+      "recall": {
+        "call_count": 0,
+        "hits_nonempty_count": 0,
+        "hit_rate": 0.0
+      },
+      "route_advice": {
+        "call_count": 0,
+        "hits_nonempty_count": 0,
+        "hit_rate": 0.0
+      }
+    },
+    "decision": "remove",
+    "decision_reason": "Zero recall()/route_advice() calls observed in telemetry log.",
+    "decision_table": [
+      {
+        "action": "keep",
+        "rule": "call_count > 0 and hit_rate >= 0.25 and (answer_use_rate >= 0.25 or advice_follow_rate >= 0.50)",
+        "selected": false
+      },
+      {
+        "action": "re-prompt",
+        "rule": "call_count > 0 and ((hit_rate >= 0.25 and low use) or (hit_rate < 0.25 and effective use))",
+        "selected": false
+      },
+      {
+        "action": "remove",
+        "rule": "call_count == 0 or (hit_rate < 0.25 and answer_use_rate < 0.25 and advice_follow_rate < 0.50)",
+        "selected": true
+      }
+    ]
+  },
+  "verdict": "remove",
+  "verdict_reason": "Zero organic recall()/route_advice() calls observed across 635 live post-relaunch AutoPilot queries (#1942-#1944) with ORCHESTRATOR_RECALL_TELEMETRY=1 active; matches built-in M-20 decision table -> remove.",
+  "uvicorn_and_orchestrator_logs_checked": 6,
+  "uvicorn_recall_telemetry_lines": 0
+}
