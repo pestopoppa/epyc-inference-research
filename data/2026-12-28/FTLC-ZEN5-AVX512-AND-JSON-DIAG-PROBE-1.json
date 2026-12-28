@@ -1,0 +1,698 @@
+{
+  "task": "FTLC-ZEN5-AVX512-AND-JSON-DIAG-PROBE-1",
+  "verdict": "STOP_CLEANLY_ISA_OR_SEMANTIC_GAP",
+  "ftlc_commit": "17864652475cad8da4daf2b5b71571fd75eecd27",
+  "license": "MIT + runtime exception",
+  "pii": 0,
+  "cores": "38-39",
+  "versions": {
+    "ftlc": "ftlc 0.4.28 (x64-linux)",
+    "gcc": "gcc (Ubuntu 15.2.0-14ubuntu1~24~ppa1) 15.2.0",
+    "clang": "Ubuntu clang version 20.1.2 (0ubuntu1~24.04.3)"
+  },
+  "flags": "-O2 -march=znver5",
+  "compilers_available": [
+    "clang",
+    "ftlc",
+    "gcc"
+  ],
+  "first_ftlc_failure": "k1_avx2_fma_dot",
+  "matrix": {
+    "k1_avx2_fma_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.053828,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0.0
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vfmadd\\w*ps"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 15,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.185003,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0.0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 2,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 12,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.16109,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0.0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 18,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 58,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k2_avx2_i8_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.062209,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vpmaddubsw",
+            "vpmaddwd|vpdpwssd"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 14,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.18749,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 15,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.160771,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 0,
+          "ymm": 57,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k3_avx512f_fma_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.053879,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vfmadd\\w*ps"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 20,
+          "ymm": 7,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.184902,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 2,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 12,
+          "ymm": 5,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.160178,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 18,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 61,
+          "ymm": 2,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k4_avx512bw_unpack_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.056326,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vpmaddwd|vpdpwssd",
+            "vpmovsxbw|vpmovzxbw"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 29,
+          "ymm": 13,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.200957,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 34,
+          "ymm": 5,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.173093,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 0
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 108,
+          "ymm": 2,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k5_vnni_q8_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.057797,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 6e-06
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vpdpbusd"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 10,
+          "ymm": 243,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.191271,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 6e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 2,
+          "vdpbf16ps": 0,
+          "zmm": 4,
+          "ymm": 15,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.163985,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 6e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 1,
+          "vpdpbusd": 2,
+          "vdpbf16ps": 0,
+          "zmm": 7,
+          "ymm": 8,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k6_bf16_dot": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.064768,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vdpbf16ps"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 10,
+          "ymm": 7,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.186598,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 1,
+          "zmm": 4,
+          "ymm": 5,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.159053,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 9,
+          "zmm": 31,
+          "ymm": 2,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k7_avx512_masked_tail": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.053945,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vfmadd\\w*ps"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 15,
+          "ymm": 7,
+          "kreg": 3,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.188192,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 2,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 9,
+          "ymm": 5,
+          "kreg": 3
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.160562,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 2,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 12,
+          "ymm": 2,
+          "kreg": 3
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    },
+    "k8_hsum_scale_refit": {
+      "ftlc": {
+        "compile_rc": 0,
+        "compile_s": 0.038451,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 1e-06
+        },
+        "isa": {
+          "ok": false,
+          "missing": [
+            "vcvtps2dq"
+          ],
+          "vfmadd": 0,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 30,
+          "ymm": 14,
+          "kreg": 0,
+          "source": "ftlc -S (binary has no section headers; objdump -d empty)"
+        },
+        "ok": false,
+        "stage": "done"
+      },
+      "gcc": {
+        "compile_rc": 0,
+        "compile_s": 0.194554,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 3e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 1,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 34,
+          "ymm": 10,
+          "kreg": 2
+        },
+        "ok": true,
+        "stage": "done"
+      },
+      "clang": {
+        "compile_rc": 0,
+        "compile_s": 0.166404,
+        "flags": "-O2 -march=znver5",
+        "stderr_head": "",
+        "run_rc": 0,
+        "parity": {
+          "ok": true,
+          "max_abs_err": 3e-06
+        },
+        "isa": {
+          "ok": true,
+          "missing": [],
+          "vfmadd": 3,
+          "vpdpbusd": 0,
+          "vdpbf16ps": 0,
+          "zmm": 101,
+          "ymm": 12,
+          "kreg": 0
+        },
+        "ok": true,
+        "stage": "done"
+      }
+    }
+  },
+  "diagnostics_live": {
+    "d1_undeclared": {
+      "exit": 1,
+      "expected_exit": 1,
+      "contract_ok": true,
+      "mode": "jsonl",
+      "n_records": 1,
+      "exit_matches": true,
+      "stderr_head": "{\"kind\":\"generic\",\"severity\":\"error\",\"file\":\"/mnt/raid0/llm/tmp/ftlc-probe-work/diag/d1_undeclared.c\",\"line\":1,\"col\":17,\"message\":\"use of undeclared identifier "
+    },
+    "d2_warn_exit0": {
+      "exit": 0,
+      "expected_exit": 0,
+      "contract_ok": true,
+      "mode": "jsonl",
+      "n_records": 1,
+      "exit_matches": true,
+      "stderr_head": "{\"kind\":\"generic\",\"severity\":\"warning\",\"file\":\"/mnt/raid0/llm/tmp/ftlc-probe-work/diag/d2_warn_exit0.c\",\"line\":1,\"col\":21,\"message\":\"unused variable 'unused'\",\""
+    },
+    "d3_static_assert": {
+      "exit": 1,
+      "expected_exit": 1,
+      "contract_ok": true,
+      "mode": "jsonl",
+      "n_records": 1,
+      "exit_matches": true,
+      "stderr_head": "{\"kind\":\"static-assert-failure\",\"severity\":\"error\",\"file\":\"/mnt/raid0/llm/tmp/ftlc-probe-work/diag/d3_static_assert.c\",\"line\":1,\"col\":16,\"message\":\"static asser"
+    },
+    "d4_werror": {
+      "exit": 1,
+      "expected_exit": 1,
+      "contract_ok": true,
+      "mode": "jsonl",
+      "n_records": 1,
+      "exit_matches": true,
+      "stderr_head": "{\"kind\":\"generic\",\"severity\":\"error\",\"file\":\"/mnt/raid0/llm/tmp/ftlc-probe-work/diag/d4_werror.c\",\"line\":1,\"col\":21,\"message\":\"unused variable 'unused'\",\"flag\":"
+    },
+    "d5_bad_cmdline": {
+      "exit": 2,
+      "expected_exit": 2,
+      "contract_ok": true,
+      "mode": "plaintext",
+      "n_records": 0,
+      "exit_matches": true,
+      "stderr_head": "ftlc: error: unrecognized command-line option '--no-such-flag-zzz'\n"
+    },
+    "d6_ice_exit4_parser_fixture": {
+      "exit": 4,
+      "contract_ok": true,
+      "mode": "plaintext",
+      "synthetic": true
+    }
+  },
+  "diff_opt_live": {
+    "o1_deterministic": {
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout_head": "",
+      "contract_ok": true,
+      "mode": "jsonl",
+      "stderr_head": ""
+    },
+    "o2_uninit_diff": {
+      "exit": 0,
+      "expected_exit": null,
+      "stdout_head": "",
+      "contract_ok": true,
+      "mode": "jsonl",
+      "stderr_head": ""
+    },
+    "o3_compile_error": {
+      "exit": 1,
+      "expected_exit": 1,
+      "stdout_head": "",
+      "contract_ok": true,
+      "mode": "jsonl",
+      "stderr_head": "{\"kind\":\"generic\",\"severity\":\"error\",\"file\":\"/mnt/raid0/llm/tmp/ftlc-probe-work/diag/o3_compile_error.c\",\"line\":1,\"col\":24,\"message\":\"use of undeclared identifi"
+    }
+  },
+  "latency": null,
+  "cool_48t_j48_ready": false,
+  "ftlc_built_from": "g++ stage0 (docs/build.md)"
+}
