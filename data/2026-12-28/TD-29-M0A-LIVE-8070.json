@@ -1,0 +1,3108 @@
+{
+  "recorded_at_utc": "2026-12-28T07:50:45.046166+00:00",
+  "repository_head": "400ff5aae6f7b2647d1b773a333b786ab370674b",
+  "cwd": "/mnt/raid0/llm/tmp/autopilot-e23-runtime",
+  "python": "/mnt/raid0/llm/epyc-orchestrator/.venv/bin/python",
+  "process_constraints": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "ROCR_VISIBLE_DEVICES": "",
+    "nice": 19,
+    "cpu_affinity": "44-45"
+  },
+  "server": {
+    "url": "http://127.0.0.1:8070",
+    "deployment_reported_by_operator": "Idle production MI210, v14, -np 4",
+    "verified_build_info": "b11551-3be46ad2a",
+    "verified_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "verified_ftype": "Q4_K - Medium",
+    "verified_total_slots": 4,
+    "all_slots_idle_at_start": true,
+    "is_sleeping_at_start": false,
+    "provenance_note": "HTTP /props and /slots verify build hash, model and four available slots. GPU assignment and v14 deployment label are operator-supplied. Production cache was neither flushed nor reserved.",
+    "evidence": [
+      "props.json",
+      "slots-before.json",
+      "slots-final.json"
+    ]
+  },
+  "artifact_paths_relative_to": "/mnt/raid0/llm/tmp/s1_blitz_w2",
+  "gate": "TD-29.M0a",
+  "status": "pass",
+  "issues": [],
+  "pytest": {
+    "target": "tests/unit/test_typed_decisions_prefill_metrics.py",
+    "all_passed": true,
+    "passed": 19,
+    "prompt_builder_ordering_test_passed": true,
+    "log": "pytest.log"
+  },
+  "raw_completion_probes": [
+    {
+      "label": "batch_cold",
+      "transport": "batch",
+      "success": true,
+      "backend_timings": {
+        "cache_n": 0,
+        "prompt_n": 272,
+        "prompt_ms": 198.907,
+        "prompt_per_token_ms": 0.7312757352941177,
+        "prompt_per_second": 1367.473241263505,
+        "predicted_n": 8,
+        "predicted_ms": 107.799,
+        "predicted_per_token_ms": 13.474875,
+        "predicted_per_second": 74.21219120771065,
+        "draft_n": 9,
+        "draft_n_accepted": 5,
+        "draft_rounds": 2,
+        "draft_nodes": 9,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      },
+      "backend_prompt_tokens": 272,
+      "backend_cached_prompt_tokens": 0,
+      "backend_prompt_eval_ms": 198.907,
+      "primitives_metadata": {
+        "role": "frontdoor",
+        "transport": "batch",
+        "elapsed_ms": 512.4729690141976,
+        "first_token_ms": 0.0,
+        "stream_chunks": 0,
+        "completion_reason": "limit",
+        "guard_fired": false,
+        "tokens": 8,
+        "output_tokens_reported": 8,
+        "output_tokens_source": "llama_server:/completion.tokens_predicted",
+        "prompt_tokens": 272,
+        "usage_censored": false,
+        "error": null,
+        "prompt_ms": 198.907,
+        "gen_ms": 107.799,
+        "overhead_ms": 192.98786402517555,
+        "completion_probabilities": [
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -0.6027693152427673,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -0.6027693152427673
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.0009432113729417324,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.0009432113729417324
+              }
+            ]
+          },
+          {
+            "id": 198,
+            "token": "\n",
+            "bytes": [
+              10
+            ],
+            "logprob": -0.09842376410961151,
+            "top_logprobs": [
+              {
+                "id": 198,
+                "token": "\n",
+                "bytes": [
+                  10
+                ],
+                "logprob": -0.09842376410961151
+              }
+            ]
+          },
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -1.0656429529190063,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -1.0656429529190063
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.004710545763373375,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.004710545763373375
+              }
+            ]
+          },
+          {
+            "id": 198,
+            "token": "\n",
+            "bytes": [
+              10
+            ],
+            "logprob": -0.06610752642154694,
+            "top_logprobs": [
+              {
+                "id": 198,
+                "token": "\n",
+                "bytes": [
+                  10
+                ],
+                "logprob": -0.06610752642154694
+              }
+            ]
+          },
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -0.18833525478839874,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -0.18833525478839874
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.002146579325199127,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.002146579325199127
+              }
+            ]
+          }
+        ],
+        "server_prompt_tokens": 272,
+        "server_cache_n": 0,
+        "prompt_n": 272,
+        "cache_n": 0,
+        "cached_prompt_tokens": 0,
+        "usage_call_id": "9c3d961ea7fb4b72b288ad093c31811f"
+      },
+      "reply": "Amber\nAmber\nAmber",
+      "recorder": {
+        "tokens": 8.0,
+        "prompt_tokens": 272.0,
+        "cache_n": 0.0,
+        "prompt_n": 272.0,
+        "prompt_ms": 198.907,
+        "gen_ms": 107.799,
+        "elapsed_ms": 512.4729690141976,
+        "completion_reason": "limit",
+        "meta_present": true,
+        "kind": "raw_completion",
+        "error": false
+      },
+      "summary": {
+        "call_count": 1,
+        "call_errors": 0,
+        "tokens_total": 8.0,
+        "tokens_last_call": 8.0,
+        "prompt_tokens_total": 272.0,
+        "cache_n_total": 0.0,
+        "prompt_n_total": 272.0,
+        "prompt_ms_total": 198.907,
+        "gen_ms_total": 107.799,
+        "tokens_missing": 0,
+        "prompt_n_missing": 0
+      },
+      "wire": {
+        "id": 1,
+        "response_status": 200,
+        "route": "/completion",
+        "stream": false,
+        "request_id_slot": 0,
+        "cache_prompt": true,
+        "response_id_slot": 0,
+        "tokens_cached": 279,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 272,
+          "prompt_ms": 198.907,
+          "prompt_per_token_ms": 0.7312757352941177,
+          "prompt_per_second": 1367.473241263505,
+          "predicted_n": 8,
+          "predicted_ms": 107.799,
+          "predicted_per_token_ms": 13.474875,
+          "predicted_per_second": 74.21219120771065,
+          "draft_n": 9,
+          "draft_n_accepted": 5,
+          "draft_rounds": 2,
+          "draft_nodes": 9,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      "server_timings_match_backend_primitives_recorder": true,
+      "tokens_cached_differs_from_cache_n": true
+    },
+    {
+      "label": "stream_warm",
+      "transport": "stream",
+      "success": true,
+      "backend_timings": {
+        "cache_n": 268,
+        "prompt_n": 4,
+        "prompt_ms": 61.246,
+        "prompt_per_token_ms": 15.3115,
+        "prompt_per_second": 65.31038761715051,
+        "predicted_n": 8,
+        "predicted_ms": 84.244,
+        "predicted_per_token_ms": 10.5305,
+        "predicted_per_second": 94.9622525046294,
+        "draft_n": 9,
+        "draft_n_accepted": 5,
+        "draft_rounds": 2,
+        "draft_nodes": 9,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      },
+      "backend_prompt_tokens": 272,
+      "backend_cached_prompt_tokens": 268,
+      "backend_prompt_eval_ms": 61.246,
+      "primitives_metadata": {
+        "role": "frontdoor",
+        "transport": "stream",
+        "elapsed_ms": 149.78625299409032,
+        "first_token_ms": 63.52461711503565,
+        "stream_chunks": 3,
+        "completion_reason": "limit",
+        "guard_fired": false,
+        "tokens": 8,
+        "output_tokens_reported": 8,
+        "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+        "prompt_tokens": 272,
+        "usage_censored": false,
+        "error": null,
+        "prompt_ms": 61.246,
+        "gen_ms": 84.244,
+        "overhead_ms": 2.7566401066630988,
+        "completion_probabilities": [],
+        "server_prompt_tokens": 272,
+        "server_cache_n": 268,
+        "prompt_n": 4,
+        "cache_n": 268,
+        "cached_prompt_tokens": 268,
+        "usage_call_id": "81e9c05af3364b5e9b331c33ff10d99d"
+      },
+      "reply": "Amber\nAmber\nAmber",
+      "recorder": {
+        "tokens": 8.0,
+        "prompt_tokens": 272.0,
+        "cache_n": 268.0,
+        "prompt_n": 4.0,
+        "prompt_ms": 61.246,
+        "gen_ms": 84.244,
+        "elapsed_ms": 149.78625299409032,
+        "completion_reason": "limit",
+        "meta_present": true,
+        "kind": "raw_completion",
+        "error": false
+      },
+      "summary": {
+        "call_count": 1,
+        "call_errors": 0,
+        "tokens_total": 8.0,
+        "tokens_last_call": 8.0,
+        "prompt_tokens_total": 272.0,
+        "cache_n_total": 268.0,
+        "prompt_n_total": 4.0,
+        "prompt_ms_total": 61.246,
+        "gen_ms_total": 84.244,
+        "tokens_missing": 0,
+        "prompt_n_missing": 0
+      },
+      "wire": {
+        "id": 2,
+        "response_status": 200,
+        "route": "/completion",
+        "stream": true,
+        "request_id_slot": 0,
+        "cache_prompt": true,
+        "response_id_slot": 0,
+        "tokens_cached": 279,
+        "timings": {
+          "cache_n": 268,
+          "prompt_n": 4,
+          "prompt_ms": 61.246,
+          "prompt_per_token_ms": 15.3115,
+          "prompt_per_second": 65.31038761715051,
+          "predicted_n": 8,
+          "predicted_ms": 84.244,
+          "predicted_per_token_ms": 10.5305,
+          "predicted_per_second": 94.9622525046294,
+          "draft_n": 9,
+          "draft_n_accepted": 5,
+          "draft_rounds": 2,
+          "draft_nodes": 9,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      "server_timings_match_backend_primitives_recorder": true,
+      "tokens_cached_differs_from_cache_n": true
+    },
+    {
+      "label": "batch_warm",
+      "transport": "batch",
+      "success": true,
+      "backend_timings": {
+        "cache_n": 268,
+        "prompt_n": 4,
+        "prompt_ms": 67.178,
+        "prompt_per_token_ms": 16.7945,
+        "prompt_per_second": 59.543302867010034,
+        "predicted_n": 8,
+        "predicted_ms": 99.776,
+        "predicted_per_token_ms": 12.472,
+        "predicted_per_second": 80.17960230917255,
+        "draft_n": 9,
+        "draft_n_accepted": 5,
+        "draft_rounds": 2,
+        "draft_nodes": 9,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      },
+      "backend_prompt_tokens": 272,
+      "backend_cached_prompt_tokens": 268,
+      "backend_prompt_eval_ms": 67.178,
+      "primitives_metadata": {
+        "role": "frontdoor",
+        "transport": "batch",
+        "elapsed_ms": 206.75062900409102,
+        "first_token_ms": 0.0,
+        "stream_chunks": 0,
+        "completion_reason": "limit",
+        "guard_fired": false,
+        "tokens": 8,
+        "output_tokens_reported": 8,
+        "output_tokens_source": "llama_server:/completion.tokens_predicted",
+        "prompt_tokens": 272,
+        "usage_censored": false,
+        "error": null,
+        "prompt_ms": 67.178,
+        "gen_ms": 99.776,
+        "overhead_ms": 38.04629204413294,
+        "completion_probabilities": [
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -0.6027693152427673,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -0.6027693152427673
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.0009432113729417324,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.0009432113729417324
+              }
+            ]
+          },
+          {
+            "id": 198,
+            "token": "\n",
+            "bytes": [
+              10
+            ],
+            "logprob": -0.09842376410961151,
+            "top_logprobs": [
+              {
+                "id": 198,
+                "token": "\n",
+                "bytes": [
+                  10
+                ],
+                "logprob": -0.09842376410961151
+              }
+            ]
+          },
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -1.0656429529190063,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -1.0656429529190063
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.004710545763373375,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.004710545763373375
+              }
+            ]
+          },
+          {
+            "id": 198,
+            "token": "\n",
+            "bytes": [
+              10
+            ],
+            "logprob": -0.06610752642154694,
+            "top_logprobs": [
+              {
+                "id": 198,
+                "token": "\n",
+                "bytes": [
+                  10
+                ],
+                "logprob": -0.06610752642154694
+              }
+            ]
+          },
+          {
+            "id": 5901,
+            "token": "Am",
+            "bytes": [
+              65,
+              109
+            ],
+            "logprob": -0.18833525478839874,
+            "top_logprobs": [
+              {
+                "id": 5901,
+                "token": "Am",
+                "bytes": [
+                  65,
+                  109
+                ],
+                "logprob": -0.18833525478839874
+              }
+            ]
+          },
+          {
+            "id": 634,
+            "token": "ber",
+            "bytes": [
+              98,
+              101,
+              114
+            ],
+            "logprob": -0.002146579325199127,
+            "top_logprobs": [
+              {
+                "id": 634,
+                "token": "ber",
+                "bytes": [
+                  98,
+                  101,
+                  114
+                ],
+                "logprob": -0.002146579325199127
+              }
+            ]
+          }
+        ],
+        "server_prompt_tokens": 272,
+        "server_cache_n": 268,
+        "prompt_n": 4,
+        "cache_n": 268,
+        "cached_prompt_tokens": 268,
+        "usage_call_id": "c16bf5af098c4cfd8c797f6de4fd3bb1"
+      },
+      "reply": "Amber\nAmber\nAmber",
+      "recorder": {
+        "tokens": 8.0,
+        "prompt_tokens": 272.0,
+        "cache_n": 268.0,
+        "prompt_n": 4.0,
+        "prompt_ms": 67.178,
+        "gen_ms": 99.776,
+        "elapsed_ms": 206.75062900409102,
+        "completion_reason": "limit",
+        "meta_present": true,
+        "kind": "raw_completion",
+        "error": false
+      },
+      "summary": {
+        "call_count": 1,
+        "call_errors": 0,
+        "tokens_total": 8.0,
+        "tokens_last_call": 8.0,
+        "prompt_tokens_total": 272.0,
+        "cache_n_total": 268.0,
+        "prompt_n_total": 4.0,
+        "prompt_ms_total": 67.178,
+        "gen_ms_total": 99.776,
+        "tokens_missing": 0,
+        "prompt_n_missing": 0
+      },
+      "wire": {
+        "id": 3,
+        "response_status": 200,
+        "route": "/completion",
+        "stream": false,
+        "request_id_slot": 0,
+        "cache_prompt": true,
+        "response_id_slot": 0,
+        "tokens_cached": 279,
+        "timings": {
+          "cache_n": 268,
+          "prompt_n": 4,
+          "prompt_ms": 67.178,
+          "prompt_per_token_ms": 16.7945,
+          "prompt_per_second": 59.543302867010034,
+          "predicted_n": 8,
+          "predicted_ms": 99.776,
+          "predicted_per_token_ms": 12.472,
+          "predicted_per_second": 80.17960230917255,
+          "draft_n": 9,
+          "draft_n_accepted": 5,
+          "draft_rounds": 2,
+          "draft_nodes": 9,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      "server_timings_match_backend_primitives_recorder": true,
+      "tokens_cached_differs_from_cache_n": true
+    },
+    {
+      "label": "stream_warm_repeat",
+      "transport": "stream",
+      "success": true,
+      "backend_timings": {
+        "cache_n": 268,
+        "prompt_n": 4,
+        "prompt_ms": 60.675,
+        "prompt_per_token_ms": 15.16875,
+        "prompt_per_second": 65.92501030078286,
+        "predicted_n": 8,
+        "predicted_ms": 82.118,
+        "predicted_per_token_ms": 10.26475,
+        "predicted_per_second": 97.42078472442095,
+        "draft_n": 9,
+        "draft_n_accepted": 5,
+        "draft_rounds": 2,
+        "draft_nodes": 9,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      },
+      "backend_prompt_tokens": 272,
+      "backend_cached_prompt_tokens": 268,
+      "backend_prompt_eval_ms": 60.675,
+      "primitives_metadata": {
+        "role": "frontdoor",
+        "transport": "stream",
+        "elapsed_ms": 173.3652490656823,
+        "first_token_ms": 89.27190001122653,
+        "stream_chunks": 3,
+        "completion_reason": "limit",
+        "guard_fired": false,
+        "tokens": 8,
+        "output_tokens_reported": 8,
+        "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+        "prompt_tokens": 272,
+        "usage_censored": false,
+        "error": null,
+        "prompt_ms": 60.675,
+        "gen_ms": 82.118,
+        "overhead_ms": 28.99400515069067,
+        "completion_probabilities": [],
+        "server_prompt_tokens": 272,
+        "server_cache_n": 268,
+        "prompt_n": 4,
+        "cache_n": 268,
+        "cached_prompt_tokens": 268,
+        "usage_call_id": "031cdfd8bfc943b38f9c3697477c5402"
+      },
+      "reply": "Amber\nAmber\nAmber",
+      "recorder": {
+        "tokens": 8.0,
+        "prompt_tokens": 272.0,
+        "cache_n": 268.0,
+        "prompt_n": 4.0,
+        "prompt_ms": 60.675,
+        "gen_ms": 82.118,
+        "elapsed_ms": 173.3652490656823,
+        "completion_reason": "limit",
+        "meta_present": true,
+        "kind": "raw_completion",
+        "error": false
+      },
+      "summary": {
+        "call_count": 1,
+        "call_errors": 0,
+        "tokens_total": 8.0,
+        "tokens_last_call": 8.0,
+        "prompt_tokens_total": 272.0,
+        "cache_n_total": 268.0,
+        "prompt_n_total": 4.0,
+        "prompt_ms_total": 60.675,
+        "gen_ms_total": 82.118,
+        "tokens_missing": 0,
+        "prompt_n_missing": 0
+      },
+      "wire": {
+        "id": 4,
+        "response_status": 200,
+        "route": "/completion",
+        "stream": true,
+        "request_id_slot": 0,
+        "cache_prompt": true,
+        "response_id_slot": 0,
+        "tokens_cached": 279,
+        "timings": {
+          "cache_n": 268,
+          "prompt_n": 4,
+          "prompt_ms": 60.675,
+          "prompt_per_token_ms": 15.16875,
+          "prompt_per_second": 65.92501030078286,
+          "predicted_n": 8,
+          "predicted_ms": 82.118,
+          "predicted_per_token_ms": 10.26475,
+          "predicted_per_second": 97.42078472442095,
+          "draft_n": 9,
+          "draft_n_accepted": 5,
+          "draft_rounds": 2,
+          "draft_nodes": 9,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      "server_timings_match_backend_primitives_recorder": true,
+      "tokens_cached_differs_from_cache_n": true
+    }
+  ],
+  "three_arm_totals": {
+    "typed_json": {
+      "calls": 18,
+      "prompt_n_missing_or_not_int": 0,
+      "prompt_n_total": 17476,
+      "cache_n_missing_or_not_int": 0,
+      "cache_n_total": 234,
+      "integer_totals_complete": true,
+      "all_wire_matches_primitives": true
+    },
+    "typed_native": {
+      "calls": 18,
+      "prompt_n_missing_or_not_int": 0,
+      "prompt_n_total": 7798,
+      "cache_n_missing_or_not_int": 0,
+      "cache_n_total": 234,
+      "integer_totals_complete": true,
+      "all_wire_matches_primitives": true
+    },
+    "free_form_tool_call": {
+      "calls": 36,
+      "prompt_n_missing_or_not_int": 0,
+      "prompt_n_total": 10738,
+      "cache_n_missing_or_not_int": 0,
+      "cache_n_total": 1138,
+      "integer_totals_complete": true,
+      "per_benchmark_mode": {
+        "json": {
+          "calls": 18,
+          "prompt_n_missing_or_not_int": 0,
+          "prompt_n_total": 5704,
+          "cache_n_missing_or_not_int": 0,
+          "cache_n_total": 234,
+          "integer_totals_complete": true,
+          "all_wire_matches_primitives": true
+        },
+        "native": {
+          "calls": 18,
+          "prompt_n_missing_or_not_int": 0,
+          "prompt_n_total": 5034,
+          "cache_n_missing_or_not_int": 0,
+          "cache_n_total": 904,
+          "integer_totals_complete": true,
+          "all_wire_matches_primitives": true
+        }
+      },
+      "note": "The same 18-case free-form arm ran independently in both benchmark modes."
+    }
+  },
+  "paired_modes": {
+    "json": {
+      "output": "paired/json/cases.jsonl",
+      "repl_receipts": "paired/json/typed_decisions/decision_receipts.jsonl",
+      "cli": [
+        {
+          "completed": 18,
+          "expected": 18,
+          "invalid_pairs": 0,
+          "missing_pairs": 0,
+          "output": "/mnt/raid0/llm/tmp/s1_blitz_w2/paired/json/cases.jsonl",
+          "partial": false,
+          "smoke_only": false
+        },
+        {
+          "mode": "json",
+          "exit_code": 0,
+          "wall_ms": 33324.75759810768
+        }
+      ],
+      "cases": [
+        {
+          "case_id": "meeting-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-01",
+              "stage": "tool_call",
+              "wire_id": 2,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 344.296,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-01",
+              "stage": "typed_shadow",
+              "wire_id": 3,
+              "prompt_n": 700,
+              "cache_n": 13,
+              "prompt_ms": 515.37,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-02",
+              "stage": "tool_call",
+              "wire_id": 8,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 340.643,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-02",
+              "stage": "typed_shadow",
+              "wire_id": 9,
+              "prompt_n": 702,
+              "cache_n": 13,
+              "prompt_ms": 560.135,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-03",
+              "stage": "tool_call",
+              "wire_id": 14,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 365.956,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-03",
+              "stage": "typed_shadow",
+              "wire_id": 15,
+              "prompt_n": 700,
+              "cache_n": 13,
+              "prompt_ms": 509.379,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-04",
+              "stage": "tool_call",
+              "wire_id": 20,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 374.17,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-04",
+              "stage": "typed_shadow",
+              "wire_id": 21,
+              "prompt_n": 702,
+              "cache_n": 13,
+              "prompt_ms": 526.001,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-05",
+              "stage": "tool_call",
+              "wire_id": 26,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 336.425,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-05",
+              "stage": "typed_shadow",
+              "wire_id": 27,
+              "prompt_n": 702,
+              "cache_n": 13,
+              "prompt_ms": 505.222,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-06",
+              "stage": "tool_call",
+              "wire_id": 32,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 350.079,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-06",
+              "stage": "typed_shadow",
+              "wire_id": 33,
+              "prompt_n": 700,
+              "cache_n": 13,
+              "prompt_ms": 493.977,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 25
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-01",
+              "stage": "tool_call",
+              "wire_id": 38,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 353.355,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-01",
+              "stage": "typed_shadow",
+              "wire_id": 39,
+              "prompt_n": 1077,
+              "cache_n": 13,
+              "prompt_ms": 590.983,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 52
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-02",
+              "stage": "tool_call",
+              "wire_id": 44,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 386.325,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-02",
+              "stage": "typed_shadow",
+              "wire_id": 45,
+              "prompt_n": 1076,
+              "cache_n": 13,
+              "prompt_ms": 611.399,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 53
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-03",
+              "stage": "tool_call",
+              "wire_id": 50,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 352.154,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-03",
+              "stage": "typed_shadow",
+              "wire_id": 51,
+              "prompt_n": 1077,
+              "cache_n": 13,
+              "prompt_ms": 608.5,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 52
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-04",
+              "stage": "tool_call",
+              "wire_id": 56,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 348.384,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-04",
+              "stage": "typed_shadow",
+              "wire_id": 57,
+              "prompt_n": 1076,
+              "cache_n": 13,
+              "prompt_ms": 444.585,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 53
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-05",
+              "stage": "tool_call",
+              "wire_id": 62,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 402.093,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-05",
+              "stage": "typed_shadow",
+              "wire_id": 63,
+              "prompt_n": 1077,
+              "cache_n": 13,
+              "prompt_ms": 642.728,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 52
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-06",
+              "stage": "tool_call",
+              "wire_id": 68,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 380.942,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "deploy-06",
+              "stage": "typed_shadow",
+              "wire_id": 69,
+              "prompt_n": 1077,
+              "cache_n": 13,
+              "prompt_ms": 571.905,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 53
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-01",
+              "stage": "tool_call",
+              "wire_id": 74,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 389.303,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-01",
+              "stage": "typed_shadow",
+              "wire_id": 75,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 584.883,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-02",
+              "stage": "tool_call",
+              "wire_id": 80,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 355.945,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "ticket-02",
+              "stage": "typed_shadow",
+              "wire_id": 81,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 517.379,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-03",
+              "stage": "tool_call",
+              "wire_id": 86,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 341.452,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-03",
+              "stage": "typed_shadow",
+              "wire_id": 87,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 591.793,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-04",
+              "stage": "tool_call",
+              "wire_id": 92,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 361.495,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-04",
+              "stage": "typed_shadow",
+              "wire_id": 93,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 601.072,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-05",
+              "stage": "tool_call",
+              "wire_id": 98,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 356.689,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-05",
+              "stage": "typed_shadow",
+              "wire_id": 99,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 578.337,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-06",
+              "stage": "tool_call",
+              "wire_id": 104,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 350.819,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "ticket-06",
+              "stage": "typed_shadow",
+              "wire_id": 105,
+              "prompt_n": 1135,
+              "cache_n": 13,
+              "prompt_ms": 523.22,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 54
+            }
+          ]
+        }
+      ]
+    },
+    "native": {
+      "output": "paired/native/cases.jsonl",
+      "repl_receipts": "paired/native/typed_decisions/decision_receipts.jsonl",
+      "cli": [
+        {
+          "completed": 18,
+          "expected": 18,
+          "invalid_pairs": 0,
+          "missing_pairs": 0,
+          "output": "/mnt/raid0/llm/tmp/s1_blitz_w2/paired/native/cases.jsonl",
+          "partial": false,
+          "smoke_only": false
+        },
+        {
+          "mode": "native",
+          "exit_code": 0,
+          "wall_ms": 34680.5169750005
+        }
+      ],
+      "cases": [
+        {
+          "case_id": "meeting-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-01",
+              "stage": "tool_call",
+              "wire_id": 110,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 358.806,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-01",
+              "stage": "typed_shadow",
+              "wire_id": 147,
+              "prompt_n": 328,
+              "cache_n": 13,
+              "prompt_ms": 745.616,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-02",
+              "stage": "tool_call",
+              "wire_id": 152,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 417.614,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-02",
+              "stage": "typed_shadow",
+              "wire_id": 189,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 417.437,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-03",
+              "stage": "tool_call",
+              "wire_id": 194,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 404.479,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-03",
+              "stage": "typed_shadow",
+              "wire_id": 231,
+              "prompt_n": 328,
+              "cache_n": 13,
+              "prompt_ms": 425.964,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-04",
+              "stage": "tool_call",
+              "wire_id": 236,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 387.503,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-04",
+              "stage": "typed_shadow",
+              "wire_id": 273,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 398.675,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-05",
+              "stage": "tool_call",
+              "wire_id": 278,
+              "prompt_n": 274,
+              "cache_n": 13,
+              "prompt_ms": 367.52,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-05",
+              "stage": "typed_shadow",
+              "wire_id": 315,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 483.766,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "meeting-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "meeting-06",
+              "stage": "tool_call",
+              "wire_id": 320,
+              "prompt_n": 272,
+              "cache_n": 13,
+              "prompt_ms": 377.295,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 16
+            },
+            {
+              "case_id": "meeting-06",
+              "stage": "typed_shadow",
+              "wire_id": 357,
+              "prompt_n": 328,
+              "cache_n": 13,
+              "prompt_ms": 400.794,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 17
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-01",
+              "stage": "tool_call",
+              "wire_id": 362,
+              "prompt_n": 4,
+              "cache_n": 340,
+              "prompt_ms": 141.15,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-01",
+              "stage": "typed_shadow",
+              "wire_id": 394,
+              "prompt_n": 464,
+              "cache_n": 13,
+              "prompt_ms": 443.769,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-02",
+              "stage": "tool_call",
+              "wire_id": 399,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 452.969,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-02",
+              "stage": "typed_shadow",
+              "wire_id": 431,
+              "prompt_n": 463,
+              "cache_n": 13,
+              "prompt_ms": 415.058,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-03",
+              "stage": "tool_call",
+              "wire_id": 436,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 382.756,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-03",
+              "stage": "typed_shadow",
+              "wire_id": 468,
+              "prompt_n": 464,
+              "cache_n": 13,
+              "prompt_ms": 421.784,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-04",
+              "stage": "tool_call",
+              "wire_id": 473,
+              "prompt_n": 330,
+              "cache_n": 13,
+              "prompt_ms": 368.608,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-04",
+              "stage": "typed_shadow",
+              "wire_id": 505,
+              "prompt_n": 463,
+              "cache_n": 13,
+              "prompt_ms": 412.507,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-05",
+              "stage": "tool_call",
+              "wire_id": 510,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 369.718,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 20
+            },
+            {
+              "case_id": "deploy-05",
+              "stage": "typed_shadow",
+              "wire_id": 542,
+              "prompt_n": 464,
+              "cache_n": 13,
+              "prompt_ms": 418.83,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "deploy-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "deploy-06",
+              "stage": "tool_call",
+              "wire_id": 547,
+              "prompt_n": 331,
+              "cache_n": 13,
+              "prompt_ms": 381.427,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "deploy-06",
+              "stage": "typed_shadow",
+              "wire_id": 579,
+              "prompt_n": 464,
+              "cache_n": 13,
+              "prompt_ms": 417.327,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 38
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-01",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-01",
+              "stage": "tool_call",
+              "wire_id": 584,
+              "prompt_n": 4,
+              "cache_n": 356,
+              "prompt_ms": 200.845,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-01",
+              "stage": "typed_shadow",
+              "wire_id": 634,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 427.281,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-02",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-02",
+              "stage": "tool_call",
+              "wire_id": 639,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 217.91,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "ticket-02",
+              "stage": "typed_shadow",
+              "wire_id": 689,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 354.447,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-03",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-03",
+              "stage": "tool_call",
+              "wire_id": 694,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 225.86,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-03",
+              "stage": "typed_shadow",
+              "wire_id": 744,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 446.245,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-04",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-04",
+              "stage": "tool_call",
+              "wire_id": 750,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 222.083,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-04",
+              "stage": "typed_shadow",
+              "wire_id": 800,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 438.835,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-05",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-05",
+              "stage": "tool_call",
+              "wire_id": 805,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 224.185,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 22
+            },
+            {
+              "case_id": "ticket-05",
+              "stage": "typed_shadow",
+              "wire_id": 855,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 408.954,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        },
+        {
+          "case_id": "ticket-06",
+          "pair_valid": true,
+          "tool_error": null,
+          "dispatch_error": null,
+          "prefix_error": null,
+          "common_rendered_tokens": 16,
+          "selector_status": "proposed",
+          "executed_arguments_match_expected": true,
+          "shadow_arguments_match_expected": true,
+          "calls": [
+            {
+              "case_id": "ticket-06",
+              "stage": "tool_call",
+              "wire_id": 860,
+              "prompt_n": 347,
+              "cache_n": 13,
+              "prompt_ms": 225.732,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 21
+            },
+            {
+              "case_id": "ticket-06",
+              "stage": "typed_shadow",
+              "wire_id": 910,
+              "prompt_n": 507,
+              "cache_n": 13,
+              "prompt_ms": 419.852,
+              "request_slot": null,
+              "response_slot": null,
+              "cache_prompt": true,
+              "wire_matches_primitives": true,
+              "completion_tokens": 39
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "slot_cache_verification": {
+    "raw": "Wire and response both identify slot 0 for each probe. Repeating the identical prompt after the first request repeated 268 cached plus 4 evaluated tokens across both transports.",
+    "paired": "The paired benchmark leaves request slots unset. A three-round replay of case 1 for both modes observed changed task IDs on different auto-assigned slots for tool calls and shadows. Warm replays stabilized within this sample. The full free-form arm showed different cache totals across the two runs, so cohort-wide cache counts were not deterministic.",
+    "auto_replay": [
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 1,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28807,
+            "busy": false
+          },
+          "1": {
+            "task": 28100,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28807,
+            "busy": false
+          },
+          "1": {
+            "task": 28814,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 181.966,
+          "prompt_per_token_ms": 45.4915,
+          "prompt_per_second": 21.982128529505513,
+          "predicted_n": 16,
+          "predicted_ms": 240.066,
+          "predicted_per_token_ms": 15.004125,
+          "predicted_per_second": 66.64833837361392,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 1,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28807,
+            "busy": false
+          },
+          "1": {
+            "task": 28814,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28822,
+            "busy": false
+          },
+          "1": {
+            "task": 28814,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "0"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 13,
+          "prompt_n": 700,
+          "prompt_ms": 682.097,
+          "prompt_per_token_ms": 0.9744242857142856,
+          "prompt_per_second": 1026.2470000601088,
+          "predicted_n": 25,
+          "predicted_ms": 282.502,
+          "predicted_per_token_ms": 11.300080000000001,
+          "predicted_per_second": 88.49494870832773,
+          "draft_n": 63,
+          "draft_n_accepted": 15,
+          "draft_rounds": 9,
+          "draft_nodes": 63,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 2,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28822,
+            "busy": false
+          },
+          "1": {
+            "task": 28814,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28822,
+            "busy": false
+          },
+          "1": {
+            "task": 28836,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 71.16,
+          "prompt_per_token_ms": 17.79,
+          "prompt_per_second": 56.21135469364812,
+          "predicted_n": 16,
+          "predicted_ms": 150.811,
+          "predicted_per_token_ms": 9.4256875,
+          "predicted_per_second": 106.0930568725093,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 2,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28822,
+            "busy": false
+          },
+          "1": {
+            "task": 28836,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28844,
+            "busy": false
+          },
+          "1": {
+            "task": 28836,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "0"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 709,
+          "prompt_n": 4,
+          "prompt_ms": 356.377,
+          "prompt_per_token_ms": 89.09425,
+          "prompt_per_second": 11.224068893334866,
+          "predicted_n": 25,
+          "predicted_ms": 271.733,
+          "predicted_per_token_ms": 10.86932,
+          "predicted_per_second": 92.00207556682479,
+          "draft_n": 63,
+          "draft_n_accepted": 15,
+          "draft_rounds": 9,
+          "draft_nodes": 63,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 3,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28844,
+            "busy": false
+          },
+          "1": {
+            "task": 28836,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28844,
+            "busy": false
+          },
+          "1": {
+            "task": 28857,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 101.737,
+          "prompt_per_token_ms": 25.43425,
+          "prompt_per_second": 39.31706262225149,
+          "predicted_n": 16,
+          "predicted_ms": 144.969,
+          "predicted_per_token_ms": 9.0605625,
+          "predicted_per_second": 110.36842359400976,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "json",
+        "case": "meeting-01",
+        "round": 3,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28844,
+            "busy": false
+          },
+          "1": {
+            "task": 28857,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28857,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "0"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 709,
+          "prompt_n": 4,
+          "prompt_ms": 350.721,
+          "prompt_per_token_ms": 87.68025,
+          "prompt_per_second": 11.405076970013202,
+          "predicted_n": 25,
+          "predicted_ms": 273.82,
+          "predicted_per_token_ms": 10.9528,
+          "predicted_per_second": 91.30085457599884,
+          "draft_n": 63,
+          "draft_n_accepted": 15,
+          "draft_rounds": 9,
+          "draft_nodes": 63,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 1,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28857,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28878,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 65.684,
+          "prompt_per_token_ms": 16.421,
+          "prompt_per_second": 60.89763108215091,
+          "predicted_n": 16,
+          "predicted_ms": 144.759,
+          "predicted_per_token_ms": 9.0474375,
+          "predicted_per_second": 110.52853363176038,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 1,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28878,
+            "busy": false
+          },
+          "2": {
+            "task": 28219,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28878,
+            "busy": false
+          },
+          "2": {
+            "task": 28886,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "2"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 13,
+          "prompt_n": 328,
+          "prompt_ms": 471.387,
+          "prompt_per_token_ms": 1.437155487804878,
+          "prompt_per_second": 695.8189343363308,
+          "predicted_n": 17,
+          "predicted_ms": 474.254,
+          "predicted_per_token_ms": 27.89729411764706,
+          "predicted_per_second": 35.8457704099491,
+          "draft_n": 39,
+          "draft_n_accepted": 10,
+          "draft_rounds": 6,
+          "draft_nodes": 39,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 2,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28878,
+            "busy": false
+          },
+          "2": {
+            "task": 28886,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28897,
+            "busy": false
+          },
+          "2": {
+            "task": 28886,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 57.74,
+          "prompt_per_token_ms": 14.435,
+          "prompt_per_second": 69.27606511950121,
+          "predicted_n": 16,
+          "predicted_ms": 145.735,
+          "predicted_per_token_ms": 9.1084375,
+          "predicted_per_second": 109.78831440628537,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 2,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28897,
+            "busy": false
+          },
+          "2": {
+            "task": 28886,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28897,
+            "busy": false
+          },
+          "2": {
+            "task": 28905,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "2"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 337,
+          "prompt_n": 4,
+          "prompt_ms": 177.048,
+          "prompt_per_token_ms": 44.262,
+          "prompt_per_second": 22.592743210880666,
+          "predicted_n": 17,
+          "predicted_ms": 510.96,
+          "predicted_per_token_ms": 30.056470588235292,
+          "predicted_per_second": 33.27070612180993,
+          "draft_n": 39,
+          "draft_n_accepted": 10,
+          "draft_rounds": 6,
+          "draft_nodes": 39,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 3,
+        "stage": "tool_call",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28897,
+            "busy": false
+          },
+          "2": {
+            "task": 28905,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28915,
+            "busy": false
+          },
+          "2": {
+            "task": 28905,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "1"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 281,
+          "prompt_n": 4,
+          "prompt_ms": 57.921,
+          "prompt_per_token_ms": 14.48025,
+          "prompt_per_second": 69.05958115364031,
+          "predicted_n": 16,
+          "predicted_ms": 145.421,
+          "predicted_per_token_ms": 9.0888125,
+          "predicted_per_second": 110.02537460201759,
+          "draft_n": 28,
+          "draft_n_accepted": 11,
+          "draft_rounds": 4,
+          "draft_nodes": 28,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      },
+      {
+        "mode": "native",
+        "case": "meeting-01",
+        "round": 3,
+        "stage": "typed_shadow",
+        "slots_before": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28915,
+            "busy": false
+          },
+          "2": {
+            "task": 28905,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "slots_after": {
+          "0": {
+            "task": 28865,
+            "busy": false
+          },
+          "1": {
+            "task": 28915,
+            "busy": false
+          },
+          "2": {
+            "task": 28923,
+            "busy": false
+          },
+          "3": {
+            "task": 28650,
+            "busy": false
+          }
+        },
+        "changed_slots": [
+          "2"
+        ],
+        "request_id_slot": null,
+        "response_id_slot": null,
+        "request_cache_prompt": true,
+        "timings": {
+          "cache_n": 337,
+          "prompt_n": 4,
+          "prompt_ms": 121.407,
+          "prompt_per_token_ms": 30.35175,
+          "prompt_per_second": 32.94702941346051,
+          "predicted_n": 17,
+          "predicted_ms": 477.878,
+          "predicted_per_token_ms": 28.110470588235295,
+          "predicted_per_second": 35.573933095894766,
+          "draft_n": 39,
+          "draft_n_accepted": 10,
+          "draft_rounds": 6,
+          "draft_nodes": 39,
+          "tree_rrs_rounds": 0,
+          "tree_rrs_noq": 0,
+          "tree_rrs_alt": 0
+        }
+      }
+    ]
+  },
+  "notes": [
+    "Arm totals are exact integer sums of captured primitive/server counts. The paired CLI does not emit arm aggregates itself. The generic recorder emits integral-valued floats.",
+    "The native paired benchmark uses its built-in explicit native override. Both free-form stages and paired shadows ran over chat; the separate raw probes exercise /completion."
+  ],
+  "evidence": [
+    "paired.log",
+    "paired-wire.jsonl",
+    "raw-probe.json",
+    "raw-wire.jsonl",
+    "auto-replay.json",
+    "auto-replay-wire.jsonl"
+  ]
+}

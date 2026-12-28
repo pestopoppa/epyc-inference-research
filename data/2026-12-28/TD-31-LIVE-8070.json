@@ -1,0 +1,5711 @@
+{
+  "recorded_at_utc": "2026-12-28T07:50:45.046166+00:00",
+  "repository_head": "400ff5aae6f7b2647d1b773a333b786ab370674b",
+  "cwd": "/mnt/raid0/llm/tmp/autopilot-e23-runtime",
+  "python": "/mnt/raid0/llm/epyc-orchestrator/.venv/bin/python",
+  "process_constraints": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "ROCR_VISIBLE_DEVICES": "",
+    "nice": 19,
+    "cpu_affinity": "44-45"
+  },
+  "server": {
+    "url": "http://127.0.0.1:8070",
+    "deployment_reported_by_operator": "Idle production MI210, v14, -np 4",
+    "verified_build_info": "b11551-3be46ad2a",
+    "verified_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "verified_ftype": "Q4_K - Medium",
+    "verified_total_slots": 4,
+    "all_slots_idle_at_start": true,
+    "is_sleeping_at_start": false,
+    "provenance_note": "HTTP /props and /slots verify build hash, model and four available slots. GPU assignment and v14 deployment label are operator-supplied. Production cache was neither flushed nor reserved.",
+    "evidence": [
+      "props.json",
+      "slots-before.json",
+      "slots-final.json"
+    ]
+  },
+  "artifact_paths_relative_to": "/mnt/raid0/llm/tmp/s1_blitz_w2",
+  "gate": "TD-31",
+  "status": "partial_chat_cache_verified_primitives_pinning_failed",
+  "pytest": {
+    "target": "tests/unit/test_typed_decisions_prefill_metrics.py",
+    "all_passed": true,
+    "passed": 19,
+    "prompt_builder_ordering_test_passed": true,
+    "log": "pytest.log"
+  },
+  "chat_cache_positive_each_kind": true,
+  "raw_cache_positive_each_kind": false,
+  "direct_chat_replay_slot_zero_verified": true,
+  "all_head_checks_passed": true,
+  "chat_exact_repeat_cache_n_by_kind": {
+    "choice": 793,
+    "score": 802,
+    "noul": 780
+  },
+  "notes": [
+    "The actual LLMPrimitives.llm_call rejects pin_slot. The targeted runner forwarding test uses a mock and passes. Live probes supplied the slot on the real backend request using a process-local subclass.",
+    "Raw /completion confirmed slot 0 in all 24 responses and reported zero reused tokens for all varying-tail calls. Chat reported positive reuse in all kinds, limited to 13 tokens per warmed varying-tail call. This is small relative to the measured shared builder head.",
+    "Chat omits the response slot ID. During the direct replay of the pinned chat request bodies, /slots task IDs changed only on slot 0. No slot cache was erased. Varying-tail and exact-repeat observations are separate.",
+    "Warm determinism compares prompt_n/cache_n at matched positions across rounds, with positions 2\u20134 following another request of the same kind. Prompt timing is an observed latency."
+  ],
+  "raw_completion": {
+    "runner_pin_slot_error": "LLMPrimitives.llm_call() got an unexpected keyword argument 'pin_slot'",
+    "primitives_accept_pin_slot": false,
+    "method": "Real JSON decision runner and recorder over raw /completion via a temporary LlamaServerBackend subclass that sets InferenceRequest.slot_id=0. Two serial rounds, four distinct tails per kind per round, no slot erase.",
+    "rollup": {
+      "choice": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 3239.34,
+        "prompt_n_total": 6206.0,
+        "cache_n_total": 0.0,
+        "prefix_reuse_rate": 0.0,
+        "prefix_reuse_rate_exact_fraction": "0",
+        "prompt_ms_exact_sum_of_wire_decimals": "3239.340"
+      },
+      "noul": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 3053.9659999999994,
+        "prompt_n_total": 6074.0,
+        "cache_n_total": 0.0,
+        "prefix_reuse_rate": 0.0,
+        "prefix_reuse_rate_exact_fraction": "0",
+        "prompt_ms_exact_sum_of_wire_decimals": "3053.966"
+      },
+      "score": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 3053.851,
+        "prompt_n_total": 6278.0,
+        "cache_n_total": 0.0,
+        "prefix_reuse_rate": 0.0,
+        "prefix_reuse_rate_exact_fraction": "0",
+        "prompt_ms_exact_sum_of_wire_decimals": "3053.851"
+      }
+    },
+    "wall_ms": 17663.971698842943,
+    "requests": [
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "choice",
+        "tail": "Which setting is archived?",
+        "prompt_sha256": "67b7f076e66f9a1f8b1f7743273259f144c00185dbd1ea001b6bc57a391f7043",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 1651.342144003138,
+          "first_token_ms": 1470.7848478574306,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 369.763,
+          "gen_ms": 167.825,
+          "overhead_ms": 1101.2197239971608,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "3f6cf20cf5d944fb8c3d4148e3bac7d1"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 369.763,
+            "gen_ms": 167.825,
+            "elapsed_ms": 1651.342144003138,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 1,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 369.763,
+            "prompt_per_token_ms": 0.47711354838709674,
+            "prompt_per_second": 2095.9371272950516,
+            "predicted_n": 25,
+            "predicted_ms": 167.825,
+            "predicted_per_token_ms": 6.712999999999999,
+            "predicted_per_second": 148.96469536719798,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "choice",
+        "tail": "Identify the approved setting.",
+        "prompt_sha256": "82493ae9366da9f8d7e540c28bbb2abfea21a5c7cc6b0915ee11e91d257a5010",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 640.5057460069656,
+          "first_token_ms": 479.0787920355797,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 403.676,
+          "gen_ms": 159.692,
+          "overhead_ms": 75.37702899125225,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "2c659f6830244a3bb583c2bad3cdc91c"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 403.676,
+            "gen_ms": 159.692,
+            "elapsed_ms": 640.5057460069656,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 2,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 403.676,
+            "prompt_per_token_ms": 0.5208722580645161,
+            "prompt_per_second": 1919.8565185941202,
+            "predicted_n": 25,
+            "predicted_ms": 159.692,
+            "predicted_per_token_ms": 6.3876800000000005,
+            "predicted_per_second": 156.5513613706385,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "choice",
+        "tail": "Select the color on the docket.",
+        "prompt_sha256": "6aa7cdb2fafa1ef635a7c1e6289503effb4668d2cc4e00d6c0c157df35ad503e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 675.1210889779031,
+          "first_token_ms": 514.3955021630973,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 778,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 406.783,
+          "gen_ms": 158.622,
+          "overhead_ms": 107.76066710360351,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 778,
+          "server_cache_n": 0,
+          "prompt_n": 778,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "3b98cf75f21c4b2a9897e8b5abda1ce8"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 778.0,
+            "cache_n": 0.0,
+            "prompt_n": 778.0,
+            "prompt_ms": 406.783,
+            "gen_ms": 158.622,
+            "elapsed_ms": 675.1210889779031,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 3,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 778,
+            "prompt_ms": 406.783,
+            "prompt_per_token_ms": 0.5228573264781491,
+            "prompt_per_second": 1912.567634340668,
+            "predicted_n": 25,
+            "predicted_ms": 158.622,
+            "predicted_per_token_ms": 6.344880000000001,
+            "predicted_per_second": 157.6073936780522,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "choice",
+        "tail": "Report the stored setting.",
+        "prompt_sha256": "2cd4b6855bc3cd5aea1ff216f2d2ecb455ea4024c91775b2b5aab2b176bf7c35",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 761.6852291394025,
+          "first_token_ms": 599.1754159331322,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 461.298,
+          "gen_ms": 160.188,
+          "overhead_ms": 138.1734449132681,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "40f8dc75b4b04456ba1ac8565f570a71"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 461.298,
+            "gen_ms": 160.188,
+            "elapsed_ms": 761.6852291394025,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 4,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 461.298,
+            "prompt_per_token_ms": 0.5952232258064516,
+            "prompt_per_second": 1680.041968532272,
+            "predicted_n": 25,
+            "predicted_ms": 160.188,
+            "predicted_per_token_ms": 6.40752,
+            "predicted_per_second": 156.06662171947963,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "score",
+        "tail": "What score was approved?",
+        "prompt_sha256": "d97b278653a9563a5d155022c9fa2b161ffda95adf11507ad73ed6ebe811f4c3",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 774.831092916429,
+          "first_token_ms": 611.7651800159365,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 370.922,
+          "gen_ms": 160.711,
+          "overhead_ms": 241.0266160791814,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "9d9d222657e04d7cafa7f04db0a7c5b0"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 370.922,
+            "gen_ms": 160.711,
+            "elapsed_ms": 774.831092916429,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 5,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 370.922,
+            "prompt_per_token_ms": 0.47311479591836736,
+            "prompt_per_second": 2113.6519268201937,
+            "predicted_n": 25,
+            "predicted_ms": 160.711,
+            "predicted_per_token_ms": 6.42844,
+            "predicted_per_second": 155.55873586748882,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "score",
+        "tail": "Identify the score in the docket.",
+        "prompt_sha256": "53853fad995558012459ff997ef2de00fa9940764e9806c26d2be9e14209b58a",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 684.0879798401147,
+          "first_token_ms": 462.36848179250956,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 787,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 373.803,
+          "gen_ms": 219.88,
+          "overhead_ms": 88.41276793015004,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 787,
+          "server_cache_n": 0,
+          "prompt_n": 787,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "ca06949e6c364dd88245c701fbc7582e"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 787.0,
+            "cache_n": 0.0,
+            "prompt_n": 787.0,
+            "prompt_ms": 373.803,
+            "gen_ms": 219.88,
+            "elapsed_ms": 684.0879798401147,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 6,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 787,
+            "prompt_ms": 373.803,
+            "prompt_per_token_ms": 0.4749720457433291,
+            "prompt_per_second": 2105.3870621691103,
+            "predicted_n": 25,
+            "predicted_ms": 219.88,
+            "predicted_per_token_ms": 8.7952,
+            "predicted_per_second": 113.69838093505548,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "score",
+        "tail": "Select the archived rating.",
+        "prompt_sha256": "771d837ac52e26e5d3336db2db0cd4bc9e31c6da4eca9f20c04217f1a201f695",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 623.7444099970162,
+          "first_token_ms": 462.3745169956237,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 380.64,
+          "gen_ms": 159.156,
+          "overhead_ms": 81.87734603145714,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "c8d9b90383004921a659434a16379bb9"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 380.64,
+            "gen_ms": 159.156,
+            "elapsed_ms": 623.7444099970162,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 7,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 380.64,
+            "prompt_per_token_ms": 0.48551020408163265,
+            "prompt_per_second": 2059.688944934847,
+            "predicted_n": 25,
+            "predicted_ms": 159.156,
+            "predicted_per_token_ms": 6.36624,
+            "predicted_per_second": 157.07858955992862,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "score",
+        "tail": "Report the approved level.",
+        "prompt_sha256": "3304c7cba2b357f3c1bcaaddaf0d549427144388e73175535b45d5c263ab1b87",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 648.5644769854844,
+          "first_token_ms": 483.5840789601207,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 400.39,
+          "gen_ms": 162.623,
+          "overhead_ms": 83.4865229616762,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "72e58b7529e74d65b3d8f4b6c792d45e"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 400.39,
+            "gen_ms": 162.623,
+            "elapsed_ms": 648.5644769854844,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 8,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 400.39,
+            "prompt_per_token_ms": 0.5107015306122449,
+            "prompt_per_second": 1958.0908614101252,
+            "predicted_n": 25,
+            "predicted_ms": 162.623,
+            "predicted_per_token_ms": 6.504919999999999,
+            "predicted_per_second": 153.72979221881283,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "noul",
+        "tail": "Is the review complete?",
+        "prompt_sha256": "a142b67dc0ffa704ed4d11b53df74a5c01e9b41c4e2292b438711d6d54c8175e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 833.3104110788554,
+          "first_token_ms": 649.20783508569,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 758,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 399.191,
+          "gen_ms": 181.82,
+          "overhead_ms": 250.3213990441859,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 758,
+          "server_cache_n": 0,
+          "prompt_n": 758,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "64d5f34f13f84691ac4beef8d8aa1341"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 758.0,
+            "cache_n": 0.0,
+            "prompt_n": 758.0,
+            "prompt_ms": 399.191,
+            "gen_ms": 181.82,
+            "elapsed_ms": 833.3104110788554,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 9,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 758,
+            "prompt_ms": 399.191,
+            "prompt_per_token_ms": 0.5266372031662269,
+            "prompt_per_second": 1898.8404047185431,
+            "predicted_n": 12,
+            "predicted_ms": 181.82,
+            "predicted_per_token_ms": 15.151666666666666,
+            "predicted_per_second": 65.99934000659994,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "noul",
+        "tail": "Has the review been completed?",
+        "prompt_sha256": "ff781c7f1dc6ae239d89ba89242da7034a800fdbfdc67204702aa63c4af52ff4",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 695.5830249935389,
+          "first_token_ms": 505.34634990617633,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 759,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 391.779,
+          "gen_ms": 187.96,
+          "overhead_ms": 113.8833229859024,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 759,
+          "server_cache_n": 0,
+          "prompt_n": 759,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "9a61398266904ccab43d2142fd1d5131"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 759.0,
+            "cache_n": 0.0,
+            "prompt_n": 759.0,
+            "prompt_ms": 391.779,
+            "gen_ms": 187.96,
+            "elapsed_ms": 695.5830249935389,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 10,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 759,
+            "prompt_ms": 391.779,
+            "prompt_per_token_ms": 0.5161778656126482,
+            "prompt_per_second": 1937.316701507738,
+            "predicted_n": 12,
+            "predicted_ms": 187.96,
+            "predicted_per_token_ms": 15.663333333333334,
+            "predicted_per_second": 63.8433709299851,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "noul",
+        "tail": "Was the review finalized?",
+        "prompt_sha256": "9d0209bfe1c01b76184ae9d6e0a6338bfb4093a04739b2cdb6c012fd84149d29",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 941.2032151594758,
+          "first_token_ms": 751.5249240677804,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 758,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 379.042,
+          "gen_ms": 187.626,
+          "overhead_ms": 372.70492601913213,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 758,
+          "server_cache_n": 0,
+          "prompt_n": 758,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "112208569e1b49649e27244b035044c7"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 758.0,
+            "cache_n": 0.0,
+            "prompt_n": 758.0,
+            "prompt_ms": 379.042,
+            "gen_ms": 187.626,
+            "elapsed_ms": 941.2032151594758,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 11,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 758,
+            "prompt_ms": 379.042,
+            "prompt_per_token_ms": 0.5000554089709762,
+            "prompt_per_second": 1999.778388674606,
+            "predicted_n": 12,
+            "predicted_ms": 187.626,
+            "predicted_per_token_ms": 15.6355,
+            "predicted_per_second": 63.957020881967324,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "noul",
+        "tail": "Does the docket indicate a complete review?",
+        "prompt_sha256": "bd5f280de84c62e6bb1377adea52137fc95b73a45fbe401f315d20878403bfeb",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 649.6273190714419,
+          "first_token_ms": 515.0741478428245,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 762,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 416.705,
+          "gen_ms": 132.725,
+          "overhead_ms": 98.42378100350504,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 762,
+          "server_cache_n": 0,
+          "prompt_n": 762,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "a5c7c97e0a71404eab73fe1563463063"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 762.0,
+            "cache_n": 0.0,
+            "prompt_n": 762.0,
+            "prompt_ms": 416.705,
+            "gen_ms": 132.725,
+            "elapsed_ms": 649.6273190714419,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 12,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 762,
+            "prompt_ms": 416.705,
+            "prompt_per_token_ms": 0.5468569553805774,
+            "prompt_per_second": 1828.6317658775395,
+            "predicted_n": 12,
+            "predicted_ms": 132.725,
+            "predicted_per_token_ms": 11.060416666666667,
+            "predicted_per_second": 90.41250706347712,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "choice",
+        "tail": "Which setting is archived?",
+        "prompt_sha256": "67b7f076e66f9a1f8b1f7743273259f144c00185dbd1ea001b6bc57a391f7043",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 813.2102328818291,
+          "first_token_ms": 652.6881090831012,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 438.634,
+          "gen_ms": 158.571,
+          "overhead_ms": 214.18206393539901,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "27c47d9ef9314b5cb086904707afa96d"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 438.634,
+            "gen_ms": 158.571,
+            "elapsed_ms": 813.2102328818291,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 13,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 438.634,
+            "prompt_per_token_ms": 0.5659793548387096,
+            "prompt_per_second": 1766.8488990821504,
+            "predicted_n": 25,
+            "predicted_ms": 158.571,
+            "predicted_per_token_ms": 6.34284,
+            "predicted_per_second": 157.65808376058675,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "choice",
+        "tail": "Identify the approved setting.",
+        "prompt_sha256": "82493ae9366da9f8d7e540c28bbb2abfea21a5c7cc6b0915ee11e91d257a5010",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 615.7688309904188,
+          "first_token_ms": 455.8114211540669,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 379.809,
+          "gen_ms": 157.877,
+          "overhead_ms": 76.20448211276528,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "cb2712d08f8e463894e1413f5d12adef"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 379.809,
+            "gen_ms": 157.877,
+            "elapsed_ms": 615.7688309904188,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 14,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 379.809,
+            "prompt_per_token_ms": 0.4900761290322581,
+            "prompt_per_second": 2040.4993035973346,
+            "predicted_n": 25,
+            "predicted_ms": 157.877,
+            "predicted_per_token_ms": 6.31508,
+            "predicted_per_second": 158.35112144264204,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "choice",
+        "tail": "Select the color on the docket.",
+        "prompt_sha256": "6aa7cdb2fafa1ef635a7c1e6289503effb4668d2cc4e00d6c0c157df35ad503e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 647.569424007088,
+          "first_token_ms": 487.37199092283845,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 778,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 385.087,
+          "gen_ms": 158.073,
+          "overhead_ms": 102.45859285458926,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 778,
+          "server_cache_n": 0,
+          "prompt_n": 778,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "7075bba3b66c44888347f344e44128f9"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 778.0,
+            "cache_n": 0.0,
+            "prompt_n": 778.0,
+            "prompt_ms": 385.087,
+            "gen_ms": 158.073,
+            "elapsed_ms": 647.569424007088,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 15,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 778,
+            "prompt_ms": 385.087,
+            "prompt_per_token_ms": 0.49497043701799487,
+            "prompt_per_second": 2020.32268032938,
+            "predicted_n": 25,
+            "predicted_ms": 158.073,
+            "predicted_per_token_ms": 6.32292,
+            "predicted_per_second": 158.1547765905626,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "choice",
+        "tail": "Report the stored setting.",
+        "prompt_sha256": "2cd4b6855bc3cd5aea1ff216f2d2ecb455ea4024c91775b2b5aab2b176bf7c35",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 637.2477309778333,
+          "first_token_ms": 473.4368189238012,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 775,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 394.29,
+          "gen_ms": 161.848,
+          "overhead_ms": 79.29315113861855,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 775,
+          "server_cache_n": 0,
+          "prompt_n": 775,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "c5fa263163894803a2223753c94d8677"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 775.0,
+            "cache_n": 0.0,
+            "prompt_n": 775.0,
+            "prompt_ms": 394.29,
+            "gen_ms": 161.848,
+            "elapsed_ms": 637.2477309778333,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 16,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 775,
+            "prompt_ms": 394.29,
+            "prompt_per_token_ms": 0.5087612903225807,
+            "prompt_per_second": 1965.5583453803035,
+            "predicted_n": 25,
+            "predicted_ms": 161.848,
+            "predicted_per_token_ms": 6.473920000000001,
+            "predicted_per_second": 154.46591863971133,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "score",
+        "tail": "What score was approved?",
+        "prompt_sha256": "d97b278653a9563a5d155022c9fa2b161ffda95adf11507ad73ed6ebe811f4c3",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 742.3748201690614,
+          "first_token_ms": 573.306679027155,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 378.219,
+          "gen_ms": 166.852,
+          "overhead_ms": 195.37555798934397,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "4dea968cf6fa4cd38c8d402652be7310"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 378.219,
+            "gen_ms": 166.852,
+            "elapsed_ms": 742.3748201690614,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 17,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 378.219,
+            "prompt_per_token_ms": 0.48242219387755103,
+            "prompt_per_second": 2072.873123772206,
+            "predicted_n": 25,
+            "predicted_ms": 166.852,
+            "predicted_per_token_ms": 6.67408,
+            "predicted_per_second": 149.83338527557356,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "score",
+        "tail": "Identify the score in the docket.",
+        "prompt_sha256": "53853fad995558012459ff997ef2de00fa9940764e9806c26d2be9e14209b58a",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 625.3412819933146,
+          "first_token_ms": 464.2653039190918,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 787,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 380.764,
+          "gen_ms": 158.898,
+          "overhead_ms": 83.65773784603175,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 787,
+          "server_cache_n": 0,
+          "prompt_n": 787,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "79a5259034764d9ca3bfc07dc65a778e"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 787.0,
+            "cache_n": 0.0,
+            "prompt_n": 787.0,
+            "prompt_ms": 380.764,
+            "gen_ms": 158.898,
+            "elapsed_ms": 625.3412819933146,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 18,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 787,
+            "prompt_ms": 380.764,
+            "prompt_per_token_ms": 0.48381702668360865,
+            "prompt_per_second": 2066.89708060636,
+            "predicted_n": 25,
+            "predicted_ms": 158.898,
+            "predicted_per_token_ms": 6.35592,
+            "predicted_per_second": 157.33363541391333,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "score",
+        "tail": "Select the archived rating.",
+        "prompt_sha256": "771d837ac52e26e5d3336db2db0cd4bc9e31c6da4eca9f20c04217f1a201f695",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 642.3582187853754,
+          "first_token_ms": 482.23589290864766,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 384.756,
+          "gen_ms": 158.124,
+          "overhead_ms": 97.61817994236947,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "db975a7434e2405482acb159daeb7909"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 384.756,
+            "gen_ms": 158.124,
+            "elapsed_ms": 642.3582187853754,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 19,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 384.756,
+            "prompt_per_token_ms": 0.4907602040816326,
+            "prompt_per_second": 2037.6550333198184,
+            "predicted_n": 25,
+            "predicted_ms": 158.124,
+            "predicted_per_token_ms": 6.32496,
+            "predicted_per_second": 158.10376666413703,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "score",
+        "tail": "Report the approved level.",
+        "prompt_sha256": "3304c7cba2b357f3c1bcaaddaf0d549427144388e73175535b45d5c263ab1b87",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 624.569253064692,
+          "first_token_ms": 464.5721099805087,
+          "stream_chunks": 6,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 25,
+          "output_tokens_reported": 25,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 384.357,
+          "gen_ms": 158.045,
+          "overhead_ms": 80.41617500479515,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 0,
+          "prompt_n": 784,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "3264fe551d38492081def25c0d1f8c59"
+        },
+        "calls": [
+          {
+            "tokens": 25.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 0.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 384.357,
+            "gen_ms": 158.045,
+            "elapsed_ms": 624.569253064692,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 20,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 784,
+            "prompt_ms": 384.357,
+            "prompt_per_token_ms": 0.49025127551020414,
+            "prompt_per_second": 2039.7703176994303,
+            "predicted_n": 25,
+            "predicted_ms": 158.045,
+            "predicted_per_token_ms": 6.3218,
+            "predicted_per_second": 158.18279603910278,
+            "draft_n": 35,
+            "draft_n_accepted": 19,
+            "draft_rounds": 5,
+            "draft_nodes": 35,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "noul",
+        "tail": "Is the review complete?",
+        "prompt_sha256": "a142b67dc0ffa704ed4d11b53df74a5c01e9b41c4e2292b438711d6d54c8175e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 811.9771420024335,
+          "first_token_ms": 634.8219460342079,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 758,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 357.646,
+          "gen_ms": 175.014,
+          "overhead_ms": 277.4204900750517,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 758,
+          "server_cache_n": 0,
+          "prompt_n": 758,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "4bc831b7ad584862ab219d4eb3237a97"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 758.0,
+            "cache_n": 0.0,
+            "prompt_n": 758.0,
+            "prompt_ms": 357.646,
+            "gen_ms": 175.014,
+            "elapsed_ms": 811.9771420024335,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 21,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 758,
+            "prompt_ms": 357.646,
+            "prompt_per_token_ms": 0.4718284960422164,
+            "prompt_per_second": 2119.414169318264,
+            "predicted_n": 12,
+            "predicted_ms": 175.014,
+            "predicted_per_token_ms": 14.5845,
+            "predicted_per_second": 68.5659432959649,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "noul",
+        "tail": "Has the review been completed?",
+        "prompt_sha256": "ff781c7f1dc6ae239d89ba89242da7034a800fdbfdc67204702aa63c4af52ff4",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 669.0825170371681,
+          "first_token_ms": 490.9167429432273,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 759,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 391.261,
+          "gen_ms": 176.166,
+          "overhead_ms": 99.85215895171461,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 759,
+          "server_cache_n": 0,
+          "prompt_n": 759,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "b6906a116cdc494c928640b5b4bf40ca"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 759.0,
+            "cache_n": 0.0,
+            "prompt_n": 759.0,
+            "prompt_ms": 391.261,
+            "gen_ms": 176.166,
+            "elapsed_ms": 669.0825170371681,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 22,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 759,
+            "prompt_ms": 391.261,
+            "prompt_per_token_ms": 0.5154953886693018,
+            "prompt_per_second": 1939.8815624353053,
+            "predicted_n": 12,
+            "predicted_ms": 176.166,
+            "predicted_per_token_ms": 14.6805,
+            "predicted_per_second": 68.11757092742073,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "noul",
+        "tail": "Was the review finalized?",
+        "prompt_sha256": "9d0209bfe1c01b76184ae9d6e0a6338bfb4093a04739b2cdb6c012fd84149d29",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 619.1442890558392,
+          "first_token_ms": 437.98489100299776,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 758,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 355.901,
+          "gen_ms": 178.687,
+          "overhead_ms": 82.29438102942709,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 758,
+          "server_cache_n": 0,
+          "prompt_n": 758,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "966b809112e2463ca19797fd79d465f9"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 758.0,
+            "cache_n": 0.0,
+            "prompt_n": 758.0,
+            "prompt_ms": 355.901,
+            "gen_ms": 178.687,
+            "elapsed_ms": 619.1442890558392,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 23,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 758,
+            "prompt_ms": 355.901,
+            "prompt_per_token_ms": 0.4695263852242744,
+            "prompt_per_second": 2129.805760590726,
+            "predicted_n": 12,
+            "predicted_ms": 178.687,
+            "predicted_per_token_ms": 14.890583333333334,
+            "predicted_per_second": 67.1565362897133,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "noul",
+        "tail": "Does the docket indicate a complete review?",
+        "prompt_sha256": "bd5f280de84c62e6bb1377adea52137fc95b73a45fbe401f315d20878403bfeb",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 581.6524969413877,
+          "first_token_ms": 449.45632200688124,
+          "stream_chunks": 4,
+          "completion_reason": "eos",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/completion.stream.tokens_predicted",
+          "prompt_tokens": 762,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 362.441,
+          "gen_ms": 130.277,
+          "overhead_ms": 87.18801006895308,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 762,
+          "server_cache_n": 0,
+          "prompt_n": 762,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "f409ba43ee724df4a697bfa05f98e7ce"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 762.0,
+            "cache_n": 0.0,
+            "prompt_n": 762.0,
+            "prompt_ms": 362.441,
+            "gen_ms": 130.277,
+            "elapsed_ms": 581.6524969413877,
+            "completion_reason": "eos",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 24,
+          "route": "/completion",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": 0,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 762,
+            "prompt_ms": 362.441,
+            "prompt_per_token_ms": 0.47564435695538054,
+            "prompt_per_second": 2102.41115105631,
+            "predicted_n": 12,
+            "predicted_ms": 130.277,
+            "predicted_per_token_ms": 10.856416666666666,
+            "predicted_per_second": 92.11142411937642,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      }
+    ],
+    "warm_count_determinism": {
+      "choice": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              775.0,
+              0.0
+            ],
+            [
+              775.0,
+              0.0
+            ],
+            [
+              778.0,
+              0.0
+            ],
+            [
+              775.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              775.0,
+              0.0
+            ],
+            [
+              775.0,
+              0.0
+            ],
+            [
+              778.0,
+              0.0
+            ],
+            [
+              775.0,
+              0.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": true,
+        "positions_2_through_4_counts_equal": true
+      },
+      "noul": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              758.0,
+              0.0
+            ],
+            [
+              759.0,
+              0.0
+            ],
+            [
+              758.0,
+              0.0
+            ],
+            [
+              762.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              758.0,
+              0.0
+            ],
+            [
+              759.0,
+              0.0
+            ],
+            [
+              758.0,
+              0.0
+            ],
+            [
+              762.0,
+              0.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": true,
+        "positions_2_through_4_counts_equal": true
+      },
+      "score": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              784.0,
+              0.0
+            ],
+            [
+              787.0,
+              0.0
+            ],
+            [
+              784.0,
+              0.0
+            ],
+            [
+              784.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              784.0,
+              0.0
+            ],
+            [
+              787.0,
+              0.0
+            ],
+            [
+              784.0,
+              0.0
+            ],
+            [
+              784.0,
+              0.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": true,
+        "positions_2_through_4_counts_equal": true
+      }
+    }
+  },
+  "chat_completions": {
+    "runner_pin_slot_error": "LLMPrimitives.llm_call() got an unexpected keyword argument 'pin_slot'",
+    "primitives_accept_pin_slot": false,
+    "method": "Real JSON decision runner and recorder via a temporary LlamaServerBackend subclass that sets InferenceRequest.slot_id=0 and request.pin_slot=True. Two serial rounds, four distinct tails per kind per round, no slot erase.",
+    "route": "/v1/chat/completions",
+    "rollup": {
+      "choice": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 4576.752,
+        "prompt_n_total": 6291.0,
+        "cache_n_total": 91.0,
+        "prefix_reuse_rate": 0.014258853024130366,
+        "prefix_reuse_rate_exact_fraction": "91/6382",
+        "prompt_ms_exact_sum_of_wire_decimals": "4576.752"
+      },
+      "noul": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 4252.41,
+        "prompt_n_total": 6146.0,
+        "cache_n_total": 104.0,
+        "prefix_reuse_rate": 0.01664,
+        "prefix_reuse_rate_exact_fraction": "52/3125",
+        "prompt_ms_exact_sum_of_wire_decimals": "4252.410"
+      },
+      "score": {
+        "calls": 8,
+        "calls_with_counts": 8,
+        "prompt_ms_total": 4759.604,
+        "prompt_n_total": 6350.0,
+        "cache_n_total": 104.0,
+        "prefix_reuse_rate": 0.016114037806011776,
+        "prefix_reuse_rate_exact_fraction": "52/3227",
+        "prompt_ms_exact_sum_of_wire_decimals": "4759.604"
+      }
+    },
+    "wall_ms": 19705.303848953918,
+    "requests": [
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "choice",
+        "tail": "Which setting is archived?",
+        "prompt_sha256": "67b7f076e66f9a1f8b1f7743273259f144c00185dbd1ea001b6bc57a391f7043",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 1138.56088090688,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 587.622,
+          "gen_ms": 119.804,
+          "overhead_ms": 419.92051565551765,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 0,
+          "prompt_n": 797,
+          "cache_n": 0,
+          "cached_prompt_tokens": 0,
+          "usage_call_id": "1e82218fabbe4b56a4cc13a21a94cbba"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 0.0,
+            "prompt_n": 797.0,
+            "prompt_ms": 587.622,
+            "gen_ms": 119.804,
+            "elapsed_ms": 1138.56088090688,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 1,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 797,
+            "prompt_ms": 587.622,
+            "prompt_per_token_ms": 0.7372923462986197,
+            "prompt_per_second": 1356.3140930734385,
+            "predicted_n": 12,
+            "predicted_ms": 119.804,
+            "predicted_per_token_ms": 9.983666666666666,
+            "predicted_per_second": 100.16360054756102,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "choice",
+        "tail": "Identify the approved setting.",
+        "prompt_sha256": "82493ae9366da9f8d7e540c28bbb2abfea21a5c7cc6b0915ee11e91d257a5010",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 748.1908900663257,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 551.321,
+          "gen_ms": 119.315,
+          "overhead_ms": 75.34926954650882,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 13,
+          "prompt_n": 784,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "ec2e23dbd7ed48d1b40bc8237d3ee87c"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 13.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 551.321,
+            "gen_ms": 119.315,
+            "elapsed_ms": 748.1908900663257,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 2,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 784,
+            "prompt_ms": 551.321,
+            "prompt_per_token_ms": 0.7032155612244898,
+            "prompt_per_second": 1422.0390661701622,
+            "predicted_n": 12,
+            "predicted_ms": 119.315,
+            "predicted_per_token_ms": 9.942916666666667,
+            "predicted_per_second": 100.57411054770985,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "choice",
+        "tail": "Select the color on the docket.",
+        "prompt_sha256": "6aa7cdb2fafa1ef635a7c1e6289503effb4668d2cc4e00d6c0c157df35ad503e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 799.9922630842775,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 800,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 578.393,
+          "gen_ms": 135.67,
+          "overhead_ms": 83.56969424438478,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 800,
+          "server_cache_n": 13,
+          "prompt_n": 787,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "918b67d73ab449db90fd424f2b90ae2b"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 800.0,
+            "cache_n": 13.0,
+            "prompt_n": 787.0,
+            "prompt_ms": 578.393,
+            "gen_ms": 135.67,
+            "elapsed_ms": 799.9922630842775,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 3,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 787,
+            "prompt_ms": 578.393,
+            "prompt_per_token_ms": 0.7349339263024143,
+            "prompt_per_second": 1360.666536420738,
+            "predicted_n": 12,
+            "predicted_ms": 135.67,
+            "predicted_per_token_ms": 11.305833333333332,
+            "predicted_per_second": 88.44991523549791,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "choice",
+        "tail": "Report the stored setting.",
+        "prompt_sha256": "2cd4b6855bc3cd5aea1ff216f2d2ecb455ea4024c91775b2b5aab2b176bf7c35",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 827.6476939208806,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 581.067,
+          "gen_ms": 136.49,
+          "overhead_ms": 107.86695591735838,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 13,
+          "prompt_n": 784,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "f4e5f4399d9d447ab91986043ce633ed"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 13.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 581.067,
+            "gen_ms": 136.49,
+            "elapsed_ms": 827.6476939208806,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 4,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 784,
+            "prompt_ms": 581.067,
+            "prompt_per_token_ms": 0.741156887755102,
+            "prompt_per_second": 1349.24199791074,
+            "predicted_n": 12,
+            "predicted_ms": 136.49,
+            "predicted_per_token_ms": 11.374166666666667,
+            "predicted_per_second": 87.9185288299509,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "score",
+        "tail": "What score was approved?",
+        "prompt_sha256": "d97b278653a9563a5d155022c9fa2b161ffda95adf11507ad73ed6ebe811f4c3",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 934.320623986423,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 625.522,
+          "gen_ms": 112.398,
+          "overhead_ms": 194.14906318664544,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "2ebecac21b09416895916a3a3df79e2b"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 625.522,
+            "gen_ms": 112.398,
+            "elapsed_ms": 934.320623986423,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 5,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 625.522,
+            "prompt_per_token_ms": 0.7888045397225726,
+            "prompt_per_second": 1267.7411825643221,
+            "predicted_n": 11,
+            "predicted_ms": 112.398,
+            "predicted_per_token_ms": 10.218,
+            "predicted_per_second": 97.86651008025055,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "score",
+        "tail": "Identify the score in the docket.",
+        "prompt_sha256": "53853fad995558012459ff997ef2de00fa9940764e9806c26d2be9e14209b58a",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 796.7398560140282,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 809,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 585.787,
+          "gen_ms": 111.152,
+          "overhead_ms": 97.64646638488762,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 809,
+          "server_cache_n": 13,
+          "prompt_n": 796,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "7bcac48882ab4dc5a1a473d91a700157"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 809.0,
+            "cache_n": 13.0,
+            "prompt_n": 796.0,
+            "prompt_ms": 585.787,
+            "gen_ms": 111.152,
+            "elapsed_ms": 796.7398560140282,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 6,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 796,
+            "prompt_ms": 585.787,
+            "prompt_per_token_ms": 0.7359133165829146,
+            "prompt_per_second": 1358.8556932810047,
+            "predicted_n": 11,
+            "predicted_ms": 111.152,
+            "predicted_per_token_ms": 10.104727272727272,
+            "predicted_per_second": 98.96358140204404,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "score",
+        "tail": "Select the archived rating.",
+        "prompt_sha256": "771d837ac52e26e5d3336db2db0cd4bc9e31c6da4eca9f20c04217f1a201f695",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 761.9244810193777,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 563.156,
+          "gen_ms": 111.35,
+          "overhead_ms": 84.97519163513186,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "b50f98fa9c66464491834e4298bb8cc2"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 563.156,
+            "gen_ms": 111.35,
+            "elapsed_ms": 761.9244810193777,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 7,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 563.156,
+            "prompt_per_token_ms": 0.7101588902900378,
+            "prompt_per_second": 1408.13557877391,
+            "predicted_n": 11,
+            "predicted_ms": 111.35,
+            "predicted_per_token_ms": 10.122727272727273,
+            "predicted_per_second": 98.78760664571173,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "score",
+        "tail": "Report the approved level.",
+        "prompt_sha256": "3304c7cba2b357f3c1bcaaddaf0d549427144388e73175535b45d5c263ab1b87",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 738.2948468439281,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 544.489,
+          "gen_ms": 109.571,
+          "overhead_ms": 82.0177854919433,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "1cc457d7c2564942b7df139527cefa4f"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 544.489,
+            "gen_ms": 109.571,
+            "elapsed_ms": 738.2948468439281,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 8,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 544.489,
+            "prompt_per_token_ms": 0.6866191677175284,
+            "prompt_per_second": 1456.4114242895632,
+            "predicted_n": 11,
+            "predicted_ms": 109.571,
+            "predicted_per_token_ms": 9.961,
+            "predicted_per_second": 100.39152695512499,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 1,
+        "kind": "noul",
+        "tail": "Is the review complete?",
+        "prompt_sha256": "a142b67dc0ffa704ed4d11b53df74a5c01e9b41c4e2292b438711d6d54c8175e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 824.6170070488006,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 780,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 521.919,
+          "gen_ms": 110.656,
+          "overhead_ms": 189.8348682403564,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 780,
+          "server_cache_n": 13,
+          "prompt_n": 767,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "d8a728c492584849b92e6a371537e657"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 780.0,
+            "cache_n": 13.0,
+            "prompt_n": 767.0,
+            "prompt_ms": 521.919,
+            "gen_ms": 110.656,
+            "elapsed_ms": 824.6170070488006,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 9,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 767,
+            "prompt_ms": 521.919,
+            "prompt_per_token_ms": 0.6804680573663624,
+            "prompt_per_second": 1469.576696767123,
+            "predicted_n": 12,
+            "predicted_ms": 110.656,
+            "predicted_per_token_ms": 9.221333333333334,
+            "predicted_per_second": 108.4441873915558,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 2,
+        "kind": "noul",
+        "tail": "Has the review been completed?",
+        "prompt_sha256": "ff781c7f1dc6ae239d89ba89242da7034a800fdbfdc67204702aa63c4af52ff4",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 734.6543648745865,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 781,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 545.37,
+          "gen_ms": 110.682,
+          "overhead_ms": 76.50696568298338,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 781,
+          "server_cache_n": 13,
+          "prompt_n": 768,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "81efb32a64364a86b11979904f88cb40"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 781.0,
+            "cache_n": 13.0,
+            "prompt_n": 768.0,
+            "prompt_ms": 545.37,
+            "gen_ms": 110.682,
+            "elapsed_ms": 734.6543648745865,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 10,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 768,
+            "prompt_ms": 545.37,
+            "prompt_per_token_ms": 0.7101171875,
+            "prompt_per_second": 1408.218273832444,
+            "predicted_n": 12,
+            "predicted_ms": 110.682,
+            "predicted_per_token_ms": 9.2235,
+            "predicted_per_second": 108.41871306987585,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 3,
+        "kind": "noul",
+        "tail": "Was the review finalized?",
+        "prompt_sha256": "9d0209bfe1c01b76184ae9d6e0a6338bfb4093a04739b2cdb6c012fd84149d29",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 773.2604218181223,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 780,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 558.792,
+          "gen_ms": 111.888,
+          "overhead_ms": 100.50039131164544,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 780,
+          "server_cache_n": 13,
+          "prompt_n": 767,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "aa715c0d9db346e18c0a86966a0f33e6"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 780.0,
+            "cache_n": 13.0,
+            "prompt_n": 767.0,
+            "prompt_ms": 558.792,
+            "gen_ms": 111.888,
+            "elapsed_ms": 773.2604218181223,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 11,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 767,
+            "prompt_ms": 558.792,
+            "prompt_per_token_ms": 0.7285423728813559,
+            "prompt_per_second": 1372.6037595384328,
+            "predicted_n": 12,
+            "predicted_ms": 111.888,
+            "predicted_per_token_ms": 9.324,
+            "predicted_per_second": 107.25010725010725,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 1,
+        "position": 4,
+        "kind": "noul",
+        "tail": "Does the docket indicate a complete review?",
+        "prompt_sha256": "bd5f280de84c62e6bb1377adea52137fc95b73a45fbe401f315d20878403bfeb",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 777.4062901735306,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 546.69,
+          "gen_ms": 110.257,
+          "overhead_ms": 118.03807499694813,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 13,
+          "prompt_n": 771,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "6c231951c38b4c48aa1138c5bc9b0fdf"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 13.0,
+            "prompt_n": 771.0,
+            "prompt_ms": 546.69,
+            "gen_ms": 110.257,
+            "elapsed_ms": 777.4062901735306,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 12,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 771,
+            "prompt_ms": 546.69,
+            "prompt_per_token_ms": 0.7090661478599223,
+            "prompt_per_second": 1410.3056576853426,
+            "predicted_n": 12,
+            "predicted_ms": 110.257,
+            "predicted_per_token_ms": 9.188083333333333,
+            "predicted_per_second": 108.83662715292454,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "choice",
+        "tail": "Which setting is archived?",
+        "prompt_sha256": "67b7f076e66f9a1f8b1f7743273259f144c00185dbd1ea001b6bc57a391f7043",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 877.8800049331039,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 555.356,
+          "gen_ms": 119.942,
+          "overhead_ms": 200.49951014709472,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 13,
+          "prompt_n": 784,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "db0e8da535e9435d8620e14f75e8ad40"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 13.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 555.356,
+            "gen_ms": 119.942,
+            "elapsed_ms": 877.8800049331039,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 13,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 784,
+            "prompt_ms": 555.356,
+            "prompt_per_token_ms": 0.7083622448979592,
+            "prompt_per_second": 1411.7070851849985,
+            "predicted_n": 12,
+            "predicted_ms": 119.942,
+            "predicted_per_token_ms": 9.995166666666666,
+            "predicted_per_second": 100.0483567057411,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "choice",
+        "tail": "Identify the approved setting.",
+        "prompt_sha256": "82493ae9366da9f8d7e540c28bbb2abfea21a5c7cc6b0915ee11e91d257a5010",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 755.813549971208,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 557.442,
+          "gen_ms": 110.666,
+          "overhead_ms": 85.49045161437994,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 13,
+          "prompt_n": 784,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "18b400f7e7554d5d8df1fd9b4f3a3ec0"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 13.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 557.442,
+            "gen_ms": 110.666,
+            "elapsed_ms": 755.813549971208,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 14,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 784,
+            "prompt_ms": 557.442,
+            "prompt_per_token_ms": 0.7110229591836735,
+            "prompt_per_second": 1406.4243454924458,
+            "predicted_n": 12,
+            "predicted_ms": 110.666,
+            "predicted_per_token_ms": 9.222166666666666,
+            "predicted_per_second": 108.43438815896481,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "choice",
+        "tail": "Select the color on the docket.",
+        "prompt_sha256": "6aa7cdb2fafa1ef635a7c1e6289503effb4668d2cc4e00d6c0c157df35ad503e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 800.1827709376812,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 800,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 561.714,
+          "gen_ms": 134.158,
+          "overhead_ms": 101.99529812622063,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 800,
+          "server_cache_n": 13,
+          "prompt_n": 787,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "a7b0823452724de78a76567ec8efbee4"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 800.0,
+            "cache_n": 13.0,
+            "prompt_n": 787.0,
+            "prompt_ms": 561.714,
+            "gen_ms": 134.158,
+            "elapsed_ms": 800.1827709376812,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 15,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 787,
+            "prompt_ms": 561.714,
+            "prompt_per_token_ms": 0.713740787801779,
+            "prompt_per_second": 1401.0688713473405,
+            "predicted_n": 12,
+            "predicted_ms": 134.158,
+            "predicted_per_token_ms": 11.179833333333333,
+            "predicted_per_second": 89.44677171693078,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "choice",
+        "tail": "Report the stored setting.",
+        "prompt_sha256": "2cd4b6855bc3cd5aea1ff216f2d2ecb455ea4024c91775b2b5aab2b176bf7c35",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2782,
+        "question_catalog_offset": 2731,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "choice",
+            "value": "blue",
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 851.2121690437198,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 797,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 603.837,
+          "gen_ms": 135.678,
+          "overhead_ms": 109.27946029663087,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 797,
+          "server_cache_n": 13,
+          "prompt_n": 784,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "cde0e208730a42b687e808ff8cd42086"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 797.0,
+            "cache_n": 13.0,
+            "prompt_n": 784.0,
+            "prompt_ms": 603.837,
+            "gen_ms": 135.678,
+            "elapsed_ms": 851.2121690437198,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "choice",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 16,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 784,
+            "prompt_ms": 603.837,
+            "prompt_per_token_ms": 0.7702002551020408,
+            "prompt_per_second": 1298.3636312448557,
+            "predicted_n": 12,
+            "predicted_ms": 135.678,
+            "predicted_per_token_ms": 11.3065,
+            "predicted_per_second": 88.44469995135542,
+            "draft_n": 28,
+            "draft_n_accepted": 7,
+            "draft_rounds": 4,
+            "draft_nodes": 28,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "score",
+        "tail": "What score was approved?",
+        "prompt_sha256": "d97b278653a9563a5d155022c9fa2b161ffda95adf11507ad73ed6ebe811f4c3",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 1078.3035240601748,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 651.567,
+          "gen_ms": 111.677,
+          "overhead_ms": 312.9643530426025,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "c67c0f1dd96c46b8ba2efde607da1646"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 651.567,
+            "gen_ms": 111.677,
+            "elapsed_ms": 1078.3035240601748,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 17,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 651.567,
+            "prompt_per_token_ms": 0.8216481715006305,
+            "prompt_per_second": 1217.065934892344,
+            "predicted_n": 11,
+            "predicted_ms": 111.677,
+            "predicted_per_token_ms": 10.152454545454546,
+            "predicted_per_second": 98.49834791407362,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "score",
+        "tail": "Identify the score in the docket.",
+        "prompt_sha256": "53853fad995558012459ff997ef2de00fa9940764e9806c26d2be9e14209b58a",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 773.4970860183239,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 809,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 563.903,
+          "gen_ms": 115.932,
+          "overhead_ms": 91.79790977478024,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 809,
+          "server_cache_n": 13,
+          "prompt_n": 796,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "b30a90e63cf34c9289fedc855ab89d46"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 809.0,
+            "cache_n": 13.0,
+            "prompt_n": 796.0,
+            "prompt_ms": 563.903,
+            "gen_ms": 115.932,
+            "elapsed_ms": 773.4970860183239,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 18,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 796,
+            "prompt_ms": 563.903,
+            "prompt_per_token_ms": 0.7084208542713568,
+            "prompt_per_second": 1411.590291238032,
+            "predicted_n": 11,
+            "predicted_ms": 115.932,
+            "predicted_per_token_ms": 10.539272727272728,
+            "predicted_per_second": 94.88320739743988,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "score",
+        "tail": "Select the archived rating.",
+        "prompt_sha256": "771d837ac52e26e5d3336db2db0cd4bc9e31c6da4eca9f20c04217f1a201f695",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 916.7308809701353,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 674.523,
+          "gen_ms": 124.297,
+          "overhead_ms": 115.61276405334468,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "eacda256ca7f48fbabb10de4209cba3b"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 674.523,
+            "gen_ms": 124.297,
+            "elapsed_ms": 916.7308809701353,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 19,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 674.523,
+            "prompt_per_token_ms": 0.8505964691046659,
+            "prompt_per_second": 1175.6456043752398,
+            "predicted_n": 11,
+            "predicted_ms": 124.297,
+            "predicted_per_token_ms": 11.299727272727273,
+            "predicted_per_second": 88.4977111273804,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "score",
+        "tail": "Report the approved level.",
+        "prompt_sha256": "3304c7cba2b357f3c1bcaaddaf0d549427144388e73175535b45d5c263ab1b87",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2788,
+        "question_catalog_offset": 2738,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "score",
+            "value": 2,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 738.4313428774476,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 11,
+          "output_tokens_reported": 11,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 806,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 550.657,
+          "gen_ms": 120.824,
+          "overhead_ms": 64.92985624694825,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 806,
+          "server_cache_n": 13,
+          "prompt_n": 793,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "3a14bf0f81064d2b850c107cb377a183"
+        },
+        "calls": [
+          {
+            "tokens": 11.0,
+            "prompt_tokens": 806.0,
+            "cache_n": 13.0,
+            "prompt_n": 793.0,
+            "prompt_ms": 550.657,
+            "gen_ms": 120.824,
+            "elapsed_ms": 738.4313428774476,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "score",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 20,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 793,
+            "prompt_ms": 550.657,
+            "prompt_per_token_ms": 0.6943972257250947,
+            "prompt_per_second": 1440.0979193944688,
+            "predicted_n": 11,
+            "predicted_ms": 120.824,
+            "predicted_per_token_ms": 10.984,
+            "predicted_per_second": 91.04151493080846,
+            "draft_n": 21,
+            "draft_n_accepted": 7,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 1,
+        "kind": "noul",
+        "tail": "Is the review complete?",
+        "prompt_sha256": "a142b67dc0ffa704ed4d11b53df74a5c01e9b41c4e2292b438711d6d54c8175e",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": null,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 896.8182040844113,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 780,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 590.268,
+          "gen_ms": 111.271,
+          "overhead_ms": 193.15437463378908,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 780,
+          "server_cache_n": 13,
+          "prompt_n": 767,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "758174b5f5a240b093a387b44ee81f76"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 780.0,
+            "cache_n": 13.0,
+            "prompt_n": 767.0,
+            "prompt_ms": 590.268,
+            "gen_ms": 111.271,
+            "elapsed_ms": 896.8182040844113,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 21,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 767,
+            "prompt_ms": 590.268,
+            "prompt_per_token_ms": 0.7695801825293351,
+            "prompt_per_second": 1299.4097596346064,
+            "predicted_n": 12,
+            "predicted_ms": 111.271,
+            "predicted_per_token_ms": 9.272583333333333,
+            "predicted_per_second": 107.84481131651555,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 2,
+        "kind": "noul",
+        "tail": "Has the review been completed?",
+        "prompt_sha256": "ff781c7f1dc6ae239d89ba89242da7034a800fdbfdc67204702aa63c4af52ff4",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 765.9696380142123,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 781,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 531.823,
+          "gen_ms": 138.623,
+          "overhead_ms": 93.5641909637452,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 781,
+          "server_cache_n": 13,
+          "prompt_n": 768,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "9a861f8d49e74651ae75993efd55c11f"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 781.0,
+            "cache_n": 13.0,
+            "prompt_n": 768.0,
+            "prompt_ms": 531.823,
+            "gen_ms": 138.623,
+            "elapsed_ms": 765.9696380142123,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 22,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 768,
+            "prompt_ms": 531.823,
+            "prompt_per_token_ms": 0.6924778645833333,
+            "prompt_per_second": 1444.0894808987202,
+            "predicted_n": 12,
+            "predicted_ms": 138.623,
+            "predicted_per_token_ms": 11.551916666666665,
+            "predicted_per_second": 86.56572141708087,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 3,
+        "kind": "noul",
+        "tail": "Was the review finalized?",
+        "prompt_sha256": "9d0209bfe1c01b76184ae9d6e0a6338bfb4093a04739b2cdb6c012fd84149d29",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 636.3027519546449,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 780,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 475.859,
+          "gen_ms": 110.827,
+          "overhead_ms": 47.55152784729012,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 780,
+          "server_cache_n": 13,
+          "prompt_n": 767,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "8593079bcad849729ff784b81da41914"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 780.0,
+            "cache_n": 13.0,
+            "prompt_n": 767.0,
+            "prompt_ms": 475.859,
+            "gen_ms": 110.827,
+            "elapsed_ms": 636.3027519546449,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 23,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 767,
+            "prompt_ms": 475.859,
+            "prompt_per_token_ms": 0.6204159061277705,
+            "prompt_per_second": 1611.8219892867426,
+            "predicted_n": 12,
+            "predicted_ms": 110.827,
+            "predicted_per_token_ms": 9.235583333333333,
+            "predicted_per_second": 108.27686394109739,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      },
+      {
+        "round": 2,
+        "position": 4,
+        "kind": "noul",
+        "tail": "Does the docket indicate a complete review?",
+        "prompt_sha256": "bd5f280de84c62e6bb1377adea52137fc95b73a45fbe401f315d20878403bfeb",
+        "builder_prompt_hash_matches_runner": true,
+        "shared_prefix_chars_previous": 2688,
+        "question_catalog_offset": 2639,
+        "ordering_violations": [],
+        "decisions": [
+          {
+            "question_id": "q1",
+            "kind": "noul",
+            "value": true,
+            "probabilities": {},
+            "confidence": null,
+            "mode": "json",
+            "token_logprob": null,
+            "native_key": null
+          }
+        ],
+        "failures": [],
+        "primitives_metadata": {
+          "role": "frontdoor",
+          "transport": "stream",
+          "elapsed_ms": 704.0967519860715,
+          "first_token_ms": 0.0,
+          "stream_chunks": 0,
+          "completion_reason": "stop",
+          "guard_fired": false,
+          "tokens": 12,
+          "output_tokens_reported": 12,
+          "output_tokens_source": "llama_server:/v1/chat/completions.stream.usage.completion_tokens",
+          "prompt_tokens": 784,
+          "usage_censored": false,
+          "error": null,
+          "prompt_ms": 481.689,
+          "gen_ms": 113.48,
+          "overhead_ms": 106.94152894592287,
+          "completion_probabilities": [],
+          "server_prompt_tokens": 784,
+          "server_cache_n": 13,
+          "prompt_n": 771,
+          "cache_n": 13,
+          "cached_prompt_tokens": 13,
+          "usage_call_id": "674369d646f24adba9aece89315c68e4"
+        },
+        "calls": [
+          {
+            "tokens": 12.0,
+            "prompt_tokens": 784.0,
+            "cache_n": 13.0,
+            "prompt_n": 771.0,
+            "prompt_ms": 481.689,
+            "gen_ms": 113.48,
+            "elapsed_ms": 704.0967519860715,
+            "completion_reason": "stop",
+            "meta_present": true,
+            "kind": "noul",
+            "error": false
+          }
+        ],
+        "wire": {
+          "id": 24,
+          "route": "/v1/chat/completions",
+          "request_slot": 0,
+          "cache_prompt": true,
+          "response_slot": null,
+          "timings": {
+            "cache_n": 13,
+            "prompt_n": 771,
+            "prompt_ms": 481.689,
+            "prompt_per_token_ms": 0.6247587548638133,
+            "prompt_per_second": 1600.6178260246757,
+            "predicted_n": 12,
+            "predicted_ms": 113.48,
+            "predicted_per_token_ms": 9.456666666666667,
+            "predicted_per_second": 105.74550581600283,
+            "draft_n": 21,
+            "draft_n_accepted": 8,
+            "draft_rounds": 3,
+            "draft_nodes": 21,
+            "tree_rrs_rounds": 0,
+            "tree_rrs_noq": 0,
+            "tree_rrs_alt": 0
+          }
+        },
+        "wire_matches_recorder": true
+      }
+    ],
+    "warm_count_determinism": {
+      "choice": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              797.0,
+              0.0
+            ],
+            [
+              784.0,
+              13.0
+            ],
+            [
+              787.0,
+              13.0
+            ],
+            [
+              784.0,
+              13.0
+            ]
+          ],
+          [
+            [
+              784.0,
+              13.0
+            ],
+            [
+              784.0,
+              13.0
+            ],
+            [
+              787.0,
+              13.0
+            ],
+            [
+              784.0,
+              13.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": false,
+        "positions_2_through_4_counts_equal": true
+      },
+      "noul": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              767.0,
+              13.0
+            ],
+            [
+              768.0,
+              13.0
+            ],
+            [
+              767.0,
+              13.0
+            ],
+            [
+              771.0,
+              13.0
+            ]
+          ],
+          [
+            [
+              767.0,
+              13.0
+            ],
+            [
+              768.0,
+              13.0
+            ],
+            [
+              767.0,
+              13.0
+            ],
+            [
+              771.0,
+              13.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": true,
+        "positions_2_through_4_counts_equal": true
+      },
+      "score": {
+        "round_count_pairs_prompt_n_cache_n": [
+          [
+            [
+              793.0,
+              13.0
+            ],
+            [
+              796.0,
+              13.0
+            ],
+            [
+              793.0,
+              13.0
+            ],
+            [
+              793.0,
+              13.0
+            ]
+          ],
+          [
+            [
+              793.0,
+              13.0
+            ],
+            [
+              796.0,
+              13.0
+            ],
+            [
+              793.0,
+              13.0
+            ],
+            [
+              793.0,
+              13.0
+            ]
+          ]
+        ],
+        "all_four_counts_equal_across_rounds": true,
+        "positions_2_through_4_counts_equal": true
+      }
+    }
+  },
+  "pinned_chat_wire_replay": [
+    {
+      "kind": "choice",
+      "position": 1,
+      "exact_repeat": false,
+      "original_request_id": 1,
+      "slots_before": {
+        "0": {
+          "task": 28865,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28934,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 784,
+        "prompt_ms": 561.152,
+        "prompt_per_token_ms": 0.7157551020408164,
+        "prompt_per_second": 1397.125912408759,
+        "predicted_n": 12,
+        "predicted_ms": 194.192,
+        "predicted_per_token_ms": 16.182666666666666,
+        "predicted_per_second": 61.794512647276925,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "choice",
+      "position": 2,
+      "exact_repeat": false,
+      "original_request_id": 2,
+      "slots_before": {
+        "0": {
+          "task": 28934,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28942,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 784,
+        "prompt_ms": 587.177,
+        "prompt_per_token_ms": 0.7489502551020408,
+        "prompt_per_second": 1335.2021622100322,
+        "predicted_n": 12,
+        "predicted_ms": 122.762,
+        "predicted_per_token_ms": 10.230166666666667,
+        "predicted_per_second": 97.75011811472605,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "choice",
+      "position": 3,
+      "exact_repeat": false,
+      "original_request_id": 3,
+      "slots_before": {
+        "0": {
+          "task": 28942,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28950,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 787,
+        "prompt_ms": 590.756,
+        "prompt_per_token_ms": 0.7506429479034307,
+        "prompt_per_second": 1332.191293867519,
+        "predicted_n": 12,
+        "predicted_ms": 138.949,
+        "predicted_per_token_ms": 11.579083333333335,
+        "predicted_per_second": 86.36262225708712,
+        "draft_n": 28,
+        "draft_n_accepted": 7,
+        "draft_rounds": 4,
+        "draft_nodes": 28,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "choice",
+      "position": 4,
+      "exact_repeat": false,
+      "original_request_id": 4,
+      "slots_before": {
+        "0": {
+          "task": 28950,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28959,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 784,
+        "prompt_ms": 538.351,
+        "prompt_per_token_ms": 0.6866721938775511,
+        "prompt_per_second": 1456.2989573716777,
+        "predicted_n": 12,
+        "predicted_ms": 140.706,
+        "predicted_per_token_ms": 11.725499999999998,
+        "predicted_per_second": 85.28420962858726,
+        "draft_n": 28,
+        "draft_n_accepted": 7,
+        "draft_rounds": 4,
+        "draft_nodes": 28,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "choice",
+      "position": 5,
+      "exact_repeat": true,
+      "original_request_id": 4,
+      "slots_before": {
+        "0": {
+          "task": 28959,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28968,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 793,
+        "prompt_n": 4,
+        "prompt_ms": 144.161,
+        "prompt_per_token_ms": 36.04025,
+        "prompt_per_second": 27.746755363794644,
+        "predicted_n": 12,
+        "predicted_ms": 144.241,
+        "predicted_per_token_ms": 12.020083333333334,
+        "predicted_per_second": 83.19409876526092,
+        "draft_n": 28,
+        "draft_n_accepted": 7,
+        "draft_rounds": 4,
+        "draft_nodes": 28,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "score",
+      "position": 1,
+      "exact_repeat": false,
+      "original_request_id": 5,
+      "slots_before": {
+        "0": {
+          "task": 28968,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28976,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 793,
+        "prompt_ms": 500.426,
+        "prompt_per_token_ms": 0.6310542244640606,
+        "prompt_per_second": 1584.6498783036852,
+        "predicted_n": 11,
+        "predicted_ms": 143.829,
+        "predicted_per_token_ms": 13.075363636363637,
+        "predicted_per_second": 76.47970854278344,
+        "draft_n": 21,
+        "draft_n_accepted": 7,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "score",
+      "position": 2,
+      "exact_repeat": false,
+      "original_request_id": 6,
+      "slots_before": {
+        "0": {
+          "task": 28976,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28984,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 796,
+        "prompt_ms": 511.416,
+        "prompt_per_token_ms": 0.6424824120603015,
+        "prompt_per_second": 1556.4628404273626,
+        "predicted_n": 11,
+        "predicted_ms": 112.688,
+        "predicted_per_token_ms": 10.244363636363637,
+        "predicted_per_second": 97.61465284679824,
+        "draft_n": 21,
+        "draft_n_accepted": 7,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "score",
+      "position": 3,
+      "exact_repeat": false,
+      "original_request_id": 7,
+      "slots_before": {
+        "0": {
+          "task": 28984,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 28992,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 793,
+        "prompt_ms": 515.788,
+        "prompt_per_token_ms": 0.6504262295081967,
+        "prompt_per_second": 1537.4533723157576,
+        "predicted_n": 11,
+        "predicted_ms": 112.369,
+        "predicted_per_token_ms": 10.215363636363636,
+        "predicted_per_second": 97.89176730236987,
+        "draft_n": 21,
+        "draft_n_accepted": 7,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "score",
+      "position": 4,
+      "exact_repeat": false,
+      "original_request_id": 8,
+      "slots_before": {
+        "0": {
+          "task": 28992,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29000,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 793,
+        "prompt_ms": 449.07,
+        "prompt_per_token_ms": 0.5662925598991173,
+        "prompt_per_second": 1765.8716903823458,
+        "predicted_n": 11,
+        "predicted_ms": 121.959,
+        "predicted_per_token_ms": 11.087181818181818,
+        "predicted_per_second": 90.19424560713027,
+        "draft_n": 21,
+        "draft_n_accepted": 7,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "score",
+      "position": 5,
+      "exact_repeat": true,
+      "original_request_id": 8,
+      "slots_before": {
+        "0": {
+          "task": 29000,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29008,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 802,
+        "prompt_n": 4,
+        "prompt_ms": 144.235,
+        "prompt_per_token_ms": 36.05875,
+        "prompt_per_second": 27.73251984608451,
+        "predicted_n": 11,
+        "predicted_ms": 113.239,
+        "predicted_per_token_ms": 10.294454545454546,
+        "predicted_per_second": 97.13967802612174,
+        "draft_n": 21,
+        "draft_n_accepted": 7,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "noul",
+      "position": 1,
+      "exact_repeat": false,
+      "original_request_id": 9,
+      "slots_before": {
+        "0": {
+          "task": 29008,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29015,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 767,
+        "prompt_ms": 463.67,
+        "prompt_per_token_ms": 0.6045241199478488,
+        "prompt_per_second": 1654.1937153579051,
+        "predicted_n": 12,
+        "predicted_ms": 113.189,
+        "predicted_per_token_ms": 9.432416666666667,
+        "predicted_per_second": 106.01736917898383,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "noul",
+      "position": 2,
+      "exact_repeat": false,
+      "original_request_id": 10,
+      "slots_before": {
+        "0": {
+          "task": 29015,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29023,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 768,
+        "prompt_ms": 493.275,
+        "prompt_per_token_ms": 0.6422851562499999,
+        "prompt_per_second": 1556.94085449293,
+        "predicted_n": 12,
+        "predicted_ms": 114.443,
+        "predicted_per_token_ms": 9.536916666666666,
+        "predicted_per_second": 104.85569235339864,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "noul",
+      "position": 3,
+      "exact_repeat": false,
+      "original_request_id": 11,
+      "slots_before": {
+        "0": {
+          "task": 29023,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29031,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 767,
+        "prompt_ms": 491.309,
+        "prompt_per_token_ms": 0.6405593220338983,
+        "prompt_per_second": 1561.135660042865,
+        "predicted_n": 12,
+        "predicted_ms": 114.781,
+        "predicted_per_token_ms": 9.565083333333334,
+        "predicted_per_second": 104.54691978637578,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "noul",
+      "position": 4,
+      "exact_repeat": false,
+      "original_request_id": 12,
+      "slots_before": {
+        "0": {
+          "task": 29031,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29039,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 13,
+        "prompt_n": 771,
+        "prompt_ms": 478.744,
+        "prompt_per_token_ms": 0.6209390402075228,
+        "prompt_per_second": 1610.464047591197,
+        "predicted_n": 12,
+        "predicted_ms": 124.197,
+        "predicted_per_token_ms": 10.34975,
+        "predicted_per_second": 96.6206913210464,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    },
+    {
+      "kind": "noul",
+      "position": 5,
+      "exact_repeat": true,
+      "original_request_id": 12,
+      "slots_before": {
+        "0": {
+          "task": 29039,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "slots_after": {
+        "0": {
+          "task": 29047,
+          "busy": false
+        },
+        "1": {
+          "task": 28915,
+          "busy": false
+        },
+        "2": {
+          "task": 28923,
+          "busy": false
+        },
+        "3": {
+          "task": 28650,
+          "busy": false
+        }
+      },
+      "changed_slots": [
+        "0"
+      ],
+      "request_id_slot": 0,
+      "response_id_slot": null,
+      "request_cache_prompt": true,
+      "timings": {
+        "cache_n": 780,
+        "prompt_n": 4,
+        "prompt_ms": 145.643,
+        "prompt_per_token_ms": 36.41075,
+        "prompt_per_second": 27.46441641548169,
+        "predicted_n": 12,
+        "predicted_ms": 114.043,
+        "predicted_per_token_ms": 9.503583333333333,
+        "predicted_per_second": 105.22346834088896,
+        "draft_n": 21,
+        "draft_n_accepted": 8,
+        "draft_rounds": 3,
+        "draft_nodes": 21,
+        "tree_rrs_rounds": 0,
+        "tree_rrs_noq": 0,
+        "tree_rrs_alt": 0
+      }
+    }
+  ],
+  "evidence": [
+    "repeated-heads.json",
+    "heads-wire.jsonl",
+    "repeated-heads-chat.json",
+    "heads-chat-wire.jsonl",
+    "pinned-replay.json",
+    "pinned-replay-wire.jsonl",
+    "pytest.log"
+  ]
+}
