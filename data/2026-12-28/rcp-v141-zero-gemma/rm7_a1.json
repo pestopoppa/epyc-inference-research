@@ -1,0 +1,89 @@
+{
+  "box": "RM-7",
+  "pair": {
+    "reviewer": "A1",
+    "verifier": "A0 gates"
+  },
+  "n": 120,
+  "without_verifier_request": {
+    "n": 120,
+    "n_terminal": 120,
+    "n_abstained": 0,
+    "abstention_rate": 0.0,
+    "n_parse_fail": 0,
+    "FA": 0.016666666666666666,
+    "FA_k_n": [
+      1,
+      60
+    ],
+    "FA_ci95": [
+      0.002948083860873682,
+      0.08855338226779477
+    ],
+    "FR": 0.5833333333333334,
+    "FR_k_n": [
+      35,
+      60
+    ],
+    "FR_ci95": [
+      0.45727854313239624,
+      0.6993591351212818
+    ],
+    "CR_kappa": 0.3999999999999999,
+    "accuracy_terminal": 0.7,
+    "tokens": 80198,
+    "latency_s": 59.12748294486664
+  },
+  "with_verifier_request": {
+    "n": 120,
+    "n_terminal": 120,
+    "n_abstained": 0,
+    "abstention_rate": 0.0,
+    "n_parse_fail": 0,
+    "FA": 0.016666666666666666,
+    "FA_k_n": [
+      1,
+      60
+    ],
+    "FA_ci95": [
+      0.002948083860873682,
+      0.08855338226779477
+    ],
+    "FR": 0.5833333333333334,
+    "FR_k_n": [
+      35,
+      60
+    ],
+    "FR_ci95": [
+      0.45727854313239624,
+      0.6993591351212818
+    ],
+    "CR_kappa": 0.3999999999999999,
+    "accuracy_terminal": 0.7,
+    "tokens": 80198,
+    "latency_s": 59.12748294486664
+  },
+  "n_verifier_requests_served": 0,
+  "paired_with_vs_without": {
+    "acc_ref_only_right": 0,
+    "acc_other_only_right": 0,
+    "p_acc": 1.0,
+    "FA_flips": [
+      0,
+      0
+    ],
+    "p_FA": 1.0,
+    "FR_flips": [
+      0,
+      0
+    ],
+    "p_FR": 1.0,
+    "quality_trial_statistic": {
+      "s": 0.0,
+      "r_eff": 0,
+      "z": 0.0
+    }
+  },
+  "note": "without: request_evidence = abstention; with: one verifier round (A0 gate evidence), same prompt/grammar",
+  "wall_s": 59.15258839982562
+}

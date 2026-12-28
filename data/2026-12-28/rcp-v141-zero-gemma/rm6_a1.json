@@ -1,0 +1,104 @@
+{
+  "box": "RM-6",
+  "leading_arm": "A1",
+  "n": 120,
+  "arms": {
+    "evidence_first": {
+      "n": 120,
+      "n_terminal": 120,
+      "n_abstained": 0,
+      "abstention_rate": 0.0,
+      "n_parse_fail": 0,
+      "FA": 0.06666666666666667,
+      "FA_k_n": [
+        4,
+        60
+      ],
+      "FA_ci95": [
+        0.02622827414319792,
+        0.15925579893767722
+      ],
+      "FR": 0.5166666666666667,
+      "FR_k_n": [
+        31,
+        60
+      ],
+      "FR_ci95": [
+        0.39307594850843575,
+        0.6382515871422999
+      ],
+      "CR_kappa": 0.41666666666666674,
+      "accuracy_terminal": 0.7083333333333334,
+      "tokens": 80393,
+      "latency_s": 180.23865574458614
+    },
+    "verdict_first": {
+      "n": 120,
+      "n_terminal": 120,
+      "n_abstained": 0,
+      "abstention_rate": 0.0,
+      "n_parse_fail": 0,
+      "FA": 0.016666666666666666,
+      "FA_k_n": [
+        1,
+        60
+      ],
+      "FA_ci95": [
+        0.002948083860873682,
+        0.08855338226779477
+      ],
+      "FR": 0.6,
+      "FR_k_n": [
+        36,
+        60
+      ],
+      "FR_ci95": [
+        0.47365824394206846,
+        0.714306969962345
+      ],
+      "CR_kappa": 0.3833333333333333,
+      "accuracy_terminal": 0.6916666666666667,
+      "tokens": 80200,
+      "latency_s": 115.01209166576155
+    }
+  },
+  "paired_evidence_first_vs_verdict_first": {
+    "acc_ref_only_right": 3,
+    "acc_other_only_right": 5,
+    "p_acc": 0.7265625,
+    "FA_flips": [
+      0,
+      3
+    ],
+    "p_FA": 0.25,
+    "FR_flips": [
+      5,
+      0
+    ],
+    "p_FR": 0.0625,
+    "quality_trial_statistic": {
+      "s": 2.0,
+      "r_eff": 8,
+      "z": 0.25
+    }
+  },
+  "grammar_parity": {
+    "same_fields_and_required": true,
+    "same_value_schemas": true,
+    "order_differs": true,
+    "evidence_first_order": [
+      "blocking",
+      "advisory",
+      "confidence",
+      "decision"
+    ],
+    "verdict_first_order": [
+      "decision",
+      "confidence",
+      "blocking",
+      "advisory"
+    ]
+  },
+  "hypotheses": "intake-836 vs intake-837 (opposing; undecided)",
+  "wall_s": 147.75894956896082
+}
