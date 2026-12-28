@@ -1,0 +1,173 @@
+{
+  "added_pairs_by_cue": {
+    "hardneg_val": {
+      "missing_artifact": 10,
+      "revision_mismatch": 10,
+      "stale_revision": 10,
+      "unverified_evidence": 10
+    },
+    "train": {
+      "missing_artifact": 25,
+      "revision_mismatch": 25,
+      "stale_revision": 25,
+      "unverified_evidence": 25
+    }
+  },
+  "anti_leakage": {
+    "generated_rows_checked": 280,
+    "hardneg_val_exact_text_overlap": 0,
+    "manifest_digit_runs": 0,
+    "native_rendered_rows": 280,
+    "pairwise_split_qid_overlap": 0,
+    "sensitivity_7gram_overlap": 0,
+    "sensitivity_controls_checked": 400,
+    "sensitivity_exact_text_overlap": 0,
+    "sensitivity_pairs_checked": 400,
+    "sensitivity_states_checked": 1200,
+    "t4_holdout_overlap": 0,
+    "t4_holdout_qids_checked": 60,
+    "v4_train_prefix_byte_identical": true,
+    "v4_val_byte_identical": true
+  },
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "bundle_path": "/mnt/raid0/llm/artifacts/dm_lora_v5_train",
+  "counts": {
+    "hardneg_val": {
+      "edges": {
+        "post_specialist": 80
+      },
+      "labels": {
+        "post_specialist.decision": {
+          "finalize": 40,
+          "reinvestigate": 40
+        }
+      },
+      "qids": 80,
+      "rows": 80
+    },
+    "train": {
+      "edges": {
+        "fast_worker_gate": 542,
+        "post_frontdoor": 542,
+        "post_specialist": 1014,
+        "pre_routing": 539
+      },
+      "labels": {
+        "fast_worker_gate.decision": {
+          "no": 397,
+          "yes": 145
+        },
+        "post_frontdoor.decision": {
+          "accept": 312,
+          "escalate": 230
+        },
+        "post_specialist.decision": {
+          "finalize": 620,
+          "reinvestigate": 394
+        },
+        "pre_routing.route_tier": {
+          "architect_consult": 36,
+          "hard_code_math": 58,
+          "simple_worker": 303,
+          "uncertain": 142
+        },
+        "pre_routing.thinking_tier": {
+          "concise": 200,
+          "deep": 36,
+          "none": 303
+        }
+      },
+      "qids": 742,
+      "rows": 2637
+    },
+    "val": {
+      "edges": {
+        "fast_worker_gate": 96,
+        "post_frontdoor": 96,
+        "post_specialist": 149,
+        "pre_routing": 96
+      },
+      "labels": {
+        "fast_worker_gate.decision": {
+          "no": 73,
+          "yes": 23
+        },
+        "post_frontdoor.decision": {
+          "accept": 54,
+          "escalate": 42
+        },
+        "post_specialist.decision": {
+          "finalize": 91,
+          "reinvestigate": 58
+        },
+        "pre_routing.route_tier": {
+          "architect_consult": 8,
+          "hard_code_math": 8,
+          "simple_worker": 54,
+          "uncertain": 26
+        },
+        "pre_routing.thinking_tier": {
+          "concise": 34,
+          "deep": 8,
+          "none": 54
+        }
+      },
+      "qids": 96,
+      "rows": 437
+    }
+  },
+  "dataset_sha256": {
+    "dm_counterfactual_v5_dropin_train.jsonl": "1ea04a1e8fed6df8a8d1349bd379935838dd1f7fcd0e4beaab6491b7e7d4e21f",
+    "dm_counterfactual_v5_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+    "dm_counterfactual_v5_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1",
+    "summary.json": "94bdc46ea75f6cf2fcd186e94beb06eea93502a5349e77d6133445401d427aec"
+  },
+  "files": {
+    "hardneg_val": "dm_counterfactual_v5_hardneg_val.jsonl",
+    "train": "dm_counterfactual_v5_dropin_train.jsonl",
+    "val": "dm_counterfactual_v5_dropin_val.jsonl"
+  },
+  "seed": 28,
+  "sources_sha256": {
+    "dm_counterfactual_v4_dropin_train.jsonl": "1e3228cd2477c83286257a448a4fe70f49f4f2d7f52fe061b2126ddb51b11e12",
+    "dm_counterfactual_v4_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+    "summary.json": "73d78abe9f29e8a583a0b13c2e6e56966ce6d1ab5a7f8debeeff30a26477b14a",
+    "td_dm_single_fact_sensitivity_v1.json": "0180aff2f99bf225b93ad0aa211100c20af0b06a014440094ddfd252a44de762"
+  },
+  "v4_train_counts": {
+    "edges": {
+      "fast_worker_gate": 542,
+      "post_frontdoor": 542,
+      "post_specialist": 814,
+      "pre_routing": 539
+    },
+    "labels": {
+      "fast_worker_gate.decision": {
+        "no": 397,
+        "yes": 145
+      },
+      "post_frontdoor.decision": {
+        "accept": 312,
+        "escalate": 230
+      },
+      "post_specialist.decision": {
+        "finalize": 520,
+        "reinvestigate": 294
+      },
+      "pre_routing.route_tier": {
+        "architect_consult": 36,
+        "hard_code_math": 58,
+        "simple_worker": 303,
+        "uncertain": 142
+      },
+      "pre_routing.thinking_tier": {
+        "concise": 200,
+        "deep": 36,
+        "none": 303
+      }
+    },
+    "qids": 542,
+    "rows": 2437
+  },
+  "version": "dm_counterfactual_v5_hard_negatives"
+}
