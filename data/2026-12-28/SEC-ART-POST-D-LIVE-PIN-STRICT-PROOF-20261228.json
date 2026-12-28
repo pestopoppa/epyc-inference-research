@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-28",
+  "epyc_orchestrator_sha": "bcc42a2fb",
+  "ledger_entries_total": 21,
+  "ledger_path": "/mnt/raid0/llm/cache/artifact_fingerprints.json",
+  "live_8074_production_launch": {
+    "exe": "/mnt/raid0/llm/kernels/builds/cpu-20261228-3c53936fc-v14.1/bin/llama-server",
+    "gguf_10_shards_verify_launch_argv_warnings": [],
+    "health_200": true,
+    "numa_policy": "interleave:2-3 (50.03% N2 / 49.97% N3)",
+    "pid": 3957559,
+    "pp_tps": 65.152,
+    "tg_tps_128tok": 15.286
+  },
+  "pins_strict": true,
+  "schema": "epyc.sec_art_post_d.live_proof.v1",
+  "server_roles_verified_strict": {
+    "architect_critic": {
+      "argv_len": 51,
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261228-3c53936fc-v14.1/bin/llama-server",
+      "build_server_command_ok": true,
+      "port": 8083,
+      "served_template_sha256_16": "1443ea9ab4bb0a26"
+    },
+    "architect_general": {
+      "argv_len": 36,
+      "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261228-3c53936fc-v14.1/bin/llama-server",
+      "build_server_command_ok": true,
+      "port": 8074,
+      "served_template_sha256_16": "dcf6621008a145d3"
+    },
+    "frontdoor": {
+      "argv_len": 48,
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261228-3c53936fc-v14.1/bin/llama-server",
+      "build_server_command_ok": true,
+      "port": 8070,
+      "served_template_sha256_16": "fa5c7fb06ab489f8"
+    },
+    "vision_escalation": {
+      "argv_len": 29,
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261228-3c53936fc-v14.1/bin/llama-server",
+      "build_server_command_ok": true,
+      "port": 8086,
+      "served_template_sha256_16": ""
+    }
+  },
+  "template_pins_strict": true,
+  "touched_copy_refusals": {
+    "gguf_1byte_refused_before_popen": true,
+    "gguf_error": "GGUF sha256 mismatch: /mnt/raid0/llm/tmp/sec_art_post_d_proof4_Ob7UQF/touched_gguf_copy.gguf sha256 e42595b7292f865ad57f1298396be9043d22553eabcbfd4ddcb33864eadfaca8 != pinned f8ff0bcbf1899d4b98278fd28dfb2e5a06f3cbb6176f86538809057184bafa88",
+    "gguf_popen_reached": false,
+    "template_1byte_refused_before_popen": true,
+    "template_error": "template sha256 7ccbdca152de4cc41b518ec23abdc2fd0483774d1ab7d53e9b5e137ba8c30200 != pinned 1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551 for role 'architect_critic' (file:/mnt/raid0/llm/tmp/sec_art_post_d_proof4_Ob7UQF/to"
+  }
+}
