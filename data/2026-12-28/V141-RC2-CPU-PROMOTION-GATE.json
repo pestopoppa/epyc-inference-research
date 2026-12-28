@@ -1,0 +1,186 @@
+{
+  "schema": "epyc.kernel.v141_rc2_cpu_promotion_gate.v1",
+  "ts_utc": "2026-12-28T15:23:39Z",
+  "base_commit": "3be46ad2a",
+  "candidate_commit": "3c53936fc",
+  "candidate_branch": "experimental/v14.1-rc2",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/cpu-20261228-3c53936fc-v14.1/bin",
+  "iqk_flash_attention_compiled": true,
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "substrate": "EPYC-9655-Cool48T-Nodes2+3",
+  "cores": "48-95",
+  "numa_policy": "numactl --interleave=2,3",
+  "hip_visible_devices": "-1",
+  "elapsed_s": 136.604018,
+  "max_k10temp_c": 60.0,
+  "greedy_parity_all_exact": true,
+  "greedy_parity_v14": [
+    {
+      "idx": 0,
+      "tokens_predicted": 64,
+      "sha256": "dd9ebcfc038a93785cd4cb2b2a60ba2ecad9ac99fe1be717b0190afa8641942c",
+      "prefix": "\n\n<think>\nHere's a thinking process:\n\n1.  **Analyze User Request:**\n   - **Topic:** Infinitely many prime numbers\n   - *"
+    },
+    {
+      "idx": 1,
+      "tokens_predicted": 64,
+      "sha256": "39e3b5f9775c6f36b8fd3a767a6dc6a5c44e3c3d866892b1c92a480a16dc5f81",
+      "prefix": "\n\n```python\ndef longest_increasing_subsequence(arr):\n    if not arr:\n        return []\n    tails = []\n    for num in arr"
+    },
+    {
+      "idx": 2,
+      "tokens_predicted": 64,
+      "sha256": "69e0239769c81de65a1975c177d82fa4ba82b8f25c5c2c6e4745d465cfb85f3d",
+      "prefix": "\n\n<think>\nHere's a thinking process:\n\n1.  **Understand User Query:**\n   - **Topic:** AVX-512 VNNI (Vector Neural Network"
+    }
+  ],
+  "greedy_parity_rc2": [
+    {
+      "idx": 0,
+      "tokens_predicted": 64,
+      "sha256": "dd9ebcfc038a93785cd4cb2b2a60ba2ecad9ac99fe1be717b0190afa8641942c",
+      "prefix": "\n\n<think>\nHere's a thinking process:\n\n1.  **Analyze User Request:**\n   - **Topic:** Infinitely many prime numbers\n   - *"
+    },
+    {
+      "idx": 1,
+      "tokens_predicted": 64,
+      "sha256": "39e3b5f9775c6f36b8fd3a767a6dc6a5c44e3c3d866892b1c92a480a16dc5f81",
+      "prefix": "\n\n```python\ndef longest_increasing_subsequence(arr):\n    if not arr:\n        return []\n    tails = []\n    for num in arr"
+    },
+    {
+      "idx": 2,
+      "tokens_predicted": 64,
+      "sha256": "69e0239769c81de65a1975c177d82fa4ba82b8f25c5c2c6e4745d465cfb85f3d",
+      "prefix": "\n\n<think>\nHere's a thinking process:\n\n1.  **Understand User Query:**\n   - **Topic:** AVX-512 VNNI (Vector Neural Network"
+    }
+  ],
+  "abba_summary": {
+    "n_blocks": 3,
+    "n_pairs": 6,
+    "v14_pp512_mean_ts": 1223.627508,
+    "rc2_pp512_mean_ts": 1224.567066,
+    "pp512_delta_pct_mean": 0.077954,
+    "pp512_delta_pct_ci95": [
+      -0.523939,
+      0.679847
+    ],
+    "v14_tg128_mean_ts": 39.368134,
+    "rc2_tg128_mean_ts": 39.424596,
+    "tg128_delta_pct_mean": 0.145267,
+    "tg128_delta_pct_ci95": [
+      -0.695299,
+      0.985833
+    ]
+  },
+  "raw_runs": [
+    {
+      "block": 0,
+      "pos": 0,
+      "arm": "v14",
+      "k10temp_pre_c": 57.625,
+      "k10temp_post_c": 58.625,
+      "pp512_ts": 1221.865487,
+      "tg128_ts": 39.354108
+    },
+    {
+      "block": 0,
+      "pos": 1,
+      "arm": "rc2",
+      "k10temp_pre_c": 58.625,
+      "k10temp_post_c": 58.875,
+      "pp512_ts": 1226.846559,
+      "tg128_ts": 39.646485
+    },
+    {
+      "block": 0,
+      "pos": 2,
+      "arm": "rc2",
+      "k10temp_pre_c": 58.875,
+      "k10temp_post_c": 58.375,
+      "pp512_ts": 1214.425878,
+      "tg128_ts": 39.581066
+    },
+    {
+      "block": 0,
+      "pos": 3,
+      "arm": "v14",
+      "k10temp_pre_c": 58.375,
+      "k10temp_post_c": 60.0,
+      "pp512_ts": 1221.224964,
+      "tg128_ts": 39.476319
+    },
+    {
+      "block": 1,
+      "pos": 0,
+      "arm": "v14",
+      "k10temp_pre_c": 60.0,
+      "k10temp_post_c": 59.125,
+      "pp512_ts": 1235.225321,
+      "tg128_ts": 39.378432
+    },
+    {
+      "block": 1,
+      "pos": 1,
+      "arm": "rc2",
+      "k10temp_pre_c": 59.125,
+      "k10temp_post_c": 59.375,
+      "pp512_ts": 1227.956613,
+      "tg128_ts": 39.644365
+    },
+    {
+      "block": 1,
+      "pos": 2,
+      "arm": "rc2",
+      "k10temp_pre_c": 59.375,
+      "k10temp_post_c": 59.25,
+      "pp512_ts": 1224.389709,
+      "tg128_ts": 39.503489
+    },
+    {
+      "block": 1,
+      "pos": 3,
+      "arm": "v14",
+      "k10temp_pre_c": 59.25,
+      "k10temp_post_c": 59.125,
+      "pp512_ts": 1219.437411,
+      "tg128_ts": 39.340461
+    },
+    {
+      "block": 2,
+      "pos": 0,
+      "arm": "v14",
+      "k10temp_pre_c": 59.125,
+      "k10temp_post_c": 59.75,
+      "pp512_ts": 1222.719851,
+      "tg128_ts": 39.634257
+    },
+    {
+      "block": 2,
+      "pos": 1,
+      "arm": "rc2",
+      "k10temp_pre_c": 59.75,
+      "k10temp_post_c": 60.0,
+      "pp512_ts": 1232.896719,
+      "tg128_ts": 39.067746
+    },
+    {
+      "block": 2,
+      "pos": 2,
+      "arm": "rc2",
+      "k10temp_pre_c": 60.0,
+      "k10temp_post_c": 60.0,
+      "pp512_ts": 1220.886919,
+      "tg128_ts": 39.104422
+    },
+    {
+      "block": 2,
+      "pos": 3,
+      "arm": "v14",
+      "k10temp_pre_c": 60.0,
+      "k10temp_post_c": 59.75,
+      "pp512_ts": 1221.292012,
+      "tg128_ts": 39.025225
+    }
+  ],
+  "verdict": "PROMOTION_GATE_PASS_CPU"
+}
