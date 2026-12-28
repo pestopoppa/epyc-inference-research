@@ -1,0 +1,1369 @@
+{
+  "schema": "epyc.memory.cfi1_cache_friendly_ab.v1",
+  "seed": 20261228,
+  "model": "DS41F-1214",
+  "url": "http://127.0.0.1:8074/v1/chat/completions",
+  "max_tokens": 1024,
+  "dry_run": false,
+  "memory_dir": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions",
+  "embedding_model": null,
+  "scorer_semantics_version": "strict_finals_v2_20261124",
+  "n_items": 30,
+  "concurrency": 2,
+  "wall_s": 551.0449537911918,
+  "arms": {
+    "off": {
+      "accuracy": 0.6,
+      "mean_prompt_tokens": 1175.3666666666666,
+      "mean_completion_tokens": 42.233333333333334,
+      "mean_total_tokens": 1217.6,
+      "mean_turns": 1,
+      "wall_s": 446.4673470600974,
+      "reusable_blocks": {
+        "n_blocks": 0,
+        "meets_min_frac": 0.0,
+        "byte_identical_prefix_reuse_rate": 0.0
+      }
+    },
+    "on": {
+      "accuracy": 0.5,
+      "mean_prompt_tokens": 1377.6,
+      "mean_completion_tokens": 48.8,
+      "mean_total_tokens": 1426.4,
+      "mean_turns": 1,
+      "wall_s": 460.2186272025574,
+      "reusable_blocks": {
+        "n_blocks": 90,
+        "meets_min_frac": 0.6666666666666666,
+        "byte_identical_prefix_reuse_rate": 0.3333333333333333
+      }
+    }
+  },
+  "delta_pp": -10.0,
+  "mcnemar_discordants": {
+    "off_only": 4,
+    "on_only": 1
+  },
+  "trials": [
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_high_school_macroeconomics_04040",
+      "prompt_sha256": "6ab1178b7c0150f0efcfd00c0e68a3aa92423d236320d85041147828c0813657",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 10.354484180919826,
+      "prompt_tokens": 831,
+      "completion_tokens": 2,
+      "total_tokens": 833
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_high_school_macroeconomics_04040",
+      "prompt_sha256": "b246cdea471d50b088e22208b64345dd36c58c1f501d8376609eac3824a07898",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "4430fb989dc2045fdca39a9fd18c0981648a797d36951b7c6c70079e8b2261c3"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "64b9bb2ec95f18cc3ad93da9f009c432adad4af70ba00ce28446b0dae0bb6f80"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 10.359923811163753,
+      "prompt_tokens": 984,
+      "completion_tokens": 2,
+      "total_tokens": 986
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_electrical_engineering_01937",
+      "prompt_sha256": "c362501191b79ed75e7ea8bf68027a43f33f65eb767802e3a9b0ac616a0488c9",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "80c8d7cc80ce58c2edd690cf2ab740dd24391c02dfa0b08d405ac04f48e6acad"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "a61b3756f5e9878aca3d9348631d259637e45da426f08dbedf540e8352092819"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.602522432804108,
+      "prompt_tokens": 947,
+      "completion_tokens": 2,
+      "total_tokens": 949
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_electrical_engineering_01937",
+      "prompt_sha256": "6267db90c4be95e23aa0c92082ec2e0f6b3fb7547c6a561ea138600bbb967d43",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.583460711175576,
+      "prompt_tokens": 771,
+      "completion_tokens": 2,
+      "total_tokens": 773
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_biology_03367",
+      "prompt_sha256": "88de977a891f1bfa9040d912d8a097b09673cb5473fd1b5915508f94e5c0f1ab",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.376376008149236,
+      "prompt_tokens": 824,
+      "completion_tokens": 2,
+      "total_tokens": 826
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_biology_03367",
+      "prompt_sha256": "f9e8d7b762017fe4045ed68786c77f87af2aa8cbf6a02e6dc99190d30ba9e727",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "ea482e21aa3f8bad0a235b6a970bcb9ef549b8741abb1a82d63c66024b3f1274"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "f509249b5867a4ee2e9a3f3bb5d4ee6731199400ec2c8132a2615f6b7a934cf4"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.377399523044005,
+      "prompt_tokens": 1032,
+      "completion_tokens": 2,
+      "total_tokens": 1034
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_math_07564",
+      "prompt_sha256": "0acc9d1dbe9f41e17f90d89255ad4756d1daa0b91048253cbb636cec399b4f9e",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "c0c91c438d55541aa26aaa8c4061be564fba8b6193ffc1b62796345497b5637f"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "2b22ff924954cda086db617a642b671a4f10fad5869815d09702aa3d5f41335d"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 29.712881967891008,
+      "prompt_tokens": 1056,
+      "completion_tokens": 320,
+      "total_tokens": 1376
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_math_07564",
+      "prompt_sha256": "20ff381f142cf9d13f450264f58bca0e778d8d2510651d14d8378ffd0682c9bf",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.357070658821613,
+      "prompt_tokens": 872,
+      "completion_tokens": 2,
+      "total_tokens": 874
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hellaswag_04647",
+      "prompt_sha256": "5871512d3bb0d460d885059402102545dcaf8aee4c7ec9566431d0769fd7a2bd",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.800688826013356,
+      "prompt_tokens": 972,
+      "completion_tokens": 2,
+      "total_tokens": 974
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hellaswag_04647",
+      "prompt_sha256": "eaf9a400dd0109c25505de3a8ea1e1dc1402d15f71b50582533ef9b0b3f10066",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "9182b19ed7903e5ab3787fb4b29612312dbb2ef593b3650aa14279d68f55a8b3"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "42b3ddab00cbf7820557c77c950b61c1a9b2b0f5bd95aa2a6ef1b78577b44ea5"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.80146673694253,
+      "prompt_tokens": 1163,
+      "completion_tokens": 2,
+      "total_tokens": 1165
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_other_05661",
+      "prompt_sha256": "6bfa7abd284d2fe9a41adb9aa8efa5b5955b87481e4e48872f680d7d3accc1e2",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "758274c837a42306bd76107d82b771099f321f6a321b3d306e5526f87e8baa52"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "ebd7e5f30a57f98904e8a62906649d43fa15b245a3340c537351a0d5017c336c"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 10.288676301948726,
+      "prompt_tokens": 1188,
+      "completion_tokens": 2,
+      "total_tokens": 1190
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_other_05661",
+      "prompt_sha256": "fab84b104e9c6bdff22ac967f1425682a7207080f414b041102e2c43f1fccd9a",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 10.271020171931013,
+      "prompt_tokens": 953,
+      "completion_tokens": 2,
+      "total_tokens": 955
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_moral_scenarios_09159",
+      "prompt_sha256": "6f5ed8e47b606a1606089cc9d9f4807ad1d5529d67aa56ded06b2fdb070f114d",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.034574557095766,
+      "prompt_tokens": 835,
+      "completion_tokens": 2,
+      "total_tokens": 837
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_moral_scenarios_09159",
+      "prompt_sha256": "2e63ab2ccd811767ed39e6a9d6ce45a97d91dfb6e38bee2358862eaa48c037fc",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "2194921d7658fa3f2994ee6d85d7b177597d8065f0237d2a6c70261aa354c47b"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "78a49536b8c6909835d27a380c588ebe92ebd40dcc1a0ca815ae542288646e8a"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.034643498947844,
+      "prompt_tokens": 931,
+      "completion_tokens": 2,
+      "total_tokens": 933
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_philosophy_09921",
+      "prompt_sha256": "343095a0cee91cd8eada41c43ee7d7d245f5bc847a14fca8c62ef7dbda7f255b",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "3d27acc7e5872b5c3e90afd31bee8936a0bf7f88d8911adfbcb78b7f40dd0132"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "30f019625957fd08eee04be602f5ca9b639a0fd11b978674e52151d75739169d"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.28679736610502,
+      "prompt_tokens": 989,
+      "completion_tokens": 2,
+      "total_tokens": 991
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_philosophy_09921",
+      "prompt_sha256": "4de4ae4bcc38dd84ef1e221356719325ae7cf1bdd5fbb2364579f570244d416a",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.2167452371213585,
+      "prompt_tokens": 791,
+      "completion_tokens": 2,
+      "total_tokens": 793
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_moral_scenarios_08750",
+      "prompt_sha256": "3d4a624dd37944c3b8fdeba7d89f8387500b5699b77b30e444f6ff81da314ad6",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 9.183749496936798,
+      "prompt_tokens": 826,
+      "completion_tokens": 2,
+      "total_tokens": 828
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_moral_scenarios_08750",
+      "prompt_sha256": "d99e3a9c2569b216f5e1a500cb541f716cfd25ba717a08a35cbaf43ab9530820",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "95432b1488937073f38a36d4366dc5566a32c215072b0916ebcb73e4a7c94406"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "b4af95a37b8d7082ccfd74a7d07957cd600cef754709cac9a80cf87a907e5390"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 9.184694190975279,
+      "prompt_tokens": 971,
+      "completion_tokens": 2,
+      "total_tokens": 973
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_high_school_mathematics_04356",
+      "prompt_sha256": "a2a6a7df12de7dc5a9f94ce88ca597ae6568731574e535ebf26e62b0c74de766",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "d0abcbef8b7d7fb1887100992fdc4a9ea494d2ec088125b7827f32690ce1df97"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "ae1b5df8c1512bdc62bc1a965d13aaec1b20ca3fa9ae51f9cc01ffd02cef401e"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.058029453037307,
+      "prompt_tokens": 1084,
+      "completion_tokens": 2,
+      "total_tokens": 1086
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_high_school_mathematics_04356",
+      "prompt_sha256": "3c8ec5dd22818df48f5e44349796d432b033f616aad80b3843bcbc65ac2ad97c",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.989209251943976,
+      "prompt_tokens": 766,
+      "completion_tokens": 2,
+      "total_tokens": 768
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "sv_MBPP-R_Mbpp/631::sol0",
+      "prompt_sha256": "c031b12aabdd63d773aa46734d3cf0552ad8674b29267457c026e9c8472c3168",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.3118493440561,
+      "prompt_tokens": 837,
+      "completion_tokens": 3,
+      "total_tokens": 840
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "sv_MBPP-R_Mbpp/631::sol0",
+      "prompt_sha256": "87aa83a036d5d22c9dda4f67e6ca6c5aab2c71dd26a641bfd4229faa0421ddac",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "3b77a8c034b4c14a3b80073a38af8c847f283cfe0a4c6a76179f86a19e1ae5a8"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "8f0fdf180637296e21584064c26299b606d44a40b240fa73bffe504a9427614e"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.329361930955201,
+      "prompt_tokens": 988,
+      "completion_tokens": 3,
+      "total_tokens": 991
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hellaswag_21143",
+      "prompt_sha256": "5a5c95352e88e4b06ed7bd10fe7683b18ccf81546c25dd45844fb13aeb1e6f81",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "87a524b8f0e98be90b094a635c223f350826a26e5299481fd48a25d39fba17ae"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "9c98bd74c772da6a90f72558e76adf0637c4078ddced42d64e3e54688e7f918e"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.6017813589423895,
+      "prompt_tokens": 1004,
+      "completion_tokens": 2,
+      "total_tokens": 1006
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hellaswag_21143",
+      "prompt_sha256": "36d25b4376c1083ac3e939113bd278f9a91970d6abe368dea0a22f3806d7f718",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.531972665106878,
+      "prompt_tokens": 819,
+      "completion_tokens": 2,
+      "total_tokens": 821
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hellaswag_23178",
+      "prompt_sha256": "553eb618106feb45d7b673fdfb62768ed9f4e606fc96a906ee4c124a83b964a1",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.852363009005785,
+      "prompt_tokens": 944,
+      "completion_tokens": 2,
+      "total_tokens": 946
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hellaswag_23178",
+      "prompt_sha256": "579421a2aec7958319d72bd1840da12babc926c266c2bd39dde18c7277a2be1b",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "f25d7a2c30d1cfa3e29c6c722e9068b1798d9c9649492d819242a1b9f53b10b4"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "6d1c234bb688fa36a94940ddcf34ac9da1809fb60dce4818bf7039a24b352166"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.852870076196268,
+      "prompt_tokens": 1151,
+      "completion_tokens": 2,
+      "total_tokens": 1153
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hotpot_bridge_5a8483b45542992a431d1a40",
+      "prompt_sha256": "0489e55b0a444fd40d5768734de231672403b65a07e4ec277c9f04e99db30c20",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "b40560049ff1a644abf59f71257db749a68609087880855cbdecbdf7d76d374b"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "71307e55e014e4118b9c9ee85dd7b409fab8932a87a5043acbf277b72e339b5b"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 33.8710697919596,
+      "prompt_tokens": 3943,
+      "completion_tokens": 12,
+      "total_tokens": 3955
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hotpot_bridge_5a8483b45542992a431d1a40",
+      "prompt_sha256": "de69670d12f1be0e774177d100a7f1a5fe1e50ea9d08a76d44ce7042ed24e16f",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 33.86966727185063,
+      "prompt_tokens": 3713,
+      "completion_tokens": 12,
+      "total_tokens": 3725
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_professional_psychology_12855",
+      "prompt_sha256": "973dba08c30067db7762e4674ec7a87fe6cdc86f25b4b51b1ac80a02f8c3335d",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.878559618955478,
+      "prompt_tokens": 828,
+      "completion_tokens": 2,
+      "total_tokens": 830
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_professional_psychology_12855",
+      "prompt_sha256": "bf99bd6da557aa81af3ac7d41f3c4af904b86759bb4c5bc06ff63c655454baf4",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "e4eeb4a4c92e6617513343a785ab19090c67a7e7b0fdb1071304457cb502a6a7"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "059ba39b2ea07cb444541f9def109178061dd540a4ed4bf91180e67d28b8ff28"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.879380760947242,
+      "prompt_tokens": 1004,
+      "completion_tokens": 2,
+      "total_tokens": 1006
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_psychology_02448",
+      "prompt_sha256": "4b2132dbff7d3b451ba46175a9d935a0ddf47d59940fed03bd93a3e4b748a0bc",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "2b5aefba1af5b3a303b01b91dd94a6eb249b2cbf60b67485233cdf6321130d3a"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "b4ee714dc74e507d0fd8b52b7265c2a188fa88a0863aecf50ed3fabf9081e180"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.498344821156934,
+      "prompt_tokens": 1082,
+      "completion_tokens": 2,
+      "total_tokens": 1084
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_psychology_02448",
+      "prompt_sha256": "63bc6c96e3db6b5ecae4077586c6d58bacecf86cabad9a2f4945f2fe9046f9f8",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.496179149020463,
+      "prompt_tokens": 871,
+      "completion_tokens": 2,
+      "total_tokens": 873
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hotpot_bridge_5a7150c75542994082a3e7be",
+      "prompt_sha256": "e5f0440cf8af4400904120b7c0b0e24480805bdff8583e834c9cd12f591951d0",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 34.29517981293611,
+      "prompt_tokens": 3643,
+      "completion_tokens": 10,
+      "total_tokens": 3653
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hotpot_bridge_5a7150c75542994082a3e7be",
+      "prompt_sha256": "dd323f4cc963ad18b5e7c7ba2386117f464d6433a8a8af5ea965ca11b3821dd4",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "e3dc0e98759d0517b3e52df0e4f8f1c7ac335d13f093c47b45bc02a19e137a81"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "142ecedf118ab6f4147c5061684c3dd6fe84a7b71b91284b5297efda6915ff0a"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 34.296370971016586,
+      "prompt_tokens": 3841,
+      "completion_tokens": 10,
+      "total_tokens": 3851
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "omniscience_History_0208",
+      "prompt_sha256": "67c8d753553a4f81295cf251f96657a224b748d1a65cbfae0b5de29d9a743bd0",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "d356709d8c96367cf40ed1b307cba1fa99de191627655807ea2a20df93c3b946"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "d88d57a109a305c8f5eed420198f34bf5ef2dd2dd55ba13dbfbc6a4e647d11cf"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.698597490089014,
+      "prompt_tokens": 1022,
+      "completion_tokens": 11,
+      "total_tokens": 1033
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "omniscience_History_0208",
+      "prompt_sha256": "621b87a7d94beed2665a927408cc4c05327636a9f702068a5f32da70ceaee977",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.629244239069521,
+      "prompt_tokens": 831,
+      "completion_tokens": 11,
+      "total_tokens": 842
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_high_school_psychology_04916",
+      "prompt_sha256": "a964bddc08207d5ed52d87d798a15ff356c29cd2e84688f5e2f740c37e59f09c",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.792674490017816,
+      "prompt_tokens": 793,
+      "completion_tokens": 2,
+      "total_tokens": 795
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_high_school_psychology_04916",
+      "prompt_sha256": "20caab189c9432e07559b8284c597fb5820570324fab289c9ab836f85c131122",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "d0cfa09fd1ace1bae1db8b800c4bae6c8f42867a8cfaecec2e4f386f56a4cd06"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "d37d32e06650f04eafb97a124d807fb1d09ca07378596e0387fd8fbec43ff3c8"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.861931966152042,
+      "prompt_tokens": 1023,
+      "completion_tokens": 2,
+      "total_tokens": 1025
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hellaswag_47974",
+      "prompt_sha256": "b16bb4e6420478eef15840e920d1ab0f088c3e5962239ab2f64dec1d52ce86e0",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "b32694bc0e8fba5a076ccf1f15d44254f1b015558b98e76733949a42ae1ab74c"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "6eea550ade4e46a33dff4e3e0951246ba0c800c2d3d0bf34adee5ce1ff3a3fe0"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.092143916990608,
+      "prompt_tokens": 1094,
+      "completion_tokens": 2,
+      "total_tokens": 1096
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hellaswag_47974",
+      "prompt_sha256": "d5396fb23bfc0e5b5f3491ae0882d9516e01a0f0c9ffe17540640fb800c5ec00",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.091096568154171,
+      "prompt_tokens": 903,
+      "completion_tokens": 2,
+      "total_tokens": 905
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "gpqa_Molecular Biology_0243",
+      "prompt_sha256": "d1d79f23d8186e3489a7a631b12eb98aa5e808b92c9dfd346716ba6dbb23cd86",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 9.389273603912443,
+      "prompt_tokens": 1029,
+      "completion_tokens": 2,
+      "total_tokens": 1031
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "gpqa_Molecular Biology_0243",
+      "prompt_sha256": "ff52f8258f5baae25647e6000ec42b35f6915f4dc0453fea4fe1ab8f89a2e887",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "d560da61fe0d388757df8917be0d999d8104abe80167e875ff2d8a80e8765fe2"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "3cbdbd439cf57effaf0d53362a6f6911045455246e57f2d779dc46aebf262376"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 9.390740296803415,
+      "prompt_tokens": 1213,
+      "completion_tokens": 2,
+      "total_tokens": 1215
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "simpleqa_general_02838",
+      "prompt_sha256": "55c47797859bf49d33a069424dcc3722eba27522c2c107fa1e7f31a8f311c61b",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "b60b9175583d413a3e4e35afde8119e45099c0d3f1d2f69a4fddbcf41b117741"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "e2b7e7c15f8a44dda7f75fb7ac65cab7ccc2647eb08b560f0c45e80ca0d72357"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.826788314851001,
+      "prompt_tokens": 867,
+      "completion_tokens": 15,
+      "total_tokens": 882
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "simpleqa_general_02838",
+      "prompt_sha256": "37fdddd50ca4cc3bb0d02d61fdb1810f796b12a3b11ffb234c441f71789d011e",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.825555115006864,
+      "prompt_tokens": 740,
+      "completion_tokens": 15,
+      "total_tokens": 755
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_math_08144",
+      "prompt_sha256": "c1c55d8772b847b4c0c184fc448a5b53b41e7bfb707847bc0c3258bf429a3619",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 7.950198271078989,
+      "prompt_tokens": 794,
+      "completion_tokens": 2,
+      "total_tokens": 796
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_math_08144",
+      "prompt_sha256": "fb834849489c601e75dbacf2319d8f4fe8411726edd80eea2ce3fbdea0a4487e",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "a19c6a752b110b592f47f343a4457a494a47d5554d022e13ab88d233d0486ee9"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "8b37a1d4f3e2710550ef189535847e26956c4d7a236e22bce10ae865f43c1130"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.018677393905818,
+      "prompt_tokens": 1106,
+      "completion_tokens": 2,
+      "total_tokens": 1108
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "cruxeval_input_0778",
+      "prompt_sha256": "cdad1020ba90f126b93faee48ae8e80aaba39ec137cdcfe86fc14a34d2835e55",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1d6685497970179968c4ebec49b89c7150cfe67c3155b34a5c9b8a7815007f3f"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "7956cbc7f3179f6ff843500b51b7224f66b23db7d791713f2889702cf77ed291"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 102.27022278588265,
+      "prompt_tokens": 1006,
+      "completion_tokens": 1024,
+      "total_tokens": 2030
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "cruxeval_input_0778",
+      "prompt_sha256": "f2acf3bafaabb585baecb20903c332e9bcff6ea9b2b8e205c4d9ab985ac35d12",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 102.26812799484469,
+      "prompt_tokens": 794,
+      "completion_tokens": 1024,
+      "total_tokens": 1818
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hotpot_bridge_5ab3f6935542992339550019",
+      "prompt_sha256": "19b40086befd167240a2722f06e5f37cf0307a81636cc86e19fbc864ed4ac85e",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 34.48689728300087,
+      "prompt_tokens": 3488,
+      "completion_tokens": 11,
+      "total_tokens": 3499
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hotpot_bridge_5ab3f6935542992339550019",
+      "prompt_sha256": "8fb11088b0051bce74754c2fb785166b51fd3bc74da64ddf05499284e3a9110d",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "40531e0f01c542afe49e12fe8dc5950e4aa7add758d1905e613e39f8d074fcec"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "f15fe6a17d05b95ad3e4ea6d36c20e3c43851b60f4cf8338a7873faeae92cf81"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 34.417640805011615,
+      "prompt_tokens": 3734,
+      "completion_tokens": 10,
+      "total_tokens": 3744
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_physics_10007",
+      "prompt_sha256": "9760c5ba1bf147d37ac0734cffd5d51542d9ac32ee9d0c674a731371d4149a67",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "26c3e5a0454b5524b394425420fa73da2090d282afea6d2f963dd973a1abeb8f"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "13839f3d7f1951227afa12b4947e4ec7d96a57bab4cd536f87b0f807d3ab54fe"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.31994206015952,
+      "prompt_tokens": 1088,
+      "completion_tokens": 2,
+      "total_tokens": 1090
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_physics_10007",
+      "prompt_sha256": "e89a80596251a8183d7117f01d6633351db4fdadaf202ce6cd99255af6ecfbc8",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 8.321025901008397,
+      "prompt_tokens": 879,
+      "completion_tokens": 2,
+      "total_tokens": 881
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "simpleqa_general_02947",
+      "prompt_sha256": "5b582acd2381708a3acb0929dc8e48db3aea3af6ef3ba9791171cf5a712b02ad",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.390153076965362,
+      "prompt_tokens": 746,
+      "completion_tokens": 11,
+      "total_tokens": 757
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "simpleqa_general_02947",
+      "prompt_sha256": "0fa4530ad6d005eea288d396e577ee46bcea47357bafe98f7d19a3986b7b37a5",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "53bd44a1608417f66c8481109d52b0109a7e79050c64d08686a5e1cec11b117c"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "fa7c8c1eb5ca3381986cf583263f5de181059747705e7a87b4e8661d949ee960"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.460705845849589,
+      "prompt_tokens": 982,
+      "completion_tokens": 11,
+      "total_tokens": 993
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_college_physics_01406",
+      "prompt_sha256": "cb84ec167770867ef29835bb5e33b0a761160b0f0da6aadc355211f9a49f970b",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "e937b2ef61f37a5613a3e53ac893169bc2a04d9f1a85ba134336b019cb5e4a42"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "b1a96d59b7c1d1525191f923fc241f3c3d1b288a946dc085fc0527590d16c419"
+        }
+      ],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.541409944882616,
+      "prompt_tokens": 989,
+      "completion_tokens": 2,
+      "total_tokens": 991
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_college_physics_01406",
+      "prompt_sha256": "3e4494ddcc429bba7ad65fe26be325e52aaa2881237f0e9a6353b5195cf46956",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 7.542198471957818,
+      "prompt_tokens": 785,
+      "completion_tokens": 2,
+      "total_tokens": 787
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "hotpot_bridge_5a7e058f5542995f4f402390",
+      "prompt_sha256": "48d42268dbfdc9a226a201c9c66010d7e3f19887f875694066c29f733e05fbf4",
+      "blocks": [],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 23.598017605021596,
+      "prompt_tokens": 2477,
+      "completion_tokens": 8,
+      "total_tokens": 2485
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "hotpot_bridge_5a7e058f5542995f4f402390",
+      "prompt_sha256": "96090c495075e0904b53a4cde756bae89b64b350b207d1f58adaf1c865c52555",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "e4eeb4a4c92e6617513343a785ab19090c67a7e7b0fdb1071304457cb502a6a7"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "6d95e8ae24fa88df1b021c99aa2649a39f922ada1f414c2a190fcf62a1b980a1"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 23.589113052934408,
+      "prompt_tokens": 2682,
+      "completion_tokens": 8,
+      "total_tokens": 2690
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "on",
+      "item_id": "mmlu_pro_chemistry_04324",
+      "prompt_sha256": "8202325e94c8ff6eea98e52607560e96e928e21986466bc26e287d2590fc79c3",
+      "blocks": [
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1ea729ace3f078c1965f919900278f5f6ab26bae245d7b290dbb84df84595c0a"
+        },
+        {
+          "kind": "skill",
+          "meets_min": true,
+          "prefix_sha256": "1488014a0657199304d467d458327aa8aeb40101385d595cd84ddef7303069e1"
+        },
+        {
+          "kind": "routing",
+          "meets_min": false,
+          "prefix_sha256": "1993b276647cba0c6ceb14804b525a5cccd3f7f4b0c2c396ac6c40e54f743b69"
+        }
+      ],
+      "turns": 1,
+      "correct": false,
+      "parse_error": null,
+      "wall_s": 8.694498335011303,
+      "prompt_tokens": 1164,
+      "completion_tokens": 2,
+      "total_tokens": 1166
+    },
+    {
+      "run_id": "e04b416fe8e1970a492c6dcfc3883d99f399a6489505f4100951f44cbadf0dcf",
+      "arm": "off",
+      "item_id": "mmlu_pro_chemistry_04324",
+      "prompt_sha256": "fc3adb0816fc78ff9ae8cbb63b89cdbddc580ff6a686493523bd96da6ed5d036",
+      "blocks": [],
+      "turns": 1,
+      "correct": true,
+      "parse_error": null,
+      "wall_s": 16.779734469018877,
+      "prompt_tokens": 906,
+      "completion_tokens": 122,
+      "total_tokens": 1028
+    }
+  ]
+}
