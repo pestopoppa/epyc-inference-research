@@ -1,0 +1,26 @@
+{
+  "schema": "epyc.cj23_weight_availability_audit.v1",
+  "box_id": "CJ-23",
+  "generated_at": "2026-12-28T20:42:10.710934+00:00",
+  "status": "BLOCKED_EXTERNAL_WEIGHTS_UNRELEASED",
+  "verdict": "EXTERNAL_WEIGHTS_NOT_PUBLISHED_ON_HUGGINGFACE_OR_DISK",
+  "paper": "arXiv:2604.18292 (RUC-NLPIR / ByteDance Seed, Agent-World: Scaling Real-World Environment Synthesis for Evolving General Agent Intelligence)",
+  "checked_sources": [
+    "Local /mnt/raid0/llm/models/ scan",
+    "Official GitHub RUC-NLPIR/Agent-World",
+    "HuggingFace RUC-NLPIR / dongguanting/Agent-World-SFT-44K web index search (2026-12-28)"
+  ],
+  "local_model_matches": [
+    "/mnt/raid0/llm/models/obiwan96-qwen3-8b-openthinker-sft-endless-terminals-Q4_K_M.gguf",
+    "/mnt/raid0/llm/models/obiwan96-qwen3-8b-openthinker-sft-endless-terminals-Q8_0.gguf"
+  ],
+  "upstream_artifacts_published": [
+    "RUC-NLPIR/Agent-World (GitHub training scripts & environment synthesis codebase)",
+    "dongguanting/Agent-World-SFT-44K (HuggingFace SFT trajectory dataset)"
+  ],
+  "missing_upstream_artifacts": [
+    "Agent-World-8B official model weight checkpoint (not published on HuggingFace)",
+    "Agent-World-14B official model weight checkpoint (not published on HuggingFace)"
+  ],
+  "note": "Local obiwan96-qwen3-8b-openthinker-sft-endless-terminals GGUFs belong to Endless-Terminals (AW-8 Stage 0, already audited), not Agent-World-8B/14B. Related AW-8 reproduction CJ-22 was retired 2026-12-21; CJ-23 cannot execute corroboration on SWE-Bench/GAIA until upstream publishes Agent-World-8B/14B weights (or operator retires CJ-23 alongside CJ-22)."
+}

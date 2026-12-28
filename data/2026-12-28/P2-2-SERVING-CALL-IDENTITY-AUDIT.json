@@ -1,0 +1,188 @@
+{
+  "schema": "epyc.p2_2_serving_call_audit.v1",
+  "box_id": "P2-2",
+  "generated_at": "2026-12-28T20:42:10.376196+00:00",
+  "status": "OPEN_TRAFFIC_AND_SIDECAR_GATED",
+  "verdict": "NO_ELIGIBLE_ANCHORS_WAIT_FOR_PRODUCTION_TRAFFIC_AND_REFRESH_SIDECARS",
+  "policy_note": "P2-2 explicitly forbids synthetic bench substitution (stop-on-futility: none; wait for >=50 identity-eligible production calls per role).",
+  "public_log": {
+    "exists": true,
+    "path": "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.jsonl",
+    "total": 445,
+    "bad_lines": 0,
+    "ts_min": "2026-10-03T05:00:13.908+00:00",
+    "ts_max": "2026-12-28T14:30:22.665+00:00",
+    "by_role": {
+      "coder_escalation": 58,
+      "architect_general": 13,
+      "architect_critic": 11,
+      "worker_general": 4,
+      "frontdoor": 276,
+      "worker_fast": 60,
+      "test_role": 1,
+      "coder": 2,
+      "worker": 17,
+      "champion_sidecar": 3
+    },
+    "target_roles": {
+      "worker_general": {
+        "total": 4,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 4
+        },
+        "caller_classes": {
+          "absent": 4
+        }
+      },
+      "architect_general": {
+        "total": 13,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 12,
+          "stack_priors_declared": 1
+        },
+        "caller_classes": {
+          "absent": 12,
+          "unknown": 1
+        }
+      },
+      "ingest_long_context": {
+        "total": 0,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {},
+        "caller_classes": {}
+      },
+      "frontdoor": {
+        "total": 276,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 89,
+          "stack_priors_declared": 187
+        },
+        "caller_classes": {
+          "absent": 87,
+          "unknown": 5,
+          "production": 184
+        }
+      },
+      "coder_escalation": {
+        "total": 58,
+        "identity_eligible_both_fields": 5,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 53,
+          "stack_sidecar": 5
+        },
+        "caller_classes": {
+          "absent": 41,
+          "unknown": 17
+        }
+      },
+      "architect_critic": {
+        "total": 11,
+        "identity_eligible_both_fields": 11,
+        "production_eligible": 0,
+        "identity_sources": {
+          "stack_sidecar": 11
+        },
+        "caller_classes": {
+          "absent": 11
+        }
+      }
+    }
+  },
+  "private_log": {
+    "exists": true,
+    "path": "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.private.jsonl",
+    "total": 10309,
+    "bad_lines": 0,
+    "ts_min": "2026-12-01T07:35:23.429+00:00",
+    "ts_max": "2026-12-26T00:21:35.284+00:00",
+    "by_role": {
+      "frontdoor": 39,
+      "architect_critic": 81,
+      "coder": 5,
+      "worker_general": 548,
+      "worker_fast": 1,
+      "champion_sidecar": 9635
+    },
+    "target_roles": {
+      "worker_general": {
+        "total": 548,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 548
+        },
+        "caller_classes": {
+          "unknown": 1,
+          "production": 547
+        }
+      },
+      "architect_general": {
+        "total": 0,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {},
+        "caller_classes": {}
+      },
+      "ingest_long_context": {
+        "total": 0,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {},
+        "caller_classes": {}
+      },
+      "frontdoor": {
+        "total": 39,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 39
+        },
+        "caller_classes": {
+          "production": 38,
+          "unknown": 1
+        }
+      },
+      "coder_escalation": {
+        "total": 0,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {},
+        "caller_classes": {}
+      },
+      "architect_critic": {
+        "total": 81,
+        "identity_eligible_both_fields": 0,
+        "production_eligible": 0,
+        "identity_sources": {
+          "absent": 81
+        },
+        "caller_classes": {
+          "production": 81
+        }
+      }
+    }
+  },
+  "server_launches_dir": "/mnt/raid0/llm/epyc-orchestrator/logs/server_launches",
+  "server_launch_sidecars": {
+    "8083.json": {
+      "launched_at": "2026-10-27T23:30:10.206Z",
+      "pid": 2055785,
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "argv_sha256": "f09f466f756884301f7286f75076582ea3d2ee1a846550d3c7f392a620e66e93",
+      "roles": [
+        "architect_critic",
+        "coder_escalation",
+        "ingest_long_context"
+      ]
+    }
+  },
+  "root_cause_finding": "Only stale 8083.json (gpu-20260921-ffc1bac82) exists in logs/server_launches/. Missing 8070.json and 8074.json force serving_calls.py fallback to stack_priors_declared (argv_sha256=null, stale Qwen3.6 model_path) or absent. Emit current v14.1 launch sidecars for :8070/:8083/:8074 before Priority #3 AutoPilot so P2-2 accumulates >=50 eligible production calls automatically."
+}
