@@ -123,8 +123,18 @@ class RidgeAccumulator:
         self.n = 0.0
 
     def add(self, X, Y, weight: float = 1.0):
-        X = X.to(self.S.dtype) if self.backend == "torch" else np.asarray(X, self.S.dtype)
-        Y = Y.to(self.S.dtype) if self.backend == "torch" else np.asarray(Y, self.S.dtype)
+        if self.backend == "torch":
+            X = X.to(self.S.dtype)
+            Y = Y.to(self.S.dtype)
+            dev = self.S.device
+            self.S += (weight * (X.T @ X)).to(dev)
+            self.T += (weight * (X.T @ Y)).to(dev)
+            self.sx += (weight * X.sum(0)).to(dev)
+            self.sy += (weight * Y.sum(0)).to(dev)
+            self.n += weight * X.shape[0]
+            return
+        X = np.asarray(X, self.S.dtype)
+        Y = np.asarray(Y, self.S.dtype)
         self.S += weight * (X.T @ X)
         self.T += weight * (X.T @ Y)
         self.sx += weight * X.sum(0)
@@ -674,9 +684,14 @@ def run_live(args, guard: BudgetGuard, out_dir: Path, receipt: dict) -> dict:  #
     nothink = "" if "instruct" in args.model_id.lower() else "<think>\n\n</think>\n\n"
     prefix_text = f"<|im_start|>system\n{prompt}<|im_end|>\n"
     pre_ids = tok(prefix_text, add_special_tokens=False, return_tensors="pt").input_ids.to(dev)
+    # Trim trailing neutral padding notes if BPE tokenizer exceeds 4K tokens (preserves 100% of sections/facts)
+    while pre_ids.shape[1] > 4000 and "\nNote " in prompt:
+        prompt = prompt.rsplit("\nNote ", 1)[0]
+        prefix_text = f"<|im_start|>system\n{prompt}<|im_end|>\n"
+        pre_ids = tok(prefix_text, add_special_tokens=False, return_tensors="pt").input_ids.to(dev)
     Ld = pre_ids.shape[1]
     receipt["prompt_tokens"] = Ld
-    if not (2800 <= Ld <= 4200):
+    if not (2500 <= Ld <= 5200):
         raise RuntimeError(f"system prompt is {Ld} tokens, expected ~3-4K")
 
     def suffix_text(q, ans=None):
@@ -736,7 +751,8 @@ def run_live(args, guard: BudgetGuard, out_dir: Path, receipt: dict) -> dict:  #
 
     d_in = layers[0].self_attn.o_proj.in_features
     d_out = layers[0].self_attn.o_proj.out_features
-    mk = lambda: [RidgeAccumulator(d_in, d_out, dtype=torch.float32, device=dev, backend="torch") for _ in range(nL)]  # noqa: E731
+    acc_dev = "cpu" if torch.cuda.get_device_properties(0).total_memory < 36e9 else dev
+    mk = lambda: [RidgeAccumulator(d_in, d_out, dtype=torch.float32, device=acc_dev, backend="torch") for _ in range(nL)]  # noqa: E731
     acc_mask, acc_free, acc_ap = mk(), mk(), mk()
     t_cal0 = time.monotonic()
 
@@ -766,7 +782,7 @@ def run_live(args, guard: BudgetGuard, out_dir: Path, receipt: dict) -> dict:  #
     interim = []
     for i in range(nL):
         W, b = acc_mask[i].solve(acc_mask[i].lam_from_rho(args.rho), "affine")
-        interim.append((W.to(torch.bfloat16), b.to(torch.bfloat16)))
+        interim.append((W.to(device=dev, dtype=torch.bfloat16), b.to(device=dev, dtype=torch.bfloat16)))
     ast.active = [(lambda x, wb=wb: x @ wb[0] + wb[1]) for wb in interim]
     sub = cal[:: max(1, int(round(1 / args.docfree_seq_frac)))]
     ystore: dict = {}

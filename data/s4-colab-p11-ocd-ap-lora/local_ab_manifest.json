@@ -1,0 +1,103 @@
+{
+  "arms": [
+    {
+      "lora": null,
+      "name": "cached_prefix"
+    },
+    {
+      "lora": null,
+      "name": "zero_shot_no_prefix"
+    },
+    {
+      "lora": "adapters/ocd_mix_r64/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    },
+    {
+      "lora": "adapters/ocd_mix_r128/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    },
+    {
+      "lora": "adapters/ocd_mix_r256/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    },
+    {
+      "lora": "adapters/ap_affine_r64/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    },
+    {
+      "lora": "adapters/ap_affine_r128/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    },
+    {
+      "lora": "adapters/ap_affine_r256/adapter.gguf",
+      "lora_scale": 1.0,
+      "name": "adapter"
+    }
+  ],
+  "break_even": [
+    {
+      "break_even_queries": 91,
+      "cache_hit_rate": 0.0,
+      "calibration_gpu_s": 150.363925225,
+      "concurrency": 1,
+      "prefill_tokens_saved_per_query": 5057.0,
+      "saved_s_per_query": 1.6696666666666666
+    },
+    {
+      "break_even_queries": 87,
+      "cache_hit_rate": 0.0,
+      "calibration_gpu_s": 150.363925225,
+      "concurrency": 4,
+      "prefill_tokens_saved_per_query": 5057.0,
+      "saved_s_per_query": 1.7336666666666667
+    },
+    {
+      "break_even_queries": 83,
+      "cache_hit_rate": 0.0,
+      "calibration_gpu_s": 150.363925225,
+      "concurrency": 16,
+      "prefill_tokens_saved_per_query": 5057.0,
+      "saved_s_per_query": 1.8296666666666668
+    }
+  ],
+  "concurrency": [
+    1,
+    4,
+    16
+  ],
+  "hosts": [
+    {
+      "backend": "rocm-gfx90a",
+      "name": "mi210",
+      "server": "llama-server"
+    },
+    {
+      "backend": "cpu-zen5",
+      "name": "cool-48t",
+      "server": "llama-server"
+    }
+  ],
+  "metrics": [
+    "ttft_ms_p50",
+    "ttft_ms_p95",
+    "decode_tok_s",
+    "kv_mib",
+    "pass_rate_covered",
+    "pass_rate_confusion",
+    "pass_rate_uncovered",
+    "wall_s"
+  ],
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "promote_if": {
+    "kv": "kv_mib < cached_prefix",
+    "latency": "p50 TTFT <= cached_prefix at c>=4",
+    "quality": "pass_rate_covered within 2 pts of cached_prefix, uncovered not degraded"
+  },
+  "prompt_tokens": 5057,
+  "schema": "epyc.ocd_ap_local_ab_manifest.v1"
+}
