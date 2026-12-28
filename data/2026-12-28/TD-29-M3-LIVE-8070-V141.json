@@ -1,0 +1,2200 @@
+{
+  "case_count": 18,
+  "exactness_gate": {
+    "included": [
+      "budget_override",
+      "calculate",
+      "http_post",
+      "matrix_solve",
+      "python_eval",
+      "run_shell",
+      "solve_ode",
+      "sql_query",
+      "symbolic_solve",
+      "task_update",
+      "user_conclude",
+      "write_file"
+    ],
+    "skipped": {
+      "bayesopt": "skipped_non_exactness_critical",
+      "classify_text": "skipped_non_exactness_critical",
+      "csv_to_json": "skipped_non_exactness_critical",
+      "deterministic_compute": "skipped_non_exactness_critical",
+      "embed_text": "skipped_non_exactness_critical",
+      "fetch_wikipedia": "skipped_non_exactness_critical",
+      "get_current_date": "skipped_non_exactness_critical",
+      "get_current_time": "skipped_non_exactness_critical",
+      "get_wikipedia_article": "skipped_non_exactness_critical",
+      "git_status": "skipped_non_exactness_critical",
+      "histogram": "skipped_non_exactness_critical",
+      "http_get": "skipped_non_exactness_critical",
+      "json_query": "skipped_non_exactness_critical",
+      "json_to_csv": "skipped_non_exactness_critical",
+      "lint_python": "skipped_non_exactness_critical",
+      "list_directory": "skipped_non_exactness_critical",
+      "matrix_eigenvalues": "skipped_non_exactness_critical",
+      "matrix_svd": "skipped_non_exactness_critical",
+      "mcmc": "skipped_non_exactness_critical",
+      "monte_carlo": "skipped_non_exactness_critical",
+      "monte_carlo_native": "skipped_non_exactness_critical",
+      "ocr_extract": "skipped_non_exactness_critical",
+      "optimize": "skipped_non_exactness_critical",
+      "plot_braille": "skipped_non_exactness_critical",
+      "plot_function": "skipped_non_exactness_critical",
+      "plot_sixel": "skipped_non_exactness_critical",
+      "read_file": "skipped_non_exactness_critical",
+      "render_math": "skipped_non_exactness_critical",
+      "search_arxiv": "skipped_non_exactness_critical",
+      "search_books": "skipped_non_exactness_critical",
+      "search_papers": "skipped_non_exactness_critical",
+      "search_wikipedia": "skipped_non_exactness_critical",
+      "similarity_search": "skipped_non_exactness_critical",
+      "statistics": "skipped_non_exactness_critical",
+      "task_create": "skipped_non_exactness_critical",
+      "task_list": "skipped_non_exactness_critical",
+      "user_context": "skipped_non_exactness_critical",
+      "user_profile": "skipped_non_exactness_critical",
+      "user_search": "skipped_non_exactness_critical",
+      "vision_analyze": "skipped_non_exactness_critical",
+      "vision_face_identify": "skipped_non_exactness_critical",
+      "vision_search": "skipped_non_exactness_critical",
+      "web_research": "skipped_non_exactness_critical",
+      "web_search": "skipped_non_exactness_critical"
+    }
+  },
+  "compact_utf8_schema_bytes": {
+    "meeting-01": {
+      "before": 2008,
+      "after": 739
+    },
+    "meeting-02": {
+      "before": 2008,
+      "after": 739
+    },
+    "meeting-03": {
+      "before": 2008,
+      "after": 739
+    },
+    "meeting-04": {
+      "before": 2008,
+      "after": 739
+    },
+    "meeting-05": {
+      "before": 2008,
+      "after": 739
+    },
+    "meeting-06": {
+      "before": 2008,
+      "after": 739
+    },
+    "deploy-01": {
+      "before": 3061,
+      "after": 1125
+    },
+    "deploy-02": {
+      "before": 3061,
+      "after": 1125
+    },
+    "deploy-03": {
+      "before": 3061,
+      "after": 1125
+    },
+    "deploy-04": {
+      "before": 3061,
+      "after": 1125
+    },
+    "deploy-05": {
+      "before": 3061,
+      "after": 1125
+    },
+    "deploy-06": {
+      "before": 3061,
+      "after": 1125
+    },
+    "ticket-01": {
+      "before": 3322,
+      "after": 1158
+    },
+    "ticket-02": {
+      "before": 3322,
+      "after": 1158
+    },
+    "ticket-03": {
+      "before": 3322,
+      "after": 1158
+    },
+    "ticket-04": {
+      "before": 3322,
+      "after": 1158
+    },
+    "ticket-05": {
+      "before": 3322,
+      "after": 1158
+    },
+    "ticket-06": {
+      "before": 3322,
+      "after": 1158
+    }
+  },
+  "schema_samples_by_family": {
+    "schedule_meeting": {
+      "before": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "priority",
+              "send_invite",
+              "duration_hours"
+            ],
+            "properties": {
+              "priority": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ],
+                    "properties": {
+                      "low": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "normal": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "high": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "urgent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "send_invite": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "duration_hours": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8"
+                    ],
+                    "properties": {
+                      "1": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "2": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "3": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "4": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "5": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "6": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "7": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "8": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "priority",
+              "send_invite",
+              "duration_hours"
+            ],
+            "properties": {
+              "priority": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  }
+                }
+              },
+              "send_invite": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "duration_hours": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deploy_service": {
+      "before": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "environment",
+              "canary",
+              "replicas",
+              "labels__blue",
+              "labels__green",
+              "labels__red"
+            ],
+            "properties": {
+              "environment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "staging",
+                      "production"
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "staging",
+                      "production"
+                    ],
+                    "properties": {
+                      "staging": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "production": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "canary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "replicas": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6"
+                    ],
+                    "properties": {
+                      "1": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "2": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "3": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "4": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "5": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "6": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "labels__blue": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "labels__green": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "labels__red": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "environment",
+              "canary",
+              "replicas",
+              "labels__blue",
+              "labels__green",
+              "labels__red"
+            ],
+            "properties": {
+              "environment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "staging",
+                      "production"
+                    ]
+                  }
+                }
+              },
+              "canary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "replicas": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
+                  }
+                }
+              },
+              "labels__blue": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "labels__green": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "labels__red": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "file_ticket": {
+      "before": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "severity",
+              "escalate",
+              "effort_points",
+              "categories__infra",
+              "categories__ui",
+              "categories__data"
+            ],
+            "properties": {
+              "severity": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "p1",
+                      "p2",
+                      "p3",
+                      "p4"
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "p1",
+                      "p2",
+                      "p3",
+                      "p4"
+                    ],
+                    "properties": {
+                      "p1": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "p2": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "p3": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "p4": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "escalate": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "effort_points": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8
+                    ]
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "0",
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8"
+                    ],
+                    "properties": {
+                      "0": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "1": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "2": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "3": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "4": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "5": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "6": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "7": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "8": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "categories__infra": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "categories__ui": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "categories__data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul",
+                  "probabilities",
+                  "confidence"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "true",
+                      "false"
+                    ],
+                    "properties": {
+                      "true": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "false": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "typed_decisions_response",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "severity",
+              "escalate",
+              "effort_points",
+              "categories__infra",
+              "categories__ui",
+              "categories__data"
+            ],
+            "properties": {
+              "severity": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "p1",
+                      "p2",
+                      "p3",
+                      "p4"
+                    ]
+                  }
+                }
+              },
+              "escalate": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "effort_points": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "score"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8
+                    ]
+                  }
+                }
+              },
+              "categories__infra": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "categories__ui": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "categories__data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "noul"
+                ],
+                "properties": {
+                  "noul": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "recorded_at": "2026-12-28T15:59:33.885379+00:00",
+  "base_url": "http://127.0.0.1:8070",
+  "server": {
+    "endpoint": "/props",
+    "expected_build": {
+      "release": "v14.1",
+      "revision": "3c53936fc"
+    },
+    "build_info": "b11577-3c53936fc",
+    "model_path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "total_slots": 4,
+    "revision_matches": true
+  },
+  "cases": [
+    {
+      "case_id": "meeting-01",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "urgent",
+        "send_invite": true,
+        "duration_hours": 2
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 139,
+        "prompt_n": 1679,
+        "predicted_ms": 776.471,
+        "prompt_ms": 745.381,
+        "proposal": {
+          "priority": "urgent",
+          "send_invite": true,
+          "duration_hours": 2
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"urgent\",\"probabilities\":{\"low\":0.0,\"normal\":0.0,\"high\":0.0,\"urgent\":1.0},\"confidence\":0.99},\"send_invite\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99},\"duration_hours\":{\"score\":2,\"probabilities\":{\"1\":0.0,\"2\":1.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0},\"confidence\":0.99}}}",
+        "prompt_sha256": "2b5cedf0343d402352cfb25f2572d4ee05493b0382ab475902f452b4ae0cba7c",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 714,
+        "predicted_ms": 231.995,
+        "prompt_ms": 405.874,
+        "proposal": {
+          "priority": "urgent",
+          "send_invite": true,
+          "duration_hours": 2
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"urgent\"},\"send_invite\":{\"noul\":true},\"duration_hours\":{\"score\":2}}}",
+        "prompt_sha256": "cedd3197f6f8e074672825962f211c1daca78855206b86869b98e0bf6ecf8e3b",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "meeting-02",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "low",
+        "send_invite": false,
+        "duration_hours": 8
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 716,
+        "predicted_ms": 256.334,
+        "prompt_ms": 409.595,
+        "proposal": {
+          "priority": "low",
+          "send_invite": false,
+          "duration_hours": 8
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"low\"},\"send_invite\":{\"noul\":false},\"duration_hours\":{\"score\":8}}}",
+        "prompt_sha256": "5581837ef2281611c35029d6b45298c4eb08552eb100e2aa4cf851c70064655f",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 153,
+        "prompt_n": 1681,
+        "predicted_ms": 833.347,
+        "prompt_ms": 677.748,
+        "proposal": {
+          "priority": "low",
+          "send_invite": false,
+          "duration_hours": 8
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"low\",\"probabilities\":{\"low\":0.95,\"normal\":0.03,\"high\":0.01,\"urgent\":0.01},\"confidence\":0.95},\"send_invite\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"duration_hours\":{\"score\":8,\"probabilities\":{\"1\":0.01,\"2\":0.01,\"3\":0.02,\"4\":0.03,\"5\":0.05,\"6\":0.08,\"7\":0.15,\"8\":0.65},\"confidence\":0.65}}}",
+        "prompt_sha256": "a007124c68c298cfdfc21d01dfcdea48e75d673a5d6b11041a2f4b9fc76d2c39",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "meeting-03",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "normal",
+        "send_invite": true,
+        "duration_hours": 1
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 160,
+        "prompt_n": 1679,
+        "predicted_ms": 931.504,
+        "prompt_ms": 576.995,
+        "proposal": {
+          "priority": "normal",
+          "send_invite": true,
+          "duration_hours": 1
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"normal\",\"probabilities\":{\"low\":0.02,\"normal\":0.95,\"high\":0.02,\"urgent\":0.01},\"confidence\":0.95},\"send_invite\":{\"noul\":true,\"probabilities\":{\"true\":0.97,\"false\":0.03},\"confidence\":0.97},\"duration_hours\":{\"score\":1,\"probabilities\":{\"1\":0.95,\"2\":0.03,\"3\":0.01,\"4\":0.005,\"5\":0.003,\"6\":0.001,\"7\":0.0005,\"8\":0.0005},\"confidence\":0.95}}}",
+        "prompt_sha256": "69118d9918ce33fe78e3e4f1ff1fe6f90dfe7feca73c4589c0b6e4cce23db2cc",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 714,
+        "predicted_ms": 232.783,
+        "prompt_ms": 403.057,
+        "proposal": {
+          "priority": "normal",
+          "send_invite": true,
+          "duration_hours": 1
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"normal\"},\"send_invite\":{\"noul\":true},\"duration_hours\":{\"score\":1}}}",
+        "prompt_sha256": "19bbdf76057bea5cfe6a49b95941795aa0160ed1163e7b0d749c8da46a0dd9cd",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "meeting-04",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "high",
+        "send_invite": false,
+        "duration_hours": 4
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 716,
+        "predicted_ms": 255.743,
+        "prompt_ms": 403.956,
+        "proposal": {
+          "priority": "high",
+          "send_invite": false,
+          "duration_hours": 4
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"high\"},\"send_invite\":{\"noul\":false},\"duration_hours\":{\"score\":4}}}",
+        "prompt_sha256": "7d6f3e64426de7c579acd4035c5370b76da70c47b45a22e27a2a8eeae03f183b",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 136,
+        "prompt_n": 1681,
+        "predicted_ms": 742.732,
+        "prompt_ms": 555.973,
+        "proposal": {
+          "priority": "high",
+          "send_invite": false,
+          "duration_hours": 4
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"high\",\"probabilities\":{\"low\":0.0,\"normal\":0.0,\"high\":1.0,\"urgent\":0.0},\"confidence\":1.0},\"send_invite\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"duration_hours\":{\"score\":4,\"probabilities\":{\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":1.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0},\"confidence\":1.0}}}",
+        "prompt_sha256": "b7af60ac2bc99974b713fc626520bc59c8356a9dcef7e76f5d60080d21fd4491",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "meeting-05",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "urgent",
+        "send_invite": false,
+        "duration_hours": 5
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 136,
+        "prompt_n": 1681,
+        "predicted_ms": 773.008,
+        "prompt_ms": 564.824,
+        "proposal": {
+          "priority": "urgent",
+          "send_invite": false,
+          "duration_hours": 5
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"urgent\",\"probabilities\":{\"low\":0.0,\"normal\":0.0,\"high\":0.0,\"urgent\":1.0},\"confidence\":1.0},\"send_invite\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"duration_hours\":{\"score\":5,\"probabilities\":{\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":1.0,\"6\":0.0,\"7\":0.0,\"8\":0.0},\"confidence\":1.0}}}",
+        "prompt_sha256": "2f647931cbc22454297d025ceac80d14666d06bf658bf69bff7fdad95afabcaa",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 716,
+        "predicted_ms": 230.243,
+        "prompt_ms": 480.108,
+        "proposal": {
+          "priority": "urgent",
+          "send_invite": false,
+          "duration_hours": 5
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"urgent\"},\"send_invite\":{\"noul\":false},\"duration_hours\":{\"score\":5}}}",
+        "prompt_sha256": "16001de8a9ea7718e1fc899f1812d2dea2cc7829e69b9ddf64401d576e45aeb5",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "meeting-06",
+      "tool": "schedule_meeting",
+      "expected": {
+        "priority": "low",
+        "send_invite": true,
+        "duration_hours": 3
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 25,
+        "prompt_n": 714,
+        "predicted_ms": 251.654,
+        "prompt_ms": 398.226,
+        "proposal": {
+          "priority": "low",
+          "send_invite": true,
+          "duration_hours": 3
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"low\"},\"send_invite\":{\"noul\":true},\"duration_hours\":{\"score\":3}}}",
+        "prompt_sha256": "41ce46e0ebb58e0e7400b5ad089b63ed076d199f3c21bd9f6003da779ec4faad",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 151,
+        "prompt_n": 1679,
+        "predicted_ms": 877.175,
+        "prompt_ms": 567.809,
+        "proposal": {
+          "priority": "low",
+          "send_invite": true,
+          "duration_hours": 3
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"priority\":{\"choice\":\"low\",\"probabilities\":{\"low\":0.95,\"normal\":0.03,\"high\":0.01,\"urgent\":0.01},\"confidence\":0.95},\"send_invite\":{\"noul\":true,\"probabilities\":{\"true\":0.97,\"false\":0.03},\"confidence\":0.97},\"duration_hours\":{\"score\":3,\"probabilities\":{\"1\":0.02,\"2\":0.05,\"3\":0.85,\"4\":0.05,\"5\":0.02,\"6\":0.01,\"7\":0.0,\"8\":0.0},\"confidence\":0.85}}}",
+        "prompt_sha256": "8474bb00a4b43121ec18af10f179c57710cd185f9145115e948f9c4d23475af2",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-01",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "production",
+        "canary": true,
+        "replicas": 4,
+        "labels": [
+          "green"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 209,
+        "prompt_n": 2398,
+        "predicted_ms": 1178.356,
+        "prompt_ms": 947.83,
+        "proposal": {
+          "environment": "production",
+          "canary": true,
+          "replicas": 4,
+          "labels": [
+            "green"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\",\"probabilities\":{\"staging\":0.0,\"production\":1.0},\"confidence\":0.99},\"canary\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99},\"replicas\":{\"score\":4,\"probabilities\":{\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":1.0,\"5\":0.0,\"6\":0.0},\"confidence\":0.99},\"labels__blue\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99},\"labels__green\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99},\"labels__red\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99}}}",
+        "prompt_sha256": "51ece9439c147f3a3c89c2538c665c22dd914f8aa0d53f6275cee6a8bd9f7a10",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 52,
+        "prompt_n": 1091,
+        "predicted_ms": 350.566,
+        "prompt_ms": 500.959,
+        "proposal": {
+          "environment": "production",
+          "canary": true,
+          "replicas": 4,
+          "labels": [
+            "green"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\"},\"canary\":{\"noul\":true},\"replicas\":{\"score\":4},\"labels__blue\":{\"noul\":false},\"labels__green\":{\"noul\":true},\"labels__red\":{\"noul\":false}}}",
+        "prompt_sha256": "65098f300adadd1b1e52250d8b07dad5890eaf818cdd2068838bd1de348142d9",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-02",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "staging",
+        "canary": false,
+        "replicas": 1,
+        "labels": []
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 53,
+        "prompt_n": 1090,
+        "predicted_ms": 349.962,
+        "prompt_ms": 494.608,
+        "proposal": {
+          "environment": "staging",
+          "canary": false,
+          "replicas": 1,
+          "labels": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\"},\"canary\":{\"noul\":false},\"replicas\":{\"score\":1},\"labels__blue\":{\"noul\":false},\"labels__green\":{\"noul\":false},\"labels__red\":{\"noul\":false}}}",
+        "prompt_sha256": "1fedceb4ab0d99d2d7a84223c8267239cce578148a077b9f6e9049be96876d0a",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 204,
+        "prompt_n": 2397,
+        "predicted_ms": 1081.177,
+        "prompt_ms": 810.666,
+        "proposal": {
+          "environment": "staging",
+          "canary": false,
+          "replicas": 1,
+          "labels": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\",\"probabilities\":{\"staging\":1.0,\"production\":0.0},\"confidence\":1.0},\"canary\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"replicas\":{\"score\":1,\"probabilities\":{\"1\":1.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0},\"confidence\":1.0},\"labels__blue\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"labels__green\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"labels__red\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0}}}",
+        "prompt_sha256": "52ef02ee372f68d06fc19965b9e99d520be128843ce13af7cfb5db608e7b638c",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-03",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "production",
+        "canary": false,
+        "replicas": 6,
+        "labels": [
+          "blue"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 209,
+        "prompt_n": 2398,
+        "predicted_ms": 1200.122,
+        "prompt_ms": 818.645,
+        "proposal": {
+          "environment": "production",
+          "canary": false,
+          "replicas": 6,
+          "labels": [
+            "blue"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\",\"probabilities\":{\"staging\":0.0,\"production\":1.0},\"confidence\":0.99},\"canary\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99},\"replicas\":{\"score\":6,\"probabilities\":{\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":1.0},\"confidence\":0.99},\"labels__blue\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99},\"labels__green\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99},\"labels__red\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99}}}",
+        "prompt_sha256": "4ccb8a7ac8273852d4b614528c145297a60a65621bc750eb23704c8a7a552984",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 52,
+        "prompt_n": 1091,
+        "predicted_ms": 385.263,
+        "prompt_ms": 484.545,
+        "proposal": {
+          "environment": "production",
+          "canary": false,
+          "replicas": 6,
+          "labels": [
+            "blue"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\"},\"canary\":{\"noul\":false},\"replicas\":{\"score\":6},\"labels__blue\":{\"noul\":true},\"labels__green\":{\"noul\":false},\"labels__red\":{\"noul\":false}}}",
+        "prompt_sha256": "92ad73a33b2ef35d7a736e38e3d63318c58a1b73b82b8d2561e164efd16ce925",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-04",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "staging",
+        "canary": true,
+        "replicas": 2,
+        "labels": []
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 53,
+        "prompt_n": 1090,
+        "predicted_ms": 362.388,
+        "prompt_ms": 483.289,
+        "proposal": {
+          "environment": "staging",
+          "canary": true,
+          "replicas": 2,
+          "labels": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\"},\"canary\":{\"noul\":true},\"replicas\":{\"score\":2},\"labels__blue\":{\"noul\":false},\"labels__green\":{\"noul\":false},\"labels__red\":{\"noul\":false}}}",
+        "prompt_sha256": "a38578bf2f3cec8ecc921ab25982e2cc420c21ff4266c9622387afbee40b7c63",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 204,
+        "prompt_n": 2397,
+        "predicted_ms": 1039.129,
+        "prompt_ms": 829.288,
+        "proposal": {
+          "environment": "staging",
+          "canary": true,
+          "replicas": 2,
+          "labels": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\",\"probabilities\":{\"staging\":1.0,\"production\":0.0},\"confidence\":1.0},\"canary\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":1.0},\"replicas\":{\"score\":2,\"probabilities\":{\"1\":0.0,\"2\":1.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0},\"confidence\":1.0},\"labels__blue\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"labels__green\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"labels__red\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0}}}",
+        "prompt_sha256": "96fc7d6bada14fd30745f49f609c757271ae4b8c429ec9c8bd02dc196c731e77",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-05",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "production",
+        "canary": true,
+        "replicas": 5,
+        "labels": [
+          "red"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 209,
+        "prompt_n": 2398,
+        "predicted_ms": 1177.766,
+        "prompt_ms": 892.684,
+        "proposal": {
+          "environment": "production",
+          "canary": true,
+          "replicas": 5,
+          "labels": [
+            "red"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\",\"probabilities\":{\"staging\":0.0,\"production\":1.0},\"confidence\":0.99},\"canary\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99},\"replicas\":{\"score\":5,\"probabilities\":{\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":1.0,\"6\":0.0},\"confidence\":0.99},\"labels__blue\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99},\"labels__green\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":0.99},\"labels__red\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":0.99}}}",
+        "prompt_sha256": "7f2c87b431b87416fcb636b51cd884f42e7226101aca9991f8a5607fb43bb89b",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 52,
+        "prompt_n": 1091,
+        "predicted_ms": 381.443,
+        "prompt_ms": 488.296,
+        "proposal": {
+          "environment": "production",
+          "canary": true,
+          "replicas": 5,
+          "labels": [
+            "red"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"production\"},\"canary\":{\"noul\":true},\"replicas\":{\"score\":5},\"labels__blue\":{\"noul\":false},\"labels__green\":{\"noul\":false},\"labels__red\":{\"noul\":true}}}",
+        "prompt_sha256": "87b4e879e400237c2fce7291ce515ac7655fd2890b74280b5e8f32013046a4a1",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "deploy-06",
+      "tool": "deploy_service",
+      "expected": {
+        "environment": "staging",
+        "canary": false,
+        "replicas": 3,
+        "labels": [
+          "blue"
+        ]
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 53,
+        "prompt_n": 1091,
+        "predicted_ms": 372.633,
+        "prompt_ms": 493.635,
+        "proposal": {
+          "environment": "staging",
+          "canary": false,
+          "replicas": 3,
+          "labels": [
+            "blue"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\"},\"canary\":{\"noul\":false},\"replicas\":{\"score\":3},\"labels__blue\":{\"noul\":true},\"labels__green\":{\"noul\":false},\"labels__red\":{\"noul\":false}}}",
+        "prompt_sha256": "cf30b7d70dcc30bf2f05e32fe38f2aeae56606a8695a140f344edd067e147a11",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 228,
+        "prompt_n": 2398,
+        "predicted_ms": 1384.72,
+        "prompt_ms": 817.154,
+        "proposal": {
+          "environment": "staging",
+          "canary": false,
+          "replicas": 3,
+          "labels": [
+            "blue"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"environment\":{\"choice\":\"staging\",\"probabilities\":{\"staging\":0.99,\"production\":0.01},\"confidence\":0.99},\"canary\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99},\"replicas\":{\"score\":3,\"probabilities\":{\"1\":0.01,\"2\":0.02,\"3\":0.95,\"4\":0.01,\"5\":0.005,\"6\":0.005},\"confidence\":0.95},\"labels__blue\":{\"noul\":true,\"probabilities\":{\"true\":0.99,\"false\":0.01},\"confidence\":0.99},\"labels__green\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99},\"labels__red\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99}}}",
+        "prompt_sha256": "933c0b4d9b8416a744506753f50928522dd70539c0dccff2c254f4d1ec56a1a9",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-01",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p2",
+        "escalate": false,
+        "effort_points": 5,
+        "categories": [
+          "data"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 262,
+        "prompt_n": 2652,
+        "predicted_ms": 1573.505,
+        "prompt_ms": 880.145,
+        "proposal": {
+          "severity": "p2",
+          "escalate": false,
+          "effort_points": 5,
+          "categories": [
+            "data"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p2\",\"probabilities\":{\"p1\":0.02,\"p2\":0.95,\"p3\":0.02,\"p4\":0.01},\"confidence\":0.95},\"escalate\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99},\"effort_points\":{\"score\":5,\"probabilities\":{\"0\":0.01,\"1\":0.02,\"2\":0.03,\"3\":0.05,\"4\":0.1,\"5\":0.6,\"6\":0.12,\"7\":0.05,\"8\":0.02},\"confidence\":0.9},\"categories__infra\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.95},\"categories__ui\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.95},\"categories__data\":{\"noul\":true,\"probabilities\":{\"true\":0.98,\"false\":0.02},\"confidence\":0.98}}}",
+        "prompt_sha256": "ee8c2d46dabc264ec33ac9e8ba9cac061adbc9be8a9c8c186a9f7d4c83726ed6",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 350.824,
+        "prompt_ms": 493.248,
+        "proposal": {
+          "severity": "p2",
+          "escalate": false,
+          "effort_points": 5,
+          "categories": [
+            "data"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p2\"},\"escalate\":{\"noul\":false},\"effort_points\":{\"score\":5},\"categories__infra\":{\"noul\":false},\"categories__ui\":{\"noul\":false},\"categories__data\":{\"noul\":true}}}",
+        "prompt_sha256": "73bbe666b30c054b89bd870458b45aa60c4948759a513f94f4abb8d36cbdabdb",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-02",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p1",
+        "escalate": true,
+        "effort_points": 8,
+        "categories": []
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 377.306,
+        "prompt_ms": 488.258,
+        "proposal": {
+          "severity": "p1",
+          "escalate": true,
+          "effort_points": 8,
+          "categories": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p1\"},\"escalate\":{\"noul\":true},\"effort_points\":{\"score\":8},\"categories__infra\":{\"noul\":false},\"categories__ui\":{\"noul\":false},\"categories__data\":{\"noul\":false}}}",
+        "prompt_sha256": "8c639f11fa160a18c4ba7a64ce76490458a8d092c97db7825c2dfdce9abdd0f5",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 258,
+        "prompt_n": 2652,
+        "predicted_ms": 1417.9,
+        "prompt_ms": 943.779,
+        "proposal": {
+          "severity": "p1",
+          "escalate": true,
+          "effort_points": 8,
+          "categories": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p1\",\"probabilities\":{\"p1\":0.98,\"p2\":0.01,\"p3\":0.005,\"p4\":0.005},\"confidence\":0.98},\"escalate\":{\"noul\":true,\"probabilities\":{\"true\":0.99,\"false\":0.01},\"confidence\":0.99},\"effort_points\":{\"score\":8,\"probabilities\":{\"0\":0.0,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":1.0},\"confidence\":0.99},\"categories__infra\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"categories__ui\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"categories__data\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98}}}",
+        "prompt_sha256": "fbadbffd64eddc6a384b49a0b774c62f0b47a32a228e0113e7808f6c90b3acf3",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-03",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p4",
+        "escalate": false,
+        "effort_points": 0,
+        "categories": [
+          "ui"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 238,
+        "prompt_n": 2652,
+        "predicted_ms": 1256.781,
+        "prompt_ms": 896.362,
+        "proposal": {
+          "severity": "p4",
+          "escalate": false,
+          "effort_points": 0,
+          "categories": [
+            "ui"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p4\",\"probabilities\":{\"p1\":0.0,\"p2\":0.0,\"p3\":0.0,\"p4\":1.0},\"confidence\":1.0},\"escalate\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"effort_points\":{\"score\":0,\"probabilities\":{\"0\":1.0,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0},\"confidence\":1.0},\"categories__infra\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0},\"categories__ui\":{\"noul\":true,\"probabilities\":{\"true\":1.0,\"false\":0.0},\"confidence\":1.0},\"categories__data\":{\"noul\":false,\"probabilities\":{\"true\":0.0,\"false\":1.0},\"confidence\":1.0}}}",
+        "prompt_sha256": "133c4c1c5b90d1b2e45d52fe92e7e8bec531550a7496e697480e8e3ac68822e4",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 492.774,
+        "prompt_ms": 495.685,
+        "proposal": {
+          "severity": "p4",
+          "escalate": false,
+          "effort_points": 0,
+          "categories": [
+            "ui"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p4\"},\"escalate\":{\"noul\":false},\"effort_points\":{\"score\":0},\"categories__infra\":{\"noul\":false},\"categories__ui\":{\"noul\":true},\"categories__data\":{\"noul\":false}}}",
+        "prompt_sha256": "330e39b8626bd539ca74bbc6b8038a9f061c4f1410af5ea86a3d46a84ded5ebb",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-04",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p3",
+        "escalate": true,
+        "effort_points": 3,
+        "categories": [
+          "infra"
+        ]
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 346.739,
+        "prompt_ms": 489.445,
+        "proposal": {
+          "severity": "p3",
+          "escalate": true,
+          "effort_points": 3,
+          "categories": [
+            "infra"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p3\"},\"escalate\":{\"noul\":true},\"effort_points\":{\"score\":3},\"categories__infra\":{\"noul\":true},\"categories__ui\":{\"noul\":false},\"categories__data\":{\"noul\":false}}}",
+        "prompt_sha256": "5cdf1a7321800b224b58708433b4fd3730d205db273ad44026b17b8458d7e432",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 268,
+        "prompt_n": 2652,
+        "predicted_ms": 1578.655,
+        "prompt_ms": 883.488,
+        "proposal": {
+          "severity": "p3",
+          "escalate": true,
+          "effort_points": 3,
+          "categories": [
+            "infra"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p3\",\"probabilities\":{\"p1\":0.02,\"p2\":0.05,\"p3\":0.90,\"p4\":0.03},\"confidence\":0.90},\"escalate\":{\"noul\":true,\"probabilities\":{\"true\":0.97,\"false\":0.03},\"confidence\":0.97},\"effort_points\":{\"score\":3,\"probabilities\":{\"0\":0.01,\"1\":0.03,\"2\":0.10,\"3\":0.75,\"4\":0.08,\"5\":0.02,\"6\":0.005,\"7\":0.003,\"8\":0.002},\"confidence\":0.75},\"categories__infra\":{\"noul\":true,\"probabilities\":{\"true\":0.98,\"false\":0.02},\"confidence\":0.98},\"categories__ui\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"categories__data\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98}}}",
+        "prompt_sha256": "e0196e95d303e5084cf2de086740fd28c7bf687f5c8befd74a980f143545d2be",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-05",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p1",
+        "escalate": false,
+        "effort_points": 6,
+        "categories": [
+          "infra"
+        ]
+      },
+      "request_order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "predicted_n": 265,
+        "prompt_n": 2652,
+        "predicted_ms": 1649.72,
+        "prompt_ms": 876.28,
+        "proposal": {
+          "severity": "p1",
+          "escalate": false,
+          "effort_points": 6,
+          "categories": [
+            "infra"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p1\",\"probabilities\":{\"p1\":0.99,\"p2\":0.005,\"p3\":0.003,\"p4\":0.002},\"confidence\":0.99},\"escalate\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99},\"effort_points\":{\"score\":6,\"probabilities\":{\"0\":0.01,\"1\":0.01,\"2\":0.02,\"3\":0.03,\"4\":0.05,\"5\":0.1,\"6\":0.7,\"7\":0.05,\"8\":0.03},\"confidence\":0.9},\"categories__infra\":{\"noul\":true,\"probabilities\":{\"true\":0.99,\"false\":0.01},\"confidence\":0.99},\"categories__ui\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99},\"categories__data\":{\"noul\":false,\"probabilities\":{\"true\":0.01,\"false\":0.99},\"confidence\":0.99}}}",
+        "prompt_sha256": "1c988fdf27eaf87e3b484984b698d90a74829bce98a859181818197e9e0f4610",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 393.722,
+        "prompt_ms": 485.294,
+        "proposal": {
+          "severity": "p1",
+          "escalate": false,
+          "effort_points": 6,
+          "categories": [
+            "infra"
+          ]
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p1\"},\"escalate\":{\"noul\":false},\"effort_points\":{\"score\":6},\"categories__infra\":{\"noul\":true},\"categories__ui\":{\"noul\":false},\"categories__data\":{\"noul\":false}}}",
+        "prompt_sha256": "36475a26b99e559f293a76c7d508527f2e8f0d3bbbb4511618abdc38c78fb5b7",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "case_id": "ticket-06",
+      "tool": "file_ticket",
+      "expected": {
+        "severity": "p2",
+        "escalate": true,
+        "effort_points": 1,
+        "categories": []
+      },
+      "request_order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "predicted_n": 54,
+        "prompt_n": 1149,
+        "predicted_ms": 365.634,
+        "prompt_ms": 486.365,
+        "proposal": {
+          "severity": "p2",
+          "escalate": true,
+          "effort_points": 1,
+          "categories": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p2\"},\"escalate\":{\"noul\":true},\"effort_points\":{\"score\":1},\"categories__infra\":{\"noul\":false},\"categories__ui\":{\"noul\":false},\"categories__data\":{\"noul\":false}}}",
+        "prompt_sha256": "8aa40fb5804b0624d54b5f0bb6182514934eaacae0b1c495e16383ead2f8ee80",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      },
+      "before": {
+        "predicted_n": 274,
+        "prompt_n": 2652,
+        "predicted_ms": 1597.176,
+        "prompt_ms": 886.56,
+        "proposal": {
+          "severity": "p2",
+          "escalate": true,
+          "effort_points": 1,
+          "categories": []
+        },
+        "exact_match": true,
+        "raw_content": "{\"answers\":{\"severity\":{\"choice\":\"p2\",\"probabilities\":{\"p1\":0.02,\"p2\":0.95,\"p3\":0.02,\"p4\":0.01},\"confidence\":0.95},\"escalate\":{\"noul\":true,\"probabilities\":{\"true\":0.99,\"false\":0.01},\"confidence\":0.99},\"effort_points\":{\"score\":1,\"probabilities\":{\"0\":0.02,\"1\":0.95,\"2\":0.02,\"3\":0.005,\"4\":0.003,\"5\":0.001,\"6\":0.0005,\"7\":0.0003,\"8\":0.0002},\"confidence\":0.95},\"categories__infra\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"categories__ui\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98},\"categories__data\":{\"noul\":false,\"probabilities\":{\"true\":0.02,\"false\":0.98},\"confidence\":0.98}}}",
+        "prompt_sha256": "ed5d0a70a78daea546f6b3bd363c775cb8238d8eafc427fa8ec3520a82e984b6",
+        "parse_failures": [],
+        "finish_reason": "stop"
+      }
+    }
+  ],
+  "summary": {
+    "case_count": 18,
+    "before_measured_passes": 18,
+    "before_exact": 18,
+    "before_mean_predicted_n": 205.72222222222223,
+    "before_median_predicted_n": 209.0,
+    "before_sum_predicted_n": 3703,
+    "after_measured_passes": 18,
+    "after_exact": 18,
+    "after_mean_predicted_n": 43.833333333333336,
+    "after_median_predicted_n": 52.5,
+    "after_sum_predicted_n": 789,
+    "tokens_saved_pct": 78.69295166081555,
+    "exactness_delta": 0,
+    "exactness_delta_pp": 0.0,
+    "exactness_regressions": [],
+    "complete_telemetry": true,
+    "exactness_preserved": true
+  }
+}
