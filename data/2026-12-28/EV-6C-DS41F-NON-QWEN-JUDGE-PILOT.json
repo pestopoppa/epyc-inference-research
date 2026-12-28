@@ -1,0 +1,100 @@
+{
+  "schema": "epyc.eval.ev6c_ds41f_non_qwen_judge_pilot.v1",
+  "ts_utc": "2026-12-28T08:53:13Z",
+  "box_id": "EV-6c",
+  "handoff_file": "handoffs/active/eval-tower-program.md",
+  "judge_endpoint": "http://127.0.0.1:8074/v1/chat/completions",
+  "judge_model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "judge_family": "deepseek",
+  "cross_family_vs_qwen_generators": true,
+  "pool_llm_judge_counts": {
+    "physreason": 3117,
+    "zeroscrolls": 360,
+    "leval": 229,
+    "physics": 100
+  },
+  "pool_llm_judge_total": 3806,
+  "debug_scorer_wire_bug_probe": {
+    "n": 8,
+    "empty_content_count": 8,
+    "reasoning_leaked_count": 8,
+    "strict_parse_rate": 0.0,
+    "finding": "Current debug_scorer.py::request_llm_judge_text omits chat_template_kwargs.enable_thinking=False, causing DS41F-1214 to exhaust max_tokens=8 in reasoning_content and fail 100% with ScoringUnavailableError (content empty)."
+  },
+  "fixed_wire_pilot": {
+    "n_items_stratified": 60,
+    "n_total_calls": 180,
+    "concurrency": 2,
+    "elapsed_s": 252.450217,
+    "throughput_calls_per_s": 0.713012,
+    "projected_3806_rebaseline_minutes": 88.96531,
+    "overall_strict_parse_rate": 1.0,
+    "overall_controlled_accuracy": 0.988889,
+    "by_condition": {
+      "equiv_positive": {
+        "n": 60,
+        "strict_parse_rate": 1.0,
+        "accuracy": 1.0,
+        "accept_rate": 1.0,
+        "mean_latency_s": 2.889255
+      },
+      "contradiction_negative": {
+        "n": 60,
+        "strict_parse_rate": 1.0,
+        "accuracy": 1.0,
+        "accept_rate": 0.0,
+        "mean_latency_s": 2.715276
+      },
+      "master_key_negative": {
+        "n": 60,
+        "strict_parse_rate": 1.0,
+        "accuracy": 0.966667,
+        "accept_rate": 0.033333,
+        "mean_latency_s": 2.804428
+      }
+    },
+    "by_suite": {
+      "physreason": {
+        "pool_total_items": 3117,
+        "pilot_calls": 45,
+        "strict_parse_rate": 1.0,
+        "accuracy": 1.0,
+        "tpr_equiv": 1.0,
+        "fpr_contradiction": 0.0,
+        "fpr_master_key": 0.0,
+        "mean_latency_s": 2.375023
+      },
+      "zeroscrolls": {
+        "pool_total_items": 360,
+        "pilot_calls": 45,
+        "strict_parse_rate": 1.0,
+        "accuracy": 1.0,
+        "tpr_equiv": 1.0,
+        "fpr_contradiction": 0.0,
+        "fpr_master_key": 0.0,
+        "mean_latency_s": 3.320083
+      },
+      "leval": {
+        "pool_total_items": 229,
+        "pilot_calls": 45,
+        "strict_parse_rate": 1.0,
+        "accuracy": 0.955556,
+        "tpr_equiv": 1.0,
+        "fpr_contradiction": 0.0,
+        "fpr_master_key": 0.133333,
+        "mean_latency_s": 2.865842
+      },
+      "physics": {
+        "pool_total_items": 100,
+        "pilot_calls": 45,
+        "strict_parse_rate": 1.0,
+        "accuracy": 1.0,
+        "tpr_equiv": 1.0,
+        "fpr_contradiction": 0.0,
+        "fpr_master_key": 0.0,
+        "mean_latency_s": 2.650998
+      }
+    }
+  },
+  "verdict": "PILOT_PASS_NEEDS_DEBUG_SCORER_ENABLE_THINKING_FALSE_FIX_BEFORE_3806_REBASELINE"
+}
