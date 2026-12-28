@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-28",
+  "kernel_pin": "v14.1@3c53936fc",
+  "live_affinity_preflight": {
+    "architect_critic_8083": {
+      "expected_stale_topology": "64-71,160-167",
+      "note": "Intentionally pinned to Node-0 8-15,104-111 to avoid overlapping :8074 physical band 48-95; stack_topology.yaml still carries stale 64-71,160-167.",
+      "observed_clean_non_overlap": "8-15,104-111",
+      "pid": 421722
+    },
+    "architect_general_8074": {
+      "affinity_ok": true,
+      "anon_local_n2_n3": 0.999446,
+      "expected": "48-95",
+      "interleave_n2_n3": "50.03%/49.97%",
+      "mem_ok": true,
+      "observed": "48-95",
+      "pid": 3957559
+    },
+    "frontdoor_8070": {
+      "affinity_ok": true,
+      "anon_local_n1": 0.513153,
+      "expected": "40-47,136-143",
+      "observed": "40-47,136-143",
+      "pid": 3743442
+    }
+  },
+  "orchestrator_sha": "74b11cf29",
+  "rcp_w2_downstream_closed": "EIR@e7fa19d8d / epyc-root@f7bf4eb98 (100.0% TM-8 coverage, 0 enforcement side-effects)",
+  "rcp_w2_readiness": {
+    "import_error": "",
+    "importable": true,
+    "questions_exist": true
+  },
+  "task_id": "RCP-W1",
+  "uvicorn_master_pid": 320960,
+  "worker_flag_propagation": {
+    "declarative_note": "src/features.py:381 notes review_decision_shadow is declarative-only (A4-M2); 6/6 worker runtime_flags.json propagation verified end-to-end with 0 partial-flip drift.",
+    "discovery_all_false": true,
+    "enabled_all_true": true,
+    "flag": "review_decision_shadow",
+    "propagation_ok": true,
+    "restored_all_false": true,
+    "settle_s": 2.5,
+    "worker_pids": [
+      320962,
+      320963,
+      320964,
+      320965,
+      320966,
+      320967
+    ],
+    "workers_discovered": 6,
+    "workers_expected": 6,
+    "workers_missing_enabled_phase": []
+  }
+}
