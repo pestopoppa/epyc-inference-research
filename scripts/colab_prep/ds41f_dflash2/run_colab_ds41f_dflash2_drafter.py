@@ -299,7 +299,7 @@ def expected_tensor_set(c: Cfg) -> dict:
     return exp
 
 
-def verify_ds41f_dflash_gguf(path, cfg: Cfg | None = None, check_vocab: bool = True) -> list:
+def verify_ds41f_dflash_gguf(path, cfg: Cfg | None = None, check_vocab: bool = True, fc_norm: bool = False) -> list:
     """Return list of defects ([] == PASS). Mirrors the reads in llama-arch.cpp / dflash.cpp / speculative.cpp."""
     c = cfg or Cfg()
     errs = []
@@ -311,6 +311,8 @@ def verify_ds41f_dflash_gguf(path, cfg: Cfg | None = None, check_vocab: bool = T
             "dflash.block_size": c.block_size, "dflash.target_hidden_size": c.n_embd,
             "dflash.target_layers": list(c.tap_layers), "dflash.noise_token_id": c.mask_id,
             "tokenizer.ggml.mask_token_id": c.mask_id}
+    if fc_norm:
+        want["dflash.fc_norm"] = True
     for k, v in want.items():
         if k not in meta:
             errs.append(f"missing {k}")
@@ -514,7 +516,7 @@ def make_synthetic_dump(root: Path, c: Cfg, n_shards=2, n_seq=3, seed=0):
 
 
 # ------------------------------------------------------------------ export
-def build_meta(c: Cfg, bundle: dict, name: str) -> dict:
+def build_meta(c: Cfg, bundle: dict, name: str, fc_norm: bool = False) -> dict:
     m = {"general.architecture": "dflash", "general.type": "model", "general.name": name,
          "general.quantization_version": 2,
          "dflash.context_length": c.ctx_len, "dflash.embedding_length": c.n_embd,
@@ -531,14 +533,16 @@ def build_meta(c: Cfg, bundle: dict, name: str) -> dict:
          "tokenizer.ggml.padding_token_id": bundle["padding_token_id"],
          "tokenizer.ggml.mask_token_id": c.mask_id, "tokenizer.ggml.add_bos_token": False,
          "tokenizer.ggml.add_eos_token": False}
+    if fc_norm:
+        m["dflash.fc_norm"] = True
     return m
 
 
-def export_gguf(out: Path, c: Cfg, weights: dict, root: Path, body_type: str = "q8_0") -> Path:
+def export_gguf(out: Path, c: Cfg, weights: dict, root: Path, body_type: str = "q8_0", fc_norm: bool = False) -> Path:
     """weights: name -> callable()->list[float]|torch tensor (row-major torch_shape) for trainable tensors."""
     bundle = json.loads((root / "tokenizer_bundle.json").read_text())
     frozen = st_read(root / "frozen_head_and_embd.safetensors")
-    meta = build_meta(c, bundle, "ds41f-1214-dflash-dense-drafter")
+    meta = build_meta(c, bundle, "ds41f-1214-dflash-dense-drafter", fc_norm=fc_norm)
     tl = []
     # Dense LLM_ARCH_DFLASH borrows target output.weight via ctx_other; export token_embd.weight only.
     dt, shp, raw = frozen["token_embd.weight"]
@@ -991,8 +995,8 @@ def run(args) -> int:
         weights = {n: _pseudo(s, k) for n, s, k in layer_shapes(c)}
         summary["note"] = "torch unavailable or dry-run: GGUF written from stdlib pseudo-random weights (layout test only)"
     gg = out_dir / ("ds41f_dflash2_drafter_" + args.gguf_type + ".gguf")
-    export_gguf(gg, c, weights, root, args.gguf_type)
-    verr = verify_ds41f_dflash_gguf(gg, c)
+    export_gguf(gg, c, weights, root, args.gguf_type, fc_norm=bool(args.fc_norm))
+    verr = verify_ds41f_dflash_gguf(gg, c, fc_norm=bool(args.fc_norm))
     summary["gguf"] = str(gg)
     summary["gguf_bytes"] = gg.stat().st_size
     summary["verify"] = "PASS" if not verr else verr

@@ -124,6 +124,9 @@ def evaluate_jepa_guardrails(views_embeds, base_ppl, candidate_ppl, cfg):
                          or rms < 1e-3 or rank_ratio < 0.10 or top >= 0.90)
             if name == "answer" and cfg.discrete_answer_labels:
                 collapsed = rank < 1.5 or min_std < cfg.min_feature_std
+            elif name == "predictor" and cfg.discrete_answer_labels:
+                collapsed = (rank < cfg.min_effective_rank or min_std < cfg.min_feature_std
+                             or rms < 1e-3 or top >= 0.90)
             views[name] = dict(samples=matrix.shape[0], effective_rank=rank, min_feature_std=min_std,
                                centered_rms=rms, top_singular_ratio=top,
                                effective_rank_ratio=rank_ratio, collapsed=collapsed)
