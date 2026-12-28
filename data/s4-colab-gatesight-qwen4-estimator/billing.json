@@ -1,0 +1,13 @@
+{
+  "campaign": "KVC-GATESIGHT-QWEN4-ESTIMATOR-1",
+  "cu_start": 1572.94,
+  "cu_end": 1560.49,
+  "cu_total": 12.45,
+  "cu_cap": 15.0,
+  "runs": [
+    {"run": "attempt1_a100_40gb_aborted", "gpu": "A100-40GB", "cu_used": 1.06, "note": "aborted at 15m check-in; added fail-closed >=75 GiB VRAM guard"},
+    {"run": "attempt2_g4_ple_device_map_oom", "gpu": "G4-96GB", "cu_used": 1.21, "note": "fixed via df2_colab_trainer _move_module_except PLE CPU placement"},
+    {"run": "v1_g4_36k_tokens", "gpu": "G4-96GB", "elapsed_s": 1500.8, "cu_used": 5.14, "note": "240 docs (36,356 tok, 151 tok/doc), 55/60 flat@0.8, 41/60 gate@0.5"},
+    {"run": "v2_g4_512k_tokens_block4", "gpu": "G4-96GB", "elapsed_s": 1720.4, "cu_used": 5.04, "note": "500 packed 1K docs (511,796 tok), 59/60 strict (60/60 lenient) block4_max@0.8 KL=0.00786, 44/60@0.5"}
+  ]
+}
