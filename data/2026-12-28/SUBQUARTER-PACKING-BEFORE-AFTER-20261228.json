@@ -1,0 +1,137 @@
+{
+  "as_of": "2026-12-28T12:00Z",
+  "baseline_commit": "10789a8dc1beb765b03e7bcd48a3a3559bde36ed",
+  "cases": {
+    "12+8+4": {
+      "after": {
+        "assignments": {
+          "row-0": "24,25,26,27,28,29,30,31,32,33,34,35,120,121,122,123,124,125,126,127,128,129,130,131",
+          "row-1": "40,41,42,43,44,45,46,47,136,137,138,139,140,141,142,143",
+          "row-2": "36,37,38,39,132,133,134,135"
+        },
+        "cores_above_declared_width": 0,
+        "declared_cores_running": 24,
+        "idle": {
+          "q1": "not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by row-0, row-1, row-2; 0 cores free for packing"
+        },
+        "packable_cores_free": 0,
+        "queued": 0,
+        "rendered_lines": [
+          "RUNNING (3)",
+          "GRANTABLE/QUEUED (0)  (dry run PASSED, waiting for a keeper placement)",
+          "q1     not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by row-0, row-1, row-2; 0 cores free for packing"
+        ],
+        "running": 3
+      },
+      "before": {
+        "assignments": {
+          "row-0": "24-47"
+        },
+        "cores_above_declared_width": 12,
+        "declared_cores_running": 12,
+        "idle": {},
+        "packable_cores_free": 0,
+        "queued": 2,
+        "rendered_lines": [
+          "RUNNING (1)",
+          "GRANTABLE/QUEUED (2)  (dry run PASSED, waiting for a keeper placement)"
+        ],
+        "running": 1
+      },
+      "declared_widths": [
+        12,
+        8,
+        4
+      ],
+      "prior_held_cores": 0
+    },
+    "3x8": {
+      "after": {
+        "assignments": {
+          "row-0": "24,25,26,27,28,29,30,31,120,121,122,123,124,125,126,127",
+          "row-1": "32,33,34,35,36,37,38,39,128,129,130,131,132,133,134,135",
+          "row-2": "40,41,42,43,44,45,46,47,136,137,138,139,140,141,142,143"
+        },
+        "cores_above_declared_width": 0,
+        "declared_cores_running": 24,
+        "idle": {
+          "q1": "not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by row-0, row-1, row-2; 0 cores free for packing"
+        },
+        "packable_cores_free": 0,
+        "queued": 0,
+        "rendered_lines": [
+          "RUNNING (3)",
+          "GRANTABLE/QUEUED (0)  (dry run PASSED, waiting for a keeper placement)",
+          "q1     not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by row-0, row-1, row-2; 0 cores free for packing"
+        ],
+        "running": 3
+      },
+      "before": {
+        "assignments": {
+          "row-0": "24-47"
+        },
+        "cores_above_declared_width": 16,
+        "declared_cores_running": 8,
+        "idle": {},
+        "packable_cores_free": 0,
+        "queued": 2,
+        "rendered_lines": [
+          "RUNNING (1)",
+          "GRANTABLE/QUEUED (2)  (dry run PASSED, waiting for a keeper placement)"
+        ],
+        "running": 1
+      },
+      "declared_widths": [
+        8,
+        8,
+        8
+      ],
+      "prior_held_cores": 0
+    },
+    "8+8_with_8_held": {
+      "after": {
+        "assignments": {
+          "row-0": "32,33,34,35,36,37,38,39,128,129,130,131,132,133,134,135",
+          "row-1": "40,41,42,43,44,45,46,47,136,137,138,139,140,141,142,143"
+        },
+        "cores_above_declared_width": 0,
+        "declared_cores_running": 16,
+        "idle": {
+          "q1": "not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by prior, row-0, row-1; 0 cores free for packing"
+        },
+        "packable_cores_free": 0,
+        "queued": 0,
+        "rendered_lines": [
+          "RUNNING (2)",
+          "GRANTABLE/QUEUED (0)  (dry run PASSED, waiting for a keeper placement)",
+          "q1     not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,t120,t121,t122,t123,t124,t125,t126,t127,t128,t129,t130,t131,t132,t133,t134,t135 held by prior, row-0, row-1; 0 cores free for packing"
+        ],
+        "running": 2
+      },
+      "before": {
+        "assignments": {},
+        "cores_above_declared_width": 0,
+        "declared_cores_running": 0,
+        "idle": {
+          "q1": "not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,t120,t121,t122,t123,t124,t125,t126,t127 held by prior; 16 cores free"
+        },
+        "packable_cores_free": 16,
+        "queued": 2,
+        "rendered_lines": [
+          "RUNNING (0)",
+          "GRANTABLE/QUEUED (2)  (dry run PASSED, waiting for a keeper placement)",
+          "q1     not whole-free: c24,c25,c26,c27,c28,c29,c30,c31,t120,t121,t122,t123,t124,t125,t126,t127 held by prior; 16 cores free"
+        ],
+        "running": 0
+      },
+      "declared_widths": [
+        8,
+        8
+      ],
+      "prior_held_cores": 8
+    }
+  },
+  "packable_capacity": 24,
+  "quarter": "q1",
+  "source": "synthetic flags rendered by queue_status.py"
+}
