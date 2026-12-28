@@ -1,0 +1,47 @@
+{
+  "active_chat_vision_roles_strict_verified": 14,
+  "box_ids": [
+    "SEC-ART-4",
+    "W3-b"
+  ],
+  "date": "2026-12-28",
+  "frontdoor_served_template_sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+  "one_byte_refusal_proof": {
+    "before_popen": true,
+    "detail": "template sha256 d24898afa8e2931225560bf4bfefbe49862a96b75366326338aae0521c824971 != pinned fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f for role 'frontdoor' (file:/tmp/secart4_mut_6d5uf23s/mutated_frontdoor.jinja)",
+    "raised": "TemplatePinError"
+  },
+  "orchestrator_commit": "de44ed29b",
+  "registry_commit_eir": "06342dcd9",
+  "schema": "epyc.sec_art_4_w3b_live_receipt.v1",
+  "target_port": 8070,
+  "target_role": "frontdoor",
+  "template_pins_strict": true,
+  "verdict": "SEC_ART_4_AND_W3B_CLOSED",
+  "w3b_live_passing_shadow_restart": {
+    "after_pid": 2191193,
+    "before_pid": 2189517,
+    "exogenous_role_restart_recorded": true,
+    "health_gate": "ok",
+    "pid_changed": true,
+    "role_restart_boundary_recorded": true,
+    "smoke_check": {
+      "affected_roles": [
+        "frontdoor"
+      ],
+      "content": "ok",
+      "ok": true,
+      "role": "frontdoor",
+      "status": "200"
+    },
+    "stack_drift_rc": 0,
+    "status": "ok"
+  },
+  "w3b_live_rollback_proof": {
+    "before_pid": 548977,
+    "failed_smoke_pid": 2187728,
+    "rollback_status": "ok",
+    "rolled_back_pid": 2189517,
+    "stack_drift_ok": true
+  }
+}
