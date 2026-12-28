@@ -1,0 +1,47 @@
+{
+  "artifacts": {
+    "exported_queries_jsonl_sha256": "f5d302e531aab4b0f300768b99f779ca51e2024c77213401eddfdedf4753bc85",
+    "traces_jsonl_sha256": "12afa9493660c95500f4d18222b31eb8c18d25fb9f31e17a8a7a1bbda235403c"
+  },
+  "capture_env": {
+    "EPYC_REPL_TRACE_CAPTURE": "1",
+    "EPYC_REPL_TRACE_DIR": "/mnt/raid0/llm/tmp/repl_emb_28a_20261228/traces"
+  },
+  "date": "2026-12-28",
+  "kernel_pin": "v14.1@3c53936fc",
+  "live_session": {
+    "elapsed_seconds": 26.529018,
+    "mode": "repl",
+    "routed_to": "coder_escalation",
+    "tokens_generated": 850,
+    "turns": 4
+  },
+  "orchestrator_sha": "74b11cf29",
+  "production_note": "codemode_guards=True (prod default) middle-truncates before _spill_output in environment.py:_finalize_cell_output; temporarily toggled codemode_guards=False via POST /config for spill-follow capture and restored codemode_guards=True immediately in finally.",
+  "task_id": "REPL-EMB-2.8a",
+  "trace_capture_validation": {
+    "by_group": {
+      "real_trace": {
+        "code_intent_from_regex": 1,
+        "code_intent_true": 1,
+        "n": 1,
+        "scored": 1,
+        "unscored": 0
+      }
+    },
+    "custody_errors": 0,
+    "export_count": 1,
+    "kinds": [
+      "open/v2",
+      "search/v2"
+    ],
+    "marker_in_capture_jsonl": false,
+    "pass": true,
+    "records": 4,
+    "rows": 1,
+    "rows_opened": 1,
+    "scored": 1,
+    "spill_files": 1
+  },
+  "uvicorn_master_pid": 320960
+}
