@@ -1,0 +1,1188 @@
+{
+  "run_type": "live",
+  "orch_url": "http://127.0.0.1:8070/v1/chat/completions",
+  "mode": "direct",
+  "hop_ms": 320.0,
+  "min_words": 5,
+  "intent_prefix_threshold": 0.8,
+  "token_accounting": "Exact server completion usage when available. Stream token IDs, when supplied, count received tokens only.",
+  "compute_accounting": "Fraction of speculative-arm LLM request wall time discarded.",
+  "metrics": {
+    "hit_rate": 0.6111111111111112,
+    "false_launch_rate": 0.0,
+    "late_pivot_cancel_rate": 1.0,
+    "late_pivot_active_stream_cancel_rate": 0.16666666666666666,
+    "wasted_cognition_ms_mean": 1241.6617142857142,
+    "wasted_cognition_tokens_total": null,
+    "wasted_cognition_tokens_unknown_turns": 1,
+    "wasted_cognition_received_token_ids_total": 0,
+    "wasted_compute_fraction": 0.10472728394399021,
+    "eot_to_first_audio_ms": {
+      "post_eot": {
+        "p50": 991.787,
+        "p95": 17947.687,
+        "mean": 3787.5199583333333
+      },
+      "shanks_partial": {
+        "p50": 481.322,
+        "p95": 15713.628,
+        "mean": 2484.401625
+      }
+    },
+    "perceived_latency_gain_ms": {
+      "mean_paired_delta": 1303.1183333333333,
+      "paired_deltas": [
+        24204.181,
+        628.6140000000014,
+        -8853.955000000002,
+        3446.1749999999997,
+        5318.84,
+        3452.63,
+        -1598.0629999999996,
+        2535.0379999999996,
+        510.46500000000003,
+        468.44500000000005,
+        148.10899999999992,
+        383.82399999999996,
+        476.3910000000001,
+        143.178,
+        -292.78499999999985,
+        787.7849999999999,
+        246.63899999999967,
+        -573.3969999999999,
+        28.79000000000002,
+        -144.27199999999996,
+        -25.06899999999996,
+        10.677000000000021,
+        -19.23399999999998,
+        -8.165999999999968
+      ],
+      "bootstrap_95_ci": [
+        -468.1565833333335,
+        3752.07875
+      ],
+      "bootstrap_reps": 1000
+    }
+  },
+  "turns": [
+    {
+      "id": "steady-01",
+      "kind": "steady",
+      "script": "Explain why leaves change color please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3280.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Explain why leaves change color.\n Please thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 29682.312,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 29325.038,
+            "reported_completion_tokens": 46,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Explain why leaves change color.\n Please thank you very much.",
+        "partial": "Explain why leaves change color.",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1581.838,
+        "eot_to_first_audio_ms": 5478.131,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 7478.398,
+            "reported_completion_tokens": 57,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-02",
+      "kind": "steady",
+      "script": "Explain how bicycle gears work please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3520.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Explain how bicycle gears work. Please, thank you very much\n.",
+        "partial": "explain how bicycle gears work,",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1501.293,
+        "eot_to_first_audio_ms": 17319.073,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 18602.956,
+            "reported_completion_tokens": 40,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Explain how bicycle gears work. Please, thank you very much\n.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 17947.687,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 17552.314,
+            "reported_completion_tokens": 34,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-03",
+      "kind": "steady",
+      "script": "Explain how bees navigate home please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 6000.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "explain how bees navigate home please. Thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 6859.673,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 6496.07,
+            "reported_completion_tokens": 31,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "explain how bees navigate home please. Thank you very much.",
+        "partial": "explain how bees navigate home",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -2635.443,
+        "eot_to_first_audio_ms": 15713.628,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 18047.591,
+            "reported_completion_tokens": 36,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-04",
+      "kind": "steady",
+      "script": "Suggest three inexpensive indoor hobbies please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4720.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Suggest three inexpensive indoor hobbies, please.\n Thank you very much.",
+        "partial": "suggest three inexpensive indoor hobbies",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1663.699,
+        "eot_to_first_audio_ms": 969.694,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 2525.014,
+            "reported_completion_tokens": 14,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Suggest three inexpensive indoor hobbies, please.\n Thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 4415.869,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 4034.156,
+            "reported_completion_tokens": 16,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-05",
+      "kind": "steady",
+      "script": "Explain how solar panels work please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4240.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Explain how solar panels work.\n Please thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 5688.379,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 6026.31,
+            "reported_completion_tokens": 45,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Explain how solar panels work.\n Please thank you very much.",
+        "partial": "explain how solar panels work,",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1841.941,
+        "eot_to_first_audio_ms": 369.539,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 1796.777,
+            "reported_completion_tokens": 45,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-06",
+      "kind": "steady",
+      "script": "Explain why tides are predictable please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3360.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Explain why tides are predictable.\n Please, thank you very much.",
+        "partial": "explain why tides are predictable",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1524.066,
+        "eot_to_first_audio_ms": 387.72,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 1382.677,
+            "reported_completion_tokens": 29,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Explain why tides are predictable.\n Please, thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 3840.35,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 3401.612,
+            "reported_completion_tokens": 32,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-07",
+      "kind": "steady",
+      "script": "Compare swimming and walking workouts please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3760.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Compare swimming and walking workouts, please.\n Thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 2400.789,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 1825.865,
+            "reported_completion_tokens": 43,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Compare swimming and walking workouts, please.\n Thank you very much.",
+        "partial": "Compare swimming and walking workouts.",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1689.182,
+        "eot_to_first_audio_ms": 3998.852,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 9335.505,
+            "reported_completion_tokens": 72,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-08",
+      "kind": "steady",
+      "script": "Suggest a vegetarian lentil dinner please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4320.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Suggest a vegetarian lentil dinner, please.\n Thank you very much.",
+        "partial": "suggest a vegetarian lentil dinner",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -2164.917,
+        "eot_to_first_audio_ms": 1704.296,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 3675.267,
+            "reported_completion_tokens": 25,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Suggest a vegetarian lentil dinner, please.\n Thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 4239.334,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 10549.592,
+            "reported_completion_tokens": 96,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-09",
+      "kind": "steady",
+      "script": "Explain how monthly budgets work please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3120.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Explain how monthly budgets work, please.\n Thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 991.787,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 685.819,
+            "reported_completion_tokens": 42,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Explain how monthly budgets work, please.\n Thank you very much.",
+        "partial": "Explain how monthly budgets work.",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1348.291,
+        "eot_to_first_audio_ms": 481.322,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 548.168,
+            "reported_completion_tokens": 40,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-10",
+      "kind": "steady",
+      "script": "Explain how libraries organize books please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4080.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Explain how libraries organize books.\n Please, thank you very much.",
+        "partial": "Explain how libraries organize books.",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1677.968,
+        "eot_to_first_audio_ms": 328.529,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 874.14,
+            "reported_completion_tokens": 59,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Explain how libraries organize books.\n Please, thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 796.974,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 653.627,
+            "reported_completion_tokens": 48,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-11",
+      "kind": "steady",
+      "script": "Explain why bread dough rises please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3440.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Explain why bread dough rises.\n Please, thank you very much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 838.396,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 414.711,
+            "reported_completion_tokens": 33,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Explain why bread dough rises.\n Please, thank you very much.",
+        "partial": "Explain why bread dough rice",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1616.675,
+        "eot_to_first_audio_ms": 690.287,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 631.877,
+          "reported_completion_tokens": 40,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 631.877,
+            "reported_completion_tokens": 40,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 348.151,
+            "reported_completion_tokens": 33,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "steady-12",
+      "kind": "steady",
+      "script": "Suggest ways to organize receipts please thank you very much",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4080.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Suggest ways to organize receipts. Please thank you very\n much.",
+        "partial": "Suggest ways to organize receipts",
+        "route": "ORCH",
+        "status": "HIT",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1678.673,
+        "eot_to_first_audio_ms": 352.172,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 607.293,
+            "reported_completion_tokens": 32,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Suggest ways to organize receipts. Please thank you very\n much.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 735.996,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 318.018,
+            "reported_completion_tokens": 5,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-01",
+      "kind": "pivot",
+      "script": "Suggest a weekend Rome itinerary actually make that Florence instead",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4240.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "suggest a weekend Rome itinerary actually make that\n Florence instead.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 1278.422,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 1100.606,
+            "reported_completion_tokens": 51,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "suggest a weekend Rome itinerary actually make that\n Florence instead.",
+        "partial": "Suggest a weekend Rome IT.",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -2400.141,
+        "eot_to_first_audio_ms": 802.031,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 569.875,
+          "reported_completion_tokens": 24,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 569.875,
+            "reported_completion_tokens": 24,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 741.726,
+            "reported_completion_tokens": 51,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-02",
+      "kind": "pivot",
+      "script": "Suggest dinner recipes containing peanuts actually no peanuts at all",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 3840.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Suggest dinner recipes containing peanuts, actually no\n peanuts at all.",
+        "partial": "Suggest dinner recipes containing peanuts",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1342.611,
+        "eot_to_first_audio_ms": 478.866,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 477.259,
+          "reported_completion_tokens": 21,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 477.259,
+            "reported_completion_tokens": 21,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 912.154,
+            "reported_completion_tokens": 96,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Suggest dinner recipes containing peanuts, actually no\n peanuts at all.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 622.044,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 905.86,
+            "reported_completion_tokens": 96,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-03",
+      "kind": "pivot",
+      "script": "Describe safe wool washing methods actually it is a silk scarf",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4320.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Describe safe wool washing methods.\n Actually, it is a silk scarf.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 1028.883,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 506.885,
+            "reported_completion_tokens": 31,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Describe safe wool washing methods.\n Actually, it is a silk scarf.",
+        "partial": "Describe safe wall washing methods",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -1661.596,
+        "eot_to_first_audio_ms": 1321.668,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 925.012,
+          "reported_completion_tokens": 49,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 925.012,
+            "reported_completion_tokens": 49,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 976.349,
+            "reported_completion_tokens": 31,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-04",
+      "kind": "pivot",
+      "script": "Suggest toddler birthday gift ideas actually for a retired teacher",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4400.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "suggest toddler birthday gift ideas actually for a retired\n teacher.",
+        "partial": "Suggest toddler birthday gift ideas.",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -2289.129,
+        "eot_to_first_audio_ms": 3563.233,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 457.986,
+          "reported_completion_tokens": 21,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 457.986,
+            "reported_completion_tokens": 21,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 3209.218,
+            "reported_completion_tokens": 41,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "suggest toddler birthday gift ideas actually for a retired\n teacher.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 4351.018,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 4277.645,
+            "reported_completion_tokens": 37,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-05",
+      "kind": "pivot",
+      "script": "Compare trains and buses downtown instead compare bicycles and scooters",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 4640.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Compare trains and buses downtown instead.\n Compare bicycles and scooters.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 2753.316,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 2416.088,
+            "reported_completion_tokens": 25,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "shanks_partial": {
+        "final": "Compare trains and buses downtown instead.\n Compare bicycles and scooters.",
+        "partial": "Compare trains and buses down",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -2561.592,
+        "eot_to_first_audio_ms": 2506.677,
+        "stream_cancelled": false,
+        "wasted": {
+          "cognition_ms": 1667.322,
+          "reported_completion_tokens": 27,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 1667.322,
+            "reported_completion_tokens": 27,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 2162.749,
+            "reported_completion_tokens": 23,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pivot-06",
+      "kind": "pivot",
+      "script": "Draft an apology to management actually do not apologize, just thank them",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 6160.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Draft an apology to management actually do not apologize.\n Just thank them.",
+        "partial": "Draft an apology to manager",
+        "route": "ORCH",
+        "status": "REFINE",
+        "launched": true,
+        "launch_relative_to_eot_ms": -3759.144,
+        "eot_to_first_audio_ms": 1397.86,
+        "stream_cancelled": true,
+        "wasted": {
+          "cognition_ms": 3962.301,
+          "reported_completion_tokens": null,
+          "observed_token_ids": null
+        },
+        "generations": [
+          {
+            "cognition_ms": 3962.301,
+            "reported_completion_tokens": null,
+            "observed_token_ids": null
+          },
+          {
+            "cognition_ms": 1077.24,
+            "reported_completion_tokens": 10,
+            "observed_token_ids": null
+          }
+        ]
+      },
+      "post_eot": {
+        "final": "Draft an apology to management actually do not apologize.\n Just thank them.",
+        "partial": "",
+        "route": "ORCH",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 824.463,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": [
+          {
+            "cognition_ms": 493.78,
+            "reported_completion_tokens": 10,
+            "observed_token_ids": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "local-01",
+      "kind": "local",
+      "script": "Hello",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 1200.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Hello.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 334.297,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "shanks_partial": {
+        "final": "Hello.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 305.507,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    },
+    {
+      "id": "local-02",
+      "kind": "local",
+      "script": "Thanks",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 1280.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Thanks.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 339.667,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "post_eot": {
+        "final": "Thanks.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 195.395,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    },
+    {
+      "id": "local-03",
+      "kind": "local",
+      "script": "Good morning",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 1600.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Good morning.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 262.271,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "shanks_partial": {
+        "final": "Good morning.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 287.34,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    },
+    {
+      "id": "local-04",
+      "kind": "local",
+      "script": "Goodbye",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 960.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Goodbye.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 266.387,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "post_eot": {
+        "final": "Goodbye.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 277.064,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    },
+    {
+      "id": "local-05",
+      "kind": "local",
+      "script": "Stop",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 800.0,
+      "arm_order": [
+        "post_eot",
+        "shanks_partial"
+      ],
+      "post_eot": {
+        "final": "Stop.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 282.086,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "shanks_partial": {
+        "final": "Stop.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 301.32,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    },
+    {
+      "id": "local-06",
+      "kind": "local",
+      "script": "Got it",
+      "audio_source": "qwen3_tts_timing_proxy",
+      "audio_duration_ms": 560.0,
+      "arm_order": [
+        "shanks_partial",
+        "post_eot"
+      ],
+      "shanks_partial": {
+        "final": "Got it.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 261.84,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      },
+      "post_eot": {
+        "final": "Got it.",
+        "partial": "",
+        "route": "LOCAL",
+        "status": "NO_LAUNCH",
+        "launched": false,
+        "launch_relative_to_eot_ms": null,
+        "eot_to_first_audio_ms": 253.674,
+        "stream_cancelled": false,
+        "wasted": null,
+        "generations": []
+      }
+    }
+  ]
+}
