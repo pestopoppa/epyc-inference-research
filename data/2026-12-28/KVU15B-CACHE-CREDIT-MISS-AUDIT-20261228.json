@@ -1,0 +1,2949 @@
+{
+  "inputs": [
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl",
+      "records": 9567,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.1",
+      "records": 15007,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.2",
+      "records": 15006,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.3",
+      "records": 15531,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.4",
+      "records": 14849,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.5",
+      "records": 13868,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.6",
+      "records": 13862,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.private.jsonl",
+      "records": 5475,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/deploy/epyc-orchestrator-v14/logs/serving_calls/serving_calls.jsonl",
+      "records": 2626,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/deploy/epyc-orchestrator-v14/logs/serving_calls/serving_calls.private.jsonl",
+      "records": 206,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.jsonl",
+      "records": 261,
+      "invalid_lines": 0
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.private.jsonl",
+      "records": 10309,
+      "invalid_lines": 0
+    }
+  ],
+  "duplicate_records": 0,
+  "slots_debug_excluded": 0,
+  "overall": {
+    "total_records": 116567,
+    "fp_history_records": 12519,
+    "cache_credited_calls": 2144,
+    "observable_cached_calls": 115305,
+    "observable_credited_calls": 2141,
+    "comparable_credited_calls": 2141,
+    "unclassifiable_credited_calls": 3,
+    "cache_credit_hits": 555,
+    "cache_credit_misses": 1586,
+    "miss_rate": 0.740775,
+    "miss_rate_all_credited": 0.739739,
+    "shortfall_tokens": {
+      "p50": 8898,
+      "p90": 26220,
+      "max": 55115
+    }
+  },
+  "by_role": {
+    "architect_critic": {
+      "total_records": 8486,
+      "fp_history_records": 636,
+      "cache_credited_calls": 3,
+      "observable_cached_calls": 8228,
+      "observable_credited_calls": 3,
+      "comparable_credited_calls": 3,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 2,
+      "miss_rate": 0.666667,
+      "miss_rate_all_credited": 0.666667,
+      "shortfall_tokens": {
+        "p50": 24049,
+        "p90": 26221,
+        "max": 26221
+      }
+    },
+    "architect_general": {
+      "total_records": 9866,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 9357,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar": {
+      "total_records": 9638,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 9635,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder": {
+      "total_records": 7,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder_escalation": {
+      "total_records": 17755,
+      "fp_history_records": 8546,
+      "cache_credited_calls": 789,
+      "observable_cached_calls": 17610,
+      "observable_credited_calls": 786,
+      "comparable_credited_calls": 786,
+      "unclassifiable_credited_calls": 3,
+      "cache_credit_hits": 230,
+      "cache_credit_misses": 556,
+      "miss_rate": 0.707379,
+      "miss_rate_all_credited": 0.704689,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 13219,
+        "max": 55115
+      }
+    },
+    "frontdoor": {
+      "total_records": 47898,
+      "fp_history_records": 2375,
+      "cache_credited_calls": 797,
+      "observable_cached_calls": 47823,
+      "observable_credited_calls": 797,
+      "comparable_credited_calls": 797,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 323,
+      "cache_credit_misses": 474,
+      "miss_rate": 0.59473,
+      "miss_rate_all_credited": 0.59473,
+      "shortfall_tokens": {
+        "p50": 6321,
+        "p90": 11413,
+        "max": 20144
+      }
+    },
+    "ingest_long_context": {
+      "total_records": 202,
+      "fp_history_records": 24,
+      "cache_credited_calls": 7,
+      "observable_cached_calls": 184,
+      "observable_credited_calls": 7,
+      "comparable_credited_calls": 7,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 7,
+      "miss_rate": 1.0,
+      "miss_rate_all_credited": 1.0,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 11426
+      }
+    },
+    "structured_repair": {
+      "total_records": 219,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 219,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "test_role": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "vision_escalation": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker": {
+      "total_records": 18,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 1,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_fast": {
+      "total_records": 5742,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 5546,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general": {
+      "total_records": 13508,
+      "fp_history_records": 937,
+      "cache_credited_calls": 548,
+      "observable_cached_calls": 13485,
+      "observable_credited_calls": 548,
+      "comparable_credited_calls": 548,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 547,
+      "miss_rate": 0.998175,
+      "miss_rate_all_credited": 0.998175,
+      "shortfall_tokens": {
+        "p50": 11413,
+        "p90": 39582,
+        "max": 43260
+      }
+    },
+    "worker_math": {
+      "total_records": 29,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 29,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_summarize": {
+      "total_records": 3188,
+      "fp_history_records": 1,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 3188,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    }
+  },
+  "by_port": {
+    "18070": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18080": {
+      "total_records": 38,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 21,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18083": {
+      "total_records": 79,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18084": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18283": {
+      "total_records": 26,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18473": {
+      "total_records": 288,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 288,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18474": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18476": {
+      "total_records": 121,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 121,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18477": {
+      "total_records": 128,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 128,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18478": {
+      "total_records": 2604,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2604,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18479": {
+      "total_records": 2625,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2625,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18480": {
+      "total_records": 2208,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2208,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18481": {
+      "total_records": 2198,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2198,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18973": {
+      "total_records": 56,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 56,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "19198": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8070": {
+      "total_records": 64033,
+      "fp_history_records": 3313,
+      "cache_credited_calls": 1345,
+      "observable_cached_calls": 63958,
+      "observable_credited_calls": 1345,
+      "comparable_credited_calls": 1345,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 324,
+      "cache_credit_misses": 1021,
+      "miss_rate": 0.759108,
+      "miss_rate_all_credited": 0.759108,
+      "shortfall_tokens": {
+        "p50": 6814,
+        "p90": 39582,
+        "max": 43260
+      }
+    },
+    "8072": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8074": {
+      "total_records": 9860,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 9351,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8080": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8081": {
+      "total_records": 3,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8082": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8083": {
+      "total_records": 26461,
+      "fp_history_records": 9206,
+      "cache_credited_calls": 799,
+      "observable_cached_calls": 26149,
+      "observable_credited_calls": 796,
+      "comparable_credited_calls": 796,
+      "unclassifiable_credited_calls": 3,
+      "cache_credit_hits": 231,
+      "cache_credit_misses": 565,
+      "miss_rate": 0.709799,
+      "miss_rate_all_credited": 0.707134,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 13416,
+        "max": 55115
+      }
+    },
+    "8086": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8102": {
+      "total_records": 5741,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 5546,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8199": {
+      "total_records": 28,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "9999": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "unknown": {
+      "total_records": 41,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    }
+  },
+  "by_port_url": {
+    "18070 | http://localhost:18070": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18080 | http://127.0.0.1:18080": {
+      "total_records": 38,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 21,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18083 | http://127.0.0.1:18083": {
+      "total_records": 79,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18084 | http://127.0.0.1:18084": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18283 | http://127.0.0.1:18283": {
+      "total_records": 26,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18473 | http://127.0.0.1:18473": {
+      "total_records": 288,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 288,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18474 | http://127.0.0.1:18474": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18476 | http://127.0.0.1:18476": {
+      "total_records": 121,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 121,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18477 | http://127.0.0.1:18477": {
+      "total_records": 128,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 128,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18478 | http://127.0.0.1:18478": {
+      "total_records": 2604,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2604,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18479 | http://127.0.0.1:18479": {
+      "total_records": 2625,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2625,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18480 | http://127.0.0.1:18480": {
+      "total_records": 2208,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2208,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18481 | http://127.0.0.1:18481": {
+      "total_records": 2198,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2198,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "18973 | http://127.0.0.1:18973": {
+      "total_records": 56,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 56,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "19198 | http://127.0.0.1:19198": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8070 | http://127.0.0.1:8070": {
+      "total_records": 21,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 18,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8070 | http://localhost:8070": {
+      "total_records": 64012,
+      "fp_history_records": 3313,
+      "cache_credited_calls": 1345,
+      "observable_cached_calls": 63940,
+      "observable_credited_calls": 1345,
+      "comparable_credited_calls": 1345,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 324,
+      "cache_credit_misses": 1021,
+      "miss_rate": 0.759108,
+      "miss_rate_all_credited": 0.759108,
+      "shortfall_tokens": {
+        "p50": 6814,
+        "p90": 39582,
+        "max": 43260
+      }
+    },
+    "8072 | http://localhost:8072": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8074 | http://localhost:8074": {
+      "total_records": 9860,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 9351,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8080 | http://localhost:8080": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8081 | http://localhost:8081": {
+      "total_records": 3,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8082 | http://localhost:8082": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8083 | http://localhost:8083": {
+      "total_records": 26242,
+      "fp_history_records": 9206,
+      "cache_credited_calls": 799,
+      "observable_cached_calls": 25930,
+      "observable_credited_calls": 796,
+      "comparable_credited_calls": 796,
+      "unclassifiable_credited_calls": 3,
+      "cache_credit_hits": 231,
+      "cache_credit_misses": 565,
+      "miss_rate": 0.709799,
+      "miss_rate_all_credited": 0.707134,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 13416,
+        "max": 55115
+      }
+    },
+    "8083 | http://localhost:8083/v1": {
+      "total_records": 219,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 219,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8086 | http://localhost:8086": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8102 | http://127.0.0.1:8102": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 1,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8102 | http://localhost:8102": {
+      "total_records": 5740,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 5545,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "8199 | http://127.0.0.1:8199": {
+      "total_records": 28,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "9999 | http://localhost:9999": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "unknown | http://sidecar.invalid": {
+      "total_records": 3,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "unknown | unknown": {
+      "total_records": 38,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    }
+  },
+  "by_role_port": {
+    "architect_critic | 18083": {
+      "total_records": 79,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "architect_critic | 18084": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "architect_critic | 8083": {
+      "total_records": 8405,
+      "fp_history_records": 636,
+      "cache_credited_calls": 3,
+      "observable_cached_calls": 8228,
+      "observable_credited_calls": 3,
+      "comparable_credited_calls": 3,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 2,
+      "miss_rate": 0.666667,
+      "miss_rate_all_credited": 0.666667,
+      "shortfall_tokens": {
+        "p50": 24049,
+        "p90": 26221,
+        "max": 26221
+      }
+    },
+    "architect_general | 18973": {
+      "total_records": 6,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 6,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "architect_general | 8074": {
+      "total_records": 9860,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 9351,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar | 18478": {
+      "total_records": 2604,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2604,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar | 18479": {
+      "total_records": 2625,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2625,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar | 18480": {
+      "total_records": 2208,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2208,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar | 18481": {
+      "total_records": 2198,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2198,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "champion_sidecar | unknown": {
+      "total_records": 3,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder | 8081": {
+      "total_records": 3,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder | 9999": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder | unknown": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder_escalation | 18283": {
+      "total_records": 26,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder_escalation | 18973": {
+      "total_records": 8,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 8,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "coder_escalation | 8083": {
+      "total_records": 17704,
+      "fp_history_records": 8546,
+      "cache_credited_calls": 789,
+      "observable_cached_calls": 17576,
+      "observable_credited_calls": 786,
+      "comparable_credited_calls": 786,
+      "unclassifiable_credited_calls": 3,
+      "cache_credit_hits": 230,
+      "cache_credit_misses": 556,
+      "miss_rate": 0.707379,
+      "miss_rate_all_credited": 0.704689,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 13219,
+        "max": 55115
+      }
+    },
+    "coder_escalation | unknown": {
+      "total_records": 17,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "frontdoor | 18070": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "frontdoor | 18080": {
+      "total_records": 38,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 21,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "frontdoor | 18973": {
+      "total_records": 42,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 42,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "frontdoor | 8070": {
+      "total_records": 47787,
+      "fp_history_records": 2375,
+      "cache_credited_calls": 797,
+      "observable_cached_calls": 47734,
+      "observable_credited_calls": 797,
+      "comparable_credited_calls": 797,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 323,
+      "cache_credit_misses": 474,
+      "miss_rate": 0.59473,
+      "miss_rate_all_credited": 0.59473,
+      "shortfall_tokens": {
+        "p50": 6321,
+        "p90": 11413,
+        "max": 20144
+      }
+    },
+    "frontdoor | 8199": {
+      "total_records": 28,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "frontdoor | unknown": {
+      "total_records": 2,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "ingest_long_context | 8070": {
+      "total_records": 69,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 58,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "ingest_long_context | 8083": {
+      "total_records": 133,
+      "fp_history_records": 24,
+      "cache_credited_calls": 7,
+      "observable_cached_calls": 126,
+      "observable_credited_calls": 7,
+      "comparable_credited_calls": 7,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 7,
+      "miss_rate": 1.0,
+      "miss_rate_all_credited": 1.0,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 11426
+      }
+    },
+    "structured_repair | 8083": {
+      "total_records": 219,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 219,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "test_role | 8080": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "vision_escalation | 8086": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker | 8070": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 1,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker | unknown": {
+      "total_records": 17,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_fast | 8082": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_fast | 8102": {
+      "total_records": 5741,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 5546,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 18473": {
+      "total_records": 288,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 288,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 18474": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 18476": {
+      "total_records": 121,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 121,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 18477": {
+      "total_records": 128,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 128,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 19198": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_general | 8070": {
+      "total_records": 12959,
+      "fp_history_records": 937,
+      "cache_credited_calls": 548,
+      "observable_cached_calls": 12948,
+      "observable_credited_calls": 548,
+      "comparable_credited_calls": 548,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 547,
+      "miss_rate": 0.998175,
+      "miss_rate_all_credited": 0.998175,
+      "shortfall_tokens": {
+        "p50": 11413,
+        "p90": 39582,
+        "max": 43260
+      }
+    },
+    "worker_general | 8072": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_math | 8070": {
+      "total_records": 29,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 29,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "worker_summarize | 8070": {
+      "total_records": 3188,
+      "fp_history_records": 1,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 3188,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    }
+  },
+  "by_utc_date": {
+    "2026-10-03": {
+      "total_records": 11,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 6,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-10-04": {
+      "total_records": 6,
+      "fp_history_records": 1,
+      "cache_credited_calls": 1,
+      "observable_cached_calls": 6,
+      "observable_credited_calls": 1,
+      "comparable_credited_calls": 1,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 0,
+      "miss_rate": 0.0,
+      "miss_rate_all_credited": 0.0,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-10-05": {
+      "total_records": 2,
+      "fp_history_records": 1,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 2,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-10-22": {
+      "total_records": 56,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 56,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-10-23": {
+      "total_records": 26,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-10-29": {
+      "total_records": 29,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 26,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-11-01": {
+      "total_records": 4,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-11-02": {
+      "total_records": 61,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 60,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-11-18": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-11-19": {
+      "total_records": 10,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-11-24": {
+      "total_records": 1,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 0,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-12-01": {
+      "total_records": 169,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 21,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-12-13": {
+      "total_records": 2176,
+      "fp_history_records": 862,
+      "cache_credited_calls": 125,
+      "observable_cached_calls": 2176,
+      "observable_credited_calls": 125,
+      "comparable_credited_calls": 125,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 15,
+      "cache_credit_misses": 110,
+      "miss_rate": 0.88,
+      "miss_rate_all_credited": 0.88,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 39582,
+        "max": 43273
+      }
+    },
+    "2026-12-14": {
+      "total_records": 10381,
+      "fp_history_records": 1553,
+      "cache_credited_calls": 756,
+      "observable_cached_calls": 10355,
+      "observable_credited_calls": 756,
+      "comparable_credited_calls": 756,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 198,
+      "cache_credit_misses": 558,
+      "miss_rate": 0.738095,
+      "miss_rate_all_credited": 0.738095,
+      "shortfall_tokens": {
+        "p50": 6814,
+        "p90": 39582,
+        "max": 43260
+      }
+    },
+    "2026-12-15": {
+      "total_records": 7418,
+      "fp_history_records": 871,
+      "cache_credited_calls": 460,
+      "observable_cached_calls": 7413,
+      "observable_credited_calls": 460,
+      "comparable_credited_calls": 460,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 111,
+      "cache_credit_misses": 349,
+      "miss_rate": 0.758696,
+      "miss_rate_all_credited": 0.758696,
+      "shortfall_tokens": {
+        "p50": 6396,
+        "p90": 15294,
+        "max": 43260
+      }
+    },
+    "2026-12-16": {
+      "total_records": 2823,
+      "fp_history_records": 591,
+      "cache_credited_calls": 70,
+      "observable_cached_calls": 2772,
+      "observable_credited_calls": 70,
+      "comparable_credited_calls": 70,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 70,
+      "miss_rate": 1.0,
+      "miss_rate_all_credited": 1.0,
+      "shortfall_tokens": {
+        "p50": 11413,
+        "p90": 11413,
+        "max": 15294
+      }
+    },
+    "2026-12-17": {
+      "total_records": 8076,
+      "fp_history_records": 638,
+      "cache_credited_calls": 34,
+      "observable_cached_calls": 7955,
+      "observable_credited_calls": 34,
+      "comparable_credited_calls": 34,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 24,
+      "cache_credit_misses": 10,
+      "miss_rate": 0.294118,
+      "miss_rate_all_credited": 0.294118,
+      "shortfall_tokens": {
+        "p50": 2136,
+        "p90": 5151,
+        "max": 5255
+      }
+    },
+    "2026-12-18": {
+      "total_records": 7935,
+      "fp_history_records": 403,
+      "cache_credited_calls": 35,
+      "observable_cached_calls": 7814,
+      "observable_credited_calls": 35,
+      "comparable_credited_calls": 35,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 27,
+      "cache_credit_misses": 8,
+      "miss_rate": 0.228571,
+      "miss_rate_all_credited": 0.228571,
+      "shortfall_tokens": {
+        "p50": 2668,
+        "p90": 33799,
+        "max": 33799
+      }
+    },
+    "2026-12-19": {
+      "total_records": 10351,
+      "fp_history_records": 548,
+      "cache_credited_calls": 37,
+      "observable_cached_calls": 10152,
+      "observable_credited_calls": 37,
+      "comparable_credited_calls": 37,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 24,
+      "cache_credit_misses": 13,
+      "miss_rate": 0.351351,
+      "miss_rate_all_credited": 0.351351,
+      "shortfall_tokens": {
+        "p50": 5661,
+        "p90": 26220,
+        "max": 26220
+      }
+    },
+    "2026-12-20": {
+      "total_records": 9331,
+      "fp_history_records": 786,
+      "cache_credited_calls": 36,
+      "observable_cached_calls": 9264,
+      "observable_credited_calls": 36,
+      "comparable_credited_calls": 36,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 19,
+      "cache_credit_misses": 17,
+      "miss_rate": 0.472222,
+      "miss_rate_all_credited": 0.472222,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 11426
+      }
+    },
+    "2026-12-21": {
+      "total_records": 8089,
+      "fp_history_records": 1210,
+      "cache_credited_calls": 165,
+      "observable_cached_calls": 8058,
+      "observable_credited_calls": 165,
+      "comparable_credited_calls": 165,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 38,
+      "cache_credit_misses": 127,
+      "miss_rate": 0.769697,
+      "miss_rate_all_credited": 0.769697,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 55115
+      }
+    },
+    "2026-12-22": {
+      "total_records": 10811,
+      "fp_history_records": 1446,
+      "cache_credited_calls": 163,
+      "observable_cached_calls": 10782,
+      "observable_credited_calls": 163,
+      "comparable_credited_calls": 163,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 22,
+      "cache_credit_misses": 141,
+      "miss_rate": 0.865031,
+      "miss_rate_all_credited": 0.865031,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 11426
+      }
+    },
+    "2026-12-23": {
+      "total_records": 13044,
+      "fp_history_records": 1562,
+      "cache_credited_calls": 137,
+      "observable_cached_calls": 12843,
+      "observable_credited_calls": 137,
+      "comparable_credited_calls": 137,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 35,
+      "cache_credit_misses": 102,
+      "miss_rate": 0.744526,
+      "miss_rate_all_credited": 0.744526,
+      "shortfall_tokens": {
+        "p50": 11426,
+        "p90": 11426,
+        "max": 26221
+      }
+    },
+    "2026-12-24": {
+      "total_records": 10040,
+      "fp_history_records": 1419,
+      "cache_credited_calls": 56,
+      "observable_cached_calls": 10009,
+      "observable_credited_calls": 55,
+      "comparable_credited_calls": 55,
+      "unclassifiable_credited_calls": 1,
+      "cache_credit_hits": 40,
+      "cache_credit_misses": 15,
+      "miss_rate": 0.272727,
+      "miss_rate_all_credited": 0.267857,
+      "shortfall_tokens": {
+        "p50": 2039,
+        "p90": 26220,
+        "max": 43273
+      }
+    },
+    "2026-12-25": {
+      "total_records": 8483,
+      "fp_history_records": 0,
+      "cache_credited_calls": 0,
+      "observable_cached_calls": 8470,
+      "observable_credited_calls": 0,
+      "comparable_credited_calls": 0,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 0,
+      "miss_rate": null,
+      "miss_rate_all_credited": null,
+      "shortfall_tokens": {
+        "p50": null,
+        "p90": null,
+        "max": null
+      }
+    },
+    "2026-12-26": {
+      "total_records": 3199,
+      "fp_history_records": 250,
+      "cache_credited_calls": 41,
+      "observable_cached_calls": 3155,
+      "observable_credited_calls": 39,
+      "comparable_credited_calls": 39,
+      "unclassifiable_credited_calls": 2,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 39,
+      "miss_rate": 1.0,
+      "miss_rate_all_credited": 0.95122,
+      "shortfall_tokens": {
+        "p50": 1156,
+        "p90": 43120,
+        "max": 43274
+      }
+    },
+    "2026-12-27": {
+      "total_records": 2445,
+      "fp_history_records": 228,
+      "cache_credited_calls": 12,
+      "observable_cached_calls": 2328,
+      "observable_credited_calls": 12,
+      "comparable_credited_calls": 12,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 0,
+      "cache_credit_misses": 12,
+      "miss_rate": 1.0,
+      "miss_rate_all_credited": 1.0,
+      "shortfall_tokens": {
+        "p50": 503,
+        "p90": 519,
+        "max": 520
+      }
+    },
+    "2026-12-28": {
+      "total_records": 1580,
+      "fp_history_records": 150,
+      "cache_credited_calls": 16,
+      "observable_cached_calls": 1556,
+      "observable_credited_calls": 16,
+      "comparable_credited_calls": 16,
+      "unclassifiable_credited_calls": 0,
+      "cache_credit_hits": 1,
+      "cache_credit_misses": 15,
+      "miss_rate": 0.9375,
+      "miss_rate_all_credited": 0.9375,
+      "shortfall_tokens": {
+        "p50": 503,
+        "p90": 9002,
+        "max": 11271
+      }
+    }
+  },
+  "closure_gate": {
+    "met": true,
+    "port": 8083,
+    "min_credited_calls": 200,
+    "min_windows": 2,
+    "miss_threshold": 0.05,
+    "credited_calls": 799,
+    "credited_windows": 15,
+    "measurable_windows": 15,
+    "windows_above_threshold": [
+      "2026-12-13",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28"
+    ],
+    "by_utc_date": {
+      "2026-10-04": {
+        "total_records": 6,
+        "fp_history_records": 1,
+        "cache_credited_calls": 1,
+        "observable_cached_calls": 6,
+        "observable_credited_calls": 1,
+        "comparable_credited_calls": 1,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 1,
+        "cache_credit_misses": 0,
+        "miss_rate": 0.0,
+        "miss_rate_all_credited": 0.0,
+        "shortfall_tokens": {
+          "p50": null,
+          "p90": null,
+          "max": null
+        }
+      },
+      "2026-12-13": {
+        "total_records": 600,
+        "fp_history_records": 314,
+        "cache_credited_calls": 60,
+        "observable_cached_calls": 600,
+        "observable_credited_calls": 60,
+        "comparable_credited_calls": 60,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 0,
+        "cache_credit_misses": 60,
+        "miss_rate": 1.0,
+        "miss_rate_all_credited": 1.0,
+        "shortfall_tokens": {
+          "p50": 13029,
+          "p90": 39595,
+          "max": 43273
+        }
+      },
+      "2026-12-14": {
+        "total_records": 2617,
+        "fp_history_records": 138,
+        "cache_credited_calls": 1,
+        "observable_cached_calls": 2594,
+        "observable_credited_calls": 1,
+        "comparable_credited_calls": 1,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 0,
+        "cache_credit_misses": 1,
+        "miss_rate": 1.0,
+        "miss_rate_all_credited": 1.0,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 11426
+        }
+      },
+      "2026-12-15": {
+        "total_records": 1243,
+        "fp_history_records": 29,
+        "cache_credited_calls": 5,
+        "observable_cached_calls": 1239,
+        "observable_credited_calls": 5,
+        "comparable_credited_calls": 5,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 0,
+        "cache_credit_misses": 5,
+        "miss_rate": 1.0,
+        "miss_rate_all_credited": 1.0,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 11426
+        }
+      },
+      "2026-12-17": {
+        "total_records": 1651,
+        "fp_history_records": 638,
+        "cache_credited_calls": 34,
+        "observable_cached_calls": 1573,
+        "observable_credited_calls": 34,
+        "comparable_credited_calls": 34,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 24,
+        "cache_credit_misses": 10,
+        "miss_rate": 0.294118,
+        "miss_rate_all_credited": 0.294118,
+        "shortfall_tokens": {
+          "p50": 2136,
+          "p90": 5151,
+          "max": 5255
+        }
+      },
+      "2026-12-18": {
+        "total_records": 1515,
+        "fp_history_records": 403,
+        "cache_credited_calls": 35,
+        "observable_cached_calls": 1461,
+        "observable_credited_calls": 35,
+        "comparable_credited_calls": 35,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 27,
+        "cache_credit_misses": 8,
+        "miss_rate": 0.228571,
+        "miss_rate_all_credited": 0.228571,
+        "shortfall_tokens": {
+          "p50": 2668,
+          "p90": 33799,
+          "max": 33799
+        }
+      },
+      "2026-12-19": {
+        "total_records": 2033,
+        "fp_history_records": 548,
+        "cache_credited_calls": 37,
+        "observable_cached_calls": 1942,
+        "observable_credited_calls": 37,
+        "comparable_credited_calls": 37,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 24,
+        "cache_credit_misses": 13,
+        "miss_rate": 0.351351,
+        "miss_rate_all_credited": 0.351351,
+        "shortfall_tokens": {
+          "p50": 5661,
+          "p90": 26220,
+          "max": 26220
+        }
+      },
+      "2026-12-20": {
+        "total_records": 2018,
+        "fp_history_records": 786,
+        "cache_credited_calls": 36,
+        "observable_cached_calls": 1999,
+        "observable_credited_calls": 36,
+        "comparable_credited_calls": 36,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 19,
+        "cache_credit_misses": 17,
+        "miss_rate": 0.472222,
+        "miss_rate_all_credited": 0.472222,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 11426
+        }
+      },
+      "2026-12-21": {
+        "total_records": 2618,
+        "fp_history_records": 1210,
+        "cache_credited_calls": 165,
+        "observable_cached_calls": 2616,
+        "observable_credited_calls": 165,
+        "comparable_credited_calls": 165,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 38,
+        "cache_credit_misses": 127,
+        "miss_rate": 0.769697,
+        "miss_rate_all_credited": 0.769697,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 55115
+        }
+      },
+      "2026-12-22": {
+        "total_records": 3289,
+        "fp_history_records": 1446,
+        "cache_credited_calls": 163,
+        "observable_cached_calls": 3288,
+        "observable_credited_calls": 163,
+        "comparable_credited_calls": 163,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 22,
+        "cache_credit_misses": 141,
+        "miss_rate": 0.865031,
+        "miss_rate_all_credited": 0.865031,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 11426
+        }
+      },
+      "2026-12-23": {
+        "total_records": 3411,
+        "fp_history_records": 1562,
+        "cache_credited_calls": 137,
+        "observable_cached_calls": 3409,
+        "observable_credited_calls": 137,
+        "comparable_credited_calls": 137,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 35,
+        "cache_credit_misses": 102,
+        "miss_rate": 0.744526,
+        "miss_rate_all_credited": 0.744526,
+        "shortfall_tokens": {
+          "p50": 11426,
+          "p90": 11426,
+          "max": 26221
+        }
+      },
+      "2026-12-24": {
+        "total_records": 3007,
+        "fp_history_records": 1419,
+        "cache_credited_calls": 56,
+        "observable_cached_calls": 3005,
+        "observable_credited_calls": 55,
+        "comparable_credited_calls": 55,
+        "unclassifiable_credited_calls": 1,
+        "cache_credit_hits": 40,
+        "cache_credit_misses": 15,
+        "miss_rate": 0.272727,
+        "miss_rate_all_credited": 0.267857,
+        "shortfall_tokens": {
+          "p50": 2039,
+          "p90": 26220,
+          "max": 43273
+        }
+      },
+      "2026-12-26": {
+        "total_records": 1210,
+        "fp_history_records": 250,
+        "cache_credited_calls": 41,
+        "observable_cached_calls": 1200,
+        "observable_credited_calls": 39,
+        "comparable_credited_calls": 39,
+        "unclassifiable_credited_calls": 2,
+        "cache_credit_hits": 0,
+        "cache_credit_misses": 39,
+        "miss_rate": 1.0,
+        "miss_rate_all_credited": 0.95122,
+        "shortfall_tokens": {
+          "p50": 1156,
+          "p90": 43120,
+          "max": 43274
+        }
+      },
+      "2026-12-27": {
+        "total_records": 557,
+        "fp_history_records": 228,
+        "cache_credited_calls": 12,
+        "observable_cached_calls": 555,
+        "observable_credited_calls": 12,
+        "comparable_credited_calls": 12,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 0,
+        "cache_credit_misses": 12,
+        "miss_rate": 1.0,
+        "miss_rate_all_credited": 1.0,
+        "shortfall_tokens": {
+          "p50": 503,
+          "p90": 519,
+          "max": 520
+        }
+      },
+      "2026-12-28": {
+        "total_records": 382,
+        "fp_history_records": 150,
+        "cache_credited_calls": 16,
+        "observable_cached_calls": 380,
+        "observable_credited_calls": 16,
+        "comparable_credited_calls": 16,
+        "unclassifiable_credited_calls": 0,
+        "cache_credit_hits": 1,
+        "cache_credit_misses": 15,
+        "miss_rate": 0.9375,
+        "miss_rate_all_credited": 0.9375,
+        "shortfall_tokens": {
+          "p50": 503,
+          "p90": 9002,
+          "max": 11271
+        }
+      }
+    },
+    "recommendation": "remove_or_narrow_credit"
+  }
+}
