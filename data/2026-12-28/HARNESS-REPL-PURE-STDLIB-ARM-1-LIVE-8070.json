@@ -1,0 +1,170 @@
+{
+  "schema": "epyc.harness_repl_pure_stdlib_ab.v1",
+  "task_id": "HARNESS-REPL-PURE-STDLIB-ARM-1",
+  "date_utc": "2026-12-28T08:17:00+00:00",
+  "code_commit": "epyc-orchestrator@3d35a2af0",
+  "runtime_checkout": "/mnt/raid0/llm/tmp/autopilot-e23-runtime@400ff5aae",
+  "endpoints": {
+    "llm": "http://127.0.0.1:8070 (Qwen4-35B-A3B-Q4_K_M v14@3be46ad2a)",
+    "embed": "http://127.0.0.1:8099 (embeddinggemma-2)"
+  },
+  "unit_tests": "tests/test_repl_pure_stdlib_arm.py 9/9 PASS",
+  "isolated_process_per_seed_arm": true,
+  "verdict": "STOP_KEEP_DEFAULT_OFF",
+  "stop_go_gate": {
+    "pass_delta_pp_min": -1.0,
+    "tokens_per_solved_delta_pct_max": -10.0
+  },
+  "c3_nonvacuous_30pair_3seed": {
+    "arms": {
+      "c3_off": {
+        "n": 30,
+        "solved": 19,
+        "pass_rate_pct": 63.33,
+        "in_tokens": 811162,
+        "out_tokens": 29269,
+        "in_cached_tokens": 412251,
+        "total_tokens": 840431,
+        "uncached_plus_out_tokens": 428180,
+        "tokens_per_solved": 44233.2,
+        "uncached_tok_per_solved": 22535.8,
+        "turns": 352,
+        "tool_calls": 427,
+        "wall_s": 348.6,
+        "tools_prompt_chars": [
+          1301,
+          1728,
+          1804,
+          1827
+        ],
+        "per_seed": {
+          "0": {
+            "n": 10,
+            "solved": 6,
+            "pass_rate_pct": 60.0,
+            "tot_tokens": 293393,
+            "tok_per_solved": 48898.8
+          },
+          "1000": {
+            "n": 10,
+            "solved": 8,
+            "pass_rate_pct": 80.0,
+            "tot_tokens": 180714,
+            "tok_per_solved": 22589.2
+          },
+          "2000": {
+            "n": 10,
+            "solved": 5,
+            "pass_rate_pct": 50.0,
+            "tot_tokens": 366324,
+            "tok_per_solved": 73264.8
+          }
+        }
+      },
+      "c3_pure_stdlib": {
+        "n": 30,
+        "solved": 17,
+        "pass_rate_pct": 56.67,
+        "in_tokens": 557020,
+        "out_tokens": 21911,
+        "in_cached_tokens": 284732,
+        "total_tokens": 578931,
+        "uncached_plus_out_tokens": 294199,
+        "tokens_per_solved": 34054.8,
+        "uncached_tok_per_solved": 17305.8,
+        "turns": 243,
+        "tool_calls": 358,
+        "wall_s": 252.52,
+        "tools_prompt_chars": [
+          1301,
+          1728,
+          1804,
+          1827
+        ],
+        "per_seed": {
+          "0": {
+            "n": 10,
+            "solved": 6,
+            "pass_rate_pct": 60.0,
+            "tot_tokens": 197157,
+            "tok_per_solved": 32859.5
+          },
+          "1000": {
+            "n": 10,
+            "solved": 5,
+            "pass_rate_pct": 50.0,
+            "tot_tokens": 246154,
+            "tok_per_solved": 49230.8
+          },
+          "2000": {
+            "n": 10,
+            "solved": 6,
+            "pass_rate_pct": 60.0,
+            "tot_tokens": 135620,
+            "tok_per_solved": 22603.3
+          }
+        }
+      }
+    },
+    "deltas": {
+      "pass_delta_pp": -6.66,
+      "tokens_per_solved_delta_pct": -23.01,
+      "uncached_tok_per_solved_delta_pct": -23.21,
+      "total_tokens_delta_pct": -31.11,
+      "wall_s_delta_pct": -27.56,
+      "paired_flips_count": 8,
+      "paired_flips": [
+        {
+          "task_id": "N-CSV-n20-s2",
+          "c3_off": false,
+          "c3_pure_stdlib": true
+        },
+        {
+          "task_id": "N-LEDGER-n20-s1",
+          "c3_off": true,
+          "c3_pure_stdlib": false
+        },
+        {
+          "task_id": "N-LEDGER-n5-s2",
+          "c3_off": true,
+          "c3_pure_stdlib": false
+        },
+        {
+          "task_id": "S-AGG-n20-s0",
+          "c3_off": false,
+          "c3_pure_stdlib": true
+        },
+        {
+          "task_id": "S-AGG-n5-s0",
+          "c3_off": true,
+          "c3_pure_stdlib": false
+        },
+        {
+          "task_id": "S-AGG-n5-s1",
+          "c3_off": true,
+          "c3_pure_stdlib": false
+        },
+        {
+          "task_id": "S-AGG-n5-s2",
+          "c3_off": false,
+          "c3_pure_stdlib": true
+        },
+        {
+          "task_id": "S-FILT-n5-s1",
+          "c3_off": true,
+          "c3_pure_stdlib": false
+        }
+      ]
+    }
+  },
+  "legacy_v1_B_vs_pure_stdlib_diagnostic": {
+    "note": "Stock arms.py:57 paired pure_stdlib with deprecated v1 prompt B (0/30 vs 0/30 vacuous pass rate on Qwen4 --reasoning off; pure_stdlib still consumed +50.5% more total tokens 227,239 vs 150,951 and +55.0% wall time 97.2s vs 62.7s). Non-vacuous evaluation above runs working v2 C3 with ORCHESTRATOR_REPL_PURE_STDLIB_ARM=0 vs 1.",
+    "B_solved": 0,
+    "pure_stdlib_solved": 0,
+    "n": 30,
+    "B_total_tokens": 150951,
+    "pure_stdlib_total_tokens": 227239,
+    "B_wall_s": 62.7,
+    "pure_stdlib_wall_s": 97.17
+  }
+}
