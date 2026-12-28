@@ -1,0 +1,212 @@
+{
+  "schema": "epyc.m12k.live_paired_ab.v1",
+  "preflight_missing": [],
+  "custody_unchanged": false,
+  "db_rows_before": 69723,
+  "db_rows_after": 69724,
+  "result": {
+    "n_pairs": 10,
+    "n_scored": 10,
+    "n_voided": 0,
+    "void_fraction": 0.0,
+    "verdict": "OK",
+    "discordant_on_only": 0,
+    "discordant_off_only": 0,
+    "mcnemar_p": 1.0,
+    "arms": {
+      "on": {
+        "accuracy": 1.0,
+        "mean_latency_s": 4.404297,
+        "total_cost": 130.0
+      },
+      "off": {
+        "accuracy": 1.0,
+        "mean_latency_s": 2.307996,
+        "total_cost": 140.0
+      }
+    },
+    "seed": 20261228,
+    "pairs": [
+      {
+        "id": "m1",
+        "order": [
+          "on",
+          "off"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 3.492939,
+          "cost": 4.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 3.121781,
+          "cost": 4.0
+        }
+      },
+      {
+        "id": "m2",
+        "order": [
+          "off",
+          "on"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 1.983898,
+          "cost": 2.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 3.803125,
+          "cost": 2.0
+        }
+      },
+      {
+        "id": "m3",
+        "order": [
+          "off",
+          "on"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 1.940021,
+          "cost": 4.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 3.071347,
+          "cost": 4.0
+        }
+      },
+      {
+        "id": "m4",
+        "order": [
+          "on",
+          "off"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 2.441372,
+          "cost": 5.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 2.909136,
+          "cost": 50.0
+        }
+      },
+      {
+        "id": "m5",
+        "order": [
+          "on",
+          "off"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 2.034647,
+          "cost": 12.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 1.637369,
+          "cost": 12.0
+        }
+      },
+      {
+        "id": "m6",
+        "order": [
+          "off",
+          "on"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 23.678139,
+          "cost": 27.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 1.61881,
+          "cost": 4.0
+        }
+      },
+      {
+        "id": "m7",
+        "order": [
+          "off",
+          "on"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 1.85413,
+          "cost": 11.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 1.57139,
+          "cost": 3.0
+        }
+      },
+      {
+        "id": "m8",
+        "order": [
+          "on",
+          "off"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 2.190069,
+          "cost": 22.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 1.590935,
+          "cost": 22.0
+        }
+      },
+      {
+        "id": "m9",
+        "order": [
+          "on",
+          "off"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 2.565483,
+          "cost": 6.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 1.320886,
+          "cost": 2.0
+        }
+      },
+      {
+        "id": "m10",
+        "order": [
+          "off",
+          "on"
+        ],
+        "voided": false,
+        "on": {
+          "correct": true,
+          "latency_s": 1.862267,
+          "cost": 37.0
+        },
+        "off": {
+          "correct": true,
+          "latency_s": 2.435182,
+          "cost": 37.0
+        }
+      }
+    ]
+  }
+}

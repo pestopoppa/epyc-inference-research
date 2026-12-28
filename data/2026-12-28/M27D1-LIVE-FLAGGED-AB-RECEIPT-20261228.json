@@ -1,0 +1,22 @@
+{
+  "schema": "epyc.m27d1.live_flagged_ab.v1",
+  "deploy_sha": "d0134cbe7",
+  "arm_a": {
+    "label": "A_default_unfiltered",
+    "n": 6,
+    "passed": 6,
+    "accuracy": 1.0,
+    "mean_latency_s": 2.594435
+  },
+  "arm_b": {
+    "label": "B_source_label_and_filter_on",
+    "n": 6,
+    "passed": 5,
+    "accuracy": 0.833333,
+    "mean_latency_s": 3.227898
+  },
+  "delta_accuracy": -0.166667,
+  "delta_mean_latency_s": 0.633463,
+  "auto_reverted_to_baseline": true,
+  "recommendation": "KEEP_SOURCE_FILTER_OPT_IN_AND_ENABLE_SOURCE_LABEL"
+}
