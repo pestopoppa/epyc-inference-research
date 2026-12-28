@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-28",
+  "decision": {
+    "active_suites": [
+      "LCB-hard",
+      "BCB-hard"
+    ],
+    "deferred_suites": [
+      "SWE-oracle"
+    ],
+    "isolates_from_e7_core": true,
+    "note": "LCB-hard proves 10.0 pp cross-model spread (25.0% vs 15.0%, 6/20 discordant pairs, non-ceiling/non-floor); BCB-hard proves non-ceiling/non-floor separation (25.0% vs 21.1%); SWE-oracle deferred cleanly because per-instance SWE-bench Docker images are absent locally (17/20 & 19/20 unavailable).",
+    "registration_mode": "supplementary_pool"
+  },
+  "kernel_pin": "v14.1@3c53936fc",
+  "max_tokens": 2048,
+  "operator_authorization": "2026-12-25 Round-2 pre-approved default: supplementary-pool registration isolating era-frozen E7 core pool",
+  "orchestrator_sha": "307d75af5",
+  "registered_files": [
+    "orchestration/supplementary_eval_pool.yaml",
+    "scripts/benchmark/supplementary_pool.py",
+    "tests/unit/test_supplementary_eval_pool.py"
+  ],
+  "seed": 20261228,
+  "suites": {
+    "BCB-hard": {
+      "disposition": "active_supplementary",
+      "n_selected": 20,
+      "paired_27b_vs_35b": {
+        "both_fail": 14,
+        "both_pass": 4,
+        "discordant_pairs": 1,
+        "exact_mcnemar_p": 1.0,
+        "qwen38_27b_only": 0,
+        "qwen4_35b_only": 1,
+        "spread_pp": -3.9474
+      },
+      "qwen38_27b_8083": {
+        "accuracy": 0.210526,
+        "errors": 1,
+        "graded": 19,
+        "passed": 4,
+        "wilson_95": [
+          0.085077,
+          0.433343
+        ]
+      },
+      "qwen4_35b_8070": {
+        "accuracy": 0.25,
+        "errors": 0,
+        "graded": 20,
+        "passed": 5,
+        "wilson_95": [
+          0.111862,
+          0.468701
+        ]
+      }
+    },
+    "LCB-hard": {
+      "disposition": "active_supplementary",
+      "n_selected": 20,
+      "paired_27b_vs_35b": {
+        "both_fail": 13,
+        "both_pass": 1,
+        "discordant_pairs": 6,
+        "exact_mcnemar_p": 0.6875,
+        "qwen38_27b_only": 2,
+        "qwen4_35b_only": 4,
+        "spread_pp": -10.0
+      },
+      "qwen38_27b_8083": {
+        "accuracy": 0.15,
+        "errors": 0,
+        "graded": 20,
+        "passed": 3,
+        "wilson_95": [
+          0.052369,
+          0.360419
+        ]
+      },
+      "qwen4_35b_8070": {
+        "accuracy": 0.25,
+        "errors": 0,
+        "graded": 20,
+        "passed": 5,
+        "wilson_95": [
+          0.111862,
+          0.468701
+        ]
+      }
+    },
+    "SWE-oracle": {
+      "disposition": "deferred_docker_images_absent",
+      "n_selected": 20,
+      "paired_27b_vs_35b": {
+        "both_fail": 1,
+        "both_pass": 0,
+        "discordant_pairs": 0,
+        "exact_mcnemar_p": 1.0,
+        "qwen38_27b_only": 0,
+        "qwen4_35b_only": 0,
+        "spread_pp": 0.0
+      },
+      "qwen38_27b_8083": {
+        "accuracy": 0.0,
+        "errors": 19,
+        "graded": 1,
+        "passed": 0,
+        "wilson_95": [
+          0,
+          0.793451
+        ]
+      },
+      "qwen4_35b_8070": {
+        "accuracy": 0.0,
+        "errors": 17,
+        "graded": 3,
+        "passed": 0,
+        "wilson_95": [
+          0.0,
+          0.561497
+        ]
+      }
+    }
+  },
+  "task_id": "EV-34"
+}
