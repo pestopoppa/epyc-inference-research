@@ -1,0 +1,704 @@
+{
+  "schema": "epyc.s1.blitz_w1_33box_audit.v1",
+  "date_utc": "2026-12-28T07:41:54+00:00",
+  "zero_gpu_and_zero_live_http_enforced": true,
+  "summary_counts": {
+    "total": 33,
+    "close_now_verified": 1,
+    "wave2_live_inference": 10,
+    "blocked_or_code_missing": 22
+  },
+  "routing_program": [
+    {
+      "id": "URE-1",
+      "line_start": 89,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "URE-1",
+      "evidence_summary": "Code landed (uncertainty_escalation_signal, ure_uncertainty_shadow_log; default off). Missing: live shadow-mode latency/abstention-precision on current stack, URE-3 routing-feature ablation, and operator decision on numeric ECE bar (2026-11-09 audit: option a relative vs b absolute). Offline numbers cited were on episodic.db, not shadow traffic.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "operator ruling on ECE bar + flag flip ure_uncertainty_shadow_log at relaunch + shadow traffic; routing_classifier OFF makes classifier inputs inert",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-33",
+      "line_start": 109,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-33",
+      "evidence_summary": "cache_affinity.py landed at weight 0 (local HEAD has it). Done-when needs KVU slot-retention measurements + cold re-prefill tokens per conversation before/after; era change is human-only (instrument_eras.yaml).",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "8000/8070 stack (real conv. traffic)",
+      "exact_command": "no existing script; build multi-turn A/B over kv_slot_retention_policy.yaml slots; sidecar-only until written",
+      "est_mins": 60,
+      "missing_gate": "KVU slot-retention measurement absent; operator era ruling for nonzero weight",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-34",
+      "line_start": 113,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "TD-34",
+      "evidence_summary": "reasoning_action.py exists (+test_td34_reasoning_action_edges on origin/main). Learned policy blocked on RTG-RETRAIN-1 (audit recommends action space after retrain) and live multi-level effort certification.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "RTG-RETRAIN-1 not done; live effort certification",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "P5.2",
+      "line_start": 313,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "P5.2",
+      "evidence_summary": "Harness+acceptance gate exist; label-proxy run FAILED gate (pass-rate 9.0%>5%, speedup 1.94x<5x). Needs observed-outcome IRT scores on 4-model v11 lineup baselines + EG2@256 embeddings + REPL-EMB-R1 projector (2026-11-09 EG2 boundary: old baselines are retired models). tools/onboard_specialist.py does not exist (conditional on pass).",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "v11 baselines + REPL-EMB-R1 projector + embedder fleet",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TR-4.1",
+      "line_start": 342,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "TR-4.1",
+      "evidence_summary": "role_model_composition.py landed, flag default OFF, tests pass per record. Prereqs: RTG-RETRAIN-1, operator regret ruling (tautological metric; option a may supersede), live TR-5.3 A/B.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "RTG-RETRAIN-1 + regret ruling + TR-5.3",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-29.M0a",
+      "line_start": 462,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-29.M0a",
+      "evidence_summary": "Plumbing + batch/stream fixture tests landed (cc4ed3b9 in HEAD). Sole remaining clause: fresh sidecar receipt with non-null prompt_n_total/cache_n_total on all three arms -> needs live llama-server.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "private champion sidecar (not production port)",
+      "exact_command": "HIP_VISIBLE_DEVICES=-1 python scripts/bench/td29_m4_paired_cache.py --server-url http://127.0.0.1:<private-sidecar-port> --output <receipt.json> --role frontdoor --mode native  # private 1-slot champion sidecar, NOT :8000; needs mi210-window grant",
+      "est_mins": 25,
+      "missing_gate": "mi210-window grant; private sidecar",
+      "proposed_close_note": "Keep open until receipt."
+    },
+    {
+      "id": "TD-29.M2",
+      "line_start": 475,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-29.M2",
+      "evidence_summary": "typed_decisions_validate_first shadow exists. Done-when: receipt-measured free-form failure rate per role with CI + outcome-labelled accept policy -> needs TD-29 shadow receipts from live traffic.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "private sidecar / frontdoor shadow receipts",
+      "exact_command": "HIP_VISIBLE_DEVICES=-1 python scripts/bench/td29_m4_paired_cache.py --server-url http://127.0.0.1:<private-sidecar-port> --output <receipt.json> --role frontdoor --mode native  # private 1-slot champion sidecar, NOT :8000; needs mi210-window grant (then aggregate per role w/ CI)",
+      "est_mins": 40,
+      "missing_gate": "live receipts + outcome labels",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-29.M3",
+      "line_start": 497,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-29.M3",
+      "evidence_summary": "EXACTNESS_CRITICAL gate landed (b116ef80). Sole remaining: MI210 before/after tokens-per-pass on TD-4 case set (GATE mi210-window, operator Q3).",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "MI210 private sidecar",
+      "exact_command": "HIP_VISIBLE_DEVICES=-1 python scripts/bench/td29_m4_paired_cache.py --server-url http://127.0.0.1:<private-sidecar-port> --output <receipt.json> --role frontdoor --mode native  # private 1-slot champion sidecar, NOT :8000; needs mi210-window grant run json-mode arm before/after exactness_critical_only",
+      "est_mins": 30,
+      "missing_gate": "mi210-window grant",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-19",
+      "line_start": 581,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-19",
+      "evidence_summary": "POST /v1/systemone shim in origin/main (src/api/routes/systemone.py, test_td19_systemone_shim.py) but NOT in local checkout HEAD (455 commits behind origin/main). Needs kev.benchmark --remote on transfer-v4 dev (764) + scienthoon-v1 vs committed reports; Kev repo not found on disk.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "orchestrator shim on private sidecar (mi210-window)",
+      "exact_command": "python -m kev.benchmark --remote <shim-url>  # UNVERIFIED: kev repo/pins absent on disk",
+      "est_mins": 90,
+      "missing_gate": "mi210-window; kev repo pin; sync local HEAD",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "TD-31",
+      "line_start": 659,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "TD-31",
+      "evidence_summary": "prefill_metrics.py + ordering test landed. Done-when: sidecar receipt cache_n>0 and prefix_reuse_rate per question kind; also pin_slot on other Jev lanes not done; depends on M0a.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "private sidecar",
+      "exact_command": "HIP_VISIBLE_DEVICES=-1 python scripts/bench/td29_m4_paired_cache.py --server-url http://127.0.0.1:<private-sidecar-port> --output <receipt.json> --role frontdoor --mode native  # private 1-slot champion sidecar, NOT :8000; needs mi210-window grant",
+      "est_mins": 25,
+      "missing_gate": "M0a receipt; mi210-window",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "RI-24",
+      "line_start": 719,
+      "verdict": "CLOSE_NOW_VERIFIED",
+      "fold_tag": "FOLD: wired",
+      "evidence_summary": "Satisfies 2026-11-09 audit & 2026-12-08 RI-24 gate: request-scoped RequestEmbeddingCache dedup across route+mode (6bf21569) is unconditionally active in live :8000 runtime (400ff5aae), mode stage p50 is 19.63 ms (p95 29.33 ms, n=677) on v14 relaunch (19.49 ms across n=49,107 E23 calls), review_gate is absent/null per RI-18c, and new relaunched v14 route baseline is 799.95 ms p50 / 1718.41 ms p95 (n=806 live /chat requests, reflecting live KnowLine-4B DM-LoRA :8198 + elephant-1 :8197).",
+      "receipts_created": [
+        "data/2026-12-28/RI-24-LIVE-RELAUNCH-RI16-RECEIPT.json"
+      ],
+      "existing_refs": [],
+      "target_port": "8000 (live /chat), post-relaunch",
+      "exact_command": "python3 scripts/analysis/routing_stage_latency.py --log-dir /mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/progress --since 2026-12-27T00:00 --path chat --json",
+      "est_mins": 30,
+      "missing_gate": null,
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "RI-20",
+      "line_start": 729,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "RI-20",
+      "evidence_summary": "Opt-in graph seam on origin/main (895145f0, test_ri20_graph_routing_intelligence.py), not in local HEAD. Done-when needs paired A/B inference then wire-or-remove decision.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": "8000 paired A/B (ORCHESTRATOR_GRAPH_ROUTING_INTELLIGENCE=0/1)",
+      "exact_command": "no A/B script found; must be written",
+      "est_mins": 60,
+      "missing_gate": "A/B harness + inference window",
+      "proposed_close_note": "Keep open."
+    },
+    {
+      "id": "RI-15",
+      "line_start": 735,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "RI-15",
+      "evidence_summary": "Conditional on factual_risk shadow->enforce assessment; comparator landed (aaa4f324, origin/main only). Needs same-row live assessment and re-derived calibration sets (2026-06-19 sets predate lineup). Not triggered.",
+      "receipts_created": [],
+      "existing_refs": [],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "no shadow->enforce assessment scheduled; EV-CONF-2 capture reuse",
+      "proposed_close_note": "Keep open (conditional)."
+    }
+  ],
+  "harness_program": [
+    {
+      "id": "HS-TD-1",
+      "line_start": 90,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@d08811e4",
+      "evidence_summary": "The default-off route emits telemetry. Its live call sites supply neither a classifier client nor typed-decision primitives, and no production caller registers a client. The default path is heuristic and observe_harness_posture derives posture from request settings. The OpenCode join emits tool-permission decisions, rather than observed turn-wide decisions.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:90",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/typed_decisions/predispatch_classifier.py",
+        "/mnt/raid0/llm/views/epyc-root-main/scripts/harness/HS-TD1-SHADOW.md",
+        "/mnt/raid0/llm/views/epyc-root-main/scripts/harness/hs_td1_shadow.py",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/briefs/HS-TD-1.md",
+        "/mnt/raid0/llm/epyc-inference-research@HEAD:data/c26-campaign-20261130/HS-OD-9-TD-1.json"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Native turn-wide policy instrumentation and a wired typed classifier are required. The shadow CLI needs at least 30 genuine joined turns in one real OpenCode window, followed by agreement/confidence and a dated disposition.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "HS-4-P6",
+      "line_start": 216,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@56bf2958e+f164c0a4a",
+      "evidence_summary": "The shared MCP exports and two-tool profile seat are in the requested HEADs. The seat receipt verifies offline migration. The newer P0.4 runner already supports prospective arm/trial/catalog bindings and SC86 projection.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:216",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/mcp_server.py",
+        "/mnt/raid0/llm/epyc-inference-research@HEAD:scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py",
+        "/mnt/raid0/llm/epyc-inference-research@HEAD:data/c26-campaign-20261130/HS4-P6-MCP-SHARED-EXPLORATION.json",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/hs4-p6-prospective-catalog-capture-20261119.md",
+        "/mnt/raid0/llm/views/epyc-root-main/scripts/harness/hs4_p04_acceptance.py",
+        "/mnt/raid0/llm/views/epyc-root-main/scripts/harness/hs4_p6_catalog_gate.py"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "No runnable matched baseline/candidate launch pins, captured catalogs and frozen comparison manifest were found. Prepare those inputs, run two trials per arm with original SC86 evidence, and pass comparator regression and token-ratio gates.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "UFH14-B-7",
+      "line_start": 250,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "source-compared",
+      "evidence_summary": "The 8192-character output cap matches. Local HEAD has a 768-token helper fallback, recursion depth 5, a 600-second registry REPL session timeout, root tool access and FINAL/FinalSignal termination. This source comparison provides no arm measurements.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/UFH14-B-7.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:250",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/graph/budgets.py",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/config/__init__.py",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/repl_environment/types.py",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/briefs/UFH14-B-7.md"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Operator A2 calls for the paired EvalTower depth=1/timeout=120s ablation. The pinned runner/arm packet and workload for the token sweep plus paired timings, quality deltas, CIs and verdict were not found.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "WORKER-TASK-BRIEF",
+      "line_start": 269,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "scaffold@b58051d61",
+      "evidence_summary": "Mock pytest at API checkout HEAD 400ff5aae: tests/unit/test_worker_task_brief.py, 54 passed. Exact five-file run: /mnt/raid0/llm/tmp/s1_blitz_w1/targeted-pytest.log. Production caller search finds helper definitions and package exports, with no worker dispatch invoking the attach or acceptance helper. The runtime flag file sets the flag true. Root's same-eight-task r6c/r7d readout records 0/8 verified in each arm and FIX-HARNESS.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/WORKER-TASK-BRIEF.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:269",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/proactive_delegation/worker_task_brief.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/runtime_flags.json",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/task-brief-layer.md",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/taskflow-stage1-canary-findings.md",
+        "/mnt/raid0/llm/epyc-inference-research@HEAD:data/c26-campaign-20261130/WORKER-TASK-BRIEF-PREP.json"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Wire typed briefs and acceptance checks into real worker dispatch. The existing r6c/r7d diagnostic lacks the field-selection evidence and paired CIs required by the gate. The production delegation A/B and dated disposition are outstanding.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "WP-15",
+      "line_start": 307,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "scorer@aaa4f3241",
+      "evidence_summary": "Root replay builder and the scorer are present. Arms c/d/e are on local origin/main and in the API checkout. The current topology explicitly omits the half instances. All retained checkout/runtime dispatch and serving shards inspected yielded zero eligible fleet joins.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/telemetry-custody.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:307",
+        "/mnt/raid0/llm/views/epyc-root-main/scripts/analysis/wp15_replay.py",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/wp-15-results-20261023.md",
+        "/mnt/raid0/llm/epyc-orchestrator@aaa4f3241:scripts/analysis/wp15_kv_instance_replay.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/stack_topology.yaml"
+      ],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Restore the specified full/half/half fleet (:8070/:8080/:8180) or obtain an approved changed workload. WP-15.3 needs fit and later holdout windows with successful joined fleet calls, returning sessions and multiple load regimes. The arms and window-variation rule cannot be judged from current logs.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "HIL-16b",
+      "line_start": 457,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@559137262+a16750a86",
+      "evidence_summary": "Replay binding and CLI are present. The retained root preparation note proves a later-pilot k=3 prefix only. The prior continuation attempt failed server identity and filed no four-arm result.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:457",
+        "/mnt/raid0/llm/epyc-orchestrator@a16750a86:scripts/trace/replay_flip_run.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/trace/replay_flip_run.py",
+        "/mnt/raid0/llm/views/epyc-root-main/progress/2026-10/2026-10-27-codex-refactor-01a16fc3-hil16b.md",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/backlog-refactor-2026-11/t3-evidence/cap02-hil-rescan-20261102.json"
+      ],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Owner must settle temperature/n, and make available an original failed HIL-16a recording with CAS, k, real HIL-12/13 hint and pinned scorer/model factories. The cited scratch corpus/launcher is absent. A guarded four-arm report and original-prefix receipt are outstanding.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "REPL-EMB-2.8a",
+      "line_start": 588,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@ccb2bf191",
+      "evidence_summary": "Mock pytest at API checkout HEAD 400ff5aae: tests/unit/test_repl_trace_capture.py, 20 passed. Exact five-file run: /mnt/raid0/llm/tmp/s1_blitz_w1/targeted-pytest.log. API checkout includes the hash/span tap, retrieval write-side and real_trace importer. The inspected API launch environment lacks EPYC_REPL_TRACE_CAPTURE and neither inspected log tree supplied a session trace.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/REPL-EMB-2.8a.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:588",
+        "/mnt/raid0/llm/epyc-orchestrator@249ff242a:src/repl_environment/trace_capture.py",
+        "/mnt/raid0/llm/epyc-orchestrator@ccb2bf191:src/repl_environment/trace_capture.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/benchmark/repl_emb_eval.py"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "The API owner must enable capture at an authorized reload boundary and approve retention of the exact corresponding query/corpus originals. One genuine session must produce PII-gated records accepted by the real_trace loader.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "REPL-EMB-3.1",
+      "line_start": 630,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@b0ddbd15c",
+      "evidence_summary": "Mock pytest at API checkout HEAD 400ff5aae: tests/unit/test_spill_extract.py, 11 passed. Exact five-file run: /mnt/raid0/llm/tmp/s1_blitz_w1/targeted-pytest.log. The runtime checkout includes the TOC-SP-3 shape/quote merge behind spill_extractive_summary. The local HEAD has the earlier extractive implementation.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/REPL-EMB-3.1.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:630",
+        "/mnt/raid0/llm/epyc-orchestrator@f2c0cd5b9:src/repl_environment/environment.py",
+        "/mnt/raid0/llm/epyc-orchestrator@b0ddbd15c:src/repl_environment/spill_extract.py",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/briefs/REPL-EMB-3.1.md"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "No runnable paired spill corpus/runner was found that exercises the worker summary and extractive summary with matched tasks and counts latency, accuracy and re-fetches. The handoff's acceptance A/B and linked CI/file:line evidence are outstanding.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "REPL-EMB-4.1",
+      "line_start": 639,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@b384cdbb+364da56e5",
+      "evidence_summary": "Local HEAD contains opt-in context.search. Hybrid document search is in the API checkout and local upstream ref. E3b still lists an owner-side brief and a same-model comparison across direct, folding and REPL reference arms, including the zero-sub-LLM arm.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:639",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/repl_environment/context_search.py",
+        "/mnt/raid0/llm/epyc-orchestrator@364da56e5:src/repl_document.py",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/benchmark-suites.md:651"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "E3b needs its grounded brief and matched corpus/runner/scorer. No filed E3b result was located. Keep the 2.2 retrieval kill rule in force for any default change.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "UFH14-B1",
+      "line_start": 687,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "helpers@f993d403b",
+      "evidence_summary": "The EIR local origin/main receipt documents passing opt-in D1\u2013D5 helper tests. Caller inspection confirms the helpers do not constitute an integrated planner/seat launch. API checkout contains the compaction overflow fix.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:687",
+        "/mnt/raid0/llm/epyc-inference-research@origin/main:data/s2-dec19-ufh14-b1-20261219/UFH14-B1-ACTORS-RECEIPT.json",
+        "/mnt/raid0/llm/epyc-inference-research@origin/main:scripts/kernel_rnd/autokernel/loop/actors.py",
+        "/mnt/raid0/llm/epyc-inference-research@origin/main:scripts/kernel_rnd/autokernel/loop/actor_serving.py",
+        "/mnt/raid0/llm/epyc-orchestrator@ccb2bf191:src/graph"
+      ],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Hook the remaining helpers into planner/seated launch and active local OpenCode/Codex provider configs, complete the HS-4 agent-loop scope, and file the dated integrated measured readout.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "UFH14-B4",
+      "line_start": 694,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "partial@ccb2bf191",
+      "evidence_summary": "Live argv shows :8070 32768 MiB/32 checkpoints, :8083 65536 MiB/32 checkpoints and --no-cache-idle-slots, and :8074 16384 MiB/8 checkpoints. The report computed 2.46% missed prefill and full fingerprint coverage across 285 successful timed :8083 calls after the observed process start. Those calls span two orchestrator revisions. B4j is already closed and the topology still lacks prefix_cache_selection entries.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/UFH14-B4.json",
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/telemetry-custody.json",
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/b4-running-pid-window.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:694",
+        "/mnt/raid0/llm/epyc-orchestrator@HEAD:src/registry/prefix_cache_policy.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/src/registry/registry_compiler.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/stack_topology.yaml",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/design/ufh14-b4-prefix-cache-policy-20261003.md",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:883",
+        "/mnt/raid0/llm/epyc-inference-research@origin/main:data/s2-dec19-pack2-20261219/UFH14-B4-CACHE-POLICY-AUDIT.json"
+      ],
+      "target_port": 8083,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "PFX-SEL-1 per-server topology selection and compiler adoption remain unverified. File and link a qualified B4a/B4k baseline and matching package/CI result with file:line and commit, including explicit treatment of the two source revisions. The :8083 observation alone does not close the parent policy.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "UFH14-A4a",
+      "line_start": 836,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "matcher@33355be38",
+      "evidence_summary": "The maintained split-part matcher and 63-case suite exist on EIR local origin/main. The preserved real-wire offline controls demonstrate matcher behavior. The earlier treatment never exercised restoration live, so no paired cache_n/prompt_n/prompt_s result exists.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:836",
+        "/mnt/raid0/llm/epyc-inference-research@33355be38:scripts/harness/ds41_c95/proxy3.py",
+        "/mnt/raid0/llm/epyc-inference-research@origin/main:tests/test_ds41_c95_proxy3_a4a.py",
+        "/mnt/raid0/llm/views/epyc-root-main/docs/reports/ufh14-a4a-split-task-20261104/README.md",
+        "/mnt/raid0/llm/epyc-inference-research/scripts/harness/ds41_c95/README.md"
+      ],
+      "target_port": 8083,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "The prior paired campaign scratch and native wire/launcher are absent at the cited paths. The maintained run3 entry point needs the pinned C95 harness_snapshot/aklib and a provisioned BASE. Reconstitute those approved inputs and launcher for the current model before the live paired cache-reuse rerun.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "UFH14-B1g",
+      "line_start": 871,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@638559683",
+      "evidence_summary": "The forced-answer path and 0.65 default are present. The runtime source includes a wave preset with the flag enabled, separate from the feature spec's default-off value. The brief's named feature_validation registry has no repl_answer_force profile. No matching suite rescue readout or B1g disposition was found.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:871",
+        "/mnt/raid0/llm/epyc-orchestrator@638559683:src/graph/helpers.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/src/feature_waves.py:88",
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/briefs/UFH14-B1g.md",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/benchmark/feature_validation_profiles.py"
+      ],
+      "target_port": 8000,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Supply a qualified flag-paired EvalTower launcher/profile with suite-level rescue telemetry, at least 30 tasks per suite per arm or the predeclared early rule, and a dated enable/keep-off disposition.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "HARNESS-REPL-PURE-STDLIB-ARM-1",
+      "line_start": 1050,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "wired@3d35a2af0",
+      "evidence_summary": "Mock pytest at API checkout HEAD 400ff5aae: tests/test_repl_pure_stdlib_arm.py, 9 passed. Exact five-file run: /mnt/raid0/llm/tmp/s1_blitz_w1/targeted-pytest.log. Dry-run enumerated 66 paired seeded coding instances across 3 seeds (22 scenario/size templates per seed). A separate control found the stock mixed-arm invocation can reuse baseline's cached feature value. The proposed command isolates each arm in a separate process and sets the flag before import.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/HARNESS-REPL-PURE-STDLIB-ARM-1.json",
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/pure-stdlib-wiring-control.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:1050",
+        "/mnt/raid0/llm/epyc-orchestrator@3d35a2af0:scripts/benchmark/codemode_ab/arms.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/benchmark/codemode_ab/run_probe.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/benchmark/codemode_ab/tasks.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/src/repl_environment/context.py:1416"
+      ],
+      "target_port": 8070,
+      "exact_command": "cd '/mnt/raid0/llm/tmp/autopilot-e23-runtime' && for seed in 0 1 2; do if [ \"$seed\" = 1 ]; then arms='pure_stdlib B'; else arms='B pure_stdlib'; fi; for stage in 1 2 3; do for arm in $arms; do flag=0; if [ \"$arm\" = pure_stdlib ]; then flag=1; fi; ORCHESTRATOR_REPL_PURE_STDLIB_ARM=\"$flag\" PYTHONDONTWRITEBYTECODE=1 HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=\"\" nice -n 19 taskset -c 44-45 '/mnt/raid0/llm/epyc-orchestrator/.venv/bin/python' -B -m scripts.benchmark.codemode_ab.run_probe --model-id Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf --url http://127.0.0.1:8070 --embed-url http://127.0.0.1:8099 --embed-id embeddinggemma-2 --seeds \"$seed\" --arms \"$arm\" --stages \"$stage\" --out '/mnt/raid0/llm/tmp/s1_blitz_w1/wave2-pure/'\"$seed-$stage-$arm\" --work '/mnt/raid0/llm/tmp/s1_blitz_w1/wave2-pure/work/'\"$seed-$stage-$arm\" || exit $?; done; done; done",
+      "est_mins": 120,
+      "missing_gate": "Run the paired task window, verify the arm telemetry and report completed pairs, pass delta and aggregate input+output tokens per solved task. File the verdict against -1 pp and >=10% savings. :8099 is the runner's required auxiliary embedding endpoint. Estimate is a planning allowance, not a timed run.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "HARNESS-EXPLICIT-GIVEUP-TOOL-1",
+      "line_start": 1056,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "wired@0f8af6e0b",
+      "evidence_summary": "Mock pytest at API checkout HEAD 400ff5aae: tests/test_harness_giveup_tool.py, 7 passed. Exact five-file run: /mnt/raid0/llm/tmp/s1_blitz_w1/targeted-pytest.log. Flag, artifact, REPL binding and architect_critic route are in the API checkout. The codemode runner has no give-up arm and its local probe REPL is constructed without production escalation wiring.",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/HARNESS-EXPLICIT-GIVEUP-TOOL-1.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/views/epyc-root-main/handoffs/active/harness-program.md:1056",
+        "/mnt/raid0/llm/epyc-orchestrator@0f8af6e0b:src/repl_environment/give_up_tool.py",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/src/repl_environment/routing.py:391",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/scripts/benchmark/codemode_ab/arms.py"
+      ],
+      "target_port": 8070,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "A commissioned paired runner must measure the real :8070 worker with :8083 critic escalation, recording exhaustion and wasted tokens across at least 30 paired tasks. The toy probe cannot test that end-to-end route. File the verdict against the -1 pp guard.",
+      "proposed_close_note": null
+    }
+  ],
+  "speech_and_multimodal": [
+    {
+      "id": "CS-34",
+      "line_start": 155,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "operator-ratification",
+      "evidence_summary": "Orchestrator voice.py/contracts.py is the client-side event contract only. The box needs a native audio-in/event-out server (inject/cancel/health) built into llama.cpp, the agent-file overlay, a kernel-promotion ratification package, and extended verify_speech_kernels.sh/verify_llama_cpp.sh. No such server is in the listed repos; upstream audio streaming 2851b3bcb is groundwork only. Live :9000/:9002 are whisper-server and qwen tts-server, not this surface.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/epyc-orchestrator/src/api/routes/voice.py",
+        "/mnt/raid0/llm/epyc-orchestrator/src/voice/contracts.py"
+      ],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Server port code missing + operator-owned kernel-promotion ratification.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "CS-38",
+      "line_start": 172,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "live-cascade-ttfa",
+      "evidence_summary": "Cascade streaming code landed (voice.py:425 answer.delta, http_clients.py:371 stream_pcm; CS-14 receipt says gpu_or_cpu_inference_executed=false). 71 offline unit tests pass. Not met: no live measurement of answer.delta->chunked TTS first-audio on :9002, and the Omni 'Talker fed from answer.delta' half needs the CS-34 server (missing).",
+      "receipts_created": [
+        "/mnt/raid0/llm/tmp/s1_blitz_w1/receipts/CS-38-offline-pytest.json"
+      ],
+      "existing_refs": [
+        "/mnt/raid0/llm/epyc-orchestrator/src/api/routes/voice.py",
+        "/mnt/raid0/llm/epyc-orchestrator/src/voice/http_clients.py",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/CS-14-TOKEN-STREAMING.json"
+      ],
+      "target_port": "9002 (+9000 for full turn; orchestrator voice route)",
+      "exact_command": "No verified script on disk for streamed-answer TTFA. Closest: python3 -I /mnt/raid0/llm/epyc-inference-research/scripts/voice/probe_latency.py (check --help first). Needs a new thin driver over VoiceController+CascadeBackend.",
+      "est_mins": 30,
+      "missing_gate": "Inference-owning session window on :9000/:9002; Omni half blocked on CS-34.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "CS-47",
+      "line_start": 195,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "needs-human-stratum",
+      "evidence_summary": "Accuracy legs, adaptive rescoring and loaded-host timing are filed (EIR 1653b17a6/0d495b8fc; root 3883d2e4f: no arm advanced). Acceptance still unmet: VAP arms not run (checkpoint/code download failed), Unmute/Badcat arms not run, human-recorded confirmation stratum empty (n=0) so no arm can advance, quiet-host CPU latency (>=30 repeats at pinned cores) not done, run-plan commit-before-run deviation recorded, VB-SPEECH-CONV-1 write side absent.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/epyc-inference-research/artifacts/cs47_turn_end_bakeoff_20261020/results.json",
+        "/mnt/raid0/llm/epyc-inference-research/artifacts/cs47_turn_end_bakeoff_20261020/tables.md",
+        "/mnt/raid0/llm/epyc-inference-research/artifacts/cs47_turn_end_bakeoff_20261020/scripts/latency.sh"
+      ],
+      "target_port": null,
+      "exact_command": "Latency leg only (future, 48-95 exclusive): /mnt/raid0/llm/epyc-inference-research/artifacts/cs47_turn_end_bakeoff_20261020/scripts/latency.sh --deadline <ISO-UTC>",
+      "est_mins": 60,
+      "missing_gate": "Operator-recorded CS-4 human stratum, VAP code+oto.ckpt, quiet exclusive host window.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "CS-49",
+      "line_start": 214,
+      "verdict": "WAVE2_LIVE_INFERENCE",
+      "fold_tag": "live-cascade-ablation",
+      "evidence_summary": "Harness (CS-48) exists with offline fixture scoring and conformance tests; FDB v1.5 data is on disk but not scored. Policy ablation needs the live cascade (:9000/:9002) in an owner window, CS-45 manifest, per-policy sweeps and confirmation, and LocalVQE AEC. None of this has run.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/epyc-inference-research/scripts/voice/barge_in/README.md",
+        "/mnt/raid0/llm/epyc-inference-research/scripts/voice/barge_in/bi_cli.py",
+        "/mnt/raid0/llm/epyc-inference-research/artifacts/cs48_barge_in_conformance_20261020/score_interruption-01.json",
+        "/mnt/raid0/llm/epyc-orchestrator/src/voice/barge_in.py",
+        "/mnt/raid0/llm/data/fdb-v1.5-20261020"
+      ],
+      "target_port": "9000 and 9002",
+      "exact_command": "cd /mnt/raid0/llm/epyc-inference-research && python3 -I scripts/voice/barge_in/bi_cli.py score <run_dir> --asr whisper-cpp (offline FDB smoke: scenarios_from_fdb15, no live run). The live-ablation driver is not on disk.",
+      "est_mins": 120,
+      "missing_gate": "Inference-owner window plus live ablation driver; LocalVQE binary unverified.",
+      "proposed_close_note": null
+    },
+    {
+      "id": "SP2-FOLLOW-1",
+      "line_start": 388,
+      "verdict": "BLOCKED_OR_CODE_MISSING",
+      "fold_tag": "promotion-gated",
+      "evidence_summary": "Items (1)-(3) measured and PASS: CS-50/51 whisper 0e3be1cc, CS-52 be4b3a117, e1b4fee50 receipts. Item (4) KVU-11c is a promotion-time annotation. The handoff says the box stays open strictly for the production-speech-v2 kernel promotion and launch-manifest cutover. That is an operator decision, and the work is on experimental branches only. Live :9002 already runs a speech-v2 build with --threads 8, but that does not ratify promotion.",
+      "receipts_created": [],
+      "existing_refs": [
+        "/mnt/raid0/llm/epyc-inference-research/data/wave38-20261208/SP2-FOLLOW-1-CS50-CS51-CPU-AB-20261208.json",
+        "/mnt/raid0/llm/whisper.cpp (experimental/s2-sp2-follow1-cs50-cs51-20261208)"
+      ],
+      "target_port": null,
+      "exact_command": null,
+      "est_mins": null,
+      "missing_gate": "Operator ratification of production-speech-v2 promotion and manifest cutover; KVU-11c annotation by owner session.",
+      "proposed_close_note": null
+    }
+  ],
+  "auxiliary_offline_receipts": {
+    "ufh14_b4_live_8083_telemetry": {
+      "directions": {
+        "cold_large_share": "lower_better",
+        "hit_tok": "higher_better",
+        "missed_prefill_share": "lower_better",
+        "prefill_s": "lower_better"
+      },
+      "log": [
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.6",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.5",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.4",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.3",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.2",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl.1",
+        "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/serving_calls/serving_calls.jsonl"
+      ],
+      "ports": {
+        "8083": {
+          "calls": 297,
+          "cold_large": 11,
+          "cold_large_s": 786.384,
+          "cold_large_share": 0.355,
+          "concurrent_dupes": 8,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.3984,
+          "missed_prefill_s": 109.916,
+          "missed_prefill_share": 0.0496,
+          "missed_reuse": 25,
+          "missed_tokens": 25784,
+          "prefill_s": 2215.232,
+          "prompt_tokens": 883291
+        }
+      },
+      "roles": {
+        "8083:architect_critic": {
+          "calls": 85,
+          "cold_large": 0,
+          "cold_large_s": 0.0,
+          "cold_large_share": 0.0,
+          "concurrent_dupes": 3,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.4629,
+          "missed_prefill_s": 32.921,
+          "missed_prefill_share": 0.1119,
+          "missed_reuse": 5,
+          "missed_tokens": 2951,
+          "prefill_s": 294.165,
+          "prompt_tokens": 84421
+        },
+        "8083:coder_escalation": {
+          "calls": 212,
+          "cold_large": 11,
+          "cold_large_s": 786.384,
+          "cold_large_share": 0.4093,
+          "concurrent_dupes": 5,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.3915,
+          "missed_prefill_s": 76.995,
+          "missed_prefill_share": 0.0401,
+          "missed_reuse": 20,
+          "missed_tokens": 22833,
+          "prefill_s": 1921.066,
+          "prompt_tokens": 798870
+        }
+      },
+      "schema": "epyc.orchestrator.prefix_cache_report.v1",
+      "window_min": 60.0
+    },
+    "harness_pure_stdlib_wiring_control": {
+      "baseline": false,
+      "pure_after_baseline_without_reset": false,
+      "pure_with_fresh_feature_cache": true,
+      "world_catalog_size": 124,
+      "hidden_names_in_world": [
+        "list_dir",
+        "read_file",
+        "run_shell",
+        "write_file"
+      ]
+    },
+    "cs38_offline_pytest": {
+      "id": "CS-38",
+      "kind": "partial_offline_evidence_not_close",
+      "pytest": "71 passed (test_voice_route_contract, test_voice_http_clients, test_voice_controller_contract, test_cs23_barge_in_cancellation)",
+      "orch_head": "ab2f9aa3d",
+      "pinned": "taskset 46-47 nice19 HIP=-1",
+      "gpu_or_http": false
+    }
+  }
+}

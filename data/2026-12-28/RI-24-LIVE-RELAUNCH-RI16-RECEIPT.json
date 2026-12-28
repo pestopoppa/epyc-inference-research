@@ -1,0 +1,274 @@
+{
+  "schema": "epyc.ri24.live_ri16_remeasure.v1",
+  "task_id": "RI-24",
+  "date_utc": "2026-12-28T07:41:54+00:00",
+  "verdict": "CLOSED_WIRED_AND_REMEASURED",
+  "fold_tag": "FOLD: wired",
+  "dedup_commit": "epyc-orchestrator@6bf215696de601305da41d08126df3cc9a2a578f",
+  "live_api_runtime": {
+    "pid": 1727301,
+    "cwd": "/mnt/raid0/llm/tmp/autopilot-e23-runtime",
+    "head_sha": "400ff5aae6f7b2647d1b773a333b786ab370674b",
+    "dedup_commit_is_ancestor": true,
+    "unconditional_wiring": [
+      "src/api/routes/chat_pipeline/routing.py:685-699",
+      "src/api/routes/chat_routing.py:329-333"
+    ]
+  },
+  "unit_test_verification": {
+    "command": "pytest -p no:cacheprovider -o addopts=\"\" --tb=short -q tests/unit/test_ri24_embed_dedup.py",
+    "cwd": "/mnt/raid0/llm/tmp/autopilot-e23-runtime",
+    "result": "3 passed in 0.77s"
+  },
+  "zero_live_inference_sent": true,
+  "ri16_v14_relaunched_20261227_28": {
+    "by_path": {
+      "chat": 806
+    },
+    "final_records": 746,
+    "requests": 806,
+    "stages": {
+      "difficulty": {
+        "max": 55.574,
+        "n": 806,
+        "p50": 0.164,
+        "p95": 14.028
+      },
+      "factual_risk": {
+        "max": 64.284,
+        "n": 806,
+        "p50": 0.183,
+        "p95": 11.772
+      },
+      "failure_veto": {
+        "max": 0.005,
+        "n": 806,
+        "p50": 0.002,
+        "p95": 0.003
+      },
+      "memrl_init": {
+        "max": 0.13,
+        "n": 806,
+        "p50": 0.007,
+        "p95": 0.012
+      },
+      "mode": {
+        "max": 45.407,
+        "n": 677,
+        "p50": 19.629,
+        "p95": 29.331
+      },
+      "priors": {
+        "max": 409.136,
+        "n": 806,
+        "p50": 85.921,
+        "p95": 152.768
+      },
+      "route": {
+        "max": 4267.483,
+        "n": 806,
+        "p50": 799.949,
+        "p95": 1718.408
+      },
+      "route_total": {
+        "max": 4743.706,
+        "n": 806,
+        "p50": 985.512,
+        "p95": 1864.851
+      },
+      "total": {
+        "max": 4774.797,
+        "n": 806,
+        "p50": 1008.674,
+        "p95": 1898.047
+      },
+      "trinity": {
+        "max": 11.133,
+        "n": 806,
+        "p50": 0.035,
+        "p95": 1.055
+      },
+      "xmas": {
+        "max": 488.362,
+        "n": 806,
+        "p50": 30.313,
+        "p95": 130.819
+      }
+    },
+    "window": {
+      "log_dir": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/progress",
+      "path": "chat",
+      "since": "2026-12-27T00:00:00+00:00",
+      "until": null
+    }
+  },
+  "ri16_post_6bf21569_e23_20261214_28": {
+    "by_path": {
+      "chat": 56109
+    },
+    "final_records": 54882,
+    "requests": 56109,
+    "stages": {
+      "difficulty": {
+        "max": 539.378,
+        "n": 56109,
+        "p50": 0.163,
+        "p95": 14.134
+      },
+      "factual_risk": {
+        "max": 347.077,
+        "n": 56109,
+        "p50": 0.187,
+        "p95": 11.47
+      },
+      "failure_veto": {
+        "max": 0.218,
+        "n": 56109,
+        "p50": 0.003,
+        "p95": 0.004
+      },
+      "memrl_init": {
+        "max": 718.22,
+        "n": 56109,
+        "p50": 0.007,
+        "p95": 0.013
+      },
+      "mode": {
+        "max": 6726.102,
+        "n": 49107,
+        "p50": 19.49,
+        "p95": 75.759
+      },
+      "priors": {
+        "max": 5753.608,
+        "n": 56109,
+        "p50": 92.752,
+        "p95": 198.656
+      },
+      "route": {
+        "max": 8694.573,
+        "n": 56109,
+        "p50": 529.121,
+        "p95": 2877.732
+      },
+      "route_total": {
+        "max": 8870.718,
+        "n": 56109,
+        "p50": 700.372,
+        "p95": 3073.617
+      },
+      "total": {
+        "max": 10617.142,
+        "n": 56109,
+        "p50": 719.068,
+        "p95": 3111.39
+      },
+      "trinity": {
+        "max": 114.03,
+        "n": 56109,
+        "p50": 0.036,
+        "p95": 1.061
+      },
+      "xmas": {
+        "max": 2457.235,
+        "n": 56109,
+        "p50": 30.593,
+        "p95": 123.405
+      }
+    },
+    "window": {
+      "log_dir": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/logs/progress",
+      "path": "chat",
+      "since": "2026-12-14T00:00:00+00:00",
+      "until": null
+    }
+  },
+  "ri16_pre_6bf21569_legacy_20261001_1207": {
+    "by_path": {
+      "chat": 53
+    },
+    "final_records": 51,
+    "requests": 53,
+    "stages": {
+      "difficulty": {
+        "max": 15.363,
+        "n": 53,
+        "p50": 0.05,
+        "p95": 7.31
+      },
+      "factual_risk": {
+        "max": 170.476,
+        "n": 53,
+        "p50": 0.09,
+        "p95": 117.066
+      },
+      "failure_veto": {
+        "max": 0.004,
+        "n": 53,
+        "p50": 0.002,
+        "p95": 0.004
+      },
+      "memrl_init": {
+        "max": 0.566,
+        "n": 52,
+        "p50": 0.096,
+        "p95": 0.24
+      },
+      "mode": {
+        "max": 73.069,
+        "n": 36,
+        "p50": 57.065,
+        "p95": 69.037
+      },
+      "priors": {
+        "max": 651.463,
+        "n": 53,
+        "p50": 205.725,
+        "p95": 368.499
+      },
+      "review_gate": {
+        "max": 190.047,
+        "n": 30,
+        "p50": 68.837,
+        "p95": 105.118
+      },
+      "route": {
+        "max": 2459.124,
+        "n": 53,
+        "p50": 191.096,
+        "p95": 528.648
+      },
+      "route_total": {
+        "max": 3716.718,
+        "n": 53,
+        "p50": 552.127,
+        "p95": 1027.109
+      },
+      "total": {
+        "max": 3716.718,
+        "n": 53,
+        "p50": 613.959,
+        "p95": 1158.541
+      },
+      "trinity": {
+        "max": 2.023,
+        "n": 53,
+        "p50": 0.02,
+        "p95": 1.586
+      },
+      "xmas": {
+        "max": 148.157,
+        "n": 53,
+        "p50": 26.504,
+        "p95": 121.52
+      }
+    },
+    "window": {
+      "log_dir": "/mnt/raid0/llm/epyc-orchestrator/logs/progress",
+      "path": "chat",
+      "since": "2026-10-01T00:00:00+00:00",
+      "until": "2026-12-07T23:59:00+00:00"
+    }
+  },
+  "notes": "Satisfies 2026-11-09 audit & 2026-12-08 RI-24 gate: request-scoped RequestEmbeddingCache dedup across route+mode (6bf21569) is unconditionally active in live :8000 runtime (400ff5aae), mode stage p50 is 19.63 ms (p95 29.33 ms, n=677) on v14 relaunch (19.49 ms across n=49,107 E23 calls), review_gate is absent/null per RI-18c, and new relaunched v14 route baseline is 799.95 ms p50 / 1718.41 ms p95 (n=806 live /chat requests, reflecting live KnowLine-4B DM-LoRA :8198 + elephant-1 :8197)."
+}
