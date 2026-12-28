@@ -1,0 +1,14 @@
+{
+  "schema": "epyc.w4_shadowed_trial_attestation.v1",
+  "synthetic": false,
+  "capability_id": "edit_transaction_auto_routing",
+  "receipt_id": "cj26-v141-eir-831e10554",
+  "status": "pass",
+  "shadowed": true,
+  "health_gate_passed": true,
+  "rollback_verified": true,
+  "protocol_id": "CJ-26-A2-V141",
+  "attested_at": "2026-12-28T22:18:43Z",
+  "actor": "antigravity-s3-orch",
+  "evidence_ref": "EIR@831e10554:data/2026-12-28/CJ-26-EDIT-TRANSACTION-AB-V141.json"
+}

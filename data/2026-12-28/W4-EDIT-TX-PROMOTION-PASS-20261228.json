@@ -1,0 +1,102 @@
+{
+  "schema": "epyc.w4_promotion_pass.v1",
+  "mode": "apply",
+  "registry_path": "orchestration/capability_registry.yaml",
+  "cohort": "custom",
+  "cohort_ids": [
+    "edit_transaction_auto_routing"
+  ],
+  "summary": {
+    "total_evaluated": 1,
+    "qualified_count": 1,
+    "already_promoted_count": 0,
+    "blocked_count": 0,
+    "promoted_count": 1,
+    "gate_pass_counts": {
+      "descriptor_and_applicator_wired": 1,
+      "range_validated": 1,
+      "kill_condition_written": 1,
+      "shadowed_trial_attested": 1
+    }
+  },
+  "rows": [
+    {
+      "id": "edit_transaction_auto_routing",
+      "present_in_registry": true,
+      "kind": "env",
+      "surface": "ORCHESTRATOR_EDIT_TRANSACTION",
+      "applicator": "env_hotswap",
+      "roles": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "risk": "high",
+      "actionable_by": "operator",
+      "promotion_state": "placeholder",
+      "external_gate_cleared": true,
+      "external_gate": null,
+      "gates": {
+        "descriptor_and_applicator_wired": {
+          "passed": true,
+          "reasons": [],
+          "evidence": {
+            "applicator": "env_hotswap",
+            "surface": "ORCHESTRATOR_EDIT_TRANSACTION",
+            "roles": [
+              "frontdoor",
+              "coder_escalation"
+            ],
+            "applicator_wired": true,
+            "descriptor_wired": true
+          }
+        },
+        "range_validated": {
+          "passed": true,
+          "reasons": [],
+          "evidence": {
+            "protocol": "CJ-26-A2-V141",
+            "numeric_bounds": {},
+            "applicator_bounds_checked": []
+          }
+        },
+        "kill_condition_written": {
+          "passed": true,
+          "reasons": [],
+          "evidence": {
+            "present": true,
+            "length": 254
+          }
+        },
+        "shadowed_trial_attested": {
+          "passed": true,
+          "reasons": [],
+          "evidence": {
+            "receipt_present": true,
+            "receipt_id": "cj26-v141-eir-831e10554",
+            "status": "pass",
+            "shadowed": true,
+            "synthetic": false,
+            "attested_at": "2026-12-28T22:18:43Z",
+            "protocol_id": "CJ-26-A2-V141"
+          }
+        }
+      },
+      "all_gates_passed": true,
+      "qualifies_for_promotion": true,
+      "already_promoted": false,
+      "status": "qualified",
+      "blocking_reasons": []
+    }
+  ],
+  "apply_result": {
+    "status": "applied",
+    "target_path": "orchestration/capability_registry.yaml",
+    "promoted_ids": [
+      "edit_transaction_auto_routing"
+    ],
+    "already_promoted_ids": [],
+    "file_written": true,
+    "rollback_performed": false,
+    "error": null
+  }
+}
