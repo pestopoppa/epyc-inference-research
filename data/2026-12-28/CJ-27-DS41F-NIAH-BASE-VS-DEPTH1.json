@@ -1,0 +1,122 @@
+{
+  "schema": "epyc.eval.cj27_niah_base_vs_depth1.v1",
+  "predeclared": {
+    "lengths_chars": [
+      8192,
+      32768
+    ],
+    "depths": [
+      0.05,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      0.95
+    ],
+    "seeds": [
+      11,
+      22,
+      33,
+      44
+    ],
+    "reps": 2,
+    "placements_per_length": 24,
+    "trials_per_arm_per_length": 48,
+    "n_chunks": 4,
+    "max_depth": 1,
+    "kill": {
+      "latency_ratio_gt": 8.0,
+      "acc_gain_pp_lt": 5.0,
+      "min_pairs": 12
+    }
+  },
+  "per_length": {
+    "8192": {
+      "base": {
+        "n": 48,
+        "accuracy": 1.0,
+        "n_errors": 0,
+        "latency_s": {
+          "mean": 3.610554225369318,
+          "p50": 6.805217587156221,
+          "p95": 7.033985818037763
+        },
+        "tokens": {
+          "prompt_tokens": 76254,
+          "completion_tokens": 144,
+          "total_tokens": 76398
+        }
+      },
+      "depth1": {
+        "n": 48,
+        "accuracy": 1.0,
+        "n_errors": 0,
+        "latency_s": {
+          "mean": 5.689498685038416,
+          "p50": 9.312603669939563,
+          "p95": 9.73790758405812
+        },
+        "tokens": {
+          "prompt_tokens": 88394,
+          "completion_tokens": 720,
+          "total_tokens": 89114
+        }
+      },
+      "latency_ratio_mean": 1.5757964926995234,
+      "acc_gain_pp": 0.0,
+      "kill": {
+        "killed": false,
+        "latency_ratio": 1.5757964926995234,
+        "acc_gain_pp": 0.0,
+        "reason": "continue"
+      },
+      "completed_pairs": 48
+    },
+    "32768": {
+      "base": {
+        "n": 48,
+        "accuracy": 1.0,
+        "n_errors": 0,
+        "latency_s": {
+          "mean": 11.807031666268207,
+          "p50": 20.092088415985927,
+          "p95": 26.785752112045884
+        },
+        "tokens": {
+          "prompt_tokens": 299746,
+          "completion_tokens": 144,
+          "total_tokens": 299890
+        }
+      },
+      "depth1": {
+        "n": 48,
+        "accuracy": 1.0,
+        "n_errors": 0,
+        "latency_s": {
+          "mean": 16.126745076020597,
+          "p50": 28.754946417873725,
+          "p95": 33.04124615085311
+        },
+        "tokens": {
+          "prompt_tokens": 311822,
+          "completion_tokens": 720,
+          "total_tokens": 312542
+        }
+      },
+      "latency_ratio_mean": 1.3658593905607523,
+      "acc_gain_pp": 0.0,
+      "kill": {
+        "killed": false,
+        "latency_ratio": 1.3658593905607523,
+        "acc_gain_pp": 0.0,
+        "reason": "continue"
+      },
+      "completed_pairs": 48
+    }
+  },
+  "dry_run": false,
+  "endpoint": "http://127.0.0.1:8074/v1/chat/completions",
+  "verdict": "DROP_DEPTH1_IN_WINDOW_KEEP_BASE",
+  "model": "DeepSeek-V4.1-Flash-1214-AD-MXFP4",
+  "raw_receipt_sha256": "036101d65c4aad1767c7f08c302d672f124c052f16cc9c14c80418f88178d399"
+}
