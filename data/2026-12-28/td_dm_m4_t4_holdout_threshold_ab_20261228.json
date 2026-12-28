@@ -1,0 +1,138 @@
+{
+  "task_id": "TD-DM-M4-HARD-NEGATIVE-AND-THRESHOLD-RECALIBRATION-1",
+  "ts": "2026-12-28T06:13:17Z",
+  "hardware": "live_gpu_8198_ROCm0_KnowLine4B_DM_LoRA_v4",
+  "elapsed_s": 54.99,
+  "adapters": [
+    {
+      "id": 0,
+      "path": "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v4-r16-f16.gguf",
+      "scale": 1.0,
+      "task_name": "",
+      "prompt_prefix": ""
+    }
+  ],
+  "raw_logits_archive": {
+    "path": "/mnt/raid0/llm/tmp/td_dm_m4_t4_holdout_raw_logits_20261228.json",
+    "sha256": "a36be95777cde2550e6d7c67816da06f4e4b95028996d16d39a57bd0d95107f1"
+  },
+  "heads": {
+    "fast_worker_gate/decision": {
+      "n": 60,
+      "temperature": 2.6626,
+      "auroc": 0.915179,
+      "nll": 0.199592,
+      "argmax_acc": 0.933333,
+      "pos_label": "yes",
+      "gold_pos_count": 4,
+      "gold_neg_count": 56,
+      "t4_p_pos_summary": {
+        "pos_min": 0.1964,
+        "pos_med": 0.2883,
+        "neg_med": 0.0842,
+        "neg_max": 0.4336
+      },
+      "incumbent": {
+        "threshold": 0.85,
+        "t4_60_acc": 0.933333,
+        "strict_31_acc": 0.870968,
+        "sf_flip_rate": 0.0,
+        "sf_inert_invariance": 1.0
+      },
+      "candidate": {
+        "threshold": 0.75,
+        "t4_60_acc": 0.933333,
+        "strict_31_acc": 0.870968,
+        "d_t4_60_pp": 0.0,
+        "d_strict_31_pp": 0.0,
+        "sf_flip_rate": 1.0,
+        "sf_inert_invariance": 1.0
+      }
+    },
+    "post_frontdoor/decision": {
+      "n": 60,
+      "temperature": 3.6283,
+      "auroc": 0.830317,
+      "nll": 0.474719,
+      "argmax_acc": 0.733333,
+      "pos_label": "escalate",
+      "gold_pos_count": 34,
+      "gold_neg_count": 26,
+      "t4_p_pos_summary": {
+        "pos_min": 0.2009,
+        "pos_med": 0.9343,
+        "neg_med": 0.235,
+        "neg_max": 0.6593
+      },
+      "incumbent": {
+        "threshold": 0.62,
+        "t4_60_acc": 0.75,
+        "strict_31_acc": 0.806452,
+        "sf_flip_rate": 0.97,
+        "sf_inert_invariance": 0.99
+      },
+      "candidate": {
+        "threshold": 0.62,
+        "t4_60_acc": 0.75,
+        "strict_31_acc": 0.806452,
+        "d_t4_60_pp": 0.0,
+        "d_strict_31_pp": 0.0,
+        "sf_flip_rate": 0.97,
+        "sf_inert_invariance": 0.99
+      }
+    },
+    "post_specialist/decision": {
+      "n": 72,
+      "temperature": 3.8813,
+      "auroc": 0.864673,
+      "nll": 0.441499,
+      "argmax_acc": 0.805556,
+      "pos_label": "reinvestigate",
+      "gold_pos_count": 31,
+      "gold_neg_count": 41,
+      "t4_p_pos_summary": {
+        "pos_min": 0.176,
+        "pos_med": 0.9287,
+        "neg_med": 0.2562,
+        "neg_max": 0.9474
+      },
+      "incumbent": {
+        "threshold": 0.78,
+        "t4_60_acc": 0.819444,
+        "strict_31_acc": 0.804348,
+        "sf_flip_rate": 0.0,
+        "sf_inert_invariance": 1.0
+      },
+      "candidate": {
+        "threshold": 0.27,
+        "t4_60_acc": 0.694444,
+        "strict_31_acc": 0.630435,
+        "d_t4_60_pp": -12.5,
+        "d_strict_31_pp": -17.39,
+        "sf_flip_rate": 0.99,
+        "sf_inert_invariance": 1.0
+      }
+    },
+    "pre_routing/route_tier": {
+      "n": 60,
+      "temperature": 2.6736,
+      "auroc": null,
+      "nll": 0.731052,
+      "argmax_acc": 0.75
+    },
+    "pre_routing/thinking_tier": {
+      "n": 60,
+      "temperature": 8.86,
+      "auroc": null,
+      "nll": 0.659104,
+      "argmax_acc": 0.766667
+    }
+  },
+  "dispositions": {
+    "fast_worker_gate": "GO_PROMOTE_THRESHOLD_0.85_TO_0.75 (T4-60 0.9333->0.9333 +0.00pp, S31 0.8710->0.8710 +0.00pp, AUROC 0.9152, NLL 0.1996, SF flip 0%->100%, inert 100%)",
+    "post_frontdoor": "RETAIN_0.62 (T4-60 0.7500, S31 0.8065, SF flip 97%, inert 99%)",
+    "post_specialist": "HOLD_0.78_NEEDS_V5_HARD_NEGATIVES (candidate 0.27 regressed T4-60 0.8194->0.6944 -12.50pp & S31 0.8043->0.6304 -17.39pp because live T4 pos_med=0.929 / neg_med=0.256 while synthetic missing_artifact/revision_mismatch margin is weak 0.25->0.30)",
+    "ure1_abstention": "SHADOW_PROBE_ONLY (no fitted v4 head; 0.94 shadow threshold lifts SF flip 50%->95%, inert 98%)"
+  },
+  "overall_verdict": "PARTIAL_PROMOTE_FWG_075_KEEP_OPEN_FOR_POST_SPECIALIST_V5"
+}
