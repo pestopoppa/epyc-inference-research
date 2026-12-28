@@ -1,0 +1,1110 @@
+{
+  "applied": true,
+  "approval_token_required": "ERA_FENCED_BLACKLIST_PURGE_2026_07_11",
+  "backup_path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/backups/autopilot_failure_blacklist.yaml.bak-p0_3-20261228T162626Z",
+  "entry_count_after": 1,
+  "entry_count_before": 78,
+  "generated_at": "2026-12-28T16:26:26.486558+00:00",
+  "preserved_count": 1,
+  "removable_count": 77,
+  "removable_entries": [
+    {
+      "index": 1,
+      "pattern": {
+        "flags": {
+          "skillbank": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: The parsed rationale loses the draft's falsifier.; The replay p",
+      "source_trial": 1578,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 2,
+      "pattern": {
+        "flags": {
+          "parallel_execution": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 invalid \u2014 parallel_execution feature requires architect_delegation feature",
+      "source_trial": 581,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 3,
+      "pattern": {
+        "flags": {
+          "generalized_interrupts": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 610",
+      "source_trial": 610,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 4,
+      "pattern": {
+        "flags": {
+          "staged_rewards": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: The parsed rationale loses the draft's falsifier.; The draft la",
+      "source_trial": 1595,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 5,
+      "pattern": {
+        "flags": {
+          "plan_review": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 653",
+      "source_trial": 653,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 6,
+      "pattern": {
+        "type": "rollback"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3\u00d7 critic-rejected \u2014 critic rejected: Parsed action matches blacklisted rollback configuration and Ac",
+      "source_trial": 863,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 7,
+      "pattern": {
+        "flags": {
+          "ingest_triviality_guard": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: The parsed rationale loses the draft's falsifier.; The supplied",
+      "source_trial": 1590,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 8,
+      "pattern": {
+        "flags": {
+          "personas": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: Parsed rationale loses the falsifier and rubric scores.; A sing",
+      "source_trial": 1597,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 9,
+      "pattern": {
+        "flags": {
+          "personas": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 698",
+      "source_trial": 698,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 10,
+      "pattern": {
+        "n_questions": 12,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "MANUAL operator recovery @708 (critic_reject_loop): planner fixated on seed_batch n=12 (already ran+failed at #699); critic rejected 4 consecutive drafts. Blacklisted to break the immediate loop while the poisoned resumed planner session is reset (session_id cleared). Remove once the planner stops loop-keeping.",
+      "source_trial": 708,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 11,
+      "pattern": {
+        "flags": {
+          "worker_call_budget": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 727",
+      "source_trial": 727,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 12,
+      "pattern": {
+        "flags": {
+          "langgraph_coder_escalation": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 738",
+      "source_trial": 738,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 13,
+      "pattern": {
+        "type": "train_routing_models"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 4\u00d7 critic-rejected \u2014 critic rejected: train_routing_models is metric-free and cannot satisfy the curr",
+      "source_trial": 1494,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 14,
+      "pattern": {
+        "flags": {
+          "output_formalizer": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 869",
+      "source_trial": 869,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 15,
+      "pattern": {
+        "n_questions": 14,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1568",
+      "source_trial": 1568,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 16,
+      "pattern": {
+        "tier": 1,
+        "type": "deep_eval"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 889",
+      "source_trial": 889,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 17,
+      "pattern": {
+        "type": "distill_skillbank"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3\u00d7 critic-rejected \u2014 critic rejected: Draft selects a metric-free knowledge/maintenance action to bre",
+      "source_trial": 936,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 18,
+      "pattern": {
+        "flags": {
+          "user_modeling": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: Draft asserts user_modeling is eligible and dependency-met, but",
+      "source_trial": 975,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 19,
+      "pattern": {
+        "tier": 0,
+        "type": "deep_eval"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3\u00d7 critic-rejected \u2014 critic rejected: Draft weakly attributes surface exhaustion: selected context sh",
+      "source_trial": 981,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 20,
+      "pattern": {
+        "tier": 2,
+        "type": "deep_eval"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1063",
+      "source_trial": 1063,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 21,
+      "pattern": {
+        "surface": "escalation",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: Draft falsely states every eligible true-direction structural f",
+      "source_trial": 1064,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 22,
+      "pattern": {
+        "surface": "think_harder",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: Draft frames the trial as evidence for an operator-domain basel",
+      "source_trial": 1065,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 23,
+      "pattern": {
+        "n_questions": 16,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: seed_batch is valid and selectable, but cannot supply the repea",
+      "source_trial": 1609,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 24,
+      "pattern": {
+        "flags": {
+          "depth_model_overrides": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1071",
+      "source_trial": 1071,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 25,
+      "pattern": {
+        "surface": "monitor",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 5\u00d7 critic-rejected \u2014 critic rejected: Draft relies on an unsupported attribution that the repeated ge",
+      "source_trial": 1074,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 26,
+      "pattern": {
+        "n_questions": 18,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1074",
+      "source_trial": 1074,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 27,
+      "pattern": {
+        "flags": {
+          "reasoning_length_alarm": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1080",
+      "source_trial": 1080,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 28,
+      "pattern": {
+        "surface": "repl_budget",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1083",
+      "source_trial": 1083,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 29,
+      "pattern": {
+        "surface": "chat_pipeline",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1087",
+      "source_trial": 1087,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 30,
+      "pattern": {
+        "surface": "repl_executor",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1090",
+      "source_trial": 1090,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 31,
+      "pattern": {
+        "surface": "kv_compaction",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1093",
+      "source_trial": 1093,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 32,
+      "pattern": {
+        "flags": {
+          "session_compaction": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1096",
+      "source_trial": 1096,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 33,
+      "pattern": {
+        "n_questions": 20,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1099",
+      "source_trial": 1099,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 34,
+      "pattern": {
+        "flags": {
+          "escalation_compression": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1104",
+      "source_trial": 1104,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 35,
+      "pattern": {
+        "n_questions": 24,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1107",
+      "source_trial": 1107,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 36,
+      "pattern": {
+        "last_n": 30,
+        "type": "distill_knowledge"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "MANUAL recovery @1111: critic_reject_loop from repeated metric-free distill_knowledge last_n=30 drafts; exact blacklist after df22c9fe preserved last_n patterns.",
+      "source_trial": 1111,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 37,
+      "pattern": {
+        "flags": {
+          "cascading_tool_policy": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1114",
+      "source_trial": 1114,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 38,
+      "pattern": {
+        "n_questions": 30,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1117",
+      "source_trial": 1117,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 39,
+      "pattern": {
+        "flags": {
+          "parallel_tools": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1120",
+      "source_trial": 1120,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 40,
+      "pattern": {
+        "flags": {
+          "scripts": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1125",
+      "source_trial": 1125,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 41,
+      "pattern": {
+        "flags": {
+          "structured_tool_output": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1131",
+      "source_trial": 1131,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 42,
+      "pattern": {
+        "tier": 3,
+        "type": "consult_gate_probe"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 5\u00d7 critic-rejected \u2014 critic rejected: Action type 'consult_gate_probe' with tier=3 is explicitly auto",
+      "source_trial": 1332,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 43,
+      "pattern": {
+        "n_questions": 40,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1294",
+      "source_trial": 1294,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 44,
+      "pattern": {
+        "params": {
+          "memrl_retrieval.confidence_threshold": 0.602717,
+          "memrl_retrieval.min_q_value": 0.407061,
+          "memrl_retrieval.min_similarity": 0.241587,
+          "memrl_retrieval.prior_strength": 0.14808,
+          "memrl_retrieval.q_weight": 0.767544,
+          "memrl_retrieval.semantic_k": 10
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1297",
+      "source_trial": 1297,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 45,
+      "pattern": {
+        "flags": {
+          "graph_router": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 13\u00d7 critic-rejected \u2014 critic rejected: The flag 'graph_router' is currently OFF and requires 'speciali",
+      "source_trial": 1394,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 46,
+      "pattern": {
+        "flags": {
+          "langgraph_coder": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1302",
+      "source_trial": 1302,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 47,
+      "pattern": {
+        "params": {
+          "memrl_retrieval.confidence_threshold": 0.680406,
+          "memrl_retrieval.min_q_value": 0.520104,
+          "memrl_retrieval.min_similarity": 0.53308,
+          "memrl_retrieval.prior_strength": 0.467043,
+          "memrl_retrieval.q_weight": 0.882223,
+          "memrl_retrieval.semantic_k": 8
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1303",
+      "source_trial": 1303,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 48,
+      "pattern": {
+        "n_questions": 50,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1419",
+      "source_trial": 1419,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 49,
+      "pattern": {
+        "n_questions": 10,
+        "type": "seed_batch"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1320",
+      "source_trial": 1320,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 50,
+      "pattern": {
+        "params": {
+          "keep_ratio": 0.3
+        },
+        "surface": "kv_compaction",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 4\u00d7 critic-rejected \u2014 critic rejected: numeric_trial used on 'kv_compaction' surface, which is current",
+      "source_trial": 1388,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 51,
+      "pattern": {
+        "params": {
+          "chat.try_cheap_first_quality_threshold": 0.95
+        },
+        "surface": "chat_pipeline",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 invalid \u2014 exact action signature was previously critic-rejected at trial 1354: critic reje",
+      "source_trial": 1355,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 52,
+      "pattern": {
+        "params": {
+          "semantic_k": 12
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 5\u00d7 invalid \u2014 exact action signature was previously critic-rejected at trial 1326: critic reje",
+      "source_trial": 1391,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 53,
+      "pattern": {
+        "params": {
+          "semantic_k": 15
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 invalid \u2014 exact action signature was previously critic-rejected at trial 1390: critic reje",
+      "source_trial": 1393,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 54,
+      "pattern": {
+        "params": {
+          "think_harder.cot_roi_threshold": 0.3
+        },
+        "surface": "think_harder",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1404",
+      "source_trial": 1404,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 55,
+      "pattern": {
+        "params": {
+          "repl.worker_call_budget_cap": 50
+        },
+        "surface": "repl_budget",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1407",
+      "source_trial": 1407,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 56,
+      "pattern": {
+        "params": {
+          "repl.turn_token_cap": 4096
+        },
+        "surface": "repl_executor",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1410",
+      "source_trial": 1410,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 57,
+      "pattern": {
+        "params": {
+          "think_harder.token_budget_max": 8192
+        },
+        "surface": "think_harder",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1413",
+      "source_trial": 1413,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 58,
+      "pattern": {
+        "params": {
+          "chat.summarization_threshold_tokens": 20000
+        },
+        "surface": "chat_summarization",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1416",
+      "source_trial": 1416,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 59,
+      "pattern": {
+        "params": {
+          "monitor.entropy_spike_threshold": 3.304625,
+          "monitor.entropy_threshold": 3.055551,
+          "monitor.repetition_threshold": 0.11362
+        },
+        "surface": "monitor",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1423",
+      "source_trial": 1423,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 60,
+      "pattern": {
+        "params": {
+          "repl.task_token_budget_cap": 429569,
+          "repl.worker_call_budget_cap": 52
+        },
+        "surface": "repl_budget",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1426",
+      "source_trial": 1426,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 61,
+      "pattern": {
+        "params": {
+          "chat.try_cheap_first_q_threshold": 0.609462
+        },
+        "surface": "chat_pipeline",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1430",
+      "source_trial": 1430,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 62,
+      "pattern": {
+        "params": {
+          "chat.review_low_q_threshold": 0.488574
+        },
+        "surface": "chat_review_low",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1433",
+      "source_trial": 1433,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 63,
+      "pattern": {
+        "params": {
+          "escalation.max_escalations": 5,
+          "escalation.max_retries": 2
+        },
+        "surface": "escalation",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1519",
+      "source_trial": 1519,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 64,
+      "pattern": {
+        "params": {
+          "placement_policy.lease_batch_weight": 2.671413,
+          "placement_policy.lease_eval_weight": 1.854138,
+          "placement_policy.lease_interactive_weight": 3.004922,
+          "placement_policy.long_running_trigger_tokens": 554,
+          "placement_policy.min_resident_remaining_tokens": 804,
+          "placement_policy.min_speedup": 1.41803,
+          "placement_policy.rate_window_tokens": 438
+        },
+        "surface": "gpu_placement_policy",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1441",
+      "source_trial": 1441,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 65,
+      "pattern": {
+        "params": {
+          "chat.try_cheap_first_q_threshold": 0.633142
+        },
+        "surface": "chat_pipeline",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1445",
+      "source_trial": 1445,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 66,
+      "pattern": {
+        "params": {
+          "escalation.max_escalations": 3,
+          "escalation.max_retries": 4
+        },
+        "surface": "escalation",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1451",
+      "source_trial": 1451,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 67,
+      "pattern": {
+        "params": {
+          "placement_policy.lease_batch_weight": 1.69707,
+          "placement_policy.lease_eval_weight": 3.217954,
+          "placement_policy.lease_interactive_weight": 2.460283,
+          "placement_policy.long_running_trigger_tokens": 496,
+          "placement_policy.min_resident_remaining_tokens": 841,
+          "placement_policy.min_speedup": 1.125324,
+          "placement_policy.rate_window_tokens": 27
+        },
+        "surface": "gpu_placement_policy",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1454",
+      "source_trial": 1454,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 68,
+      "pattern": {
+        "params": {
+          "monitor.entropy_spike_threshold": 1.71986,
+          "monitor.entropy_threshold": 2.706539,
+          "monitor.repetition_threshold": 0.151114
+        },
+        "surface": "monitor",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1477",
+      "source_trial": 1477,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 69,
+      "pattern": {
+        "params": {
+          "repl.task_token_budget_cap": 454787,
+          "repl.worker_call_budget_cap": 46
+        },
+        "surface": "repl_budget",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1480",
+      "source_trial": 1480,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 70,
+      "pattern": {
+        "params": {
+          "think_harder.cot_roi_threshold": 0.277685,
+          "think_harder.min_expected_roi": 0.02056,
+          "think_harder.token_budget_max": 8043,
+          "think_harder.token_budget_min": 3403
+        },
+        "surface": "think_harder",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1485",
+      "source_trial": 1485,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 71,
+      "pattern": {
+        "params": {
+          "chat.summarization_threshold_tokens": 28670
+        },
+        "surface": "chat_summarization",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1488",
+      "source_trial": 1488,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 72,
+      "pattern": {
+        "params": {
+          "escalation.max_escalations": 1,
+          "escalation.max_retries": 3
+        },
+        "surface": "escalation",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1492",
+      "source_trial": 1492,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 73,
+      "pattern": {
+        "params": {
+          "memrl_retrieval.semantic_k": 15
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1583",
+      "source_trial": 1583,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 74,
+      "pattern": {
+        "params": {
+          "think_harder.cot_roi_threshold": 0.459195,
+          "think_harder.min_expected_roi": 0.040581,
+          "think_harder.token_budget_max": 6546,
+          "think_harder.token_budget_min": 3920
+        },
+        "surface": "think_harder",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1531",
+      "source_trial": 1531,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 75,
+      "pattern": {
+        "type": "consult_gate_probe"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: The claimed latest INVALIDATE verdict is absent from the suppli",
+      "source_trial": 1571,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 76,
+      "pattern": {
+        "flags": {
+          "tool_selector_shadow": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 2\u00d7 critic-rejected \u2014 critic rejected: The parsed rationale has no falsifier; the draft's observation-",
+      "source_trial": 1589,
+      "target_key": "era_fenced_pre_trial_1610"
+    },
+    {
+      "index": 77,
+      "pattern": {
+        "params": {
+          "memrl_retrieval.confidence_threshold": 0.659195,
+          "memrl_retrieval.min_q_value": 0.465997,
+          "memrl_retrieval.min_similarity": 0.575357,
+          "memrl_retrieval.prior_strength": 0.120198,
+          "memrl_retrieval.q_weight": 0.543451,
+          "memrl_retrieval.semantic_k": 12
+        },
+        "surface": "memrl_retrieval",
+        "type": "numeric_trial"
+      },
+      "rationale": "Automated entry from superseded instrument/kernel era (source_trial < 1610).",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1590",
+      "source_trial": 1590,
+      "target_key": "era_fenced_pre_trial_1610"
+    }
+  ],
+  "retryable_count": 2,
+  "retryable_entries": [
+    {
+      "index": 46,
+      "pattern": {
+        "flags": {
+          "langgraph_coder": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Source trial had 65/65 connection-refused eval failures; treat as infra-contaminated recheck, not a settled hypothesis failure.",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1302",
+      "retry_scope": "infra_contaminated_blacklist_recheck",
+      "source_trial": 1302,
+      "target_key": "langgraph_coder_t1302_connection_refused"
+    },
+    {
+      "index": 49,
+      "pattern": {
+        "n_questions": 10,
+        "type": "seed_batch"
+      },
+      "rationale": "Source trial had heavy no-progress/tool-runner failures; retry suite-qualified or controlled draws instead of treating the size as permanently bad.",
+      "reason": "Auto-blacklisted: 3 consecutive failures ending at trial 1320",
+      "retry_scope": "infra_contaminated_blacklist_recheck",
+      "source_trial": 1320,
+      "target_key": "seed_batch_n10_t1320_no_progress_infra"
+    }
+  ],
+  "schema_version": "autopilot_blacklist_purge_plan.v1",
+  "unmatched_targets": [
+    {
+      "pattern": {
+        "flags": {
+          "architect_delegation": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Auto-blacklist came from the pre-repair tool_use/delegation instrument era.",
+      "source_trial": 655,
+      "target_key": "architect_delegation_t655_tool_use_axis_bug"
+    },
+    {
+      "pattern": {
+        "flags": {
+          "specialist_routing": true
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Auto-blacklist came from the pre-repair tool_use/delegation instrument era.",
+      "source_trial": 664,
+      "target_key": "specialist_routing_t664_tool_use_axis_bug"
+    },
+    {
+      "pattern": {
+        "flags": {
+          "specialist_routing": false
+        },
+        "type": "structural_experiment"
+      },
+      "rationale": "Auto-blacklist came from the pre-repair tool_use/delegation instrument era.",
+      "source_trial": 864,
+      "target_key": "specialist_routing_t864_tool_use_axis_bug"
+    },
+    {
+      "pattern": {
+        "file": "frontdoor.md",
+        "type": "prompt_mutation"
+      },
+      "rationale": "Manual restart-recovery freeze; extractor fix landed and the freeze is P0.3 purge-scoped.",
+      "source_trial": -1,
+      "target_key": "frontdoor_prompt_mutation_restart_freeze"
+    },
+    {
+      "pattern": {
+        "file": "frontdoor.md",
+        "type": "gepa_optimize"
+      },
+      "rationale": "Manual restart-recovery freeze companion for GEPA/frontdoor; P0.3 purge-scoped.",
+      "source_trial": -1,
+      "target_key": "frontdoor_gepa_restart_freeze"
+    }
+  ]
+}
