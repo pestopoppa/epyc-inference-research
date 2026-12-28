@@ -1,0 +1,226 @@
+{
+  "advisory_only": true,
+  "anchor_row_ids": {
+    "answer a factual question quickly": "e0b89ad3-ad34-4d26-b595-c287a24e67aa",
+    "debug a failing unit test": "cc706f1b-bec2-4d24-9ae9-7296d4a61091",
+    "escalate after repeated failure": "a51e8113-167c-4c7e-a9ad-47b10c7ed996",
+    "extract fields from a csv file": "2e9fa141-1062-4495-b3d0-4589bf1038bd",
+    "plan a multi-step refactor": "2e9fa141-1062-4495-b3d0-4589bf1038bd",
+    "review a pull request for security issues": "a2d1c514-0a35-420d-8706-8aee90c6ff14",
+    "route a code generation task": "cc706f1b-bec2-4d24-9ae9-7296d4a61091",
+    "which role handles long-context summarisation": "88b6d7ea-bb26-4e38-9b7f-04b6a426242e"
+  },
+  "census": {
+    "by_action_type": {
+      "escalation": 9,
+      "exploration": 784,
+      "persona": 294,
+      "plan_review": 757,
+      "quarantined_invalid_route": 5,
+      "routing": 67874
+    },
+    "canonical_epd3_projection": {
+      "checked": 69723,
+      "convention_violations": 0,
+      "objective_only": 1078,
+      "ok": true,
+      "priority_leakage": 0,
+      "with_type": 68645
+    },
+    "context_source_counts": {
+      "<absent>": 2563,
+      "external": 29258,
+      "legacy": 30736,
+      "progress_log": 5850,
+      "seed": 1316
+    },
+    "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+    "extra_request_source_counts": {
+      "<absent>": 69700,
+      "benchmark": 23
+    },
+    "labelled_request_source_rows": 23,
+    "labelled_request_source_share": 0.00033,
+    "legacy_convention_census": {
+      "key=objective|type=absent|priority=absent|source=seed": 1078,
+      "key=objective|type=present|priority=absent|source=<absent>": 2563,
+      "key=objective|type=present|priority=absent|source=external": 29258,
+      "key=objective|type=present|priority=absent|source=legacy": 17,
+      "key=objective|type=present|priority=absent|source=progress_log": 3,
+      "key=objective|type=present|priority=absent|source=seed": 238,
+      "key=objective|type=present|priority=present|source=legacy": 30719,
+      "key=objective|type=present|priority=present|source=progress_log": 5847
+    },
+    "legacy_priority_bearing_rows": 36566,
+    "legacy_priority_free_rows": 33157,
+    "record_version_counts": {
+      "1": 67160,
+      "<absent>": 2563
+    },
+    "routing_context_source_counts": {
+      "<absent>": 2563,
+      "external": 28495,
+      "legacy": 30735,
+      "progress_log": 5843,
+      "seed": 238
+    },
+    "routing_extra_request_source_counts": {
+      "<absent>": 67851,
+      "benchmark": 23
+    },
+    "source_class_composition_all": {
+      "counts": {
+        "autopilot": 5850,
+        "eval_or_external": 29258,
+        "pre_label_legacy": 30736,
+        "seed": 1316,
+        "unlabelled": 2563
+      },
+      "interactive_label_available": true,
+      "n": 69723
+    },
+    "source_class_composition_routing": {
+      "counts": {
+        "autopilot": 5843,
+        "eval_or_external": 28495,
+        "pre_label_legacy": 30735,
+        "seed": 238,
+        "unlabelled": 2563
+      },
+      "interactive_label_available": true,
+      "n": 67874
+    },
+    "total_rows": 69723
+  },
+  "probe_8_query": {
+    "delta": {
+      "eval_or_external_hits": -25,
+      "eval_or_external_share": -0.3125,
+      "queries_with_eval_or_external": -3,
+      "total_hits": -11
+    },
+    "excluded_sources": [
+      "external"
+    ],
+    "filtered": {
+      "interactive_label_available": false,
+      "k": 10,
+      "per_query": {
+        "answer a factual question quickly": {
+          "autopilot": 1,
+          "pre_label_legacy": 2,
+          "unlabelled": 2
+        },
+        "debug a failing unit test": {
+          "unlabelled": 10
+        },
+        "escalate after repeated failure": {
+          "autopilot": 1,
+          "pre_label_legacy": 2,
+          "unlabelled": 1
+        },
+        "extract fields from a csv file": {
+          "autopilot": 2,
+          "unlabelled": 8
+        },
+        "plan a multi-step refactor": {
+          "autopilot": 2,
+          "unlabelled": 8
+        },
+        "review a pull request for security issues": {
+          "autopilot": 2,
+          "pre_label_legacy": 4,
+          "unlabelled": 4
+        },
+        "route a code generation task": {
+          "unlabelled": 10
+        },
+        "which role handles long-context summarisation": {
+          "autopilot": 3,
+          "pre_label_legacy": 6,
+          "unlabelled": 1
+        }
+      },
+      "pooled": {
+        "autopilot": 11,
+        "pre_label_legacy": 14,
+        "unlabelled": 44
+      },
+      "summary": {
+        "class_shares": {
+          "autopilot": 0.15942,
+          "pre_label_legacy": 0.202899,
+          "unlabelled": 0.637681
+        },
+        "eval_or_external_hits": 0,
+        "eval_or_external_share": 0.0,
+        "mean_hits_per_query": 8.625,
+        "min_hits_per_query": 4,
+        "queries_with_eval_or_external": 0,
+        "total_hits": 69
+      }
+    },
+    "k": 10,
+    "query_count": 8,
+    "unfiltered": {
+      "interactive_label_available": false,
+      "k": 10,
+      "per_query": {
+        "answer a factual question quickly": {
+          "eval_or_external": 10
+        },
+        "debug a failing unit test": {
+          "unlabelled": 10
+        },
+        "escalate after repeated failure": {
+          "autopilot": 1,
+          "eval_or_external": 8,
+          "unlabelled": 1
+        },
+        "extract fields from a csv file": {
+          "autopilot": 2,
+          "unlabelled": 8
+        },
+        "plan a multi-step refactor": {
+          "autopilot": 2,
+          "unlabelled": 8
+        },
+        "review a pull request for security issues": {
+          "autopilot": 2,
+          "pre_label_legacy": 4,
+          "unlabelled": 4
+        },
+        "route a code generation task": {
+          "unlabelled": 10
+        },
+        "which role handles long-context summarisation": {
+          "autopilot": 2,
+          "eval_or_external": 7,
+          "unlabelled": 1
+        }
+      },
+      "pooled": {
+        "autopilot": 9,
+        "eval_or_external": 25,
+        "pre_label_legacy": 4,
+        "unlabelled": 42
+      },
+      "summary": {
+        "class_shares": {
+          "autopilot": 0.1125,
+          "eval_or_external": 0.3125,
+          "pre_label_legacy": 0.05,
+          "unlabelled": 0.525
+        },
+        "eval_or_external_hits": 25,
+        "eval_or_external_share": 0.3125,
+        "mean_hits_per_query": 10.0,
+        "min_hits_per_query": 10,
+        "queries_with_eval_or_external": 3,
+        "total_hits": 80
+      }
+    }
+  },
+  "read_only": true,
+  "retrieval_mode": "readonly_faiss_lexical_anchor"
+}

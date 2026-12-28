@@ -1,0 +1,54 @@
+{
+  "schema": "epyc.ap72.live_physicality_gate.v1",
+  "ceiling_tps_used": 210.276,
+  "ttft_floor_ms_used": 5.0,
+  "tpot_floor_ms_used": 0.5,
+  "real_trials": [
+    {
+      "trial_id": 1942,
+      "tier": 1,
+      "n_with_decode_ms": 64,
+      "n_questions": 65,
+      "speed_tps": 10.380262,
+      "tpot_p50_ms": 21.094587,
+      "tpot_min_ms": 2.212921,
+      "ttft_est_p50_ms": 5124.575,
+      "ttft_est_min_ms": 1374.106,
+      "passed": true,
+      "leg_detail": "{'violations': (), 'warnings': (), 'categories': ()}"
+    },
+    {
+      "trial_id": 1943,
+      "tier": 1,
+      "n_with_decode_ms": 64,
+      "n_questions": 65,
+      "speed_tps": 11.024837,
+      "tpot_p50_ms": 27.628333,
+      "tpot_min_ms": 4.662949,
+      "ttft_est_p50_ms": 3531.409,
+      "ttft_est_min_ms": 944.258,
+      "passed": true,
+      "leg_detail": "{'violations': (), 'warnings': (), 'categories': ()}"
+    },
+    {
+      "trial_id": 1944,
+      "tier": 2,
+      "n_with_decode_ms": 498,
+      "n_questions": 505,
+      "speed_tps": 9.94325,
+      "tpot_p50_ms": 29.791,
+      "tpot_min_ms": 2.172357,
+      "ttft_est_p50_ms": 6773.694,
+      "ttft_est_min_ms": 1001.225,
+      "passed": true,
+      "leg_detail": "{'violations': (), 'warnings': (), 'categories': ()}"
+    }
+  ],
+  "all_real_trials_pass": true,
+  "synthetic_violations_refused": {
+    "speed_above_ceiling": true,
+    "tpot_below_floor": true,
+    "ttft_below_floor": true
+  },
+  "verdict": "PASS"
+}
