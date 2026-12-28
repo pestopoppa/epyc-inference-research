@@ -1,0 +1,16 @@
+{
+ "date": "20261228",
+ "gateway_checks": {
+  "auth_before_routing": true,
+  "default_bind_loopback": true,
+  "forwarded_headers_restricted": true,
+  "non_loopback_rejected": true,
+  "upstreams_loopback_only": true
+ },
+ "ok": true,
+ "policy_sha256_prefix": "35429a86e15ab808",
+ "policy_tests_evaluated": 31,
+ "subnet_issues": [],
+ "task": "TS-HARDENING-FUNNEL-AND-GITOPS-AUDIT-1",
+ "violations": []
+}
