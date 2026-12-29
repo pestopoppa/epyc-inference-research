@@ -1,0 +1,99 @@
+{
+ "brief": "SPEC-DSPINE2-SPECDIAG-AND-2DSD-ORACLE-1",
+ "gpu": 0,
+ "colab_cu": 0.0,
+ "cores": "31 only",
+ "gate_specdiag": {
+  "archived_inventory": {
+   "jsonl_scanned": 593,
+   "token_level_logs": [],
+   "qwen4_aggregate_only_files": [
+    "data/gpu-showcase-matrix/gpu_qwen4_35b_a3b_q8_0_dflash2_v14.json",
+    "data/gpu-showcase-matrix/gpu_qwen4_35b_a3b_q4_k_m_dflash2_v14.json",
+    "data/c26-campaign-20261204/INF50-QWEN4-DFLASH2-AND-SPECFIT-CONTROLLER-1.json"
+   ]
+  },
+  "real_artifact_logs_run": 0,
+  "real_result": null,
+  "synthetic_fixture": {
+   "n_logs": 64,
+   "n_tokens": 524288,
+   "n_rejections": 2560,
+   "rule_counts": {
+    "R1_beyond_window_retrieval": 17,
+    "R2_in_window_retrieval_low_H": 5,
+    "R3_in_window_retrieval_mid_H": 1,
+    "R4_in_window_retrieval_high_H": 3,
+    "R5_no_source_low_H": 837,
+    "R6_no_source_mid_H": 839,
+    "R7_no_source_high_H": 858
+   },
+   "rejections_per_1k_tokens": {
+    "R1_beyond_window_retrieval": 0.032,
+    "R2_in_window_retrieval_low_H": 0.01,
+    "R3_in_window_retrieval_mid_H": 0.002,
+    "R4_in_window_retrieval_high_H": 0.006,
+    "R5_no_source_low_H": 1.596,
+    "R6_no_source_mid_H": 1.6,
+    "R7_no_source_high_H": 1.637
+   },
+   "retrievable_token_frac": 0.0101,
+   "beyond_window_token_frac": 0.0048
+  },
+  "status": "ORACLE_READY; REAL_LOGS_AWAITING (no >=64 x >=8K token-level MTP-1207/DFlash2 logs on disk; aggregate counters only)",
+  "ran_on_real_artifacts": false,
+  "verdict": "PASS_ORACLE_SYNTHETIC / DEFER_REAL"
+ },
+ "gate_2dsd_looped": {
+  "cascade_verify": {
+   "trials": 200,
+   "max_abs_err_lossless": 1.6653345369377348e-16,
+   "max_abs_err_wrong_marginal": 0.9964957372625148,
+   "empirical_max_dev_N20000": 0.0045,
+   "pass": true,
+   "upstream": "SqueezeAILab/2DSD not cached locally; CLEAN-ROOM from paper Eq.5; upstream pytest oracle unverified"
+  },
+  "looped_qwen38_v31": {
+   "checkpoint_dir_present": true,
+   "ckpt": [
+    "ckpt_200.json",
+    "ckpt_200.safetensors"
+   ],
+   "logit_dumps_on_disk": [],
+   "torch_available": false,
+   "status": "checkpoint present, no logit dumps and no torch/numpy; analyzer awaiting dumps",
+   "ran_on_real_artifacts": false
+  },
+  "looped_synthetic_T3": {
+   "T": 3,
+   "agreement_vs_final": [
+    0.9307,
+    0.9709
+   ],
+   "verdict": "GO"
+  },
+  "looped_synthetic_T4": {
+   "T": 4,
+   "agreement_vs_final": [
+    0.9307,
+    0.9709,
+    0.9902
+   ],
+   "verdict": "GO"
+  },
+  "go_threshold": "loop1>=90% or loop2>=96%",
+  "verdict": "PASS_CASCADE_ORACLE (clean-room) / DEFER_LOOPED_REAL"
+ },
+ "gate_tala_polyphase": {
+  "tala_parity_pure_python": {
+   "steps": 8,
+   "greedy_parity": "8/8",
+   "max_abs_logit_diff": 1.1102230246251565e-16,
+   "pass": true
+  },
+  "tala_repo": "/tmp/dec29_p9_tala absent; ddshif/TALA not cloned; no torch -> clean-room shared-latent verifier only",
+  "polyphase_770m_kstate_vs_k1": "AWAITING post-AutoPilot 48T Zen 5 timing (harness polyphase_harness ready)",
+  "ran_on_real_artifacts": false,
+  "verdict": "PASS_CLEAN_ROOM_PARITY / DEFER_TALA_REPO_AND_POLYPHASE"
+ }
+}
