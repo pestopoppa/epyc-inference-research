@@ -1,0 +1,26 @@
+{
+  "box_id": "SPEC-QWEN4-RETRIEVAL-CLIFF-AND-HSPEC-AUDIT-1",
+  "date": "2026-12-29",
+  "session": "S1 (MI210 Pure GPU Lead)",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1, PCI 0000:23:00.0)",
+  "manifest_sha256": "2821d2dd1ba47d9548d3f1413f337455071d561279c738bb1dc993a5746165a1",
+  "decision": {
+    "verdict": "TRIGGER",
+    "dspine2_lite": "TRIGGER",
+    "hspec_lite": "NO_TRIGGER",
+    "retrieval_relative_drop": 0.3626041959683677,
+    "retrieval_drop_threshold": 0.25,
+    "drafter_to_target_kv_ratio_np8": 0.36199095022624433,
+    "drafter_to_target_kv_ratio_threshold": 1.1,
+    "drafter_kv_write_share_np8": 0.6109061090610907,
+    "drafter_kv_write_share_threshold": 0.05,
+    "diagnostic_only": true,
+    "colab_cu_spent": 0.0
+  },
+  "tracked_files": {
+    "audit_report.json": "e62c3c89bda74abf6a99093116415b5455bf2cda1886b7f5fb1a63038830eb29",
+    "captures.json": "bdecac24ca04d2c858ef771146a45385737aa1c64aa60f0e14d73a370f317958",
+    "scripts/benchmark/run_spec_qwen4_cliff_live.py": "9b538e053d0d7a765d0b98c113bcc82f8d57873cb49e2b78704b97479db20c54"
+  },
+  "raw_logs_dir": "/mnt/raid0/llm/tmp/spec_qwen4_cliff_live"
+}
