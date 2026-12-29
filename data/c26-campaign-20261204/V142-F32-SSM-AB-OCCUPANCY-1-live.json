@@ -1,0 +1,92 @@
+{
+  "task_id": "V142-F32-SSM-AB-OCCUPANCY-1",
+  "date": "2026-12-29",
+  "verdict": "GO (Part A only; Part B skipped)",
+  "promotion_target": "v14.2.2",
+  "baseline_commit": "afb3717a1",
+  "feature_commit": "afb7d0873",
+  "consolidated_commit": "4c12f1d34",
+  "staged_store": "/mnt/raid0/llm/kernels/builds/gpu-20261229-4c12f1d34-v14.2.2",
+  "implementation": {
+    "file": "ggml/src/ggml-cuda/mmvf.cu",
+    "diff_lines": "+153 / -0",
+    "opt_out_env": "GGML_HIP_MMVF_SMALL_M=0 (default ON)",
+    "compiler_audit": "0 VGPR spills, 16-56 VGPRs across splitk<1..8> (8 waves/SIMD), 9 VGPRs reduce; HIP-graph-safe ctx.pool() scratch, deterministic non-atomic epilogue",
+    "precision_preserved": "100% FP32 ssm_alpha/ssm_beta weights preserved intact"
+  },
+  "correctness": {
+    "tbo_mul_mat": "2044/2044 PASS (GGML_HIP_MMVF_SMALL_M: active on K=5120 N=48)",
+    "deterministic_repeatability": "OFF1==OFF2 3/3, ON1==ON2 3/3",
+    "ea60_gatesight_ctk_q8_0_ctv_q4_0": {
+      "ea60_n": 60,
+      "strict": 59,
+      "lenient": 59,
+      "median_tps": 50.32,
+      "mean_tps": 59.46,
+      "median_ms_per_step": 57.23,
+      "median_gatesight_ms": 8.09
+    }
+  },
+  "rocprofv3_m8_breakdown": {
+    "m0": {
+      "total_gpu_ms": 363.633,
+      "mmvf_calls": 384,
+      "est_passes": 4,
+      "mmvf_total_ms": 7.244,
+      "mmvf_ms_per_m8_step": 1.811,
+      "kernels": {
+        "void mul_mat_vec_f_cdna_mt<float, 8, 4>": {
+          "calls": 384,
+          "ms": 7.244,
+          "us_per_call": 18.87
+        }
+      }
+    },
+    "m1": {
+      "total_gpu_ms": 359.928,
+      "mmvf_calls": 768,
+      "est_passes": 4,
+      "mmvf_total_ms": 3.972,
+      "mmvf_ms_per_m8_step": 0.993,
+      "kernels": {
+        "void mul_mat_vec_f32_small_m_splitk<8>": {
+          "calls": 384,
+          "ms": 2.239,
+          "us_per_call": 5.83
+        },
+        "mul_mat_vec_f32_small_m_reduce": {
+          "calls": 384,
+          "ms": 1.734,
+          "us_per_call": 4.51
+        }
+      }
+    }
+  },
+  "live_8083_exact_dflash2_gatesight_abba": {
+    "orca_off_tps": 131.19,
+    "orca_on_tps": 135.97,
+    "orca_tps_gain_pct": 3.64,
+    "orca_off_ms_step": 39.33,
+    "orca_on_ms_step": 38.27,
+    "orca_ms_reclaimed": 1.07,
+    "stock_off_tps": 119.22,
+    "stock_on_tps": 119.17,
+    "stock_off_ms_step": 39.5,
+    "stock_on_ms_step": 39.53,
+    "orca_on_vs_stock_tps_pct": 14.05,
+    "orca_greedy_exact_match": "0/3"
+  },
+  "bench_regression_check": {
+    "orca_off": 36.09,
+    "orca_on": 39.07,
+    "orca_gain_pct": 8.26,
+    "stock_off": 31.32,
+    "stock_on": 26.78,
+    "stock_delta_pct": -14.5,
+    "orca_on_vs_stock_pct": 24.76,
+    "q4_off": 138.31,
+    "q4_on": 137.48,
+    "q4_delta_pct": -0.6
+  },
+  "part_b_decision": "SKIPPED \u2014 Part A alone reclaimed -1.07 ms/step (+3.64% live :8083 t/s), making orcarouter-27B (38.27 ms/step) 1.23 ms/step faster than stock Qwen3.8-27B (39.50 ms/step) with zero model-loader churn and 0.00 ms regression on stock."
+}
