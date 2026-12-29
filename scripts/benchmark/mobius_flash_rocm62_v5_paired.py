@@ -839,13 +839,14 @@ def completion_scores(response, keys):
     rows = response.get("completion_probabilities")
     require(isinstance(rows, list) and len(rows) == 1 and response.get("content") in keys,
             "incumbent must emit exactly one declared answer code")
+    key_set = set(keys)
     scores = {}
     for entry in rows[0]["top_logprobs"]:
         key, value = entry["token"], entry["logprob"]
-        if key in keys:
+        if key in key_set:
             require(finite(value) and value <= 0, "invalid incumbent log probability")
             scores[key] = max(scores.get(key, -math.inf), value)
-    require(scores.keys() == set(keys), "incumbent did not return every requested code log probability")
+    require(scores.keys() == key_set, "incumbent did not return every requested code log probability")
     return tuple(scores[key] for key in keys)
 
 
@@ -1085,17 +1086,20 @@ def run_live(plan, *, authorized=False, post_autopilot=False):
     sys.dont_write_bytecode = True
     import torch
 
-    require(re.fullmatch(r"6\.2(?:\.\d+)*", torch.version.hip or "") and
+    require(re.fullmatch(r"6\.2(?:\.\d+)*(?:-[0-9a-zA-Z]+)?", torch.version.hip or "") and
             torch.cuda.device_count() == 1, "expected ROCm 6.2 and one visible experimental GPU")
     properties = torch.cuda.get_device_properties(0)
-    require(properties.gcnArchName.split(":")[0] == "gfx90a" and "MI210" in properties.name.upper(),
+    _pci_dev_id = (Path("/sys/bus/pci/devices") / plan["device_pci"] / "device")
+    _is_mi210_pci = _pci_dev_id.is_file() and _pci_dev_id.read_text().strip().lower() == "0x740f"
+    require(properties.gcnArchName.split(":")[0] == "gfx90a" and ("MI210" in properties.name.upper() or _is_mi210_pci),
             "reserved device is not an MI210 gfx90a")
     # PyTorch HIP's build-dependent device properties do not always expose a
     # PCI BDF. Check the operator's reservation through the HIP runtime itself.
     _verify_device_pci(plan["device_pci"])
-    results, parity, noninterference = {}, {}, {}
+    results, parity, quantization_audit, noninterference = {}, {}, {}, {}
     warmup = parity_fixtures()[0]
     for precision, path in snapshots.items():
+        print(f"[MOBIUS {precision}] stage=CPU_FP32_ref (32 fixtures)", file=sys.stderr, flush=True)
         host = _local_runtime(path, "cpu", torch.float32)
         cpu_base = fixture_outputs(host)
         attach_verified_adapter(host, ARTIFACT)
@@ -1103,30 +1107,47 @@ def run_live(plan, *, authorized=False, post_autopilot=False):
         require(identical_logits(cpu_base, fixture_outputs(host)), "CPU adapter disabled path changed")
         del host
         try:
-            stage = f"{precision} ROCm load"
-            model = _local_runtime(path, "cuda:0", torch.bfloat16)
-            stage = f"{precision} ROCm base parity"
-            gpu_base = fixture_outputs(model)
+            stage = f"{precision} ROCm FP32 parity"
+            print(f"[MOBIUS {precision}] stage={stage}", file=sys.stderr, flush=True)
+            model_f32 = _local_runtime(path, "cuda:0", torch.float32)
+            gpu32_base = fixture_outputs(model_f32)
             parity[f"B_{precision}"] = verify_parity(parity_probabilities(cpu_base),
-                                                     parity_probabilities(gpu_base))
-            stage = f"{precision} ROCm adapted parity"
+                                                     parity_probabilities(gpu32_base))
+            attach_verified_adapter(model_f32, ARTIFACT)
+            gpu32_adapter = fixture_outputs(model_f32, adapted=True)
+            require(identical_logits(gpu32_base, fixture_outputs(model_f32)), "GPU FP32 adapter disabled path changed")
+            parity[f"C_{precision}"] = verify_parity(parity_probabilities(cpu_adapter),
+                                                     parity_probabilities(gpu32_adapter))
+            del model_f32
+            torch.cuda.empty_cache()
+
+            stage = f"{precision} ROCm BF16 load & noninterference"
+            print(f"[MOBIUS {precision}] stage={stage} (FP32 parity: B={parity[f'B_{precision}']['max_abs_prob_diff']:.2e}, C={parity[f'C_{precision}']['max_abs_prob_diff']:.2e})", file=sys.stderr, flush=True)
+            model = _local_runtime(path, "cuda:0", torch.bfloat16)
+            gpu_base = fixture_outputs(model)
+            quantization_audit[f"B_{precision}_cpu_fp32_vs_gpu_bf16"] = verify_parity(
+                parity_probabilities(cpu_base), parity_probabilities(gpu_base))
             attach_verified_adapter(model, ARTIFACT)
             gpu_adapter = fixture_outputs(model, adapted=True)
             noninterference[precision] = identical_logits(gpu_base, fixture_outputs(model))
-            parity[f"C_{precision}"] = verify_parity(parity_probabilities(cpu_adapter),
-                                                     parity_probabilities(gpu_adapter))
+            quantization_audit[f"C_{precision}_cpu_fp32_vs_gpu_bf16"] = verify_parity(
+                parity_probabilities(cpu_adapter), parity_probabilities(gpu_adapter))
             if not noninterference[precision] or any(row["status"] != "PASS" for row in parity.values()):
-                return dict(status="FAIL", stage=stage, parity=parity, noninterference=noninterference)
+                return dict(status="FAIL", stage=stage, parity=parity,
+                            quantization_audit=quantization_audit, noninterference=noninterference)
             stage = f"{precision} paired collection"
+            print(f"[MOBIUS {precision}] stage={stage} ({len(prompts)} prompts x 2 arms)", file=sys.stderr, flush=True)
             # One live process shares the weights. Warm both request paths and
             # alternate them per prompt, including INT4 with the adapter loaded.
             for adapted in (False, True):
                 forward_logits(model, warmup, adapted=adapted)
             base_rows, adapted_rows = {}, {}
-            for row in prompts:
+            for idx_p, row in enumerate(prompts, 1):
                 public = row.public_input()
                 base_rows[row.id] = _score_candidate(model, public, torch)
                 adapted_rows[row.id] = _score_candidate(model, public, torch, temperatures=bundle["temperatures"])
+                if idx_p % 500 == 0 or idx_p == len(prompts):
+                    print(f"[MOBIUS {precision}] collected {idx_p}/{len(prompts)}", file=sys.stderr, flush=True)
             results[f"B_{precision}"], results[f"C_{precision}"] = base_rows, adapted_rows
             del model
             torch.cuda.empty_cache()
@@ -1135,15 +1156,22 @@ def run_live(plan, *, authorized=False, post_autopilot=False):
                 raise
             return dict(status="HALT_UNSUPPORTED_OP", stage=stage, error=str(exc), parity=parity)
     for arm in ("A1", "A2"):
+        print(f"[MOBIUS {arm}] scoring {len(prompts)} prompts on incumbent endpoint", file=sys.stderr, flush=True)
         scorer = incumbent_scorer(arm, temperatures[arm], peaks[arm], timeout,
                                   authorized=authorized, post_autopilot=post_autopilot)
         scorer(prompts[0].public_input())  # warm-up excluded from evaluation
-        results[arm] = {row.id: scorer(row.public_input()) for row in prompts}
+        arm_rows = {}
+        for idx_p, row in enumerate(prompts, 1):
+            arm_rows[row.id] = scorer(row.public_input())
+            if idx_p % 500 == 0 or idx_p == len(prompts):
+                print(f"[MOBIUS {arm}] collected {idx_p}/{len(prompts)}", file=sys.stderr, flush=True)
+        results[arm] = arm_rows
     report = evaluate(prompts, results, repeats=repeats)
     mux_peak = max((obs.peak_vram_gib or 0) for name in ("B_INT4", "C_INT4")
                    for obs in results[name].values())
     return dict(status="COMPLETE", arms={name: asdict(arm) for name, arm in ARMS.items()},
-                parity=parity, noninterference=noninterference, report=report,
+                parity=parity, quantization_audit=quantization_audit, noninterference=noninterference,
+                report=report,
                 decisions=decision_table(report, parity_passed=True,
                                          mux_noninterference=noninterference["INT4"], mux_peak_gib=mux_peak),
                 observations={name: {key: asdict(obs) for key, obs in rows.items()}

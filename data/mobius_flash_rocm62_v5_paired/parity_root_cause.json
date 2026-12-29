@@ -1,0 +1,38 @@
+{
+  "bf16_same_dtype": {
+    "cpu_fp32_vs_gpu_fp32_base": {
+      "parity-09": 1e-07,
+      "parity-12": 3.24e-06
+    },
+    "cpu_fp32_vs_gpu_fp32_adap": {
+      "parity-09": 1.87e-06,
+      "parity-12": 2.1e-07
+    },
+    "cpu_bf16_vs_gpu_bf16_base": {
+      "parity-09": 0.00181139,
+      "parity-12": 0.00891506
+    },
+    "cpu_bf16_vs_gpu_bf16_adap": {
+      "parity-09": 0.09722758,
+      "parity-12": 0.00016187
+    },
+    "cpu_fp32_vs_cpu_bf16_base": {
+      "parity-09": 0.00040469,
+      "parity-12": 0.00275113
+    },
+    "cpu_fp32_vs_cpu_bf16_adap": {
+      "parity-09": 0.01324323,
+      "parity-12": 0.0004436
+    }
+  },
+  "int4_rocm_status": "LOADED_AND_RAN",
+  "int4_noninterference": true,
+  "int4_cpu_bf16_vs_gpu_bf16_base": {
+    "parity-09": 0.00175277,
+    "parity-12": 0.00033304
+  },
+  "int4_cpu_bf16_vs_gpu_bf16_adap": {
+    "parity-09": 0.05076301,
+    "parity-12": 0.00031147
+  }
+}

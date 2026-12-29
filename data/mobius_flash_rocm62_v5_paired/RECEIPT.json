@@ -1,0 +1,22 @@
+{
+  "box_id": "MOBIUS-FLASH-ROCM62-AND-V5-PAIRED-1",
+  "date": "2026-12-29",
+  "session": "S1 (MI210 Pure GPU Lead)",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1, PCI 0000:23:00.0) + incumbent :8198/:8197 (PCI 0000:43:00.0)",
+  "verdict": "keep_incumbents (strict v5 decision_table; strong GO signal for DM-LoRA v6 + native llama.cpp HIP Q4_K_M)",
+  "external_raw_archives": {
+    "/mnt/raid0/llm/tmp/mobius_live_plan/live_complete_6arm.json": {
+      "size_bytes": 6581114,
+      "sha256": "ae677cd278a3217f9ab7bc829c5cfe8529d72553146c52879b2b982fbb89a03c"
+    },
+    "/mnt/raid0/llm/tmp/mobius_live_plan/paired_manifest.json": {
+      "size_bytes": 941315,
+      "sha256": "a72a2bd4f0495cbe2ebb436797b541f83a39f6909bfa27d3942d184f64a9d6fd"
+    }
+  },
+  "tracked_files": {
+    "live_complete_6arm_compact.json": "3b49a24320dae46e3df88db2992d1648ccd9af94b0534ec825a679eaa67f79c5",
+    "parity_root_cause.json": "a3781712dc66d132a7b7940b39672fe5a84ee7a23275623a97e3a4a34db2e2bb",
+    "native_hip_mi210_parity_and_bench.json": "b9947d7486d7f7aeb41ce288012b834eff831ac184f6eaf23705ce4e64dcbe05"
+  }
+}

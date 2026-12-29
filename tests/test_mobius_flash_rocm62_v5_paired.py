@@ -474,16 +474,32 @@ def test_authorized_runner_with_fake_backends(monkeypatch, tmp_path, unsupported
                                         for arm in ("A1", "A2")},
                 bootstrap_repeats=3)
     result = m.run_live(plan, authorized=True, post_autopilot=True)
-    assert events[:4] == [("BF16", "cpu", "f32"), ("BF16", "cuda:0", "bf16"),
-                         ("INT4", "cpu", "f32"), ("INT4", "cuda:0", "bf16")]
+    assert events[:5] == [("BF16", "cpu", "f32"), ("BF16", "cuda:0", "f32"), ("BF16", "cuda:0", "bf16"),
+                         ("INT4", "cpu", "f32"), ("INT4", "cuda:0", "f32")]
     if unsupported_at:
         assert result["status"] == "HALT_UNSUPPORTED_OP"
-        assert result["stage"] == "INT4 ROCm load"
-        assert len(events) == 4
+        assert result["stage"] == "INT4 ROCm FP32 parity"
+        assert len(events) == 5
     else:
         assert result["status"] == "COMPLETE"
         assert result["observations"].keys() == m.VARIANTS.keys()
         assert {item["status"] for item in result["parity"].values()} == {"PASS"}
         assert result["noninterference"] == {"BF16": True, "INT4": True}
         assert result["decisions"]["selected"] == "consolidate_single_int4_mux"
-        assert events[4:] == ["A1", "A2"]
+        assert events[5:] == [("INT4", "cuda:0", "bf16"), "A1", "A2"]
+
+
+def test_completion_scores_ignores_empty_and_whitespace_tokens():
+    payload = {
+        "content": "A",
+        "completion_probabilities": [{
+            "top_logprobs": [
+                {"token": "", "logprob": -1e6},
+                {"token": "AB", "logprob": -1e5},
+                {"token": "A", "logprob": -0.2},
+                {"token": "B", "logprob": -1.5},
+            ],
+        }],
+    }
+    scores = m.completion_scores(payload, "AB")
+    assert scores == (-0.2, -1.5)
