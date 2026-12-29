@@ -1,0 +1,18 @@
+{
+  "qwen3.8-27b-q8_0": {
+    "decode_ns": 689492573,
+    "utility_dispatches": 3966,
+    "gpu_kernel_active_ns": 637471251,
+    "exposed_launch_ns": 195918,
+    "launch_overhead": 0.0002841480933544443,
+    "gate": "STOP_LOW_LAUNCH_OVERHEAD"
+  },
+  "qwen4-35b-a3b-q4_k_m": {
+    "decode_ns": 214040606,
+    "utility_dispatches": 1291,
+    "gpu_kernel_active_ns": 154366335,
+    "exposed_launch_ns": 183992,
+    "launch_overhead": 0.0008596125914537917,
+    "gate": "STOP_LOW_LAUNCH_OVERHEAD"
+  }
+}

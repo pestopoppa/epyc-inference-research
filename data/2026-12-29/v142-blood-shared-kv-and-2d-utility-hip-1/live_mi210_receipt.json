@@ -1,0 +1,71 @@
+{
+  "task": "V142-BLOOD-SHARED-KV-AND-2D-UTILITY-HIP-1",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1)",
+  "kernel_branch": "fork/experimental/v14.2.1-blood-shared-kv-2d-util@23c952c43",
+  "d1_mitnc_firewall": "PASS (clean-room)",
+  "verdict": "NO_GO_DO_NOT_PROMOTE",
+  "part2_utility_early_stop_gate": {
+    "threshold_exposed_launch_overhead": 0.03,
+    "graphed_v1421_default": {
+      "qwen3.8-27b-q8_0/decode": {
+        "graph_launches": 31,
+        "gpu_active_pct": 98.13,
+        "idle_gap_pct": 1.87,
+        "util_gpu_time_pct": 2.99
+      },
+      "qwen4-35b-a3b-q4_k_m/decode": {
+        "graph_launches": 31,
+        "gpu_active_pct": 96.88,
+        "idle_gap_pct": 3.12,
+        "util_gpu_time_pct": 4.44
+      },
+      "qwen4-35b-a3b-q4_k_m/prefill": {
+        "exposed_launch_overhead_steady": 6.32e-05,
+        "exposed_launch_overhead_full": 0.007103,
+        "gate": "STOP_LOW_LAUNCH_OVERHEAD"
+      }
+    },
+    "nograph_strict_1to1_timeline": {
+      "qwen3.8-27b-q8_0": {
+        "decode_ns": 689492573,
+        "utility_dispatches": 3966,
+        "gpu_kernel_active_ns": 637471251,
+        "exposed_launch_ns": 195918,
+        "launch_overhead": 0.0002841480933544443,
+        "gate": "STOP_LOW_LAUNCH_OVERHEAD"
+      },
+      "qwen4-35b-a3b-q4_k_m": {
+        "decode_ns": 214040606,
+        "utility_dispatches": 1291,
+        "gpu_kernel_active_ns": 154366335,
+        "exposed_launch_ns": 183992,
+        "launch_overhead": 0.0008596125914537917,
+        "gate": "STOP_LOW_LAUNCH_OVERHEAD"
+      }
+    },
+    "standalone_utility_2d_microbench": {
+      "cases": 18,
+      "all_pass": true,
+      "speedup_min_x": 0.9744,
+      "speedup_max_x": 1.0
+    }
+  },
+  "part1_shared_kv_wave64_microbench": {
+    "cases": 24,
+    "all_pass": true,
+    "max_abs_err_vs_fp64": 1.46059965e-06,
+    "kv_read_savings_np4_pct": 75.0,
+    "kv_read_savings_np8_pct": 87.5,
+    "effective_hbm_gb_s_range": [
+      4.03,
+      8.45
+    ],
+    "hd128_np8_4k_ms": 8.04302263,
+    "hd256_np8_4k_ms": 14.7180328,
+    "hd256_speedup_vs_unshared_naive": [
+      2.172,
+      2.967
+    ],
+    "no_go_reason": "Single-CTA-per-head wave64 loop (16 groups on 104 CUs, no split-K, no Q8_0/Q4_0 KV) achieves only 4.1-8.4 GB/s (8-18 ms at 4K) vs production split-K VATTN_RF=7 (~0.25 ms). Any future shared-prefix batching must be built as a split-K extension inside fattn/vattn."
+  }
+}
