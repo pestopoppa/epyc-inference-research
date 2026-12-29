@@ -1,0 +1,25 @@
+{
+  "alpha": 32,
+  "core_fingerprint": "f936aef8e85ebad5cba08f4906e9fd26ee3ceeb3fb8b10bd7b53c31756aa1042",
+  "fork": 0,
+  "model_id": "vllm-sr/mobius-1-flash",
+  "name": "dm_lora_v6_1",
+  "projection_count": 248,
+  "rank": 16,
+  "revision": "975affaee21d6f93d6e87b07006d71fb7def7691",
+  "sha256": "27a295b7bfef1a02eab0dd069274f250edd36f49fcd9533f1eef02a43a054519",
+  "targets": [
+    "down_proj",
+    "gate_proj",
+    "in_proj_a",
+    "in_proj_b",
+    "in_proj_qkv",
+    "in_proj_z",
+    "k_proj",
+    "o_proj",
+    "out_proj",
+    "q_proj",
+    "up_proj",
+    "v_proj"
+  ]
+}

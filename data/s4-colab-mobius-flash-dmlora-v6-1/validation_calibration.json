@@ -1,0 +1,17 @@
+{
+  "abstention_max_p_threshold": 0.63,
+  "bounds": [
+    0.25,
+    4.0
+  ],
+  "fit_split": "val",
+  "method": "161-point grid and golden-section NLL minimization",
+  "rows": 437,
+  "temperatures": {
+    "fast_worker_gate": 1.3803613096832488,
+    "post_frontdoor": 1.673921756724072,
+    "post_specialist": 1.8507498686636479,
+    "route_tier": 1.1722798765748061,
+    "thinking_tier": 1.2171308637214984
+  }
+}
