@@ -1,0 +1,216 @@
+{
+  "experiment": "KVC-HAPC-AND-HLA-WINDOW-REPLAY-1",
+  "status": "OFFLINE_REPLAY_COMPLETE_AWAITING_48T_TIMING",
+  "remaining": "Capture raw per-head probe attention, baseline scores and matched continuation logits. Score EA-60 and 16/16 NIAH and time probes on Cool-48T.",
+  "replayable_model_traces": 0,
+  "archive_sha256_by_data_path": {
+    "2026-12-25/ea_pool_screen_mi210/ea_pool_60items.json": "b339748f0c4d21850f19103a8aaca8721f3c529ba5437855bdd803fdfcca24fd",
+    "2026-12-25/ea_pool_screen_mi210/value_spans.json": "7474393f07a906825b7a352db837b4ee96b10b3ef429ca007344e3a14d9803dc",
+    "2026-12-25/ea_pool_screen_mi210/results.jsonl": "413f1bfdff5d85cbc80c3b85bb3deddd89f9eca1957b64e10757646bc36ac9ed",
+    "s4-colab-gatesight-qwen4-estimator/KVC-GATESIGHT-QWEN4-ESTIMATOR-1.json": "ca5981ef3320802c30b8b3e124e41dfbdb8219fed5ea25cd114a72d3d86cb389",
+    "s4-colab-gatesight-qwen4-estimator/gate_heads.json": "6bf477f01dd9c2e7234f56672d39de17880280fd1d4208ec21f985a0248ecc96",
+    "2026-12-28/kvc-gdn-scorer-replay-1/KVC-GDN-STAGE-A.json": "9ec36988a5b68cb7c8f076fc6366c43ee7b8daca5aa6e639bc092b863fc69f4c",
+    "2026-12-28/kvc-gdn-scorer-replay-1/KVC-GDN-STAGE-B.json": "43488074d5bab539f8fd2c48a97ad817e1c9ffe6fd14585bfa8d22bee147a094",
+    "s4-colab-wave6-pack4-kvc-gdn/KVC-GDN-SCORER-REPLAY-1.json": "b5608fa7aa332e873ceaad070cc8bc72693b6bc7c9e9a0f78b9fb412c2cd256b"
+  },
+  "archive_fixture": {
+    "items": 60,
+    "value_spans": 60,
+    "result_rows": 600
+  },
+  "frontiers": {
+    "Qwen4-35B-A3B": {
+      "keep": 0.5,
+      "archived_verdict": "DROP",
+      "archived_outcome_rescore": {
+        "gatesight_max@0.5": {
+          "items": 60,
+          "strict_correct": 44,
+          "strict_by_kind": {
+            "binding": 20,
+            "lookup": 5,
+            "niah": 19
+          },
+          "mean_top20_kl": 0.28016105078953235,
+          "mean_full_vocab_kl": 0.28504379207187563
+        },
+        "gatesight_block4_max@0.5": {
+          "items": 60,
+          "strict_correct": 44,
+          "strict_by_kind": {
+            "binding": 20,
+            "lookup": 4,
+            "niah": 20
+          },
+          "mean_top20_kl": 0.4622456915187058,
+          "mean_full_vocab_kl": 0.46728240746890604
+        }
+      },
+      "aggregate_gate_stat_layers": 10
+    },
+    "Qwen3.8-27B": {
+      "keep": 0.3,
+      "archived_target_rows": 0,
+      "archived_control_rescore": {
+        "full": {
+          "items": 60,
+          "strict_correct": 60,
+          "strict_by_kind": {
+            "binding": 20,
+            "lookup": 20,
+            "niah": 20
+          },
+          "mean_kl_mean": 0.0
+        },
+        "gatesight_gate@0.5": {
+          "items": 60,
+          "strict_correct": 60,
+          "strict_by_kind": {
+            "binding": 20,
+            "lookup": 20,
+            "niah": 20
+          },
+          "mean_kl_mean": 0.0009332991630978808
+        }
+      },
+      "aggregate_rank_prefixes": 3,
+      "colab_archived_keeps": [
+        0.8,
+        0.5
+      ]
+    }
+  },
+  "probe_wall_time_estimate": {
+    "median_incremental_ratio": 0.5666924697382484,
+    "samples": 60,
+    "assumed_tokens_per_probe": 10,
+    "basis": "Five cached-prefill segments at archived Qwen3.8-27B MI210 FULL suffix ms/token divided by suffix prompt plus decode time. Excludes capture overhead and is not a Cool-48T estimate."
+  },
+  "synthetic_only": {
+    "interpretation": "Logical KV entry budget, fixed bytes per retained entry. Bucket-isolated interventions are nonadditive.",
+    "arms": [
+      {
+        "keep": 0.5,
+        "head_budgets": [
+          675,
+          525
+        ],
+        "windows": {
+          "32": {
+            "retained_entries": 1200,
+            "joint_mean_kl_nats": 0.00038006892403278584,
+            "lag_buckets": {
+              "1-31": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "32-127": {
+                "steps": 2,
+                "dropped_head_entries": 189,
+                "mean_kl_nats": 2.2386417632265493e-05
+              },
+              "128-1023": {
+                "steps": 2,
+                "dropped_head_entries": 1866,
+                "mean_kl_nats": 2.0705295714468408e-05
+              },
+              ">=1024": {
+                "steps": 2,
+                "dropped_head_entries": 345,
+                "mean_kl_nats": 6.189464567555094e-09
+              }
+            }
+          },
+          "128": {
+            "retained_entries": 1200,
+            "joint_mean_kl_nats": 2.393759592427463e-05,
+            "lag_buckets": {
+              "1-31": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "32-127": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "128-1023": {
+                "steps": 2,
+                "dropped_head_entries": 2055,
+                "mean_kl_nats": 2.189547386561794e-05
+              },
+              ">=1024": {
+                "steps": 2,
+                "dropped_head_entries": 345,
+                "mean_kl_nats": 6.189464567555094e-09
+              }
+            }
+          }
+        }
+      },
+      {
+        "keep": 0.3,
+        "head_budgets": [
+          405,
+          315
+        ],
+        "windows": {
+          "32": {
+            "retained_entries": 720,
+            "joint_mean_kl_nats": 0.0007148057371490216,
+            "lag_buckets": {
+              "1-31": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "32-127": {
+                "steps": 2,
+                "dropped_head_entries": 189,
+                "mean_kl_nats": 2.2386417632265493e-05
+              },
+              "128-1023": {
+                "steps": 2,
+                "dropped_head_entries": 2826,
+                "mean_kl_nats": 4.412205035090996e-05
+              },
+              ">=1024": {
+                "steps": 2,
+                "dropped_head_entries": 345,
+                "mean_kl_nats": 6.189464567555094e-09
+              }
+            }
+          },
+          "128": {
+            "retained_entries": 720,
+            "joint_mean_kl_nats": 4.872886349241942e-05,
+            "lag_buckets": {
+              "1-31": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "32-127": {
+                "steps": 2,
+                "dropped_head_entries": 0,
+                "mean_kl_nats": 0.0
+              },
+              "128-1023": {
+                "steps": 2,
+                "dropped_head_entries": 3015,
+                "mean_kl_nats": 4.4914728866132173e-05
+              },
+              ">=1024": {
+                "steps": 2,
+                "dropped_head_entries": 345,
+                "mean_kl_nats": 6.189464567555094e-09
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}
