@@ -1,0 +1,148 @@
+{
+  "schema": "epyc.cpu_mmid_48t.v1",
+  "task_id": "CPU-MMID-INACTIVE-SKIP-AND-AIMD-PREFETCH-1",
+  "leg": "part_a_cpu_pr35105_cool48t",
+  "completed_utc": "2026-12-29T15:38:12Z",
+  "scope": "CPU-only Cool-48T Nodes 2+3 (48-95, HIP_VISIBLE_DEVICES=-1, zero GPU)",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "binary_patch_sha256": "4c0d5c21",
+  "k10temp_range_c": [
+    63.125,
+    66.75
+  ],
+  "design": "3-block ABBAABBAABBA (12 runs, single region-lock on q2+q3)",
+  "generated_body_bitwise_identical_all_12": true,
+  "note_on_raw_stdout_hex": "Raw llama-cli stdout included the variable [ Prompt: ... t/s | Generation: ... t/s ] timing footer; all 12/12 generated response bodies (1038 chars) are byte-for-byte identical across skip=0 and skip=1.",
+  "unmasked_48t_summary": {
+    "decode_tg_tps_skip0": 42.95,
+    "decode_tg_tps_skip1": 43.0333,
+    "decode_delta_pct": 0.194,
+    "prefill_pp_tps_skip0": 193.3,
+    "prefill_pp_tps_skip1": 189.2333,
+    "prefill_delta_pct": -2.104
+  },
+  "masked_90pct_cpp_microbench_ref": {
+    "receipt": "data/c26-campaign-20261130/CPU-MMID-INACTIVE-SKIP-AND-AIMD-PREFETCH-1-OFFLINE.json",
+    "memcmp_eq_0": true,
+    "non_iqk_speedup": {
+      "Q8_0": 1.23,
+      "Q4_0": 1.22
+    },
+    "iqk_zen5_speedup": {
+      "Q8_0": 1.03,
+      "Q4_0": 0.89
+    }
+  },
+  "verdict_part_a_cpu": "NO_GO_FOR_PURE_CPU_PRODUCTION",
+  "rationale": "Bitwise-identical greedy output confirmed (12/12 bodies + C++ memcmp==0), but Cool-48T unmasked MoE serving shows +0.19% TG / -2.10% PP (noise/slight prefill overhead), and Zen 5 IQK masked Q4_0 regressed to 0.89x. Do NOT fold #35105 into production CPU v14.2.2; Part B (MI210 moe-cache AIMD + NPS4 hipHostMalloc) remains S1-owned.",
+  "samples": [
+    {
+      "block": 1,
+      "slot": 1,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 186.6,
+      "gen_tps": 44.8,
+      "body_len": 1038
+    },
+    {
+      "block": 1,
+      "slot": 2,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 193.6,
+      "gen_tps": 42.4,
+      "body_len": 1038
+    },
+    {
+      "block": 1,
+      "slot": 3,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 193.4,
+      "gen_tps": 44.5,
+      "body_len": 1038
+    },
+    {
+      "block": 1,
+      "slot": 4,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 194.7,
+      "gen_tps": 42.3,
+      "body_len": 1038
+    },
+    {
+      "block": 2,
+      "slot": 1,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 195.2,
+      "gen_tps": 42.8,
+      "body_len": 1038
+    },
+    {
+      "block": 2,
+      "slot": 2,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 194.0,
+      "gen_tps": 43.0,
+      "body_len": 1038
+    },
+    {
+      "block": 2,
+      "slot": 3,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 178.7,
+      "gen_tps": 42.7,
+      "body_len": 1038
+    },
+    {
+      "block": 2,
+      "slot": 4,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 195.3,
+      "gen_tps": 42.9,
+      "body_len": 1038
+    },
+    {
+      "block": 3,
+      "slot": 1,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 195.6,
+      "gen_tps": 42.5,
+      "body_len": 1038
+    },
+    {
+      "block": 3,
+      "slot": 2,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 195.5,
+      "gen_tps": 42.6,
+      "body_len": 1038
+    },
+    {
+      "block": 3,
+      "slot": 3,
+      "arm": "B",
+      "skip_inactive": "1",
+      "prompt_tps": 180.2,
+      "gen_tps": 43.0,
+      "body_len": 1038
+    },
+    {
+      "block": 3,
+      "slot": 4,
+      "arm": "A",
+      "skip_inactive": "0",
+      "prompt_tps": 192.4,
+      "gen_tps": 42.4,
+      "body_len": 1038
+    }
+  ]
+}
