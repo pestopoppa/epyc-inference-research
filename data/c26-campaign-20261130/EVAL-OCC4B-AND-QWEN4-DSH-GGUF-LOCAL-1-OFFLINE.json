@@ -1,0 +1,206 @@
+{
+ "command_plan": [
+  "[HIP_VISIBLE_DEVICES=0 (MI210 v14.2.1, GS-OFF) taskset -c 0-47 (Cool-48T)] after AutoPilot screen clears:",
+  "  llama-server -m <qwen3.5-4b.gguf> -t 48 --jinja --reasoning off ; eval_occ4b_qwen4_dsh_local.py --mode run --arm qwen3.5-4b --split dev,heldout",
+  "  llama-server -m <occ-4b-q8_0.gguf> -t 48 --jinja --reasoning off ; eval_occ4b_qwen4_dsh_local.py --mode run --arm occ-4b-q8_0 --split dev,heldout",
+  "  llama-server -m <occ-4b-iq4_xs.gguf> -t 48 --jinja --reasoning off ; eval_occ4b_qwen4_dsh_local.py --mode run --arm occ-4b-iq4_xs --split dev,heldout",
+  "  arm=qwen4-35b-a3b-q8_0 effort=low max_tokens=2048 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=low max_tokens=4096 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=low max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=high max_tokens=4096 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=high max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=high max_tokens=16384 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=xhigh max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=xhigh max_tokens=16384 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-q8_0 effort=xhigh max_tokens=32768 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=low max_tokens=2048 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=low max_tokens=4096 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=low max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=high max_tokens=4096 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=high max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=high max_tokens=16384 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=xhigh max_tokens=8192 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=xhigh max_tokens=16384 (identical spec-decode cfg)",
+  "  arm=qwen4-35b-a3b-dsh-adapted-q8_0 effort=xhigh max_tokens=32768 (identical spec-decode cfg)"
+ ],
+ "dry_run": {
+  "accuracy": {
+   "occ-4b-iq4_xs": {
+    "dev": 0.7083333333333334,
+    "heldout": 0.6666666666666666
+   },
+   "occ-4b-q8_0": {
+    "dev": 0.7916666666666666,
+    "heldout": 0.8333333333333334
+   },
+   "qwen3.5-4b": {
+    "dev": 0.6666666666666666,
+    "heldout": 0.4583333333333333
+   }
+  },
+  "conformance_selftest": {
+   "malformed_rejected": true,
+   "valid_accepted": true
+  },
+  "dsh_verdicts": {
+   "high": {
+    "cells_passing": 3,
+    "verdict": "ROLE_CANDIDATE_E4_DEFAULT"
+   },
+   "low": {
+    "cells_passing": 3,
+    "verdict": "ROLE_CANDIDATE_E4_DEFAULT"
+   },
+   "xhigh": {
+    "cells_passing": 2,
+    "verdict": "HOLD"
+   }
+  },
+  "note": "scorer self-test with hash-simulated outcomes; NOT model results",
+  "occ_gate": {
+   "paired": {
+    "acc_a": 0.8333333333333334,
+    "acc_b": 0.6666666666666666,
+    "delta_pp": -16.666666666666668,
+    "harm": 7,
+    "n": 24,
+    "rescue": 3
+   },
+   "reasons": [
+    "heldout_loss_gt_1"
+   ],
+   "verdict": "HOLD"
+  },
+  "synthetic": true
+ },
+ "manifest": {
+  "guardrails": {
+   "colab_cu": 0.0,
+   "rl_training_blocked": "HARNESS-ADAPTER-LOCAL-PILOT-1 NO_GO -8.00 pp",
+   "weights_downloaded": false,
+   "zero_gemma": true
+  },
+  "hf": [
+   {
+    "apache_2_0": true,
+    "files": {
+     "OCC-4B-BF16.gguf": {
+      "bytes": 8665619552,
+      "lfs_sha256": "6cf36928680e6dc2ec8bba68013be85e88520c0f80fcaa6f526121fdf9479162"
+     },
+     "OCC-4B-F16.gguf": {
+      "bytes": 8665619552,
+      "lfs_sha256": "810f2c015dba0908740e6df1a84d98b8100fb6864c864f50a62e267358e84390"
+     },
+     "OCC-4B-IQ4_XS.gguf": {
+      "bytes": 2593555552,
+      "lfs_sha256": "6d064f8b13855693810e57f2b3acce8bf30c80642d99c31b2de09207c0bcd9a2"
+     },
+     "OCC-4B-Q4_0.gguf": {
+      "bytes": 2611782752,
+      "lfs_sha256": "f22b4934139f7fe3820f9f16895be39404cb6fe7b5656d9613c5e24efcba1b5a"
+     },
+     "OCC-4B-Q4_K_M.gguf": {
+      "bytes": 2783446112,
+      "lfs_sha256": "75302914f86f3c480018bb1922cca83d5ac0630e10b4c99377110d4a48c5d023"
+     },
+     "OCC-4B-Q5_K_M.gguf": {
+      "bytes": 3161424992,
+      "lfs_sha256": "652db3d1b36949f1d73b45c46cdc0bc966cf658e555000dbbb17b474b24a3e89"
+     },
+     "OCC-4B-Q6_K.gguf": {
+      "bytes": 3563027552,
+      "lfs_sha256": "cc74c2d2a3c6f25dae06f539f5e951b2f84ec498e99e106b187d9227145b369a"
+     },
+     "OCC-4B-Q8_0.gguf": {
+      "bytes": 4610579552,
+      "lfs_sha256": "808fc4460ba07834ec2ad9035096d05bfd66ea2997a2b8e5e738d57f1c8f3c79"
+     },
+     "mmproj-OCC-4B-F16.gguf": {
+      "bytes": 672423008,
+      "lfs_sha256": "d527cbec196cac67f26789c9220b8dea771cfd82ab5b52b846d5e25b273216db"
+     }
+    },
+    "license": "apache-2.0",
+    "repo": "occ-ai/OCC-4B-GGUF",
+    "source": "hf_api"
+   },
+   {
+    "apache_2_0": true,
+    "files": {
+     "Qwen4-35B-A3B-dsh-adapted-Q4_0.gguf": {
+      "bytes": 31954890048,
+      "lfs_sha256": "4aeca97c0c60e0176693c176de662c20ad85894154e73552550c2a519946e5e9"
+     },
+     "Qwen4-35B-A3B-dsh-adapted-Q4_K_M.gguf": {
+      "bytes": 36078207552,
+      "lfs_sha256": "9816ee47a4a9a0004c8509f63d313bbba36f355db650313b79af5d161b7e114a"
+     },
+     "Qwen4-35B-A3B-dsh-adapted-Q5_K_M.gguf": {
+      "bytes": 41019032128,
+      "lfs_sha256": "b0c9e8f2cbe5a515a8350e24a809f7d027ad9e557692143c9f0834e7215e3282"
+     },
+     "Qwen4-35B-A3B-dsh-adapted-Q6_K.gguf": {
+      "bytes": 51308771136,
+      "lfs_sha256": "d3fdf85cac6d338d92204b647e38db16d30d1fa501cd9ba513fb7caf3495cc49"
+     },
+     "Qwen4-35B-A3B-dsh-adapted-Q8_0.gguf": {
+      "bytes": 59979714848,
+      "lfs_sha256": "3a4264d81877b5d760bf339ac0db75b5a84a41827c41bcbce0814d1d6a822a28"
+     },
+     "Qwen4-35B-A3B-dsh-adapted-lora-F16.gguf": {
+      "bytes": 13768800,
+      "lfs_sha256": "086e0feea1d0ecd374a7f7304016665592264b47ac3ac32e87186059865b43fa"
+     }
+    },
+    "license": "apache-2.0",
+    "repo": "harness-hub/Qwen4-35B-A3B-dsh-adapted-GGUF",
+    "source": "hf_api"
+   }
+  ],
+  "local": {
+   "found": {
+    "occ-4b": [],
+    "qwen3.5-4b": [],
+    "qwen4-35b-a3b-q8_0": [
+     {
+      "bytes": 42619392576,
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf"
+     },
+     {
+      "bytes": 10948032,
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf"
+     },
+     {
+      "bytes": 6373625248,
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf"
+     },
+     {
+      "bytes": 2006806176,
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+     },
+     {
+      "bytes": 2006806176,
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf"
+     },
+     {
+      "bytes": 21760487648,
+      "path": "/mnt/raid0/llm/models/AtomicChat/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf"
+     }
+    ]
+   },
+   "roots_present": [
+    "/mnt/raid0/llm/models",
+    "/mnt/raid0/llm/lmstudio/models"
+   ]
+  }
+ },
+ "status": "OFFLINE_HARNESS_AND_MANIFEST_READY_AWAITING_POST_AUTOPILOT_SCREEN",
+ "suite": {
+  "dev": 24,
+  "disjoint": true,
+  "heldout": 24,
+  "suite_sha256": "19c373304a3f51f2475caa96a52ad3b1ed555cdd854433ca236b0a433f2b887e"
+ },
+ "task": "EVAL-OCC4B-AND-QWEN4-DSH-GGUF-LOCAL-1"
+}
