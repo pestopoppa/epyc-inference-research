@@ -1156,6 +1156,7 @@ def build_sanitizer_invocation(*,
     configure = (
         "cmake", "-S", source_dir, "-B", build_dir,
         "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+        "-DGGML_CCACHE=OFF",
         f"-DCMAKE_C_FLAGS={flags}",
         f"-DCMAKE_CXX_FLAGS={flags}",
         f"-DCMAKE_EXE_LINKER_FLAGS={flags}",

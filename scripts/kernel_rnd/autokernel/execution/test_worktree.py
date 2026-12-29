@@ -1178,6 +1178,17 @@ class TestParseBuildLog(unittest.TestCase):
         facts = W.parse_build_log("ninja: build stopped: subcommand failed.\n")
         self.assertFalse(facts.succeeded_by_log)
 
+    def test_ninja_progress_lines_yield_units_links_and_executable_targets(self):
+        facts = W.parse_build_log(
+            "[1/3] Building CXX object ggml/src/ggml-base.dir/ggml.cpp.o\n"
+            "[2/3] Linking CXX executable bin/llama-bench\n"
+            "[3/3] Linking CXX shared library bin/libllama.so.0.0.11577\n")
+        self.assertTrue(facts.succeeded_by_log, facts.errors)
+        self.assertEqual(facts.compile_units, 1)
+        self.assertEqual(facts.linked_outputs,
+                         ("bin/llama-bench", "bin/libllama.so.0.0.11577"))
+        self.assertEqual(facts.built_targets, ("llama-bench",))
+
     def test_empty_and_bytes_input_are_handled_without_inventing_success_facts(self):
         empty = W.parse_build_log("")
         # A log that says nothing has NOT said it succeeded. This used to assert

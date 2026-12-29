@@ -251,24 +251,33 @@ def _compiles(source_root: Path, build_dir: Path, *, cmake_defines: tuple,
         from .build_slot import bound_jobs
         jobs = bound_jobs(jobs, cpu_list)
     _clear_stale_build_dir(source_root, build_dir)
-    configure = [*prefix, cmake, "-S", str(source_root), "-B", str(build_dir),
-                 "-DCMAKE_BUILD_TYPE=Release",
-                 *[f"-D{name}={value}" for name, value in cmake_defines]]
+    defines = dict(cmake_defines)
+    # AutoKernel clean trial builds never read a shared object cache, even when
+    # ccache is installed in the devcontainer; GGML_CCACHE defaults ON upstream.
+    defines.setdefault("GGML_CCACHE", "OFF")
+    child_env = dict(os.environ if env is None else env)
+    child_env.setdefault("CCACHE_DISABLE", "1")
+    configure = [*prefix, cmake, "-S", str(source_root), "-B", str(build_dir)]
+    if str(defines.get("GGML_HIP", "")).upper() == "OFF":
+        # Host/CPU trial builds use Ninja; HIP/GPU builds keep the existing generator.
+        configure += ["-G", "Ninja"]
+    configure += ["-DCMAKE_BUILD_TYPE=Release",
+                  *[f"-D{name}={value}" for name, value in defines.items()]]
     done = subprocess.run(configure, capture_output=True, text=True,
-                          timeout=BUILD_TIMEOUT_S, env=env)
+                          timeout=BUILD_TIMEOUT_S, env=child_env)
     if done.returncode != 0:
         return Verdict("configure", False, "cmake configure failed", done.stderr[-2000:])
 
     build = [*prefix, cmake, "--build", str(build_dir), "-j", str(jobs)]
     for target in targets:
         build += ["--target", target]
-    done = subprocess.run(build, capture_output=True, text=True, timeout=BUILD_TIMEOUT_S, env=env)
+    done = subprocess.run(build, capture_output=True, text=True, timeout=BUILD_TIMEOUT_S, env=child_env)
     if done.returncode != 0:
         return Verdict("compile", False, "build failed", done.stderr[-2000:])
     # Exit code alone is not enough: a pipe can lose the compiler's status, and a
     # build that printed `Error` while exiting 0 is the case that hides.
     haystack = (done.stdout + done.stderr).lower()
-    if "error 2" in haystack or "*** error" in haystack:
+    if "error 2" in haystack or "*** error" in haystack or "ninja: build stopped" in haystack:
         return Verdict("compile", False,
                        "build log reports an error despite exit 0",
                        (done.stdout + done.stderr)[-2000:])

@@ -2625,6 +2625,10 @@ _RE_LD_UNDEF = re.compile(r"^/usr/bin/ld: (.*): undefined reference to (.+)$")
 _RE_MAKE_FAIL = re.compile(r"^g?make(?:\[\d+\])?: \*\*\* (.+?)\s*(?:Error \d+)?$")
 _RE_NINJA_FAIL = re.compile(r"^ninja: build stopped: (.+)$")
 _RE_CMAKE_ERROR = re.compile(r"^CMake Error(?: at (.+))?:")
+_RE_NINJA_BUILDING = re.compile(r"^\[\s*\d+/\d+\]\s+Building (?:C|CXX|ASM|HIP|CUDA) object ")
+_RE_NINJA_LINKING = re.compile(
+    r"^\[\s*\d+/\d+\]\s+Linking (?:C|CXX|ASM|HIP|CUDA) "
+    r"(executable|shared library|static library) (.+?)\s*$")
 
 
 @dataclass(frozen=True)
@@ -2735,6 +2739,15 @@ def parse_build_log(text: Any, *, max_errors: int = 50) -> BuildLogFacts:
         match = _RE_LINKING.match(stripped)
         if match:
             linked.append(match.group(1))
+            continue
+        if _RE_NINJA_BUILDING.match(stripped):
+            compile_units += 1
+            continue
+        match = _RE_NINJA_LINKING.match(stripped)
+        if match:
+            linked.append(match.group(2))
+            if match.group(1) == "executable":
+                targets.append(os.path.basename(match.group(2)))
             continue
         match = _RE_MAKE_FAIL.match(stripped)
         if match:

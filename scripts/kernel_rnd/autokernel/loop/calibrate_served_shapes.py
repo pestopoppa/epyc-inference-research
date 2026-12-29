@@ -62,7 +62,8 @@ BUILD_TIMEOUT_S = 7200
 #: The lanes' exact anchor recipe (tmp/ak-lanes-relaunch-20261005/build_anchors.sh and
 #: build_anchor_q38fn_802bf9.sh): Release, gcc-15, GGML_NATIVE, GGML_OPENMP, HIP off.
 ANCHOR_RECIPE_DEFINES = ("-DCMAKE_BUILD_TYPE=Release", "-DGGML_HIP=OFF", "-DGGML_NATIVE=ON",
-                         "-DGGML_OPENMP=ON", "-DCMAKE_C_COMPILER=/usr/bin/gcc-15",
+                         "-DGGML_OPENMP=ON", "-DGGML_CCACHE=OFF",
+                         "-DCMAKE_C_COMPILER=/usr/bin/gcc-15",
                          "-DCMAKE_CXX_COMPILER=/usr/bin/g++-15")
 CALIBRATION_BUILD_DIRNAME = "build-ak-calib"
 #: Correctness mode (NMSE / input-identity / layer-(a) op tests) measures CORRECTNESS,
@@ -145,7 +146,7 @@ def build_calibration_argv(tree: Path, build: Path, cpu_list: str, region_lock: 
                            jobs: int) -> list:
     """`region-lock run --role build` around configure + build of test-backend-ops with
     the lanes' exact anchor recipe, pinned to `cpu_list`."""
-    script = (f"set -euo pipefail; taskset -c {shlex.quote(cpu_list)} cmake -S "
+    script = (f"set -euo pipefail; taskset -c {shlex.quote(cpu_list)} cmake -G Ninja -S "
               f"{shlex.quote(str(tree))} -B {shlex.quote(str(build))} "
               + " ".join(ANCHOR_RECIPE_DEFINES)
               + f" && taskset -c {shlex.quote(cpu_list)} nice -n 10 cmake --build "

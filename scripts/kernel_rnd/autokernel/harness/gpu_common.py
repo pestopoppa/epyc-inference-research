@@ -170,7 +170,7 @@ def gpu_env(bdir, extra=None):
 def build_env():
     e = dict(os.environ)
     e.update(PATH=IN + '/rust-1.99.1/bin:/usr/bin:/bin', CARGO_HOME=G['BASE'] + '/cargo-home-empty', CARGO_NET_OFFLINE='true',
-             CARGO_BUILD_JOBS=str(ncpus()))
+             CCACHE_DISABLE='1', CARGO_BUILD_JOBS=str(ncpus()))
     os.makedirs(G['BASE'] + '/cargo-home-empty', exist_ok=True)
     return e
 
@@ -209,8 +209,8 @@ def configure_argv(template, src, bdir):
     v = [x.replace(OLD + '/build-hip', bdir).replace(OLD + '/src', src) for x in json.load(open(template))]
     v[v.index('-S') + 1] = src
     v[v.index('-B') + 1] = bdir
-    v = [x for x in v if not x.startswith('-DLLAMA_USE_PREBUILT_UI')]
-    return v + ['-DLLAMA_USE_PREBUILT_UI:BOOL=OFF']
+    v = [x for x in v if not x.startswith('-DLLAMA_USE_PREBUILT_UI') and not x.startswith('-DGGML_CCACHE')]
+    return v + ['-DLLAMA_USE_PREBUILT_UI:BOOL=OFF', '-DGGML_CCACHE:BOOL=OFF']
 
 
 def build(label, sha, tree, src, bdir, targets, template, marker=None, sha_hip_must_differ_from=None):
