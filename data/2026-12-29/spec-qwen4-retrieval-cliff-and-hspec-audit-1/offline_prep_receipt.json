@@ -1,0 +1,48 @@
+{
+  "schema": "epyc.qwen4_cliff_hspec.offline_prep_receipt.v1",
+  "task": "SPEC-QWEN4-RETRIEVAL-CLIFF-AND-HSPEC-AUDIT-1",
+  "offline_harness_status": "PASS",
+  "pytest": {
+    "status": "PASS",
+    "passed": 149,
+    "exit_code": 0
+  },
+  "ruff": {
+    "status": "PASS",
+    "exit_code": 0
+  },
+  "diagnostic_only": true,
+  "colab_cu_spent": 0.0,
+  "live_mi210_sweep_status": "DEFERRED_POST_AUTOPILOT",
+  "locked_prompt_manifest": {
+    "manifest_sha": "2821d2dd1",
+    "tokenizer_sha": "acfb8b5f1",
+    "context_tokens": [
+      8192,
+      16384,
+      32768,
+      65536
+    ],
+    "prompt_count": 52,
+    "prompts_by_context": {
+      "8192": 10,
+      "16384": 12,
+      "32768": 14,
+      "65536": 16
+    },
+    "prompts_by_lag_bucket": {
+      "0-1K": 8,
+      "1K-4K": 24,
+      "4K-16K": 14,
+      "16K-32K": 4,
+      "32K-64K": 2
+    },
+    "lag_bucket_shas": {
+      "0-1K": "780c7fd79",
+      "1K-4K": "351198131",
+      "4K-16K": "390f31269",
+      "16K-32K": "90ec8e600",
+      "32K-64K": "450ef12dc"
+    }
+  }
+}
