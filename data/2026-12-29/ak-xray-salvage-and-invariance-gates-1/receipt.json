@@ -1,0 +1,9 @@
+{
+  "brief": "AK-XRAY-SALVAGE-AND-INVARIANCE-GATES-1",
+  "base_sha": "520484fcb",
+  "grounding": {"cuda_xray": "17c1d2f59", "tundra": ["167c53d1", "707f71c9"], "research_rev": "83ce4e54b"},
+  "files": ["scripts/benchmark/autokernel_aa_noise_floor.py", "scripts/kernel_rnd/autokernel/loop/gate_graph_kld_policy.py", "scripts/kernel_rnd/autokernel/loop/xray_salvage_invariance.py", "tests/test_ak_xray_salvage_invariance_gates.py"],
+  "states": ["PROMOTE_ELIGIBLE", "SALVAGE_CANDIDATE", "CONTROL_VARIANCE_ABORT", "REJECT", "RECEIPT_INVALID", "NO_SPEEDUP"],
+  "thresholds": {"max_kl": 0.001, "control_cv": 0.015, "control_spread": 0.02, "sweep_T": [2, 3, 4, 6, 7, 8, 15, 16]},
+  "verification": {"pytest": "61 passed (new gate tests + tests/test_graph_kld_failclosed.py)", "ruff": "All checks passed", "env_note": "PYTHONPATH=<worktree>/scripts/lib:<worktree> required; venv otherwise binds canonical_recipe from main checkout", "gpu_touched": false}
+}

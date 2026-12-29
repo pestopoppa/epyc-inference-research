@@ -63,3 +63,17 @@ def load_graph_kld_policy(backend: str, path: "Path | None" = None) -> "GraphKld
                               models, tuple(clauses))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
+
+
+# --- AK-XRAY-SALVAGE-AND-INVARIANCE-GATES-1: typed FP/integer split + salvage state ----------
+# Opt-in extension; load_graph_kld_policy and its fail-closed semantics are unchanged.
+def xray_salvage_invariance():
+    """Lazily load the pure-stdlib verification state machine (no import-time side effects)."""
+    from importlib import util
+    path = Path(__file__).with_name("xray_salvage_invariance.py")
+    spec = util.spec_from_file_location("_ak_xray_salvage_invariance", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    mod = util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod

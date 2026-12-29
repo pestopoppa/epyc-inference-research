@@ -62,6 +62,18 @@ _FLOOR_UNITS_SPEC.loader.exec_module(_FLOOR_UNITS)
 # Each recorded sample is one fresh llama-bench subprocess invocation.
 SAMPLE_UNIT = _FLOOR_UNITS.UNIT_PROCESS
 
+# AK-XRAY-SALVAGE-AND-INVARIANCE-GATES-1: CONTROL_VARIANCE precedence gate for A/A controls.
+# Evaluated BEFORE any paired speedup inference; delegates to the pure-stdlib state machine.
+def control_variance_precedes_speedup(control: list[float]) -> dict:
+    spec = importlib_util.spec_from_file_location(
+        "_aa_xray_salvage", Path(__file__).resolve().parents[1] /
+        "kernel_rnd/autokernel/loop/xray_salvage_invariance.py")
+    if spec is None or spec.loader is None:
+        return {"stable": False, "reason": "gate_module_unloadable"}
+    mod = importlib_util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.evaluate_control_variance(control)
+
 
 # ---------------------------------------------------------------------------
 # EV-GREEDY-NOISE-RECEIPT-1: provenance + cross-device floor helpers (pure stdlib)
