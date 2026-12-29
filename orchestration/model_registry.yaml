@@ -1337,7 +1337,7 @@ server_mode:
       reasoning_effort: 20
     model_role: deepseek_v41_flash_mxfp4_cpu_local
     chat_template:
-      served_template_sha256: dcf6621008a145d36d13471dc1d19d76b1d98eabc15b3bd7684a209f0d8b19a8
+      served_template_sha256: 60aced6fb4e8fe488eb1f2ba2454e6c815e3a58208611d541586f9adc6477e13
       upstream_template_sha256: 502bdaec8a3fd88ebc24c4721a7038fbe42f2063c664638127056107920035c1
       template_diff: data/template_reviews/architect_general_v12.diff
       template_diff_reviewed: pending operator review; offline staging only
@@ -1377,7 +1377,7 @@ server_mode:
     model_path: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
     device: none
     ngl: 0
-    chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja
+    chat_template_file: /mnt/raid0/llm/models/chat-templates/sha256/60aced6fb4e8fe488eb1f2ba2454e6c815e3a58208611d541586f9adc6477e13.jinja
     runtime_requirements:
       binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261228-3c53936fc-v14.1/bin
       ld_library_path:
@@ -1424,7 +1424,7 @@ server_mode:
         cpu_shape: CPU_48T_COOL_NODES23
         threads: 48
         args: -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified --no-mmap -np 2 -c 131072 -b 2048 -ub 2048 --jinja --cache-ram 32768 --ctx-checkpoints 32
-        chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v2.jinja  # pinned; same as architect_general.chat_template_file
+        chat_template_file: /mnt/raid0/llm/models/chat-templates/sha256/60aced6fb4e8fe488eb1f2ba2454e6c815e3a58208611d541586f9adc6477e13.jinja  # pinned; same as architect_general.chat_template_file
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
         gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
         lora_adapter: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf  # 439 MiB
@@ -14016,7 +14016,7 @@ champion_kernel_profiles:
               thinking_tier: 8.3049
               post_frontdoor: 3.1743
               post_specialist: 4.3088
-            fast_worker_gate: {mode: enforce, tau: 0.75}
+            fast_worker_gate: {mode: enforce, tau: 0.78}
             post_specialist_threshold: 0.68
             rollback: "Set ORCHESTRATOR_DM_LORA_PROFILE=v4 before a managed restart."
           dm_lora_v4:
@@ -14030,7 +14030,7 @@ champion_kernel_profiles:
               thinking_tier: 8.8600
               post_frontdoor: 3.6283
               post_specialist: 3.8813
-            fast_worker_gate: {mode: enforce, tau: 0.75}
+            fast_worker_gate: {mode: enforce, tau: 0.78}
             rollback: "Set ORCHESTRATOR_DM_LORA_PROFILE=v3 before a managed restart."
           dm_lora_v3:
             status: rollback
@@ -14041,7 +14041,7 @@ champion_kernel_profiles:
               thinking_tier: 9.78
               post_frontdoor: 4.3523
               post_specialist: 5.4099
-            fast_worker_gate: {mode: enforce, tau: 0.80}
+            fast_worker_gate: {mode: enforce, tau: 0.78}
           live_gpu_placement_20261215:
             status: active_production
             operator_approved_gpu_move: true
