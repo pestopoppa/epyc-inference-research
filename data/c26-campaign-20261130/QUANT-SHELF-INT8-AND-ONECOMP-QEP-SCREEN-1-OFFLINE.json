@@ -1,0 +1,798 @@
+{
+  "schema": "epyc.p7.offline.v1",
+  "task": "QUANT-SHELF-INT8-AND-ONECOMP-QEP-SCREEN-1",
+  "scope": "CPU-only offline",
+  "gpu_count": 0,
+  "cu_count": 0,
+  "unpack": {
+    "verdict": "BIT_EXACT",
+    "compiler_flags": [
+      "-O3",
+      "-mavx512f",
+      "-mavx512vl",
+      "-mavx512bw",
+      "-mavx512vnni",
+      "-shared",
+      "-fPIC"
+    ],
+    "cpu_affinity": [
+      30
+    ],
+    "state_fixtures": 65542,
+    "exhaustive_unsigned_states": 65536,
+    "known_signed_and_edge_states": {
+      "0": -128,
+      "1": -9,
+      "-1": 9,
+      "65535": 9,
+      "32768": -32,
+      "32767": 41
+    },
+    "observed_grid_range": [
+      -128,
+      123
+    ],
+    "tile_fixtures": 4301,
+    "fuzz_tiles": 4224,
+    "edge_tiles": 77,
+    "tiles_by_rate_x2": {
+      "2": 391,
+      "4": 391,
+      "5": 391,
+      "6": 391,
+      "7": 391,
+      "8": 391,
+      "9": 391,
+      "10": 391,
+      "12": 391,
+      "14": 391,
+      "16": 391
+    },
+    "seed": 14471469,
+    "decoded_grid_codes_per_tile": 256,
+    "compared": [
+      "Python",
+      "scalar C",
+      "AVX-512 VNNI"
+    ]
+  },
+  "shelf_metadata": {
+    "verdict": "CONFIG_AND_PUBLISHED_TENSOR_LAYOUT_ALIGNED",
+    "scope": "Published metadata only; tensor values, token-ID semantics and speculative parity unverified.",
+    "sources": [
+      "https://huggingface.co/api/models/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/refs",
+      "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/4d3523ecc7123f8c69ed1f8420aeb68cfd1d9bfd/README.md",
+      "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/86c48744a00a46dd9d928aff36b736bb066cf3e4/config.json",
+      "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/86c48744a00a46dd9d928aff36b736bb066cf3e4/model.safetensors.index.json",
+      "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15/config.json",
+      "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15/shelf_quantization.json",
+      "https://github.com/kusuriya-labs/shelf/blob/c1703f3faccdc88c3de31a3b357ada5a658805ae/docs/developer/quantization.md",
+      "https://github.com/kusuriya-labs/shelf/blob/c1703f3faccdc88c3de31a3b357ada5a658805ae/docs/developer/canonical_soa_payload.md",
+      "epyc-root:research/deep-dives/intake-20261229-dec29/k1_xray_shelf_internals.md"
+    ],
+    "main": {
+      "commit": "4d3523ecc7123f8c69ed1f8420aeb68cfd1d9bfd",
+      "documentation_only": true,
+      "license": "Apache-2.0"
+    },
+    "target": {
+      "branch": "4bpw",
+      "commit": "86c48744a00a46dd9d928aff36b736bb066cf3e4",
+      "shape": {
+        "hidden": 2048,
+        "vocab": 248320
+      },
+      "layers": 40,
+      "head_dim": 256,
+      "kv_heads": 2,
+      "safetensors_shards": 3,
+      "indexed_tensors": 128755,
+      "indexed_mul24_plane_quartets": 31923,
+      "shared_head": [
+        "lm_head.trellis",
+        "lm_head.suh",
+        "lm_head.svh",
+        "lm_head.mul1"
+      ],
+      "embeddings": "Int8W32",
+      "mtp_bpw": 4,
+      "ple_companion_branches": [
+        "ple-ngram4",
+        "ple-ngram6",
+        "ple-ngram8"
+      ]
+    },
+    "trellis_layout": {
+      "uniform": {
+        "trellis": [
+          "I16",
+          [
+            "K/16",
+            "N/16",
+            "8*rate_x2"
+          ]
+        ],
+        "suh": [
+          "F16",
+          [
+            "K"
+          ]
+        ],
+        "svh": [
+          "F16",
+          [
+            "N"
+          ]
+        ],
+        "mul1": [
+          "I32",
+          "0x00DCD12D"
+        ]
+      },
+      "mixed_rate": "128-output row blocks with U8 rates and I64 32-bit word offsets",
+      "tile": [
+        16,
+        16
+      ],
+      "stream_order": "little-endian uint32 words, MSB first, cyclic",
+      "grid_step": 0.027069091796875,
+      "runtime": "H128 on both axes with suh, svh and activation scales"
+    },
+    "drafter": {
+      "branch": "dflash2-fp8",
+      "commit": "51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15",
+      "safetensors_bytes": 414299056,
+      "hidden": 2048,
+      "vocab": 248320,
+      "layers": 5,
+      "head_dim": 128,
+      "kv_heads": 2,
+      "block_size": 8,
+      "mask_token_id": 248077,
+      "sliding_window": 2048,
+      "target_layer_ids": [
+        19,
+        23,
+        27,
+        31,
+        35
+      ],
+      "projection": {
+        "name": "fc.weight",
+        "shape": [
+          2048,
+          10240
+        ],
+        "scale_shape": [
+          16,
+          80
+        ]
+      },
+      "fp8": {
+        "encoding": "E4M3",
+        "linears": 36,
+        "scale": "F32 per 128x128 block"
+      },
+      "bf16_tensors": 43,
+      "selector": {
+        "tables": 2,
+        "shape": [
+          248320,
+          256
+        ],
+        "codes": "I8",
+        "group": 32,
+        "scale_shape": [
+          248320,
+          8
+        ],
+        "scale": "F16"
+      },
+      "alignment": "Five full-attention-layer taps \u00d7 2048 match projector input; shared target embeddings/head match hidden and vocabulary dimensions. Drafter KV is private.",
+      "open_checks": [
+        "mask token and tokenizer ID identity",
+        "tap indexing and hidden-state replay",
+        "selector/position semantics and exact accept/rollback replay"
+      ]
+    }
+  },
+  "mfma": {
+    "verdict": "FEASIBLE_WITH_REPACK",
+    "scope": "Static CDNA2 operand and tile feasibility",
+    "arch": "gfx90a",
+    "wave_size": 64,
+    "input": "signed INT8 x signed INT8",
+    "output": "INT32",
+    "instructions": [
+      {
+        "opcode": "v_mfma_i32_16x16x16i8",
+        "mnk": [
+          16,
+          16,
+          16
+        ],
+        "a_bytes_per_lane": 4,
+        "b_bytes_per_lane": 4,
+        "accumulators_per_lane": 4,
+        "steps_per_h128": 8,
+        "two_stage_lds_operand_bytes_at_k128": 8192
+      },
+      {
+        "opcode": "v_mfma_i32_32x32x8i8",
+        "mnk": [
+          32,
+          32,
+          8
+        ],
+        "a_bytes_per_lane": 4,
+        "b_bytes_per_lane": 4,
+        "accumulators_per_lane": 16,
+        "steps_per_h128": 16,
+        "two_stage_lds_operand_bytes_at_k128": 16384
+      }
+    ],
+    "recommendation": "Start with 16x16x16 for one Shelf weight tile. 32x32x8 combines two N tiles at each K half and uses 16 accumulator registers per lane.",
+    "repack": "Shelf assigns eight B bytes per wave32 lane. Repack by (n,k) into four consecutive signed K bytes per wave64 lane; B lane = n + N*(k//4). Stage or shuffle before MFMA.",
+    "bounds": {
+      "lds_limit_bytes": 65536,
+      "max_abs_i32_dot_per_h128": 2097152
+    },
+    "epilogue": "Apply the grid step and per-H128 activation scales before combining differently scaled K groups, then output H128 and svh. Keep INT8 expansion tile-local.",
+    "draft_scope": "FP8 projections need a separate arithmetic path on CDNA2; selector tables have their own W32 FP16 scaling and layout.",
+    "open_checks": [
+      "tail utilization and wave64 lane fixtures",
+      "LDS padding and bank conflicts",
+      "register pressure and measured occupancy",
+      "scaled operator parity"
+    ],
+    "gpu_executed": false,
+    "hip_kernel_written": false,
+    "source": "https://github.com/ROCm/amd_matrix_instruction_calculator/blob/main/matrix_calculator.py"
+  },
+  "onecomp": {
+    "status": "READY_AWAITING_POST_AUTOPILOT_48T",
+    "mode": "dry_run",
+    "launched": [],
+    "live_threads": 48,
+    "work_directory": "/mnt/raid0/llm/tmp/p7-live",
+    "affinity": "Cool-48T on Nodes 2+3 after AutoPilot",
+    "env": {
+      "HIP_VISIBLE_DEVICES": "-1",
+      "CUDA_VISIBLE_DEVICES": "-1",
+      "ROCR_VISIBLE_DEVICES": "-1",
+      "HF_HUB_OFFLINE": "1",
+      "HF_DATASETS_OFFLINE": "1",
+      "OMP_NUM_THREADS": "48"
+    },
+    "onecomp_source": "https://github.com/FujitsuResearch/OneCompression/tree/b2c4bcf46eda847280258b30c3dcf95189da7e7c",
+    "readiness": {
+      "checkpoint": {
+        "ready": true,
+        "path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+        "shards": [
+          {
+            "file": "model-00001-of-00003.safetensors",
+            "size_bytes": 3957900840,
+            "tensors": 174
+          },
+          {
+            "file": "model-00002-of-00003.safetensors",
+            "size_bytes": 3987450520,
+            "tensors": 219
+          },
+          {
+            "file": "model-00003-of-00003.safetensors",
+            "size_bytes": 99630640,
+            "tensors": 5
+          }
+        ],
+        "vocab_size": 151936
+      },
+      "q8_reference": {
+        "path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+        "gguf_header_present": true
+      },
+      "calibration": {
+        "path": null,
+        "ready": false,
+        "sha256": null
+      },
+      "imatrix": {
+        "path": null,
+        "ready": false,
+        "sha256": null
+      },
+      "asset_discovery": {
+        "searched_directories": [
+          "/mnt/raid0/llm/models",
+          "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+          "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF",
+          "/mnt/raid0/llm/data"
+        ],
+        "named_candidates": [],
+        "binding": "Explicitly select calibration text and any existing GGUF imatrix; header checks and hashes leave checkpoint/corpus provenance to the run manifest."
+      },
+      "tool_paths": {
+        "/mnt/raid0/llm/llama.cpp-experimental/convert_hf_to_gguf.py": true,
+        "/mnt/raid0/llm/builds/v14.1-rc1-cpu/bin/llama-quantize": true,
+        "/mnt/raid0/llm/builds/v14.1-rc1-cpu/bin/llama-imatrix": false
+      },
+      "current_python_packages": {
+        "onecomp": false,
+        "torch": false,
+        "llama_cpp": false
+      },
+      "live_dependencies": [
+        "pinned OneComp and CPU PyTorch environment",
+        "frozen calibration, qualification suite and loop prompt manifest",
+        "fresh-process full-vocab capture harness and runtime repeat floor"
+      ]
+    },
+    "baseline_treatment": "Original BF16 HF weights \u2192 F16 GGUF \u2192 matched-imatrix Q4_K_M",
+    "candidate_treatment": "QEP + GPTQ 4-bit g128 \u2192 dequantized HF \u2192 F16 GGUF \u2192 matched-imatrix Q4_K_M",
+    "commands": {
+      "qep_gptq_dequantize": [
+        "python3",
+        "-c",
+        "import sys, torch\nfrom onecomp import CalibrationConfig, GPTQ, ModelConfig, Runner\ntorch.set_num_threads(48)\nrunner = Runner(model_config=ModelConfig(model_id=sys.argv[1], device='cpu', dtype='bfloat16'), quantizer=GPTQ(wbits=4, groupsize=128), qep=True, calibration_config=CalibrationConfig(calibration_dataset=sys.argv[2], strategy='concat_chunk', max_length=2048, num_calibration_samples=512))\nrunner.run()\nrunner.save_dequantized_model(sys.argv[3])\n",
+        "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+        "<local-calibration-text>",
+        "/mnt/raid0/llm/tmp/p7-live/qep-dequantized-hf"
+      ],
+      "baseline_f16": [
+        "python3",
+        "/mnt/raid0/llm/llama.cpp-experimental/convert_hf_to_gguf.py",
+        "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+        "--outtype",
+        "f16",
+        "--outfile",
+        "/mnt/raid0/llm/tmp/p7-live/baseline-f16.gguf"
+      ],
+      "qep_f16": [
+        "python3",
+        "/mnt/raid0/llm/llama.cpp-experimental/convert_hf_to_gguf.py",
+        "/mnt/raid0/llm/tmp/p7-live/qep-dequantized-hf",
+        "--outtype",
+        "f16",
+        "--outfile",
+        "/mnt/raid0/llm/tmp/p7-live/qep-f16.gguf"
+      ],
+      "generate_shared_imatrix": [
+        "/mnt/raid0/llm/builds/v14.1-rc1-cpu/bin/llama-imatrix",
+        "-m",
+        "/mnt/raid0/llm/tmp/p7-live/baseline-f16.gguf",
+        "-f",
+        "<local-calibration-text>",
+        "-o",
+        "/mnt/raid0/llm/tmp/p7-live/matched-imatrix.gguf",
+        "-ngl",
+        "0",
+        "-t",
+        "48"
+      ],
+      "baseline_q4_k_m": [
+        "/mnt/raid0/llm/builds/v14.1-rc1-cpu/bin/llama-quantize",
+        "--imatrix",
+        "/mnt/raid0/llm/tmp/p7-live/matched-imatrix.gguf",
+        "/mnt/raid0/llm/tmp/p7-live/baseline-f16.gguf",
+        "/mnt/raid0/llm/tmp/p7-live/baseline-q4_k_m.gguf",
+        "Q4_K_M",
+        "48"
+      ],
+      "qep_q4_k_m": [
+        "/mnt/raid0/llm/builds/v14.1-rc1-cpu/bin/llama-quantize",
+        "--imatrix",
+        "/mnt/raid0/llm/tmp/p7-live/matched-imatrix.gguf",
+        "/mnt/raid0/llm/tmp/p7-live/qep-f16.gguf",
+        "/mnt/raid0/llm/tmp/p7-live/qep-q4_k_m.gguf",
+        "Q4_K_M",
+        "48"
+      ]
+    },
+    "evaluation": {
+      "status": "READY_AWAITING_POST_AUTOPILOT_48T",
+      "reference": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+      "estimand": "end-to-end",
+      "instrument": "exact full-vocabulary teacher-forced logits on identical stored token IDs",
+      "decision_scope": "Point-ratio and loop stability screen. Claim-grade P-KLD-1 remains deferred.",
+      "freeze": [
+        "tokenizer and chat template",
+        "CPU build and batch/ubatch/context",
+        "F16 K/V",
+        "48 threads",
+        "no speculation",
+        "held-out source clusters",
+        "generation cap, seed and temperature"
+      ],
+      "kld_ratio_max": 0.9,
+      "loop_collapse_flags_max": 0,
+      "score_command": [
+        "python3",
+        "/mnt/raid0/llm/tmp/dec29_wt/p7_shelf/scripts/benchmark/quant_shelf_int8_onecomp_qep.py",
+        "score",
+        "/mnt/raid0/llm/tmp/p7-live/logits.jsonl",
+        "/mnt/raid0/llm/tmp/p7-live/reference-loop.jsonl",
+        "/mnt/raid0/llm/tmp/p7-live/baseline-loop.jsonl",
+        "/mnt/raid0/llm/tmp/p7-live/qep-loop.jsonl",
+        "--max-tokens",
+        "8192"
+      ],
+      "capture_contract": {
+        "header": {
+          "vocab_size": 151936,
+          "tokenizer_sha256": "<shared tokenizer digest>"
+        },
+        "position": [
+          "cluster",
+          "context",
+          "position",
+          "token_id",
+          "reference",
+          "baseline",
+          "qep"
+        ],
+        "arm": [
+          "tokenizer_sha256",
+          "prefix_sha256",
+          "logits"
+        ]
+      }
+    }
+  },
+  "gate_dry_run": {
+    "synthetic": true,
+    "cases": {
+      "pass": {
+        "verdict": "GO",
+        "kld": {
+          "protocol": "P-KLD-1",
+          "scope": "exact full-vocabulary offline screen",
+          "direction": "KL(Q8_0 || Q4_K_M)",
+          "unit": "nats",
+          "positions": 20,
+          "source_clusters": 20,
+          "vocab_size": 2,
+          "tokenizer_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "negative_tolerance": 1e-12,
+          "mean": {
+            "baseline": 0.4337808304830273,
+            "qep": 0.0309298036201614
+          },
+          "qep_to_baseline_ratio": 0.0713028364709436,
+          "ratio_max": 0.9,
+          "paired_source_cluster_ratio_bootstrap": {
+            "95pct": [
+              0.0713028364709436,
+              0.0713028364709436
+            ],
+            "draws": 1000,
+            "seed": 20261229,
+            "undefined_draws": 0,
+            "meets_minimum_clusters": true
+          }
+        },
+        "loopchk": {
+          "protocol": "QUANT-LOOPCHK-1",
+          "baseline": {
+            "verdict": "PASS",
+            "flags": {
+              "cut_off_gt_2x_ref": false,
+              "loop_gt_2x_ref": false,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": 0.0,
+              "loop_ratio_vs_ref": 0.0,
+              "r_len_mean": 1.0
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          },
+          "qep": {
+            "verdict": "PASS",
+            "flags": {
+              "cut_off_gt_2x_ref": false,
+              "loop_gt_2x_ref": false,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": 0.0,
+              "loop_ratio_vs_ref": 0.0,
+              "r_len_mean": 1.0
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          }
+        }
+      },
+      "kld_regression": {
+        "verdict": "NO_GO",
+        "kld": {
+          "protocol": "P-KLD-1",
+          "scope": "exact full-vocabulary offline screen",
+          "direction": "KL(Q8_0 || Q4_K_M)",
+          "unit": "nats",
+          "positions": 20,
+          "source_clusters": 20,
+          "vocab_size": 2,
+          "tokenizer_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "negative_tolerance": 1e-12,
+          "mean": {
+            "baseline": 0.4337808304830273,
+            "qep": 0.5119361392087507
+          },
+          "qep_to_baseline_ratio": 1.1801723433437463,
+          "ratio_max": 0.9,
+          "paired_source_cluster_ratio_bootstrap": {
+            "95pct": [
+              1.1801723433437463,
+              1.1801723433437463
+            ],
+            "draws": 1000,
+            "seed": 20261229,
+            "undefined_draws": 0,
+            "meets_minimum_clusters": true
+          }
+        },
+        "loopchk": {
+          "protocol": "QUANT-LOOPCHK-1",
+          "baseline": {
+            "verdict": "PASS",
+            "flags": {
+              "cut_off_gt_2x_ref": false,
+              "loop_gt_2x_ref": false,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": 0.0,
+              "loop_ratio_vs_ref": 0.0,
+              "r_len_mean": 1.0
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          },
+          "qep": {
+            "verdict": "PASS",
+            "flags": {
+              "cut_off_gt_2x_ref": false,
+              "loop_gt_2x_ref": false,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": 0.0,
+              "loop_ratio_vs_ref": 0.0,
+              "r_len_mean": 1.0
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          }
+        }
+      },
+      "loop_regression": {
+        "verdict": "NO_GO",
+        "kld": {
+          "protocol": "P-KLD-1",
+          "scope": "exact full-vocabulary offline screen",
+          "direction": "KL(Q8_0 || Q4_K_M)",
+          "unit": "nats",
+          "positions": 20,
+          "source_clusters": 20,
+          "vocab_size": 2,
+          "tokenizer_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "negative_tolerance": 1e-12,
+          "mean": {
+            "baseline": 0.4337808304830273,
+            "qep": 0.0309298036201614
+          },
+          "qep_to_baseline_ratio": 0.0713028364709436,
+          "ratio_max": 0.9,
+          "paired_source_cluster_ratio_bootstrap": {
+            "95pct": [
+              0.0713028364709436,
+              0.0713028364709436
+            ],
+            "draws": 1000,
+            "seed": 20261229,
+            "undefined_draws": 0,
+            "meets_minimum_clusters": true
+          }
+        },
+        "loopchk": {
+          "protocol": "QUANT-LOOPCHK-1",
+          "baseline": {
+            "verdict": "PASS",
+            "flags": {
+              "cut_off_gt_2x_ref": false,
+              "loop_gt_2x_ref": false,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": 0.0,
+              "loop_ratio_vs_ref": 0.0,
+              "r_len_mean": 1.0
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          },
+          "qep": {
+            "verdict": "FLAG",
+            "flags": {
+              "cut_off_gt_2x_ref": true,
+              "loop_gt_2x_ref": true,
+              "reference_futility": false
+            },
+            "summary": {
+              "n_prompts": 5,
+              "n_looped": 1,
+              "n_cut_off": 2,
+              "n_wrong": 3,
+              "n_ok": 2,
+              "n_answer_checked": 5,
+              "loop_rate": 0.2,
+              "cutoff_rate": 0.4,
+              "wrong_rate": 0.6,
+              "ok_rate": 0.4,
+              "total_n_tokens": 16892,
+              "mean_n_tokens": 3378.4,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": 20.109524
+            },
+            "reference_summary": {
+              "n_prompts": 5,
+              "n_looped": 0,
+              "n_cut_off": 0,
+              "n_wrong": 0,
+              "n_ok": 5,
+              "n_answer_checked": 5,
+              "loop_rate": 0.0,
+              "cutoff_rate": 0.0,
+              "wrong_rate": 0.0,
+              "ok_rate": 1.0,
+              "total_n_tokens": 840,
+              "mean_n_tokens": 168.0,
+              "cut_off_ratio_vs_ref": null,
+              "loop_ratio_vs_ref": null,
+              "r_len_mean": null
+            }
+          }
+        }
+      }
+    }
+  }
+}
