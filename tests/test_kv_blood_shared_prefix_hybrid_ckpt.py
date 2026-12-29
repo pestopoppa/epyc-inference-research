@@ -196,3 +196,36 @@ def test_receipt_schema_and_size():
         pytest.skip("receipt not generated")
     d = json.loads(p.read_text())
     assert p.stat().st_size < 200_000 and d["avx512_parity"]["pass"] and "MITNC" in d["firewall"]
+
+
+@pytest.mark.parametrize("group,dim,prefix", [(1, 64, 2048), (2, 128, 2048),
+                                             (4, 64, 4096), (8, 128, 8192)])
+def test_multihead_openmp_parity(lib, group, dim, prefix):
+    rng = np.random.default_rng(29)
+    tails = list(range(group))
+    case = [np.stack(parts) for parts in zip(
+        *(kvb.make_case(rng, group, dim, prefix, tails) for _ in range(4))
+    )]
+    parallel = kvb.prepare_multihead(lib, *case, tails, threads=2)
+    serial = kvb.prepare_multihead(lib, *case, tails, threads=1)
+    parity = kvb.multihead_parity(parallel, *case, tails)
+    assert parity["pass"] and parity["greedy_total"] == 4 * group
+    np.testing.assert_array_equal(parallel(), serial())
+
+
+def test_cool48t_dry_run(monkeypatch, tmp_path):
+    def unexpected_build(*args):
+        pytest.fail("dry run attempted to build the engine")
+
+    monkeypatch.setattr(kvb, "build_lib", unexpected_build)
+    monkeypatch.setenv("OMP_NUM_THREADS", "7")
+    out = tmp_path / "plan.json"
+    assert kvb.main(["--mode", "cool48t", "--dry-run", "--threads", "2",
+                     "--groups", "1,2,4,8", "--prefix-len", "8192",
+                     "--n-heads", "32", "--requests", "12", "--out", str(out)]) == 0
+    record = json.loads(out.read_text())
+    assert record["dry_run"] and record["mode"] == "cool48t"
+    assert record["groups"] == [1, 2, 4, 8] and record["threads"] == 2
+    assert (record["prefix_len"], record["n_heads"], record["requests"]) == (8192, 32, 12)
+    assert record["core_pin"] == sorted(kvb.os.sched_getaffinity(0))
+    assert record["omp_num_threads_env"] == "7"

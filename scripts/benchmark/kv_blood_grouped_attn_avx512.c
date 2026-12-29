@@ -1,7 +1,7 @@
 /* Clean-room batched-query shared-prefix attention (AVX-512F) with private-tail
  * online-softmax merge. Original work derived from the attention identity
  *   softmax(s) . V = sum_i exp(m_i - m) * acc_i / sum_i exp(m_i - m) * l_i
- * Build: gcc -O3 -mavx512f -mavx512vl -mavx512bw -mfma -shared -fPIC -o x.so this.c -lm
+ * Build: gcc -O3 -fopenmp -mavx512f -mavx512vl -mavx512bw -mfma -shared -fPIC -o x.so this.c -lm
  * Layout: one KV head, head_dim D (multiple of 16), row-major float32.
  */
 #include <math.h>
@@ -9,13 +9,6 @@
 #include <immintrin.h>
 
 #define KVB_MAX_Q 8
-
-static inline float dot16(const float *a, const float *b, int D) {
-    __m512 acc = _mm512_setzero_ps();
-    for (int d = 0; d < D; d += 16)
-        acc = _mm512_fmadd_ps(_mm512_loadu_ps(a + d), _mm512_loadu_ps(b + d), acc);
-    return _mm512_reduce_add_ps(acc);
-}
 
 /* Partial attention of nq<=8 queries over L shared rows. Each K/V row is
  * streamed once and reused for all nq queries. Outputs unnormalised acc[nq*D],
@@ -30,20 +23,32 @@ int kvb_partial_shared(int nq, int D, const float *Q, const float *K,
     }
     for (long t = 0; t < L; t++) {
         const float *k = K + (size_t)t * D, *v = V + (size_t)t * D;
-        for (int q = 0; q < nq; q++) {
-            float s = dot16(Q + (size_t)q * D, k, D) * scale;
-            float *a = acc + (size_t)q * D;
-            float mn = s > m[q] ? s : m[q];
-            float corr = (m[q] == -INFINITY) ? 0.0f : expf(m[q] - mn);
-            float p = expf(s - mn);
-            __m512 vc = _mm512_set1_ps(corr), vp = _mm512_set1_ps(p);
-            for (int d = 0; d < D; d += 16) {
-                __m512 x = _mm512_mul_ps(_mm512_loadu_ps(a + d), vc);
-                x = _mm512_fmadd_ps(vp, _mm512_loadu_ps(v + d), x);
-                _mm512_storeu_ps(a + d, x);
+        __m512 dots[KVB_MAX_Q], corr[KVB_MAX_Q], weight[KVB_MAX_Q];
+        for (int q = 0; q < nq; q++) dots[q] = _mm512_setzero_ps();
+        for (int d = 0; d < D; d += 16) {
+            __m512 key = _mm512_loadu_ps(k + d);
+            for (int q = 0; q < nq; q++) {
+                __m512 query = _mm512_loadu_ps(Q + (size_t)q * D + d);
+                dots[q] = _mm512_fmadd_ps(query, key, dots[q]);
             }
-            l[q] = l[q] * corr + p;
+        }
+        for (int q = 0; q < nq; q++) {
+            float s = _mm512_reduce_add_ps(dots[q]) * scale;
+            float mn = s > m[q] ? s : m[q];
+            float c = (m[q] == -INFINITY) ? 0.0f : expf(m[q] - mn);
+            float p = expf(s - mn);
+            corr[q] = _mm512_set1_ps(c);
+            weight[q] = _mm512_set1_ps(p);
+            l[q] = l[q] * c + p;
             m[q] = mn;
+        }
+        for (int d = 0; d < D; d += 16) {
+            __m512 value = _mm512_loadu_ps(v + d);
+            for (int q = 0; q < nq; q++) {
+                float *a = acc + (size_t)q * D + d;
+                __m512 x = _mm512_mul_ps(_mm512_loadu_ps(a), corr[q]);
+                _mm512_storeu_ps(a, _mm512_fmadd_ps(weight[q], value, x));
+            }
         }
     }
     return 0;
@@ -88,4 +93,32 @@ int kvb_grouped_attn(int nq, int D, const float *Q, const float *Kp,
         if (rc) return rc;
     }
     return kvb_merge(nq, D, accA, mA, lA, accB, mB, lB, out);
+}
+
+/* Head-major buffers. Each head has G queries, Lp shared rows and one
+ * packed private-tail buffer. Tail offsets and lengths apply to all heads.
+ * The caller supplies the team size so calls from different threads agree. */
+int kvb_grouped_attn_multihead(int n_heads, int G, int D, int threads,
+                               const float *Q, const float *Kp, const float *Vp,
+                               long Lp, const float *Kt, const float *Vt, long Lt,
+                               const long *tail_off, const long *tail_len,
+                               float scale, float *out) {
+    if (n_heads < 1 || threads < 1 || (G != 1 && G != 2 && G != 4 && G != 8) ||
+        D < 16 || D > 256 || (D & 15) || Lp < 0 || Lt < 0) return -1;
+    for (int q = 0; q < G; q++) {
+        if (tail_off[q] < 0 || tail_off[q] > Lt || tail_len[q] < 0 ||
+            tail_len[q] > Lt - tail_off[q]) return -1;
+        if (Lp == 0 && tail_len[q] == 0) return -2;
+    }
+    int status = 0;
+    #pragma omp parallel for schedule(static) num_threads(threads) reduction(min:status)
+    for (int h = 0; h < n_heads; h++) {
+        size_t q = (size_t)h * G * D;
+        size_t p = (size_t)h * Lp * D;
+        size_t t = (size_t)h * Lt * D;
+        int rc = kvb_grouped_attn(G, D, Q + q, Kp + p, Vp + p, Lp,
+                                  Kt + t, Vt + t, tail_off, tail_len, scale, out + q);
+        if (rc < status) status = rc;
+    }
+    return status;
 }

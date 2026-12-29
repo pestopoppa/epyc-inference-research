@@ -8,6 +8,7 @@ Original work; no third-party assembly/code/tests are used.
 """
 from __future__ import annotations
 
+import argparse
 import ctypes
 import hashlib
 import http.client
@@ -215,7 +216,7 @@ def make_demo_tensors(seed: int = 7, n_layers: int = 4) -> list[TensorRec]:
 
 # ---------------------------------------------------------------- AVX-512 harness
 SRC = Path(__file__).with_name("kv_blood_grouped_attn_avx512.c")
-GCC_FLAGS = ["-O3", "-mavx512f", "-mavx512vl", "-mavx512bw", "-mfma", "-shared", "-fPIC"]
+GCC_FLAGS = ["-O3", "-fopenmp", "-mavx512f", "-mavx512vl", "-mavx512bw", "-mfma", "-shared", "-fPIC"]
 
 
 def build_lib(outdir: Path) -> ctypes.CDLL:
@@ -226,6 +227,11 @@ def build_lib(outdir: Path) -> ctypes.CDLL:
     lib.kvb_grouped_attn.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, ctypes.c_long, P, P, P, P,
                                      ctypes.c_float, P]
     lib.kvb_grouped_attn.restype = ctypes.c_int
+    lib.kvb_grouped_attn_multihead.argtypes = [
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        P, P, P, ctypes.c_long, P, P, ctypes.c_long, P, P, ctypes.c_float, P,
+    ]
+    lib.kvb_grouped_attn_multihead.restype = ctypes.c_int
     return lib
 
 
@@ -248,9 +254,9 @@ def ref_attn_f64(Q, Kp, Vp, Kt, Vt, tail_len, scale):
     for q in range(Q.shape[0]):
         K = np.concatenate([Kp, Kt[off:off + tail_len[q]]]).astype(np.float64)
         V = np.concatenate([Vp, Vt[off:off + tail_len[q]]]).astype(np.float64)
-        s = K @ Q[q].astype(np.float64) * scale
+        s = np.einsum("td,d->t", K, Q[q], dtype=np.float64) * scale
         w = np.exp(s - s.max())
-        out[q] = (w / w.sum()) @ V
+        out[q] = np.einsum("t,td->d", w / w.sum(), V)
         off += tail_len[q]
     return out
 
@@ -294,25 +300,31 @@ def prefix_read_model(agents: int, group: int, prefix_bytes: int, tail_bytes: li
 
 
 # ---------------------------------------------------------------- HTTP attribution replay
-def _make_handler(lib, state):
+def affinity_provenance():
+    return {"core_pin": sorted(os.sched_getaffinity(0)),
+            "omp_num_threads_env": os.environ.get("OMP_NUM_THREADS")}
+
+
+def _make_handler(prepare, samples):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        disable_nagle_algorithm = True  # avoid 40 ms delayed-ACK artefact on loopback
+        disable_nagle_algorithm = True
 
         def log_message(self, *a):
             pass
 
         def do_POST(self):  # noqa: N802
             n = int(self.headers["Content-Length"])
-            t0 = time.perf_counter_ns()
-            req = json.loads(self.rfile.read(n))
+            payload = self.rfile.read(n)
             t1 = time.perf_counter_ns()
-            c = state["case"]
-            out = grouped_attn(lib, c["Q"], c["Kp"], c["Vp"], c["Kt"], c["Vt"], c["tails"], c["scale"])
+            req = json.loads(payload)
+            compute = prepare(np.asarray(req["q"], dtype=np.float32))
             t2 = time.perf_counter_ns()
-            body = json.dumps({"id": req["id"], "out": out.tolist()}).encode()
+            out = compute()
             t3 = time.perf_counter_ns()
-            state["srv"].append((t1 - t0, t2 - t1, t3 - t2))
+            body = json.dumps({"id": req["id"], "out": out.tolist()}).encode()
+            t4 = time.perf_counter_ns()
+            samples.append((t3 - t2, t2 - t1 + t4 - t3))
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -322,45 +334,163 @@ def _make_handler(lib, state):
     return H
 
 
+def _loopback(prepare, Q, n_req, sessions, expected=None):
+    totals, client_json, samples = [], [], []
+    with HTTPServer(("127.0.0.1", 0), _make_handler(prepare, samples)) as srv:
+        th = threading.Thread(target=srv.serve_forever)
+        th.start()
+        conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=60)
+        try:
+            conn.connect()
+            conn.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            payload_q = Q.tolist()
+            for i in range(n_req + 5):
+                a = time.perf_counter_ns()
+                body = json.dumps({"id": i, "q": payload_q}).encode()
+                b = time.perf_counter_ns()
+                conn.request("POST", "/attn", body, {"Content-Type": "application/json"})
+                response = conn.getresponse()
+                raw = response.read()
+                c = time.perf_counter_ns()
+                resp = json.loads(raw)
+                d = time.perf_counter_ns()
+                if response.status != 200 or resp["id"] != i:
+                    raise RuntimeError("unexpected loopback response")
+                if expected is not None and not np.array_equal(resp["out"], expected):
+                    raise RuntimeError("loopback output differs from direct engine output")
+                if i >= 5:
+                    totals.append(d - a)
+                    client_json.append(b - a + d - c)
+        finally:
+            conn.close()
+            srv.shutdown()
+            th.join()
+    engine_ns, server_json_ns = zip(*samples[5:])
+    json_ns = [srv + cli for srv, cli in zip(server_json_ns, client_json)]
+    engine = statistics.median(engine_ns) / 1e3
+    total = statistics.median(totals) / 1e3
+    return {"n_requests": n_req, "sessions": sessions,
+            "median_total_us": total, "median_engine_us": engine,
+            "median_json_ser_us": statistics.median(json_ns) / 1e3,
+            "median_transport_other_us": statistics.median(
+                t - e - j for t, e, j in zip(totals, engine_ns, json_ns)
+            ) / 1e3,
+            "engine_fraction": engine / total, "http_overhead_ratio": total / engine,
+            "http_requests_per_second": n_req * 1e9 / sum(totals),
+            "http_sessions_per_second": n_req * sessions * 1e9 / sum(totals)}
+
+
 def http_attribution(lib, n_req=60, nq=8, D=64, Lp=2048, seed=5) -> dict:
     rng = np.random.default_rng(seed)
     tails = [16] * nq
     Q, Kp, Vp, Kt, Vt = make_case(rng, nq, D, Lp, tails)
-    case = {"Q": Q, "Kp": Kp, "Vp": Vp, "Kt": Kt, "Vt": Vt, "tails": tails, "scale": 1.0 / np.sqrt(D)}
-    state = {"case": case, "srv": []}
-    srv = HTTPServer(("127.0.0.1", 0), _make_handler(lib, state))
-    th = threading.Thread(target=srv.serve_forever, daemon=True)
-    th.start()
-    conn = http.client.HTTPConnection("127.0.0.1", srv.server_port)
-    conn.connect()
-    conn.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-    totals, cli_ser = [], []
-    payload_q = Q.tolist()
-    for i in range(n_req + 5):
-        a = time.perf_counter_ns()
-        body = json.dumps({"id": i, "q": payload_q}).encode()
-        b = time.perf_counter_ns()
-        conn.request("POST", "/attn", body, {"Content-Type": "application/json"})
-        resp = json.loads(conn.getresponse().read())
-        c = time.perf_counter_ns()
-        assert resp["id"] == i
-        if i >= 5:
-            totals.append(c - a)
-            cli_ser.append(b - a)
-    conn.close()
-    srv.shutdown()
-    srv.server_close()
-    srv_rows = state["srv"][5:]
-    med = lambda xs: statistics.median(xs) / 1e3  # noqa: E731  (microseconds)
-    engine = med([r[1] for r in srv_rows])
-    ser = med([r[0] + r[2] for r in srv_rows]) + med(cli_ser)
-    total = med(totals)
-    return {"n_requests": n_req, "sessions": nq, "prefix_len": Lp, "head_dim": D,
-            "median_total_us": total, "median_engine_us": engine, "median_json_ser_us": ser,
-            "median_transport_other_us": max(0.0, total - engine - ser),
-            "engine_fraction": engine / total, "http_overhead_ratio": total / engine,
-            "core_pin": "cores 28-29 (taskset)",
+
+    def prepare(query):
+        return lambda: grouped_attn(lib, query, Kp, Vp, Kt, Vt, tails, 1.0 / np.sqrt(D))
+
+    return {**_loopback(prepare, Q, n_req, nq), **affinity_provenance(),
+            "prefix_len": Lp, "head_dim": D,
             "deferred": "Cool-48T Nodes 2+3 timing deferred post-AutoPilot; no claim on those nodes"}
+
+
+def prepare_multihead(lib, Q, Kp, Vp, Kt, Vt, tails, threads):
+    n_heads, group, dim = Q.shape
+    if len(tails) != group:
+        raise ValueError("one tail length is required per session")
+    lengths = np.asarray(tails, dtype=np.int64)
+    offsets = np.concatenate(([0], np.cumsum(lengths)[:-1]))
+    out = np.empty_like(Q)
+    p = lambda a: a.ctypes.data_as(ctypes.c_void_p)  # noqa: E731
+    args = (n_heads, group, dim, threads, p(Q), p(Kp), p(Vp), Kp.shape[1],
+            p(Kt), p(Vt), Kt.shape[1], p(offsets), p(lengths), dim ** -0.5, p(out))
+    kernel = lib.kvb_grouped_attn_multihead
+
+    def compute():
+        rc = kernel(*args)
+        if rc:
+            raise RuntimeError(f"kvb_grouped_attn_multihead rc={rc}")
+        return out
+
+    return compute
+
+
+def multihead_parity(compute, Q, Kp, Vp, Kt, Vt, tails):
+    got = compute()
+    ref = np.stack([ref_attn_f64(*head, tails, Q.shape[-1] ** -0.5)
+                    for head in zip(Q, Kp, Vp, Kt, Vt)])
+    weights = np.random.default_rng(11).standard_normal((512, Q.shape[-1]))
+    ref_tokens = np.einsum("hgd,vd->hgv", ref, weights).argmax(axis=-1)
+    got_tokens = np.einsum("hgd,vd->hgv", got, weights, dtype=np.float64).argmax(axis=-1)
+    error = float(np.abs(got - ref).max())
+    match = int(np.count_nonzero(got_tokens == ref_tokens))
+    return {"max_abs_err": error, "greedy_match": match, "greedy_total": ref_tokens.size,
+            "pass": error <= 1e-5 and match == ref_tokens.size}
+
+
+def k10temp():
+    readings = {}
+    for name in sorted(Path("/sys/class/hwmon").glob("hwmon*/name")):
+        try:
+            if name.read_text().strip() != "k10temp":
+                continue
+        except OSError:
+            continue
+        for sensor in sorted(name.parent.glob("temp*_input")):
+            try:
+                readings[str(sensor)] = int(sensor.read_text()) / 1000
+            except (OSError, ValueError):
+                continue
+    return {"available": bool(readings), "celsius": readings}
+
+
+def cool48t_sweep(args):
+    record = {"task": "KV-BLOOD-SHARED-PREFIX-AND-HYBRID-CKPT-SPEC-1",
+              "mode": args.mode, "dry_run": args.dry_run, "threads": args.threads,
+              "groups": args.groups, "prefix_len": args.prefix_len, "n_heads": args.n_heads,
+              "requests": args.requests, "head_dim": 64, **affinity_provenance()}
+    if args.dry_run:
+        return record
+    record["k10temp_before"] = k10temp()
+    record["sweep"] = []
+    rng = np.random.default_rng(5)
+    dim = record["head_dim"]
+    largest = max(args.groups)
+    # Reuse the same prefix and leading sessions across the sweep.
+    Q, Kp, Vp, Kt, Vt = [
+        np.stack(parts) for parts in zip(*(
+            make_case(rng, largest, dim, args.prefix_len, [16] * largest)
+            for _ in range(args.n_heads)
+        ))
+    ]
+    with tempfile.TemporaryDirectory(prefix="kvb_") as tmp:
+        lib = build_lib(Path(tmp))
+        for group in args.groups:
+            query = np.ascontiguousarray(Q[:, :group])
+            tails = [16] * group
+
+            def prepare(q):
+                return prepare_multihead(lib, q, Kp, Vp, Kt, Vt, tails, args.threads)
+
+            compute = prepare(query)
+            parity = multihead_parity(compute, query, Kp, Vp, Kt, Vt, tails)
+            row = {"group": group, "parity": parity}
+            record["sweep"].append(row)
+            if not parity["pass"]:
+                continue
+            expected = compute().copy()
+            for _ in range(5):
+                compute()
+            start = time.perf_counter_ns()
+            for _ in range(args.requests):
+                compute()
+            elapsed = time.perf_counter_ns() - start
+            rate = args.requests * 1e9 / elapsed
+            row.update(engine_requests_per_second=rate, engine_sessions_per_second=rate * group,
+                       http_attribution=_loopback(prepare, query, args.requests, group, expected))
+    record["k10temp_after"] = k10temp()
+    record["max_abs_err"] = max(row["parity"]["max_abs_err"] for row in record["sweep"])
+    record["pass"] = all(row["parity"]["pass"] for row in record["sweep"])
+    return record
 
 
 def run_all(out: Path | None = None) -> dict:
@@ -395,6 +525,44 @@ def run_all(out: Path | None = None) -> dict:
     return rec
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("legacy_out", nargs="?", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--mode", choices=("offline", "cool48t"), default="offline")
+    parser.add_argument("--threads", type=int)
+    parser.add_argument("--groups", default="1,2,4,8")
+    parser.add_argument("--prefix-len", type=int, default=2048)
+    parser.add_argument("--n-heads", type=int, default=32)
+    parser.add_argument("--requests", type=int, default=60)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    if args.out and args.legacy_out:
+        parser.error("provide a single output path")
+    out = args.out or args.legacy_out
+    if args.mode == "offline":
+        if args.dry_run:
+            parser.error("--dry-run requires --mode cool48t")
+        run_all(out)
+        return 0
+    try:
+        args.groups = [int(g) for g in args.groups.split(",")]
+    except ValueError:
+        parser.error("--groups must be a comma-separated subset of 1,2,4,8")
+    if set(args.groups) - {1, 2, 4, 8} or len(set(args.groups)) != len(args.groups):
+        parser.error("--groups must contain distinct values from 1,2,4,8")
+    if args.threads is None:
+        args.threads = len(os.sched_getaffinity(0))
+    if min(args.threads, args.prefix_len, args.n_heads, args.requests) < 1:
+        parser.error("--threads, --prefix-len, --n-heads and --requests must be positive")
+    record = cool48t_sweep(args)
+    payload = json.dumps(record, indent=1, sort_keys=True)
+    if out:
+        out.write_text(payload + "\n")
+    else:
+        print(payload)
+    return 0 if record.get("pass", args.dry_run) else 1
+
+
 if __name__ == "__main__":
-    import sys
-    run_all(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+    raise SystemExit(main())
