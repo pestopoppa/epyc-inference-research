@@ -1,0 +1,52 @@
+{
+  "task": "MOBIUS-FLASH-ROCM62-AND-V5-PAIRED-1",
+  "worktree_base": "1e144bc02",
+  "orchestrator_reference": "ecc70ee5e",
+  "offline_prep_status": "PASS",
+  "arm_c_artifact": {
+    "status": "PASS",
+    "checksums_verified": 4,
+    "checksums": {
+      "COLAB-MOBIUS-FLASH-DMLORA-V5-1.json": "71f289a5b",
+      "adapter.safetensors": "1aa02dcaa",
+      "adapter_config.json": "37c1c55a8",
+      "validation_calibration.json": "67f2e09ba"
+    },
+    "projection_pairs": 248,
+    "tensors": 496,
+    "target_modules": 12,
+    "rank": 16,
+    "alpha": 32,
+    "revision": "975affaee",
+    "core_fingerprint": "f936aef8e",
+    "temperatures": {
+      "fast_worker_gate": 1.4359648756625156,
+      "post_frontdoor": 1.5701352301920801,
+      "post_specialist": 1.8170930296827121,
+      "route_tier": 1.1221363646889964,
+      "thinking_tier": 1.1570029306667984
+    },
+    "path": "/mnt/raid0/llm/artifacts/mobius_flash_dmlora_v5"
+  },
+  "rocm62_offline_venv_preflight": {
+    "path": "/mnt/raid0/llm/venvs/pixrenderer-rocm62",
+    "torch_wheel": "torch-2.6.0+rocm6.2.4",
+    "target": "gfx90a",
+    "system_site_packages": false,
+    "status": "PASS"
+  },
+  "parity_fixture_count": 32,
+  "parity_manifest_sha256": "4f928ea26",
+  "parity_probability_tolerance": 0.001,
+  "pytest": {
+    "status": "PASS",
+    "passed": 48
+  },
+  "ruff": {
+    "status": "PASS"
+  },
+  "gpu_touched": false,
+  "live_incumbent_ports_queried": false,
+  "live_mi210_parity_status": "DEFERRED_POST_AUTOPILOT",
+  "live_mi210_paired_eval_status": "DEFERRED_POST_AUTOPILOT"
+}
