@@ -1,0 +1,54 @@
+{
+ "avx512_parity": {
+  "gate_max_abs_err": 1e-05,
+  "greedy_match": 539,
+  "greedy_total": 539,
+  "max_abs_err": 4.3226563539722207e-07,
+  "min_logit_margin": 3.191780794375987e-05,
+  "pass": true,
+  "trials": 120
+ },
+ "checkpoint_roundtrip": {
+  "groups": [
+   "gdn_conv",
+   "gdn_recurrent",
+   "ple_ring",
+   "qsa_indexer"
+  ],
+  "n_tokens": 3106,
+  "tensors": 16
+ },
+ "fail_closed_codes": [
+  "TRUNCATED",
+  "CRC_MISMATCH",
+  "SHA256_MISMATCH",
+  "ABI_MISMATCH",
+  "MODEL_MISMATCH",
+  "TOKENIZER_MISMATCH",
+  "PROMPT_IDENTITY_MISMATCH",
+  "INCOMPLETE_HYBRID_UNIT"
+ ],
+ "firewall": "STRICT D1 MITNC-1.0: clean-room; no alesha-pro/llm.asm code, headers, tests or layouts used or fetched",
+ "http_attribution": {
+  "core_pin": "cores 28-29 (taskset)",
+  "deferred": "Cool-48T Nodes 2+3 timing deferred post-AutoPilot; no claim on those nodes",
+  "engine_fraction": 0.2524324850642983,
+  "head_dim": 64,
+  "http_overhead_ratio": 3.961455276824951,
+  "median_engine_us": 181.4775,
+  "median_json_ser_us": 370.2345,
+  "median_total_us": 718.915,
+  "median_transport_other_us": 167.20299999999997,
+  "n_requests": 60,
+  "prefix_len": 2048,
+  "sessions": 8
+ },
+ "part": "offline",
+ "prefix_read_model_16agents_G8": {
+  "grouped_bytes": 4194304,
+  "ratio": 6.25,
+  "solo_bytes": 26214400
+ },
+ "scope_notes": "CPU float32 offline only; no GPU, no live endpoints; Cool-48T Nodes 2+3 timing deferred post-AutoPilot",
+ "task": "KV-BLOOD-SHARED-PREFIX-AND-HYBRID-CKPT-SPEC-1"
+}
