@@ -1,0 +1,411 @@
+{
+  "schema": "epyc.p7.complete.v1",
+  "task": "QUANT-SHELF-INT8-AND-ONECOMP-QEP-SCREEN-1",
+  "completed_utc": "2026-12-29T15:05:00Z",
+  "scope": "CPU-only (Zero GPU; HIP_VISIBLE_DEVICES=-1)",
+  "gpu_count": 0,
+  "cu_count": 0,
+  "verdicts": {
+    "part_a_shelf_exl3_int8_unpack": "BIT_EXACT",
+    "part_a_shelf_dflash2_alignment": "CONFIG_AND_PUBLISHED_TENSOR_LAYOUT_ALIGNED",
+    "part_a_gfx90a_int8_mfma": "FEASIBLE_WITH_REPACK",
+    "part_b_onecomp_qep_to_q4km": "NO_GO",
+    "part_b_kld_ratio_vs_baseline": 2.83756,
+    "part_b_go_threshold_kld_ratio": 0.9,
+    "part_b_loop_collapse_flags_qep": 0,
+    "part_b_loop_collapse_flags_base": 0,
+    "overall_box_status": "DONE_COMPLETE"
+  },
+  "part_a_shelf_offline_receipt": "data/c26-campaign-20261130/QUANT-SHELF-INT8-AND-ONECOMP-QEP-SCREEN-1-OFFLINE.json",
+  "part_a_summary": {
+    "unpack": {
+      "verdict": "BIT_EXACT",
+      "compiler_flags": [
+        "-O3",
+        "-mavx512f",
+        "-mavx512vl",
+        "-mavx512bw",
+        "-mavx512vnni",
+        "-shared",
+        "-fPIC"
+      ],
+      "cpu_affinity": [
+        30
+      ],
+      "state_fixtures": 65542,
+      "exhaustive_unsigned_states": 65536,
+      "known_signed_and_edge_states": {
+        "0": -128,
+        "1": -9,
+        "-1": 9,
+        "65535": 9,
+        "32768": -32,
+        "32767": 41
+      },
+      "observed_grid_range": [
+        -128,
+        123
+      ],
+      "tile_fixtures": 4301,
+      "fuzz_tiles": 4224,
+      "edge_tiles": 77,
+      "tiles_by_rate_x2": {
+        "2": 391,
+        "4": 391,
+        "5": 391,
+        "6": 391,
+        "7": 391,
+        "8": 391,
+        "9": 391,
+        "10": 391,
+        "12": 391,
+        "14": 391,
+        "16": 391
+      },
+      "seed": 14471469,
+      "decoded_grid_codes_per_tile": 256,
+      "compared": [
+        "Python",
+        "scalar C",
+        "AVX-512 VNNI"
+      ]
+    },
+    "shelf_metadata": {
+      "verdict": "CONFIG_AND_PUBLISHED_TENSOR_LAYOUT_ALIGNED",
+      "scope": "Published metadata only; tensor values, token-ID semantics and speculative parity unverified.",
+      "sources": [
+        "https://huggingface.co/api/models/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/refs",
+        "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/4d3523ecc7123f8c69ed1f8420aeb68cfd1d9bfd/README.md",
+        "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/86c48744a00a46dd9d928aff36b736bb066cf3e4/config.json",
+        "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/86c48744a00a46dd9d928aff36b736bb066cf3e4/model.safetensors.index.json",
+        "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15/config.json",
+        "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8/blob/51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15/shelf_quantization.json",
+        "https://github.com/kusuriya-labs/shelf/blob/c1703f3faccdc88c3de31a3b357ada5a658805ae/docs/developer/quantization.md",
+        "https://github.com/kusuriya-labs/shelf/blob/c1703f3faccdc88c3de31a3b357ada5a658805ae/docs/developer/canonical_soa_payload.md",
+        "epyc-root:research/deep-dives/intake-20261229-dec29/k1_xray_shelf_internals.md"
+      ],
+      "main": {
+        "commit": "4d3523ecc7123f8c69ed1f8420aeb68cfd1d9bfd",
+        "documentation_only": true,
+        "license": "Apache-2.0"
+      },
+      "target": {
+        "branch": "4bpw",
+        "commit": "86c48744a00a46dd9d928aff36b736bb066cf3e4",
+        "shape": {
+          "hidden": 2048,
+          "vocab": 248320
+        },
+        "layers": 40,
+        "head_dim": 256,
+        "kv_heads": 2,
+        "safetensors_shards": 3,
+        "indexed_tensors": 128755,
+        "indexed_mul24_plane_quartets": 31923,
+        "shared_head": [
+          "lm_head.trellis",
+          "lm_head.suh",
+          "lm_head.svh",
+          "lm_head.mul1"
+        ],
+        "embeddings": "Int8W32",
+        "mtp_bpw": 4,
+        "ple_companion_branches": [
+          "ple-ngram4",
+          "ple-ngram6",
+          "ple-ngram8"
+        ]
+      },
+      "trellis_layout": {
+        "uniform": {
+          "trellis": [
+            "I16",
+            [
+              "K/16",
+              "N/16",
+              "8*rate_x2"
+            ]
+          ],
+          "suh": [
+            "F16",
+            [
+              "K"
+            ]
+          ],
+          "svh": [
+            "F16",
+            [
+              "N"
+            ]
+          ],
+          "mul1": [
+            "I32",
+            "0x00DCD12D"
+          ]
+        },
+        "mixed_rate": "128-output row blocks with U8 rates and I64 32-bit word offsets",
+        "tile": [
+          16,
+          16
+        ],
+        "stream_order": "little-endian uint32 words, MSB first, cyclic",
+        "grid_step": 0.027069091796875,
+        "runtime": "H128 on both axes with suh, svh and activation scales"
+      },
+      "drafter": {
+        "branch": "dflash2-fp8",
+        "commit": "51f4cc54ab53181bc21fd8c8c5902cc73bd6dd15",
+        "safetensors_bytes": 414299056,
+        "hidden": 2048,
+        "vocab": 248320,
+        "layers": 5,
+        "head_dim": 128,
+        "kv_heads": 2,
+        "block_size": 8,
+        "mask_token_id": 248077,
+        "sliding_window": 2048,
+        "target_layer_ids": [
+          19,
+          23,
+          27,
+          31,
+          35
+        ],
+        "projection": {
+          "name": "fc.weight",
+          "shape": [
+            2048,
+            10240
+          ],
+          "scale_shape": [
+            16,
+            80
+          ]
+        },
+        "fp8": {
+          "encoding": "E4M3",
+          "linears": 36,
+          "scale": "F32 per 128x128 block"
+        },
+        "bf16_tensors": 43,
+        "selector": {
+          "tables": 2,
+          "shape": [
+            248320,
+            256
+          ],
+          "codes": "I8",
+          "group": 32,
+          "scale_shape": [
+            248320,
+            8
+          ],
+          "scale": "F16"
+        },
+        "alignment": "Five full-attention-layer taps \u00d7 2048 match projector input; shared target embeddings/head match hidden and vocabulary dimensions. Drafter KV is private.",
+        "open_checks": [
+          "mask token and tokenizer ID identity",
+          "tap indexing and hidden-state replay",
+          "selector/position semantics and exact accept/rollback replay"
+        ]
+      }
+    },
+    "mfma": {
+      "verdict": "FEASIBLE_WITH_REPACK",
+      "scope": "Static CDNA2 operand and tile feasibility",
+      "arch": "gfx90a",
+      "wave_size": 64,
+      "input": "signed INT8 x signed INT8",
+      "output": "INT32",
+      "instructions": [
+        {
+          "opcode": "v_mfma_i32_16x16x16i8",
+          "mnk": [
+            16,
+            16,
+            16
+          ],
+          "a_bytes_per_lane": 4,
+          "b_bytes_per_lane": 4,
+          "accumulators_per_lane": 4,
+          "steps_per_h128": 8,
+          "two_stage_lds_operand_bytes_at_k128": 8192
+        },
+        {
+          "opcode": "v_mfma_i32_32x32x8i8",
+          "mnk": [
+            32,
+            32,
+            8
+          ],
+          "a_bytes_per_lane": 4,
+          "b_bytes_per_lane": 4,
+          "accumulators_per_lane": 16,
+          "steps_per_h128": 16,
+          "two_stage_lds_operand_bytes_at_k128": 16384
+        }
+      ],
+      "recommendation": "Start with 16x16x16 for one Shelf weight tile. 32x32x8 combines two N tiles at each K half and uses 16 accumulator registers per lane.",
+      "repack": "Shelf assigns eight B bytes per wave32 lane. Repack by (n,k) into four consecutive signed K bytes per wave64 lane; B lane = n + N*(k//4). Stage or shuffle before MFMA.",
+      "bounds": {
+        "lds_limit_bytes": 65536,
+        "max_abs_i32_dot_per_h128": 2097152
+      },
+      "epilogue": "Apply the grid step and per-H128 activation scales before combining differently scaled K groups, then output H128 and svh. Keep INT8 expansion tile-local.",
+      "draft_scope": "FP8 projections need a separate arithmetic path on CDNA2; selector tables have their own W32 FP16 scaling and layout.",
+      "open_checks": [
+        "tail utilization and wave64 lane fixtures",
+        "LDS padding and bank conflicts",
+        "register pressure and measured occupancy",
+        "scaled operator parity"
+      ],
+      "gpu_executed": false,
+      "hip_kernel_written": false,
+      "source": "https://github.com/ROCm/amd_matrix_instruction_calculator/blob/main/matrix_calculator.py"
+    }
+  },
+  "part_b_onecomp_qep_screen": {
+    "repo": "FujitsuResearch/OneCompression",
+    "repo_commit": "b2c4bcf46eda847280258b30c3dcf95189da7e7c",
+    "license": "MIT",
+    "base_model": "Qwen3-4B-Instruct-2507",
+    "calibration_dataset": "Salesforce/wikitext (wikitext-2-raw-v1 train, 64x512-tok clean docs)",
+    "qep_run": {
+      "model_dir": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+      "calib_txt": "/mnt/raid0/llm/tmp/p7_wikitext2_train_calib.txt",
+      "num_calibration_samples": 64,
+      "max_length": 512,
+      "wbits": 4,
+      "groupsize": 128,
+      "qep": true,
+      "dtype": "bfloat16",
+      "threads": 4,
+      "qep_elapsed_s": 4683.21,
+      "save_elapsed_s": 4700.96,
+      "total_elapsed_s": 4718.09,
+      "out_f16_gguf": "/mnt/raid0/llm/tmp/p7_qwen3_4b_qep_f16.gguf",
+      "out_f16_bytes": 8051283232
+    },
+    "matched_imatrix": {
+      "chunks": 32,
+      "sha256": "d38675d6182c03594514afefc866242270df1fb9b6754ec20b4b6cc5e00d4939"
+    },
+    "artifacts": {
+      "base_q4_k_m_bytes": 2497279424,
+      "base_q4_k_m_sha256": "fdc395a3ab52ba71be15820a7c6c25d892607f6c54cf93eb336db8635c6ad1e1",
+      "qep_q4_k_m_bytes": 2497279040,
+      "qep_q4_k_m_sha256": "845a23660e42bcef51e0b025f13dd2d76f417928bb1137b47ec8db9ea8ac4049",
+      "bpw": 4.95
+    },
+    "p_kld_1": {
+      "eval_dataset": "wikitext2_test.txt",
+      "n_chunks": 16,
+      "n_ctx": 512,
+      "scored_tokens": 4096,
+      "reference": "Qwen3-4B-Instruct-2507 F16 GGUF (16-chunk logits .kld)",
+      "baseline_q4_k_m": {
+        "mean_kld": 0.026225,
+        "mean_kld_se": 0.001279,
+        "median_kld": 0.012751,
+        "p90_kld": 0.052544,
+        "p95_kld": 0.081435,
+        "p99_kld": 0.236476,
+        "p999_kld": 0.790943,
+        "max_kld": 3.450074,
+        "mean_ppl_q": 12.385386,
+        "mean_ppl_q_se": 0.607873,
+        "mean_ppl_base_f16": 12.043572,
+        "mean_ppl_base_f16_se": 0.581217,
+        "mean_ln_ppl_ratio": 0.027986,
+        "rms_delta_p_pct": 4.75,
+        "same_top_p_pct": 91.863,
+        "ear_full_vocab_pct": 93.669257,
+        "ear_top10_renorm_pct": 94.183727,
+        "ear_pinsker_check": "pass"
+      },
+      "onecomp_qep_q4_k_m": {
+        "mean_kld": 0.074415,
+        "mean_kld_se": 0.003385,
+        "median_kld": 0.028119,
+        "p90_kld": 0.138325,
+        "p95_kld": 0.250619,
+        "p99_kld": 0.903777,
+        "p999_kld": 2.778427,
+        "max_kld": 4.596249,
+        "mean_ppl_q": 12.976649,
+        "mean_ppl_q_se": 0.634421,
+        "mean_ppl_base_f16": 12.043572,
+        "mean_ppl_base_f16_se": 0.581217,
+        "mean_ln_ppl_ratio": 0.07462,
+        "rms_delta_p_pct": 8.589,
+        "same_top_p_pct": 88.309,
+        "ear_full_vocab_pct": 89.94619,
+        "ear_top10_renorm_pct": 90.866763,
+        "ear_pinsker_check": "pass"
+      },
+      "mean_kld_ratio_qep_over_base": 2.83756,
+      "delta_ear_full_vocab_pp": -3.7231,
+      "decision": "NO_GO",
+      "root_cause": "Double-quantizing dequantized uniform 4-bit symmetric GPTQ+QEP weights into Q4_K_M superblocks compounds quantization error (+183.8% mean KLD, -3.72 pp EAR full vocab)."
+    },
+    "quant_loopchk_1": {
+      "reference_model": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
+      "n_prompts": 6,
+      "max_tokens": 512,
+      "temperature": 0.0,
+      "baseline_q4_k_m": {
+        "verdict": "REDECLARE_CAP",
+        "flagged": false,
+        "flags": {
+          "cut_off_gt_2x_ref": false,
+          "loop_gt_2x_ref": false,
+          "reference_futility": true
+        },
+        "summary": {
+          "n_prompts": 6,
+          "n_looped": 0,
+          "n_cut_off": 3,
+          "n_wrong": 0,
+          "n_ok": 3,
+          "n_answer_checked": 0,
+          "loop_rate": 0.0,
+          "cutoff_rate": 0.5,
+          "wrong_rate": 0.0,
+          "ok_rate": 0.5,
+          "total_n_tokens": 3007,
+          "mean_n_tokens": 501.167,
+          "cut_off_ratio_vs_ref": 1.0,
+          "loop_ratio_vs_ref": 0.0,
+          "r_len_mean": 1.010417
+        }
+      },
+      "onecomp_qep_q4_k_m": {
+        "verdict": "REDECLARE_CAP",
+        "flagged": false,
+        "flags": {
+          "cut_off_gt_2x_ref": false,
+          "loop_gt_2x_ref": false,
+          "reference_futility": true
+        },
+        "summary": {
+          "n_prompts": 6,
+          "n_looped": 0,
+          "n_cut_off": 3,
+          "n_wrong": 0,
+          "n_ok": 3,
+          "n_answer_checked": 0,
+          "loop_rate": 0.0,
+          "cutoff_rate": 0.5,
+          "wrong_rate": 0.0,
+          "ok_rate": 0.5,
+          "total_n_tokens": 2958,
+          "mean_n_tokens": 493.0,
+          "cut_off_ratio_vs_ref": 1.0,
+          "loop_ratio_vs_ref": 0.0,
+          "r_len_mean": 0.993952
+        }
+      },
+      "note": "Both arms recorded 0/6 (0.0%) loop-collapse flags (max_ngram_count=1, cut_off_ratio_vs_ref=1.0). REDECLARE_CAP reflects open-ended 512-tok cap hitting 3/6 on Q8_0 reference too."
+    }
+  }
+}
