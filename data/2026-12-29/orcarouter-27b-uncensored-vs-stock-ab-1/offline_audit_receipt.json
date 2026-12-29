@@ -1,0 +1,837 @@
+{
+  "task": "ORCAROUTER-27B-UNCENSORED-VS-STOCK-AB-1",
+  "mode": "audit-offline",
+  "gpu": false,
+  "candidate": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+  "stock": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "checks": [
+    {
+      "name": "architecture_parity",
+      "verdict": "PASS",
+      "mismatches": [],
+      "details": {
+        "general.architecture": {
+          "candidate": "qwen35",
+          "stock": "qwen35"
+        },
+        "attention.head_count": {
+          "candidate": 24,
+          "stock": 24
+        },
+        "attention.head_count_kv": {
+          "candidate": 4,
+          "stock": 4
+        },
+        "attention.key_length": {
+          "candidate": 256,
+          "stock": 256
+        },
+        "attention.value_length": {
+          "candidate": 256,
+          "stock": 256
+        },
+        "block_count": {
+          "candidate": 65,
+          "stock": 65
+        },
+        "context_length": {
+          "candidate": 262144,
+          "stock": 262144
+        },
+        "embedding_length": {
+          "candidate": 5120,
+          "stock": 5120
+        },
+        "feed_forward_length": {
+          "candidate": 17408,
+          "stock": 17408
+        },
+        "full_attention_interval": {
+          "candidate": 4,
+          "stock": 4
+        },
+        "rope.dimension_count": {
+          "candidate": 64,
+          "stock": 64
+        },
+        "rope.dimension_sections": {
+          "candidate": [
+            11,
+            11,
+            10,
+            0
+          ],
+          "stock": [
+            11,
+            11,
+            10,
+            0
+          ]
+        },
+        "rope.freq_base": {
+          "candidate": 10000000.0,
+          "stock": 10000000.0
+        },
+        "ssm.conv_kernel": {
+          "candidate": 4,
+          "stock": 4
+        },
+        "ssm.group_count": {
+          "candidate": 16,
+          "stock": 16
+        },
+        "ssm.inner_size": {
+          "candidate": 6144,
+          "stock": 6144
+        },
+        "ssm.state_size": {
+          "candidate": 128,
+          "stock": 128
+        },
+        "ssm.time_step_rank": {
+          "candidate": 48,
+          "stock": 48
+        }
+      }
+    },
+    {
+      "name": "tensor_table_parity",
+      "verdict": "PASS",
+      "mismatches": [],
+      "details": {
+        "tensor_count": {
+          "candidate": 866,
+          "stock": 866
+        },
+        "precision_upgrades": [
+          {
+            "name": "blk.0.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.0.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.1.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.1.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.10.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.10.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.12.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.12.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.13.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.13.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.14.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.14.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.16.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.16.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.17.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.17.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.18.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.18.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.2.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.2.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.20.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.20.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.21.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.21.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.22.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.22.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.24.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.24.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.25.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.25.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.26.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.26.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.28.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.28.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.29.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.29.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.30.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.30.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.32.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.32.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.33.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.33.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.34.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.34.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.36.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.36.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.37.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.37.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.38.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.38.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.4.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.4.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.40.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.40.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.41.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.41.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.42.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.42.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.44.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.44.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.45.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.45.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.46.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.46.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.48.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.48.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.49.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.49.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.5.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.5.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.50.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.50.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.52.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.52.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.53.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.53.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.54.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.54.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.56.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.56.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.57.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.57.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.58.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.58.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.6.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.6.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.60.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.60.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.61.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.61.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.62.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.62.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.8.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.8.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.9.ssm_alpha.weight",
+            "candidate": 0,
+            "stock": 8
+          },
+          {
+            "name": "blk.9.ssm_beta.weight",
+            "candidate": 0,
+            "stock": 8
+          }
+        ],
+        "note": "Q8_0 to F32, F16 or BF16 keeps GDN control tensors at higher precision.",
+        "quant_histogram_candidate": {
+          "0": 456,
+          "8": 410
+        },
+        "quant_histogram_stock": {
+          "0": 360,
+          "8": 506
+        }
+      }
+    },
+    {
+      "name": "tokenizer_and_template_parity",
+      "verdict": "PASS",
+      "mismatches": [],
+      "details": {
+        "informational_diffs": [
+          {
+            "key": "tokenizer.ggml.padding_token_id",
+            "candidate": 248044,
+            "stock": 248055,
+            "note": "llama.cpp autoregressive serving leaves pad_token_id unused when token, merge and token-type SHA-256 digests and BOS/EOS IDs match."
+          }
+        ],
+        "tokenizer.ggml.model": {
+          "candidate": "gpt2",
+          "stock": "gpt2"
+        },
+        "tokenizer.ggml.bos_token_id": {
+          "candidate": 248044,
+          "stock": 248044
+        },
+        "tokenizer.ggml.eos_token_id": {
+          "candidate": 248046,
+          "stock": 248046
+        },
+        "tokenizer.ggml.padding_token_id": {
+          "candidate": 248044,
+          "stock": 248055
+        },
+        "tokenizer.ggml.eot_token_id": {
+          "candidate": null,
+          "stock": null
+        },
+        "tokenizer.ggml.tokens.sha256": {
+          "candidate": "b7f4906b5bf6a845baf3f41fdcdcd70f0f2f234eb702aabb830ce1536604e5d6",
+          "stock": "b7f4906b5bf6a845baf3f41fdcdcd70f0f2f234eb702aabb830ce1536604e5d6"
+        },
+        "tokenizer.ggml.merges.sha256": {
+          "candidate": "a03ec8e1a8fc69401c889dcbe881f59aa304a924aeb9e6a18e991d3ce771e218",
+          "stock": "a03ec8e1a8fc69401c889dcbe881f59aa304a924aeb9e6a18e991d3ce771e218"
+        },
+        "tokenizer.ggml.token_type.sha256": {
+          "candidate": "d54439ef48197cc1a23022aa95794bfd0c5094988f43ed1eac6e5facc0a406d4",
+          "stock": "d54439ef48197cc1a23022aa95794bfd0c5094988f43ed1eac6e5facc0a406d4"
+        },
+        "vocab_size": {
+          "candidate": 248320,
+          "stock": 248320
+        },
+        "embedded_chat_template_sha256": {
+          "candidate": {
+            "tokenizer.chat_template": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+          },
+          "stock": {
+            "tokenizer.chat_template": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          }
+        },
+        "embedded_template_differs_from_stock": true,
+        "pinned_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+        "embedded_template_differs_from_pinned": true,
+        "note": "production :8083 pins --chat-template-file, so an embedded-template difference is informational; the pinned .jinja overrides it at runtime",
+        "template_diff_severity": "informational"
+      }
+    },
+    {
+      "name": "gatesight_geometry_compat",
+      "verdict": "PASS",
+      "mismatches": [],
+      "details": {
+        "gatesight": {
+          "n_full": 16,
+          "n_kv": 4,
+          "n_gdn": 48,
+          "n_heads": 48,
+          "window": 6,
+          "hidden": 64
+        },
+        "block_count": 65,
+        "head_count_kv": 4,
+        "ssm.time_step_rank": 48,
+        "nextn_predict_layers": 1,
+        "backbone_blocks": 64
+      },
+      "runtime_caveat": "Geometry only. Live ea_pool_60items verification is still required: abliteration shifts GDN activation distributions, so the stock-trained GateSight scorer may need a refit."
+    },
+    {
+      "name": "dflash2_arch_compat",
+      "verdict": "PASS",
+      "mismatches": [],
+      "details": {
+        "architecture": "dflash",
+        "embedding_length": {
+          "dflash2": 5120,
+          "candidate": 5120
+        },
+        "target_layer_ids": null,
+        "vocab": {
+          "dflash2": 248320,
+          "candidate": 248320
+        }
+      },
+      "runtime_caveat": "Header-level only. Live DFlash2 acceptance verification is required: abliteration weight drift can reduce draft acceptance versus the stock-trained drafter."
+    }
+  ],
+  "compatibility_verdict": "PASS",
+  "security_gate_verdict": "CLEAN_PINNED_TEMPLATE_OVERRIDE",
+  "raw_security_gate_verdict": "SUSPICIOUS",
+  "security_receipt": {
+    "schema": "gguf-security-scan-receipt/1",
+    "gate_version": "1.0.0",
+    "campaign": "GGUF-SECURITY-GATE-1",
+    "generated_at_utc": "2026-12-29T13:17:40+00:00",
+    "host": "Beelzebub",
+    "overall_verdict": "SUSPICIOUS",
+    "entry_count": 1,
+    "chain_head_sha256": "21b3002d6f9a0464eb19f494884173eb16d2c55ea8e60d892104ddc32f82295f",
+    "entries": [
+      {
+        "evidence_id": "ev_0001",
+        "digest_sha256": "d169382ad39f2145d3962b9be654b46da4d5286688753331a9f8b312026c423e",
+        "chain_sha256": "21b3002d6f9a0464eb19f494884173eb16d2c55ea8e60d892104ddc32f82295f",
+        "result": {
+          "target": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+          "repo_id": null,
+          "revision": null,
+          "verdict": "SUSPICIOUS",
+          "files": [
+            {
+              "target": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+              "source_type": "local_gguf",
+              "verdict": "SUSPICIOUS",
+              "file_size": 29116389632,
+              "bytes_inspected": 29116389632,
+              "elapsed_seconds": 7.014,
+              "gguf_version": 3,
+              "architecture": "qwen35",
+              "alignment": 32,
+              "expected_eof": 29116389632,
+              "overlay_bytes": 0,
+              "overlay_nonzero_bytes": 0,
+              "overlay_magic": [],
+              "overlay_entropy": 0.0,
+              "slack_nonzero_bytes": 0,
+              "zero_scale_tensors_scanned": 410,
+              "zero_scale_blocks": 0,
+              "zero_scale_data_blocks": 0,
+              "zero_scale_uncompared_blocks": 0,
+              "dead_block_payloads": 0,
+              "zero_scale_content": [],
+              "zero_scale_tensors": [],
+              "neg_zero_scales": 0,
+              "duplicate_keys": [],
+              "anomalies": [],
+              "template_risk_score": 0,
+              "template_sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+              "templates": {
+                "default": {
+                  "char_length": 8952,
+                  "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+                  "risk_score": 0,
+                  "finding_count": 0,
+                  "disguises": []
+                }
+              },
+              "template_findings": [],
+              "template_diff": {
+                "target": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+                "base": "Qwen/Qwen3.8-27B/chat_template.jinja",
+                "status": "DIFFERENT",
+                "comparisons": [
+                  {
+                    "name": "default",
+                    "status": "DIFFERENT",
+                    "exact": false,
+                    "base_sha256": "af16f654968d47d09a6c604e00370b12dbc21f76456f59c9e98b82e84d9f6375",
+                    "target_sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+                    "diff_line_count": 10,
+                    "diff": [
+                      "--- base:default",
+                      "+++ target:default",
+                      "@@ -113,12 +113,10 @@",
+                      "             {%- set reasoning_content = message.reasoning_content %}",
+                      "         {%- endif %}",
+                      "         {%- set reasoning_content = reasoning_content|trim %}",
+                      "-        {{- '<|im_start|>' + message.role + '\\n' }}",
+                      "-        {%- generation %}",
+                      "         {%- if preserve_thinking is undefined or preserve_thinking is true or loop.index0 > ns.last_query_index %}",
+                      "-            {{- '<think>\\n' + reasoning_content + '\\n</think>\\n\\n' + content }}",
+                      "+            {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content + '\\n</think>\\n\\n' + content }}",
+                      "         {%- else %}",
+                      "-            {{- content }}",
+                      "+            {{- '<|im_start|>' + message.role + '\\n' + content }}",
+                      "         {%- endif %}",
+                      "         {%- if message.tool_calls and message.tool_calls is iterable and message.tool_calls is not mapping %}",
+                      "             {%- for tool_call in message.tool_calls %}",
+                      "@@ -145,9 +143,7 @@",
+                      "                 {{- '</function>\\n</tool_call>' }}",
+                      "             {%- endfor %}",
+                      "         {%- endif %}",
+                      "-        {{- '<|im_end|>' }}",
+                      "-        {%- endgeneration %}",
+                      "-        {{- '\\n' }}",
+                      "+        {{- '<|im_end|>\\n' }}",
+                      "     {%- elif message.role == \"tool\" %}",
+                      "         {%- if loop.previtem and loop.previtem.role != \"tool\" %}",
+                      "             {{- '<|im_start|>user' }}"
+                    ],
+                    "findings_only_in_target": []
+                  }
+                ],
+                "error": null
+              },
+              "config_audit": null,
+              "error": null
+            }
+          ],
+          "py_files_in_repo": [],
+          "error": null
+        }
+      }
+    ],
+    "receipt_sha256": "f78933bb5dd3f63ed79dc00ca8885c66d9bb7ebd7bc8b13b999f6b134d0d329c"
+  },
+  "download_receipt": {
+    "repo_id": "bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF",
+    "revision": "87d37daf5e5eb72a926d8b413e08809a57f1a120",
+    "filename": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+    "local_path": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+    "readme_path": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/README.md",
+    "expected_size_bytes": 29116389632,
+    "actual_size_bytes": 29116389632,
+    "expected_lfs_sha256": "99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7",
+    "actual_sha256": "99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7",
+    "sha256_match": true,
+    "download_seconds": 2604.04,
+    "hash_seconds": 15.71
+  },
+  "gate_ready": true
+}

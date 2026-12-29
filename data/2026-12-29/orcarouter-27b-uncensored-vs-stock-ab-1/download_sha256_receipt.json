@@ -1,0 +1,14 @@
+{
+  "repo_id": "bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF",
+  "revision": "87d37daf5e5eb72a926d8b413e08809a57f1a120",
+  "filename": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+  "local_path": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+  "readme_path": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/README.md",
+  "expected_size_bytes": 29116389632,
+  "actual_size_bytes": 29116389632,
+  "expected_lfs_sha256": "99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7",
+  "actual_sha256": "99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7",
+  "sha256_match": true,
+  "download_seconds": 2604.04,
+  "hash_seconds": 15.71
+}
