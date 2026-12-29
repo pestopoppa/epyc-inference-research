@@ -1,0 +1,459 @@
+{
+ "task": "DS41F-HOPT-BELADY-AND-MAYA-REPLAY-1",
+ "date": "2026-12-29",
+ "scope": {
+  "ssd_tier": "REMOVED (D2): 765.6 GiB experts fit 1130 GB host DDR5",
+  "gpu_contact": "none",
+  "eval_rows": "rows>=512 decode only; prefill warms cache",
+  "trace_provenance": {
+   "code": {
+    "path": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces/code/shard-000000/routing_trace.ids.i16",
+    "sha256": "4d284edc47f33d78482afdff10861dc1e685184db2a10b2572919d151a0dfa4f",
+    "shape": [
+     1088,
+     40,
+     6
+    ],
+    "n_experts": 384
+   },
+   "prose": {
+    "path": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces/prose/shard-000000/routing_trace.ids.i16",
+    "sha256": "d927da46b046a14b28d533af070e06b934502810ed0f436fe88e0b9b152d6ea6",
+    "shape": [
+     1088,
+     40,
+     6
+    ],
+    "n_experts": 384
+   }
+  },
+  "absent_trace_subtypes": [
+   "INF-50 rejected-draft expert routing",
+   "per-token gate scores/weights",
+   "Q38FN raw shards (archive path missing)"
+  ],
+  "replacement": "synthetic deterministic validation, seeds fixed, labelled per section"
+ },
+ "a_policy_hit_rates": {
+  "code": {
+   "39": {
+    "LRU": 0.68811,
+    "LFU": 0.70148,
+    "H-OPT-H1": 0.70024,
+    "H-OPT-H2": 0.71173,
+    "H-OPT-H3": 0.72185,
+    "Belady-OPT": 0.82947,
+    "ELDR-ExactClassLRU": 0.72963,
+    "gap_belady_vs_best_recency_pp": 9.98,
+    "gap_recovered_H1": -0.2944,
+    "gap_recovered_vs_LRU_H1": 0.0858,
+    "gap_recovered_H2": -0.1793,
+    "gap_recovered_vs_LRU_H2": 0.1671,
+    "gap_recovered_H3": -0.0779,
+    "gap_recovered_vs_LRU_H3": 0.2387
+   },
+   "64": {
+    "LRU": 0.80462,
+    "LFU": 0.80323,
+    "H-OPT-H1": 0.80894,
+    "H-OPT-H2": 0.81296,
+    "H-OPT-H3": 0.81641,
+    "Belady-OPT": 0.90205,
+    "ELDR-ExactClassLRU": 0.82993,
+    "gap_belady_vs_best_recency_pp": 7.21,
+    "gap_recovered_H1": -0.291,
+    "gap_recovered_vs_LRU_H1": 0.0443,
+    "gap_recovered_H2": -0.2353,
+    "gap_recovered_vs_LRU_H2": 0.0856,
+    "gap_recovered_H3": -0.1875,
+    "gap_recovered_vs_LRU_H3": 0.121
+   },
+   "96": {
+    "LRU": 0.88203,
+    "LFU": 0.87956,
+    "H-OPT-H1": 0.88365,
+    "H-OPT-H2": 0.88502,
+    "H-OPT-H3": 0.88634,
+    "Belady-OPT": 0.94554,
+    "ELDR-ExactClassLRU": 0.89737,
+    "gap_belady_vs_best_recency_pp": 4.82,
+    "gap_recovered_H1": -0.2848,
+    "gap_recovered_vs_LRU_H1": 0.0255,
+    "gap_recovered_H2": -0.2564,
+    "gap_recovered_vs_LRU_H2": 0.0471,
+    "gap_recovered_H3": -0.229,
+    "gap_recovered_vs_LRU_H3": 0.0679
+   }
+  },
+  "prose": {
+   "39": {
+    "LRU": 0.66265,
+    "LFU": 0.64759,
+    "H-OPT-H1": 0.67214,
+    "H-OPT-H2": 0.68079,
+    "H-OPT-H3": 0.6884,
+    "Belady-OPT": 0.80093,
+    "ELDR-ExactClassLRU": 0.68935,
+    "gap_belady_vs_best_recency_pp": 11.16,
+    "gap_recovered_H1": -0.1542,
+    "gap_recovered_vs_LRU_H1": 0.0686,
+    "gap_recovered_H2": -0.0767,
+    "gap_recovered_vs_LRU_H2": 0.1312,
+    "gap_recovered_H3": -0.0085,
+    "gap_recovered_vs_LRU_H3": 0.1862
+   },
+   "64": {
+    "LRU": 0.75237,
+    "LFU": 0.73635,
+    "H-OPT-H1": 0.75653,
+    "H-OPT-H2": 0.76084,
+    "H-OPT-H3": 0.76479,
+    "Belady-OPT": 0.86841,
+    "ELDR-ExactClassLRU": 0.77229,
+    "gap_belady_vs_best_recency_pp": 9.61,
+    "gap_recovered_H1": -0.164,
+    "gap_recovered_vs_LRU_H1": 0.0358,
+    "gap_recovered_H2": -0.1191,
+    "gap_recovered_vs_LRU_H2": 0.073,
+    "gap_recovered_H3": -0.078,
+    "gap_recovered_vs_LRU_H3": 0.107
+   },
+   "96": {
+    "LRU": 0.82369,
+    "LFU": 0.81819,
+    "H-OPT-H1": 0.82595,
+    "H-OPT-H2": 0.82821,
+    "H-OPT-H3": 0.83019,
+    "Belady-OPT": 0.91489,
+    "ELDR-ExactClassLRU": 0.83851,
+    "gap_belady_vs_best_recency_pp": 7.64,
+    "gap_recovered_H1": -0.1644,
+    "gap_recovered_vs_LRU_H1": 0.0248,
+    "gap_recovered_H2": -0.1349,
+    "gap_recovered_vs_LRU_H2": 0.0496,
+    "gap_recovered_H3": -0.1089,
+    "gap_recovered_vs_LRU_H3": 0.0713
+   }
+  }
+ },
+ "a_draft_overlap": {
+  "kind": "synthetic_deterministic_drafts_real_last_token_baseline",
+  "seed": 29,
+  "assumed_keep_prob": [
+   0.6,
+   0.04
+  ],
+  "positions": [
+   {
+    "pos": 1,
+    "draft_overlap": 0.6048,
+    "last_token_overlap": 0.3179,
+    "delta_pp": 28.69
+   },
+   {
+    "pos": 2,
+    "draft_overlap": 0.5633,
+    "last_token_overlap": 0.2813,
+    "delta_pp": 28.2
+   },
+   {
+    "pos": 3,
+    "draft_overlap": 0.5258,
+    "last_token_overlap": 0.26,
+    "delta_pp": 26.58
+   },
+   {
+    "pos": 4,
+    "draft_overlap": 0.4843,
+    "last_token_overlap": 0.2408,
+    "delta_pp": 24.35
+   },
+   {
+    "pos": 5,
+    "draft_overlap": 0.4482,
+    "last_token_overlap": 0.2278,
+    "delta_pp": 22.04
+   },
+   {
+    "pos": 6,
+    "draft_overlap": 0.4078,
+    "last_token_overlap": 0.2288,
+    "delta_pp": 17.9
+   },
+   {
+    "pos": 7,
+    "draft_overlap": 0.3694,
+    "last_token_overlap": 0.2176,
+    "delta_pp": 15.18
+   },
+   {
+    "pos": 8,
+    "draft_overlap": 0.3311,
+    "last_token_overlap": 0.2102,
+    "delta_pp": 12.09
+   }
+  ],
+  "passes_ge_5pp_all": true,
+  "note": "No archived rejected-draft expert traces exist in data/; drafts synthetic; real INF-50 draft routing traces required to close."
+ },
+ "b_maya": {
+  "crossover": {
+   "hot_cap_mib": 512,
+   "hot_slots_total": 160,
+   "slots_per_layer": 4,
+   "assumptions": {
+    "cpu_per_stream_bw_GBs": 40.0,
+    "pcie4_x16_GBs": 25.0,
+    "hbm_GBs": 1600.0,
+    "model": "B = h*t_gpu+(1-h)*(t_cpu+t_up); A = t_cpu; h*=t_up/(t_cpu-t_gpu+t_up)"
+   },
+   "rows": [
+    {
+     "load": 1,
+     "t_cpu_cold_us": 83.6,
+     "t_upload_us": 143.7,
+     "t_gpu_hit_us": 2.09,
+     "breakeven_hot_hit_rate": 0.6382,
+     "measured_hot_hit_lru": {
+      "code": 0.24727,
+      "prose": 0.26203
+     },
+     "hot_wins_lru": {
+      "code": false,
+      "prose": false
+     }
+    },
+    {
+     "load": 2,
+     "t_cpu_cold_us": 167.1,
+     "t_upload_us": 143.7,
+     "t_gpu_hit_us": 2.09,
+     "breakeven_hot_hit_rate": 0.4654,
+     "measured_hot_hit_lru": {
+      "code": 0.24727,
+      "prose": 0.26203
+     },
+     "hot_wins_lru": {
+      "code": false,
+      "prose": false
+     }
+    },
+    {
+     "load": 4,
+     "t_cpu_cold_us": 334.2,
+     "t_upload_us": 143.7,
+     "t_gpu_hit_us": 2.09,
+     "breakeven_hot_hit_rate": 0.302,
+     "measured_hot_hit_lru": {
+      "code": 0.24727,
+      "prose": 0.26203
+     },
+     "hot_wins_lru": {
+      "code": false,
+      "prose": false
+     }
+    },
+    {
+     "load": 8,
+     "t_cpu_cold_us": 668.5,
+     "t_upload_us": 143.7,
+     "t_gpu_hit_us": 2.09,
+     "breakeven_hot_hit_rate": 0.1774,
+     "measured_hot_hit_lru": {
+      "code": 0.24727,
+      "prose": 0.26203
+     },
+     "hot_wins_lru": {
+      "code": true,
+      "prose": true
+     }
+    }
+   ]
+  },
+  "hot_tier_ownership_replay": {
+   "code": {
+    "hot_slots_per_layer": 4,
+    "hit_rate": 0.24727,
+    "ownership": {
+     "shards": 15360,
+     "owners": {
+      "gpu0": 160,
+      "node0": 3806,
+      "node1": 3796,
+      "node2": 3804,
+      "node3": 3794
+     }
+    },
+    "invariant_ok": true
+   },
+   "prose": {
+    "hot_slots_per_layer": 4,
+    "hit_rate": 0.26203,
+    "ownership": {
+     "shards": 15360,
+     "owners": {
+      "gpu0": 160,
+      "node0": 3803,
+      "node1": 3806,
+      "node2": 3797,
+      "node3": 3794
+     }
+    },
+    "invariant_ok": true
+   }
+  },
+  "verify_window_union": {
+   "trigger_pct": 20.0,
+   "defn": "drop = 1 - |union over verify window| / (rows*top_k)",
+   "windows": {
+    "2": {
+     "mean_union": 10.151,
+     "p50": 10.0,
+     "p90": 12.0,
+     "naive_sum": 12,
+     "mean_drop_pct": 15.41,
+     "frac_windows_drop_ge_trigger": 0.3096,
+     "m5_trigger_fires": false
+    },
+    "3": {
+     "mean_union": 13.691,
+     "p50": 14.0,
+     "p90": 16.0,
+     "naive_sum": 18,
+     "mean_drop_pct": 23.94,
+     "frac_windows_drop_ge_trigger": 0.6292,
+     "m5_trigger_fires": true
+    },
+    "4": {
+     "mean_union": 16.819,
+     "p50": 17.0,
+     "p90": 21.0,
+     "naive_sum": 24,
+     "mean_drop_pct": 29.92,
+     "frac_windows_drop_ge_trigger": 0.8137,
+     "m5_trigger_fires": true
+    },
+    "5": {
+     "mean_union": 19.895,
+     "p50": 20.0,
+     "p90": 25.0,
+     "naive_sum": 30,
+     "mean_drop_pct": 33.68,
+     "frac_windows_drop_ge_trigger": 0.8446,
+     "m5_trigger_fires": true
+    }
+   }
+  }
+ },
+ "c_basalt": {
+  "pr5179": {
+   "slots": 39,
+   "default_enabled": false,
+   "baseline": {
+    "share": 0.0,
+    "gap": 0.0,
+    "enabled": false,
+    "hit_rate": 0.68628,
+    "miss_rate": 0.31372,
+    "dropped_miss_rate": 0.0,
+    "kld_proxy_nats": 0.0
+   },
+   "points": [
+    {
+     "share": 0.0,
+     "gap": 0.0,
+     "enabled": false,
+     "hit_rate": 0.68628,
+     "miss_rate": 0.31372,
+     "dropped_miss_rate": 0.0,
+     "kld_proxy_nats": 0.0
+    },
+    {
+     "share": 0.05,
+     "gap": 0.02,
+     "enabled": true,
+     "hit_rate": 0.68628,
+     "miss_rate": 0.31372,
+     "dropped_miss_rate": 0.0,
+     "kld_proxy_nats": 0.0
+    },
+    {
+     "share": 0.1,
+     "gap": 0.05,
+     "enabled": true,
+     "hit_rate": 0.69504,
+     "miss_rate": 0.30496,
+     "dropped_miss_rate": 0.10727,
+     "kld_proxy_nats": 0.01904
+    },
+    {
+     "share": 0.15,
+     "gap": 0.1,
+     "enabled": true,
+     "hit_rate": 0.694,
+     "miss_rate": 0.306,
+     "dropped_miss_rate": 0.15813,
+     "kld_proxy_nats": 0.03569
+    },
+    {
+     "share": 0.2,
+     "gap": 0.15,
+     "enabled": true,
+     "hit_rate": 0.68662,
+     "miss_rate": 0.31338,
+     "dropped_miss_rate": 0.21403,
+     "kld_proxy_nats": 0.06501
+    },
+    {
+     "share": 0.3,
+     "gap": 0.25,
+     "enabled": true,
+     "hit_rate": 0.67641,
+     "miss_rate": 0.32359,
+     "dropped_miss_rate": 0.25123,
+     "kld_proxy_nats": 0.09587
+    }
+   ],
+   "best_under_kld_bound": {
+    "0.008": {
+     "share": 0.05,
+     "gap": 0.02,
+     "enabled": true,
+     "hit_rate": 0.68628,
+     "miss_rate": 0.31372,
+     "dropped_miss_rate": 0.0,
+     "kld_proxy_nats": 0.0
+    },
+    "0.05": {
+     "share": 0.1,
+     "gap": 0.05,
+     "enabled": true,
+     "hit_rate": 0.69504,
+     "miss_rate": 0.30496,
+     "dropped_miss_rate": 0.10727,
+     "kld_proxy_nats": 0.01904
+    },
+    "0.15": {
+     "share": 0.1,
+     "gap": 0.05,
+     "enabled": true,
+     "hit_rate": 0.69504,
+     "miss_rate": 0.30496,
+     "dropped_miss_rate": 0.10727,
+     "kld_proxy_nats": 0.01904
+    }
+   },
+   "kld_note": "KLD is a proxy -ln(1-dropped_gate_mass) on ASSUMED rank scores (trace has ids only); real KLD needs MI210/CPU logit parity. Guard: 0.008 nats."
+  },
+  "dual_stats": {
+   "slots": 39,
+   "n_rejected_rows_per_window": 2,
+   "accepted_row_hit_rate": {
+    "demand_all_rows": 0.57751,
+    "accepted_only": 0.57968
+   },
+   "delta_pp_accepted_minus_demand": 0.22,
+   "note": "Rejected rows synthetic uniform-random expert sets (deterministic seed); both rows load experts (pollution), only eviction heat differs."
+  }
+ }
+}
