@@ -1,0 +1,9 @@
+{
+  "cu_before": 3501.50,
+  "cu_after": 3492.24,
+  "cu_used": 9.26,
+  "prior_v1_cu": 11.18,
+  "prior_v2_est_cu": 29.27,
+  "out_dir": "/mnt/raid0/llm/tmp/colab_results/tilda_4b_2seed_confirm_20261229_165958",
+  "rc": 0
+}
