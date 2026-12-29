@@ -1,0 +1,151 @@
+{
+  "schema": "epyc.v14_2_1_gpu_promotion_gate.v1",
+  "task_id": "KVC-GATESIGHT-HIPGRAPH-SAFE-CAPTURE-1",
+  "generated_at": "2026-12-29T09:19:41.626726+00:00",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/gpu-20261229-afb3717a1-v14.2.1",
+  "candidate_branch": "fork/experimental/v14.2.1-kvc-gatesight-hipgraph-safe",
+  "candidate_commit": "afb3717a1",
+  "baseline_v14_2_commit": "c12b537b0",
+  "baseline_v14_1_commit": "3c53936fc",
+  "ggml_files_changed_vs_v14_1": 0,
+  "c24_gate_status": "8650/8650 0 violations preserved (0 bytes changed under ggml/)",
+  "llguidance_enabled": true,
+  "llguidance_exported_symbols": 46,
+  "sha256sums_count": 36,
+  "gatesight_model_canonical_path": "/mnt/raid0/llm/models/adapters/gatesight_qwen38_27b/gatesight_qwen38_27b.bin",
+  "gatesight_model_sha256": "757258dd57d377b7d1d6297912237ba1fa13f3b4ebc92b39d95504f916ebda12",
+  "offline_unit_tests": "8/8 PASS (test-kv-compress-gatesight unit+partial_capture_real_96/100+4.47e-8/5.96e-8, test-kv-compress-keeplist, test-grammar-llguidance, test-lever-registry, test-dflash-fc-norm, test-dflash-hc-last-layer, test-inkling2-anchor-strided, test-qwen4-dflash-tap-source)",
+  "verify_kernel_store_synthetic": "4/4 PASS (gpu -> gpu-20261229-afb3717a1-v14.2.1/bin, 36/36 SHA256SUMS, 8 ggml libs self-resolved)",
+  "verdict": "PROMOTE_READY_WITH_LLAMA_GATESIGHT_MODEL_ON",
+  "root_causes_fixed": [
+    "eval_callback ask==true bug: chain() previously defaulted to true when prev_cb==nullptr, chopping every graph into ~2500 single-node synced subgraphs and breaking HIP Graphs + op fusion; fixed to return we_want || prev_wants + 4D multi-seq capture",
+    "Per-ubatch HIP-graph-safe decode/verify bypass: cparams.cb_eval stays untouched; process_ubatch sets sched->callback_eval unconditionally after cache_hit/can_reuse/rebuild to eval_callback only when max_per_seq > min_capture_tokens (default 16, env LLAMA_GATESIGHT_MIN_CAPTURE_TOKENS), else prev_cb (nullptr) with O(1) zero-alloc equal_seqs() fast path",
+    "Skip non-matching models in create_from_env (ssm_d_inner==0 or out-of-range layer indices), preventing attachment to the DFlash2 draft llama_context",
+    "Per-ubatch stale nseen invalidation + -ffast-math-safe captured mask pinning uncaptured tail/generated positions while failing closed if <50% captured or uncaptured middle > keep budget"
+  ],
+  "clean_solo_parity_and_dflash2_tg64": {
+    "v14_1_mean_tps": 105.82,
+    "v14_2_gs_off_mean_tps": 105.787,
+    "v14_2_gs_on_mean_tps": 27.094,
+    "v14_2_1_gs_off_mean_tps": 106.17,
+    "v14_2_1_gs_on_mean_tps": 106.908,
+    "v14_2_1_gs_on_vs_gs_off_pct": 0.7,
+    "v14_2_1_gs_on_vs_v14_1_pct": 1.03,
+    "v14_2_1_gs_on_vs_v14_2_gs_on_speedup_x": 3.946,
+    "parity_v14_2_1_gs_on_vs_v14_1": {
+      "exact_prompts": 8,
+      "total_prompts": 8,
+      "matched_tokens": 512,
+      "total_tokens": 512,
+      "token_match_rate": 1.0,
+      "diffs": []
+    },
+    "parity_v14_2_1_gs_on_vs_gs_off": {
+      "exact_prompts": 8,
+      "total_prompts": 8,
+      "matched_tokens": 512,
+      "total_tokens": 512,
+      "token_match_rate": 1.0,
+      "diffs": []
+    }
+  },
+  "dflash2_on_gatesight_long_context": [
+    {
+      "n_tok": 32768,
+      "keep_ratio": 0.5,
+      "tg_n": 128,
+      "reps": 2,
+      "n_evicted": 16384,
+      "full_pp_tps_mean": 863.88,
+      "gatesight_score_ms_runs": [
+        195.86,
+        41.13
+      ],
+      "gatesight_score_ms_warm": 41.13,
+      "compact_http_wall_ms_runs": [
+        371.26,
+        210.94
+      ],
+      "full_dflash2_tg_tps_mean": 28.638,
+      "full_dflash2_tg_tps_runs": [
+        34.258,
+        23.019
+      ],
+      "gs_dflash2_tg_tps_mean": 36.172,
+      "gs_dflash2_tg_tps_runs": [
+        45.269,
+        27.074
+      ],
+      "dflash2_tg_speedup_x": 1.263,
+      "dflash2_tg_pct_delta": 26.3,
+      "full_draft_accept_mean": 0.0683,
+      "gs_draft_accept_mean": 0.1589,
+      "tf_kl_mean_64tok": 0.03119292300920629,
+      "tf_kl_p50_64tok": 6.450550288697676e-05,
+      "n_ref_tokens": 64
+    },
+    {
+      "n_tok": 60000,
+      "keep_ratio": 0.5,
+      "tg_n": 128,
+      "reps": 1,
+      "n_evicted": 30000,
+      "full_pp_tps_mean": 770.27,
+      "gatesight_score_ms_runs": [
+        75.2
+      ],
+      "gatesight_score_ms_warm": 75.2,
+      "compact_http_wall_ms_runs": [
+        370.15
+      ],
+      "full_dflash2_tg_tps_mean": 26.911,
+      "full_dflash2_tg_tps_runs": [
+        26.911
+      ],
+      "gs_dflash2_tg_tps_mean": 27.962,
+      "gs_dflash2_tg_tps_runs": [
+        27.962
+      ],
+      "dflash2_tg_speedup_x": 1.0391,
+      "dflash2_tg_pct_delta": 3.91,
+      "full_draft_accept_mean": 0.2271,
+      "gs_draft_accept_mean": 0.2278,
+      "tf_kl_mean_64tok": 0.006140562726139248,
+      "tf_kl_p50_64tok": 0.00025320060683470713,
+      "n_ref_tokens": 64
+    }
+  ],
+  "ea_pool_60items_dflash2_on": {
+    "pool_sha256": "b339748f0c4d21850f19103a8aaca8721f3c529ba5437855bdd803fdfcca24fd",
+    "n_items": 60,
+    "keep_ratio": 0.5,
+    "keep_first": 8,
+    "gs_strict": 60,
+    "gs_lenient": 60,
+    "small_tail_items_le16": 1,
+    "by_kind": {
+      "niah": {
+        "n": 20,
+        "gs_strict": 20,
+        "gs_lenient": 20
+      },
+      "lookup": {
+        "n": 20,
+        "gs_strict": 20,
+        "gs_lenient": 20
+      },
+      "binding": {
+        "n": 20,
+        "gs_strict": 20,
+        "gs_lenient": 20
+      }
+    },
+    "gatesight_score_ms_median": 7.06,
+    "gatesight_score_ms_max": 15.81,
+    "dflash2_tg_tps_median": 35.95,
+    "wall_s": 383.34,
+    "rows_count": 60,
+    "raw_artifact_path": "/mnt/raid0/llm/tmp/wave8_v1421_gate/v1421_full_gs_on.json",
+    "raw_artifact_sha256": "70b1a9b5bc8f3bbebf7a70f971c7b09b186ba0b48bca163c94e7ec05e968cf03"
+  }
+}
