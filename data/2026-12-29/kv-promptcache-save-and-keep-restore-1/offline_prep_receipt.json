@@ -1,0 +1,49 @@
+{
+  "id": "KV-PROMPTCACHE-SAVE-AND-KEEP-RESTORE-1",
+  "date": "2026-12-29",
+  "cpp_worktree": "/mnt/raid0/llm/tmp/s1_kv_promptcache_cow",
+  "cpp_base_sha": "afb3717a1",
+  "eir_base_sha": "03e45f704",
+  "cpp_changes_committed": true,
+  "cpp_files": [
+    "common/chat.h",
+    "tools/server/server-context.cpp",
+    "tools/server/server-task.cpp",
+    "tools/server/server-task.h"
+  ],
+  "ggml_diff_files": 0,
+  "cpp_compile": {
+    "status": "PASS",
+    "targets": [
+      "llama-server",
+      "test-chat"
+    ],
+    "build_dir": "/mnt/raid0/llm/builds/s1-kv-promptcache-cpu-check",
+    "gpu": "none"
+  },
+  "test_chat": {
+    "status": "PASS",
+    "note": "run from repo root (relative models/templates paths)"
+  },
+  "pytest": {
+    "status": "PASS",
+    "file": "tests/test_kv_promptcache_save_keep_restore.py",
+    "passed": 8,
+    "ruff": "PASS"
+  },
+  "simulator": {
+    "two_conv_mean_switch_eval_new": 16,
+    "two_conv_mean_switch_eval_baseline": 8272,
+    "three_conv_total_eval_new": 48,
+    "cap_breaches": 0
+  },
+  "live_mi210_zen5_replay": {
+    "status": "DEFERRED_POST_AUTOPILOT"
+  },
+  "known_gaps": [
+    "on_evict disk hook writes raw target-state spill files only; no disk->RAM restore path in C++ yet (simulated only)",
+    "outgoing save is skipped (not spilled) in C++ when only the protected entry remains and the new state does not fit"
+  ],
+  "cpp_branch": "fork/experimental/v14.2.1-kv-promptcache-save-keep-restore",
+  "cpp_commit_sha": "6ab122f99"
+}
