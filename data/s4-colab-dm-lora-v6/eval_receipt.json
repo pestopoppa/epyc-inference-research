@@ -1,0 +1,267 @@
+{
+  "version": "dm_counterfactual_v6_r16_jepa_aux",
+  "created_utc": "2026-12-29T16:58:52Z",
+  "base_model": "PelaAI/KnowLine-4B-Gen5.5",
+  "recipe": "jepa_aux_sft (exact v5 recipe: lambda=0.25, ema_decay=0.996, r=16, alpha=32, lr=2e-4, 3 epochs)",
+  "dataset": {
+    "dir": "/mnt/raid0/llm/artifacts/dm_lora_v6_train/",
+    "train_rows": 2937,
+    "val_rows": 437,
+    "hardneg_val_rows": 80,
+    "sha256": {
+      "summary.json": "521e54825458b4a51bdc7dae2819afabc06730b00f84e8cfab18c7ab425d6d2d",
+      "dm_counterfactual_v6_dropin_train.jsonl": "c36faa42c90ddc769cc8d5e53c36595f5f3f6781e0515062b0b1b8d21bea6b00",
+      "dm_counterfactual_v6_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+      "dm_counterfactual_v6_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1",
+      "raw_3tier_capture.jsonl": "6c7ede2fc188f530cc237764a53f32a06667d7834ea87bf6c6f57450d52c96fd"
+    }
+  },
+  "colab_gpu": "NVIDIA A100-SXM4-40GB",
+  "colab_cu_billed": 6.41,
+  "colab_estimated_cu": 4.6389140874156665,
+  "artifacts": {
+    "gguf_path": "/mnt/raid0/llm/artifacts/knowline_4b_dmlora_v6/KnowLine-4B-Gen5.5-dm-counterfactual-v6-r16-f16.gguf",
+    "gguf_symlink": "/mnt/raid0/llm/models/lora/KnowLine-4B-Gen5.5-dm-counterfactual-v6-r16-f16.gguf",
+    "gguf_size_bytes": 42485440,
+    "gguf_sha256": "249657bd3d9639deece43d4ae4448b90d23c13b7c7522fff5277bbd3ce6bc1bf",
+    "peft_adapter_dir": "/mnt/raid0/llm/artifacts/knowline_4b_dmlora_v6/peft_adapter",
+    "peft_safetensors_sha256": "2662d17157fcfe7a19e7a077ca31a016d080e5089f0d0f951c8ee92865d2e7e9",
+    "validation_calibration_path": "/mnt/raid0/llm/artifacts/knowline_4b_dmlora_v6/validation_calibration.json",
+    "validation_calibration_sha256": "1a3044746ca2107680a9a4967d0e2a1ef2b1bd03fd28fe79239f13ad0f052361"
+  },
+  "gguf_security_gate": {
+    "command": "gguf_security_gate.py scan",
+    "returncode": 0,
+    "stdout": "[CLEAN] /mnt/raid0/llm/artifacts/knowline_4b_dmlora_v6/KnowLine-4B-Gen5.5-dm-counterfactual-v6-r16-f16.gguf (1 file(s))\n  [CLEAN] /mnt/raid0/llm/artifacts/knowline_4b_dmlora_v6/KnowLine-4B-Gen5.5-dm-counterfactual-v6-r16-f16.gguf overlay=0B slack=0B dead_payloads=0 tmpl_risk=0 (0.001s)",
+    "magic_ok": true,
+    "size_bytes": 42485440
+  },
+  "v6_val_metrics": {
+    "aggregate": {
+      "nll": 0.5905283965279458,
+      "auroc": 0.7876824073351969,
+      "accuracy": 0.7332651705816555
+    },
+    "edges": {
+      "pre_routing": {
+        "nll": 0.8512613668489419,
+        "auroc": 0.7582456018840065,
+        "accuracy": 0.671875
+      },
+      "post_frontdoor": {
+        "nll": 0.5229559760722157,
+        "auroc": 0.8018077601410936,
+        "accuracy": 0.7604166666666666
+      },
+      "post_specialist": {
+        "nll": 0.5812753693184649,
+        "auroc": 0.7625047366426677,
+        "accuracy": 0.6778523489932886
+      },
+      "fast_worker_gate": {
+        "nll": 0.40662087387216056,
+        "auroc": 0.8281715306730196,
+        "accuracy": 0.8229166666666666
+      }
+    },
+    "per_head": {
+      "pre_routing.route_tier": {
+        "n": 96,
+        "temperature": 2.872282864376543,
+        "auroc_calibrated": 0.7685143271080771,
+        "auroc_uncalibrated": 0.7750006263027096,
+        "ece_calibrated": 0.03254523580526256,
+        "ece_uncalibrated": 0.25322303511298117,
+        "nll_calibrated": 0.9444098578408999,
+        "nll_uncalibrated": 1.4780204284056222,
+        "accuracy": 0.6666666666666666
+      },
+      "pre_routing.thinking_tier": {
+        "n": 96,
+        "temperature": 5.769194188156522,
+        "auroc_calibrated": 0.7479768766599358,
+        "auroc_uncalibrated": 0.7531132560913291,
+        "ece_calibrated": 0.03516673183294702,
+        "ece_uncalibrated": 0.31500164336790626,
+        "nll_calibrated": 0.758112875856984,
+        "nll_uncalibrated": 2.3794457397448685,
+        "accuracy": 0.6770833333333334
+      },
+      "post_frontdoor.decision": {
+        "n": 96,
+        "temperature": 3.469119765567768,
+        "auroc_calibrated": 0.8018077601410936,
+        "auroc_uncalibrated": 0.8015873015873015,
+        "ece_calibrated": 0.08705908892019988,
+        "ece_uncalibrated": 0.1691956881430807,
+        "nll_calibrated": 0.5229559760722157,
+        "nll_uncalibrated": 0.8579957277048139,
+        "accuracy": 0.7604166666666666
+      },
+      "post_specialist.decision": {
+        "n": 149,
+        "temperature": 4.866377697021965,
+        "auroc_calibrated": 0.7625047366426677,
+        "auroc_uncalibrated": 0.7635467980295566,
+        "ece_calibrated": 0.08747375492469779,
+        "ece_uncalibrated": 0.2852810559208444,
+        "nll_calibrated": 0.5812753693184649,
+        "nll_uncalibrated": 1.202060033709099,
+        "accuracy": 0.6778523489932886
+      },
+      "fast_worker_gate.decision": {
+        "n": 96,
+        "temperature": 2.0301949246513566,
+        "auroc_calibrated": 0.8281715306730196,
+        "auroc_uncalibrated": 0.8281715306730196,
+        "ece_calibrated": 0.065985464410338,
+        "ece_uncalibrated": 0.13407624053845102,
+        "nll_calibrated": 0.40662087387216056,
+        "nll_uncalibrated": 0.5148795890154135,
+        "accuracy": 0.8229166666666666
+      }
+    },
+    "wikitext2_ppl": {
+      "base_ppl": 18.799455242419526,
+      "candidate_ppl": 19.20115940400635,
+      "jepa_guardrails_passed": true
+    }
+  },
+  "v5_val_baseline": {
+    "aggregate": {
+      "nll": 0.6032306969131964,
+      "auroc": 0.7961215554951214,
+      "accuracy": 0.7433322846756152
+    },
+    "edges": {
+      "pre_routing": {
+        "nll": 0.928391758965427,
+        "auroc": 0.7654080218980961,
+        "accuracy": 0.6822916666666666
+      },
+      "post_frontdoor": {
+        "nll": 0.5103224703915842,
+        "auroc": 0.8247354497354497,
+        "accuracy": 0.7708333333333334
+      },
+      "post_specialist": {
+        "nll": 0.5624378914422169,
+        "auroc": 0.770935960591133,
+        "accuracy": 0.7181208053691275
+      },
+      "fast_worker_gate": {
+        "nll": 0.4117706668535575,
+        "auroc": 0.8234067897558071,
+        "accuracy": 0.8020833333333334
+      }
+    },
+    "per_head": {
+      "pre_routing.route_tier": {
+        "n": 96,
+        "temperature": 3.639957303840024,
+        "auroc_calibrated": 0.7590638431784265,
+        "auroc_uncalibrated": 0.7699935288476956,
+        "ece_calibrated": 0.15689817926177507,
+        "ece_uncalibrated": 0.21153565751779027,
+        "nll_calibrated": 1.0739287164413585,
+        "nll_uncalibrated": 1.8253721075235154,
+        "accuracy": 0.6666666666666666
+      },
+      "pre_routing.thinking_tier": {
+        "n": 96,
+        "temperature": 8.304880942090977,
+        "auroc_calibrated": 0.7717522006177656,
+        "auroc_uncalibrated": 0.7719303930480269,
+        "ece_calibrated": 0.08371428508341754,
+        "ece_uncalibrated": 0.3020633718646212,
+        "nll_calibrated": 0.7828548014894956,
+        "nll_uncalibrated": 3.732441837929177,
+        "accuracy": 0.6979166666666666
+      },
+      "post_frontdoor.decision": {
+        "n": 96,
+        "temperature": 3.1742656426451608,
+        "auroc_calibrated": 0.8247354497354497,
+        "auroc_uncalibrated": 0.8245149911816577,
+        "ece_calibrated": 0.10643132391290736,
+        "ece_uncalibrated": 0.1617762294589114,
+        "nll_calibrated": 0.5103224703915842,
+        "nll_uncalibrated": 0.7765359142684378,
+        "accuracy": 0.7708333333333334
+      },
+      "post_specialist.decision": {
+        "n": 149,
+        "temperature": 4.3087528285776955,
+        "auroc_calibrated": 0.770935960591133,
+        "auroc_uncalibrated": 0.7713148920045472,
+        "ece_calibrated": 0.051312236950792685,
+        "ece_uncalibrated": 0.21357942496965848,
+        "nll_calibrated": 0.5624378914422169,
+        "nll_uncalibrated": 1.0395788333563802,
+        "accuracy": 0.7181208053691275
+      },
+      "fast_worker_gate.decision": {
+        "n": 96,
+        "temperature": 2.2670382031663916,
+        "auroc_calibrated": 0.8234067897558071,
+        "auroc_uncalibrated": 0.8243001786777844,
+        "ece_calibrated": 0.07885274395002016,
+        "ece_uncalibrated": 0.13709452349079274,
+        "nll_calibrated": 0.4117706668535575,
+        "nll_uncalibrated": 0.547333123281801,
+        "accuracy": 0.8020833333333334
+      }
+    },
+    "wikitext2_ppl": {
+      "base_ppl": 18.79708700100381,
+      "candidate_ppl": 18.927803194943987,
+      "jepa_guardrails_passed": true
+    }
+  },
+  "deltas_vs_v5": {
+    "pre_routing.route_tier": {
+      "auroc_delta": 0.0095,
+      "ece_delta": -0.1244,
+      "nll_delta": -0.1295,
+      "accuracy_delta": 0.0
+    },
+    "pre_routing.thinking_tier": {
+      "auroc_delta": -0.0238,
+      "ece_delta": -0.0485,
+      "nll_delta": -0.0247,
+      "accuracy_delta": -0.0208
+    },
+    "post_frontdoor.decision": {
+      "auroc_delta": -0.0229,
+      "ece_delta": -0.0194,
+      "nll_delta": 0.0126,
+      "accuracy_delta": -0.0104
+    },
+    "post_specialist.decision": {
+      "auroc_delta": -0.0084,
+      "ece_delta": 0.0362,
+      "nll_delta": 0.0188,
+      "accuracy_delta": -0.0403
+    },
+    "fast_worker_gate.decision": {
+      "auroc_delta": 0.0048,
+      "ece_delta": -0.0129,
+      "nll_delta": -0.0051,
+      "accuracy_delta": 0.0208
+    },
+    "aggregate": {
+      "auroc_delta": -0.0084,
+      "nll_delta": -0.0127,
+      "accuracy_delta": -0.0101
+    }
+  },
+  "v6_hardneg_val": null,
+  "per_edge_temperatures": {
+    "pre_routing.route_tier": 2.872282864376543,
+    "pre_routing.thinking_tier": 5.769194188156522,
+    "post_frontdoor.decision": 3.469119765567768,
+    "post_specialist.decision": 4.866377697021965,
+    "fast_worker_gate.decision": 2.0301949246513566
+  },
+  "hardneg_val_note": "On-Colab optional convert_lora_to_gguf.py exited early before post-hook _eval_v6_brier_and_hardneg; PEFT adapter + full 437-row val calibration + WikiText-2 PPL + JEPA guardrails completed 100% and local F16 GGUF conversion + gguf_security_gate scan PASSED. S3 can score 80-row hardneg_val directly via :8198 live A/B alongside T4 holdout."
+}

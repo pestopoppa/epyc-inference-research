@@ -1,0 +1,175 @@
+{
+  "split": "val",
+  "temperature_fit_split": "val",
+  "dataset_sha256": {
+    "summary.json": "521e54825458b4a51bdc7dae2819afabc06730b00f84e8cfab18c7ab425d6d2d",
+    "dm_counterfactual_v6_dropin_train.jsonl": "c36faa42c90ddc769cc8d5e53c36595f5f3f6781e0515062b0b1b8d21bea6b00",
+    "dm_counterfactual_v6_dropin_val.jsonl": "ee9820535f135d078da7b3f2f25584fb650a7f645d4471f5069575fe51677fb1",
+    "dm_counterfactual_v6_hardneg_val.jsonl": "fbba1e69bc262d56264fac8ff1a7a3c2436255af14567baad8254f70cbf7b3a1",
+    "raw_3tier_capture.jsonl": "6c7ede2fc188f530cc237764a53f32a06667d7834ea87bf6c6f57450d52c96fd"
+  },
+  "edges": {
+    "pre_routing": {
+      "route_tier": {
+        "options": [
+          "simple_worker",
+          "hard_code_math",
+          "architect_consult",
+          "uncertain"
+        ],
+        "n": 96,
+        "temperature": 2.872282864376543,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.25322303511298117,
+          "auroc": 0.7750006263027096,
+          "auroc_ovr_by_option": {
+            "0": 0.8342151675485009,
+            "1": 0.6619318181818181,
+            "2": 0.8252840909090909,
+            "3": 0.7785714285714286
+          },
+          "accuracy": 0.6666666666666666,
+          "nll": 1.4780204284056222
+        },
+        "calibrated": {
+          "ece_15bin": 0.03254523580526256,
+          "auroc": 0.7685143271080771,
+          "auroc_ovr_by_option": {
+            "0": 0.8346560846560848,
+            "1": 0.6392045454545454,
+            "2": 0.8309659090909091,
+            "3": 0.7692307692307693
+          },
+          "accuracy": 0.6666666666666666,
+          "nll": 0.9444098578408999
+        }
+      },
+      "thinking_tier": {
+        "options": [
+          "none",
+          "concise",
+          "deep"
+        ],
+        "n": 96,
+        "temperature": 5.769194188156522,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.31500164336790626,
+          "auroc": 0.7531132560913291,
+          "auroc_ovr_by_option": {
+            "0": 0.7954144620811289,
+            "1": 0.7025616698292219,
+            "2": 0.7613636363636365
+          },
+          "accuracy": 0.6770833333333334,
+          "nll": 2.3794457397448685
+        },
+        "calibrated": {
+          "ece_15bin": 0.03516673183294702,
+          "auroc": 0.7479768766599358,
+          "auroc_ovr_by_option": {
+            "0": 0.7985008818342152,
+            "1": 0.6869070208728654,
+            "2": 0.7585227272727273
+          },
+          "accuracy": 0.6770833333333334,
+          "nll": 0.758112875856984
+        }
+      }
+    },
+    "post_frontdoor": {
+      "decision": {
+        "options": [
+          "accept",
+          "escalate"
+        ],
+        "n": 96,
+        "temperature": 3.469119765567768,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.1691956881430807,
+          "auroc": 0.8015873015873015,
+          "auroc_ovr_by_option": {
+            "0": 0.8015873015873016,
+            "1": 0.8015873015873015
+          },
+          "accuracy": 0.7604166666666666,
+          "nll": 0.8579957277048139
+        },
+        "calibrated": {
+          "ece_15bin": 0.08705908892019988,
+          "auroc": 0.8018077601410936,
+          "auroc_ovr_by_option": {
+            "0": 0.8018077601410935,
+            "1": 0.8018077601410936
+          },
+          "accuracy": 0.7604166666666666,
+          "nll": 0.5229559760722157
+        }
+      }
+    },
+    "post_specialist": {
+      "decision": {
+        "options": [
+          "finalize",
+          "reinvestigate"
+        ],
+        "n": 149,
+        "temperature": 4.866377697021965,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.2852810559208444,
+          "auroc": 0.7635467980295566,
+          "auroc_ovr_by_option": {
+            "0": 0.7635467980295566,
+            "1": 0.7635467980295566
+          },
+          "accuracy": 0.6778523489932886,
+          "nll": 1.202060033709099
+        },
+        "calibrated": {
+          "ece_15bin": 0.08747375492469779,
+          "auroc": 0.7625047366426677,
+          "auroc_ovr_by_option": {
+            "0": 0.7627889352027283,
+            "1": 0.7625047366426677
+          },
+          "accuracy": 0.6778523489932886,
+          "nll": 0.5812753693184649
+        }
+      }
+    },
+    "fast_worker_gate": {
+      "decision": {
+        "options": [
+          "yes",
+          "no"
+        ],
+        "n": 96,
+        "temperature": 2.0301949246513566,
+        "temperature_fitted": true,
+        "uncalibrated": {
+          "ece_15bin": 0.13407624053845102,
+          "auroc": 0.8281715306730196,
+          "auroc_ovr_by_option": {
+            "0": 0.8281715306730196,
+            "1": 0.8281715306730196
+          },
+          "accuracy": 0.8229166666666666,
+          "nll": 0.5148795890154135
+        },
+        "calibrated": {
+          "ece_15bin": 0.065985464410338,
+          "auroc": 0.8281715306730196,
+          "auroc_ovr_by_option": {
+            "0": 0.8281715306730196,
+            "1": 0.8281715306730196
+          },
+          "accuracy": 0.8229166666666666,
+          "nll": 0.40662087387216056
+        }
+      }
+    }
+  }
+}
