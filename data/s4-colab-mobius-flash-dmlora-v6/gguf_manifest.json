@@ -1,0 +1,14 @@
+{
+  "gguf_path": "/mnt/raid0/llm/models/mobius_1_flash/gguf/mobius-1-flash-dm-v6-lora-f16.gguf",
+  "gguf_size_bytes": 86590848,
+  "gguf_sha256": "89288f887b7d40d897734066c264bbc5129391c4fd81b88b17a77c8ad572de61",
+  "converter": "/mnt/raid0/llm/tmp/mobius_llamacpp_cow/convert_mobius_lora_to_gguf.py",
+  "gguf_security_gate": {
+    "status": "CLEAN",
+    "returncode": 0,
+    "overlay_bytes": 0,
+    "slack_bytes": 0,
+    "dead_payloads": 0,
+    "tmpl_risk": 0
+  }
+}
