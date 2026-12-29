@@ -1,0 +1,209 @@
+{
+  "task_id": "KV-PROMPTCACHE-SAVE-AND-KEEP-RESTORE-1",
+  "date": "2026-12-29",
+  "verdict": "GO",
+  "promotion_target": "v14.2.2",
+  "baseline_commit": "afb3717a1",
+  "candidate_commit": "05e7969ab",
+  "candidate_worktree": "/mnt/raid0/llm/tmp/s1_kv_promptcache_cow",
+  "unit_tests": {
+    "target": "test-prompt-cache-save-keep",
+    "hip_build_checks": "96/96 PASS",
+    "cpu_build_checks": "96/96 PASS",
+    "coverage": [
+      "PR #35898 save-on-lcp-less-than-last-user-end",
+      "PR #34873 protect-restore-entry-during-save",
+      "KVPCSPL2 atomic disk spill + hybrid GDN context checkpoint preservation",
+      "Fail-closed corrupt/truncated payload & header rejection (3 modes)"
+    ]
+  },
+  "live_mi210_qwen4_35b_verbatim_chat_ab": {
+    "ScenA_2conv_np1_tight900": {
+      "base_pn": [
+        8841,
+        8872,
+        8872,
+        8903
+      ],
+      "cand_pn": [
+        29,
+        29,
+        29,
+        28
+      ],
+      "reduction_pct": 99.68,
+      "max_cand_pn": 29,
+      "base_wall_ms_avg": 2324.8,
+      "cand_wall_ms_avg": 364.9,
+      "speedup_x": 6.37,
+      "greedy_exact": "2/4"
+    },
+    "ScenA_2conv_np1_ram2048": {
+      "base_pn": [
+        8841,
+        8872,
+        8872,
+        8903
+      ],
+      "cand_pn": [
+        29,
+        29,
+        29,
+        28
+      ],
+      "reduction_pct": 99.68,
+      "max_cand_pn": 29,
+      "base_wall_ms_avg": 2324.8,
+      "cand_wall_ms_avg": 242.9,
+      "speedup_x": 9.57,
+      "greedy_exact": "1/4"
+    },
+    "ScenB_3conv_np2_tight800": {
+      "base_pn": [
+        4251,
+        4282,
+        4313,
+        4295,
+        4326,
+        4357
+      ],
+      "cand_pn": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "reduction_pct": 99.33,
+      "max_cand_pn": 29,
+      "base_wall_ms_avg": 1337.7,
+      "cand_wall_ms_avg": 416.9,
+      "speedup_x": 3.21,
+      "greedy_exact": "1/6"
+    },
+    "ScenB_3conv_np2_ram2048": {
+      "base_pn": [
+        4251,
+        4282,
+        4313,
+        4295,
+        4326,
+        4357
+      ],
+      "cand_pn": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "reduction_pct": 99.33,
+      "max_cand_pn": 29,
+      "base_wall_ms_avg": 1337.7,
+      "cand_wall_ms_avg": 277.7,
+      "speedup_x": 4.82,
+      "greedy_exact": "1/6"
+    }
+  },
+  "live_mi210_qwen4_35b_branched_checkpoint_spill_parity": {
+    "model": "Qwen4-35B-A3B-Q4_K_M + PLE Q8_0 (hybrid GDN, tight --cache-ram 900/800 MiB)",
+    "kvpcspl2_bugfix_impact": "Eliminated hybrid-GDN forcing-full-prompt fallback on branched-turn disk reloads (np=1: 17412->43 tok, np=2: 13542->44 tok; 0 forced_full, 0 cap breaches)",
+    "results": {
+      "np1": {
+        "greedy_exact": "4/4",
+        "passkey_ok": "4/4",
+        "token_reduction_pct": 99.38,
+        "base_pn": [
+          5531,
+          5534,
+          5531,
+          5534
+        ],
+        "cand_pn": [
+          43,
+          44,
+          25,
+          25
+        ],
+        "base_mean_ms": 1348.8,
+        "cand_mean_ms": 105.6,
+        "speedup": 12.77
+      },
+      "np2": {
+        "greedy_exact": "6/6",
+        "passkey_ok": "6/6",
+        "token_reduction_pct": 98.75,
+        "base_pn": [
+          2751,
+          2754,
+          2754,
+          2751,
+          2754,
+          2754
+        ],
+        "cand_pn": [
+          43,
+          44,
+          44,
+          25,
+          25,
+          25
+        ],
+        "base_mean_ms": 777.4,
+        "cand_mean_ms": 120.5,
+        "speedup": 6.45
+      }
+    }
+  },
+  "live_zen5_cpu_qwen3_0_6b_branched_spill_parity": {
+    "model": "Qwen3-0.6B-Q8_0 (8T Zen 5 CPU, tight --cache-ram 350 MiB)",
+    "results": {
+      "np1": {
+        "greedy_exact": "4/4",
+        "passkey_ok": "4/4",
+        "token_reduction_pct": 98.17,
+        "base_pn": [
+          1624,
+          1627,
+          1624,
+          1627
+        ],
+        "cand_pn": [
+          38,
+          39,
+          21,
+          21
+        ],
+        "base_mean_ms": 5715.4,
+        "cand_mean_ms": 1251.5,
+        "speedup": 4.57
+      },
+      "np2": {
+        "greedy_exact": "6/6",
+        "passkey_ok": "6/6",
+        "token_reduction_pct": 98.17,
+        "base_pn": [
+          1624,
+          1627,
+          1627,
+          1624,
+          1627,
+          1627
+        ],
+        "cand_pn": [
+          38,
+          39,
+          39,
+          21,
+          21,
+          21
+        ],
+        "base_mean_ms": 5504.1,
+        "cand_mean_ms": 1224.9,
+        "speedup": 4.49
+      }
+    }
+  }
+}
