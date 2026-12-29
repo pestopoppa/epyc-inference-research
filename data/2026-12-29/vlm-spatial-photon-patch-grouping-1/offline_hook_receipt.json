@@ -1,0 +1,349 @@
+{
+  "base_commit": "520484fcb",
+  "live_48t_24image_timing": "DEFERRED_POST_AUTOPILOT",
+  "offline_hook_and_tests": "PASS",
+  "verification": {
+    "focused_pytest_passed": 21,
+    "existing_paddle_tests_passed": 10,
+    "ruff": "PASS",
+    "cpu_affinity": "21-23"
+  },
+  "gate": {
+    "minimum_held_out_encoder_speedup": 1.2,
+    "maximum_accuracy_loss_pp": 1.0,
+    "maximum_silent_regressions": 0,
+    "fujitsu_epyc_9534_4k_reference_speedup": 9.7,
+    "gfx90a_wave64_port_decision": "PENDING_LIVE_MEASUREMENTS"
+  },
+  "image_root": "benchmarks/images/vl",
+  "sources": {
+    "ocr": "OCRBench",
+    "chart": "ChartQA",
+    "ui": "Deterministic synthetic dashboard captures"
+  },
+  "held_out_policy": "Held out from tuning this patch-grouping experiment.",
+  "manifest": {
+    "schema": "epyc.spatial-photon.24-image.v1",
+    "images": [
+      {
+        "case": {
+          "id": "chart-0062",
+          "category": "chart",
+          "split": "dev",
+          "source": "chartqa/chart_test_0062.png",
+          "prompt": "Which country data shown in the bottom bar? Return only the answer.",
+          "answers": [
+            "UK"
+          ]
+        },
+        "sha256": "c20cea99ae21bcf1200b60107ea5d3a3a366e7b9f163c15ceb5093de1cf5f4cc"
+      },
+      {
+        "case": {
+          "id": "chart-0132",
+          "category": "chart",
+          "split": "dev",
+          "source": "chartqa/chart_test_0132.png",
+          "prompt": "What's the peak value of dark brown graph? Return only the answer.",
+          "answers": [
+            "83"
+          ]
+        },
+        "sha256": "f7c8aa11803430dabcbd7101042653f5fd85ee1ba275b61c23f04d4458a12b9a"
+      },
+      {
+        "case": {
+          "id": "chart-0290",
+          "category": "chart",
+          "split": "dev",
+          "source": "chartqa/chart_test_0290.png",
+          "prompt": "What denotes the light blue color bar ?? Return only the answer.",
+          "answers": [
+            "Alcohol"
+          ]
+        },
+        "sha256": "3da7e5f4b9e3feb18f9a8c8e96bd317b6546122e6c28c1a7afeac8bcc1e9af41"
+      },
+      {
+        "case": {
+          "id": "chart-1303",
+          "category": "chart",
+          "split": "dev",
+          "source": "chartqa/chart_test_1303.png",
+          "prompt": "What was France's inflation rate in 2020? Return only the answer.",
+          "answers": [
+            "0.5"
+          ]
+        },
+        "sha256": "4eab7475f3b68e4b802e13704790d61d2c66f8f7ae83f1820968480f9a08722f"
+      },
+      {
+        "case": {
+          "id": "chart-1378",
+          "category": "chart",
+          "split": "held_out",
+          "source": "chartqa/chart_test_1378.png",
+          "prompt": "What was the unemployment rate for women in Denmark in 2020? Return only the answer.",
+          "answers": [
+            "4.7"
+          ]
+        },
+        "sha256": "fef628c4fcb449ac99c42253e967b94c418f226637b0b046a51e2e7e373be9e0"
+      },
+      {
+        "case": {
+          "id": "chart-1902",
+          "category": "chart",
+          "split": "held_out",
+          "source": "chartqa/chart_test_1902.png",
+          "prompt": "In what year did Dominican Republic's real GDP grow by 5.05 percent? Return only the answer.",
+          "answers": [
+            "2016"
+          ]
+        },
+        "sha256": "4823411f7dd886fe5f5d83be2d9eb8c26ddfbccb078c275f2db5157a7f9e0bba"
+      },
+      {
+        "case": {
+          "id": "chart-2290",
+          "category": "chart",
+          "split": "held_out",
+          "source": "chartqa/chart_test_2290.png",
+          "prompt": "What was the household rating of TV news programming in Guatemala on March 13, 2020? Return only the answer.",
+          "answers": [
+            "1.6"
+          ]
+        },
+        "sha256": "72492fd157c7cb83592ff82e2af4cb89d5572a06eb005cdbb8f47d25b5956c47"
+      },
+      {
+        "case": {
+          "id": "chart-2348",
+          "category": "chart",
+          "split": "held_out",
+          "source": "chartqa/chart_test_2348.png",
+          "prompt": "What is the projected unemployment rate in Italy in 2021? Return only the answer.",
+          "answers": [
+            "10.3"
+          ]
+        },
+        "sha256": "2b2031d67885d9abb864dd01707fa04184ba9335c98e129b4c374cf814d86e13"
+      },
+      {
+        "case": {
+          "id": "ocr-0000",
+          "category": "ocr",
+          "split": "dev",
+          "source": "ocrbench/ocr_0000.png",
+          "prompt": "what is written in the image? Return only the answer.",
+          "answers": [
+            "CENTRE"
+          ]
+        },
+        "sha256": "4a52b08a9b3226ae6ea9efd95df16bb81e09317953607f06dea22a938f3d9320"
+      },
+      {
+        "case": {
+          "id": "ocr-0209",
+          "category": "ocr",
+          "split": "dev",
+          "source": "ocrbench/ocr_0209.png",
+          "prompt": "what is the number in the image? Return only the answer.",
+          "answers": [
+            "92548"
+          ]
+        },
+        "sha256": "d2a87ae9ed7d7537d6abb3043670d5778657d54cae5510c70137776ac61fa544"
+      },
+      {
+        "case": {
+          "id": "ocr-0237",
+          "category": "ocr",
+          "split": "held_out",
+          "source": "ocrbench/ocr_0237.png",
+          "prompt": "what is the number in the image? Return only the answer.",
+          "answers": [
+            "7500"
+          ]
+        },
+        "sha256": "521fd5fd61dae6e166b9d27002d85111d15d16a3a94e9fee0c23ff859b6c06e5"
+      },
+      {
+        "case": {
+          "id": "ocr-0713",
+          "category": "ocr",
+          "split": "dev",
+          "source": "ocrbench/ocr_0713.png",
+          "prompt": "where was this receipt issued? Answer this question using the text in the image directly. Return only the answer.",
+          "answers": [
+            "LOT 3, JALAN PELABUR 23/1, 40300 SHAH ALAM, SELANGOR."
+          ]
+        },
+        "sha256": "fc42474897ded98f8fdc3d993a42d79abf4390a96fe50d71a99ebfd5bf4491da"
+      },
+      {
+        "case": {
+          "id": "ocr-0734",
+          "category": "ocr",
+          "split": "dev",
+          "source": "ocrbench/ocr_0734.png",
+          "prompt": "when was this receipt issued? Answer this question using the text in the image directly. Return only the answer.",
+          "answers": [
+            "29/12/2017"
+          ]
+        },
+        "sha256": "6833b651732473a86fa7d43965232d1c0fd7741d261ae9a3aff8c4c8e31abbae"
+      },
+      {
+        "case": {
+          "id": "ocr-0746",
+          "category": "ocr",
+          "split": "held_out",
+          "source": "ocrbench/ocr_0746.png",
+          "prompt": "when was this receipt issued? Answer this question using the text in the image directly. Return only the answer.",
+          "answers": [
+            "31/03/2017"
+          ]
+        },
+        "sha256": "bd489ea7b0d826ceaca2ed0bab0c70c79f94d5f09e107684bc6e1babe5084f47"
+      },
+      {
+        "case": {
+          "id": "ocr-0852",
+          "category": "ocr",
+          "split": "held_out",
+          "source": "ocrbench/ocr_0852.png",
+          "prompt": "what is the value for Calories/Energy of per 100g/ml? Answer this question using the text in the image directly. Return only the answer.",
+          "answers": [
+            "269 kcal",
+            "269kcal",
+            "269 KCAL",
+            "269KCAL"
+          ]
+        },
+        "sha256": "29d0325ea8b9c292f8833538537c3e3f69db3ffb1babe20fa5b511585c35f384"
+      },
+      {
+        "case": {
+          "id": "ocr-0882",
+          "category": "ocr",
+          "split": "held_out",
+          "source": "ocrbench/ocr_0882.png",
+          "prompt": "what is the value for Total carbohydrate of per 100g/ml? Answer this question using the text in the image directly. Return only the answer.",
+          "answers": [
+            "43 g",
+            "43g",
+            "43 G",
+            "43G"
+          ]
+        },
+        "sha256": "41e0e44af6e0ffc756f2405832029c79984d8cefa20b8dcd442b29db23d646cf"
+      },
+      {
+        "case": {
+          "id": "ui-01",
+          "category": "ui",
+          "split": "dev",
+          "source": "synthetic-ui:1",
+          "prompt": "What is the three-digit status code in the upper-left blue panel? Return digits only.",
+          "answers": [
+            "384"
+          ]
+        },
+        "sha256": "b865cbcfe47f67bb263f4c8fefedb6539ccfa1ff88321af3ea9436f132ee0e47"
+      },
+      {
+        "case": {
+          "id": "ui-02",
+          "category": "ui",
+          "split": "dev",
+          "source": "synthetic-ui:2",
+          "prompt": "What is the three-digit status code in the upper-right green panel? Return digits only.",
+          "answers": [
+            "172"
+          ]
+        },
+        "sha256": "fd49b922ab772422293b27d89f643aa31aab14bb2fa6e8f32bc77ffdbd68a9e8"
+      },
+      {
+        "case": {
+          "id": "ui-03",
+          "category": "ui",
+          "split": "dev",
+          "source": "synthetic-ui:3",
+          "prompt": "What is the three-digit status code in the lower-left purple panel? Return digits only.",
+          "answers": [
+            "619"
+          ]
+        },
+        "sha256": "3383e2bccd3ed2fac41fd19b60b6386ced8a210ad6369c91d6616a2b9c8feff9"
+      },
+      {
+        "case": {
+          "id": "ui-04",
+          "category": "ui",
+          "split": "dev",
+          "source": "synthetic-ui:4",
+          "prompt": "What is the three-digit status code in the lower-right orange panel? Return digits only.",
+          "answers": [
+            "250"
+          ]
+        },
+        "sha256": "0c75c99da6463cb25e19e2a909d4056edd68786bde668721efb39be5e7fd75a4"
+      },
+      {
+        "case": {
+          "id": "ui-05",
+          "category": "ui",
+          "split": "held_out",
+          "source": "synthetic-ui:5",
+          "prompt": "What is the three-digit status code in the upper-left blue panel? Return digits only.",
+          "answers": [
+            "937"
+          ]
+        },
+        "sha256": "e3c154845f28d17a260c37b2253f6df2531cdbdf445379ca79b21ad3ffa7bf3c"
+      },
+      {
+        "case": {
+          "id": "ui-06",
+          "category": "ui",
+          "split": "held_out",
+          "source": "synthetic-ui:6",
+          "prompt": "What is the three-digit status code in the upper-right green panel? Return digits only.",
+          "answers": [
+            "528"
+          ]
+        },
+        "sha256": "3d64402727d7604f5abf1f6c03fad9a09e29b71b1def2a94e57aecaf8052c8c7"
+      },
+      {
+        "case": {
+          "id": "ui-07",
+          "category": "ui",
+          "split": "held_out",
+          "source": "synthetic-ui:7",
+          "prompt": "What is the three-digit status code in the lower-left purple panel? Return digits only.",
+          "answers": [
+            "460"
+          ]
+        },
+        "sha256": "029dd618de80fb4206ec05c06c37d2882e1bb3933306209f1644bce97f7aa0d8"
+      },
+      {
+        "case": {
+          "id": "ui-08",
+          "category": "ui",
+          "split": "held_out",
+          "source": "synthetic-ui:8",
+          "prompt": "What is the three-digit status code in the lower-right orange panel? Return digits only.",
+          "answers": [
+            "741"
+          ]
+        },
+        "sha256": "ad7461afea166cb7183a8a6ecc4f5d24b61564a07029016dd1eb2285a06244cf"
+      }
+    ],
+    "sha256": "f1b59a3b6569faea638365a05fcf92e368ff0a652e6199afa9b563c739c3e3d1"
+  }
+}

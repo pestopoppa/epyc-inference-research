@@ -20,10 +20,26 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import run_configs
 from .schemas import MODEL_GATED_KIND, EngineRunManifest, PredictionArtifact
+from .spatial_photon_patch_grouping import (
+    DEFAULT_MIN_SPEEDUP,
+    Comparison,
+    DecodeImage,
+    DenseAttention,
+    EncodeImage,
+    FrozenManifest,
+    PatchGroupingConfig,
+    PrepareImage,
+    dense_attention,
+    group_attention,
+    run_benchmark,
+)
+
+if TYPE_CHECKING:
+    import numpy as np
 
 PADDLEOCR_VL_ENGINE = "paddleocr_vl_1_6"
 EXPERIMENTAL_BIN_DIR = Path("/mnt/raid0/llm/llama.cpp-experimental/build-v9-hip/bin")
@@ -67,6 +83,7 @@ class PaddleOcrVlConfig:
     prompt: str = DEFAULT_PROMPT
     prompt_profile: str = "default"
     allow_dirty_host: bool = False
+    patch_grouping: PatchGroupingConfig = dataclasses.field(default_factory=PatchGroupingConfig)
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -112,6 +129,8 @@ def image_data_url(path: Path, raw_bytes: bytes | None = None) -> str:
 
 
 def build_server_argv(config: PaddleOcrVlConfig) -> list[str]:
+    if config.patch_grouping.mode != "dense":
+        raise ValueError("spatial_photon requires the offline CPU vision-tower callback")
     argv = [
         "env",
         f"LD_LIBRARY_PATH={config.binary.resolve().parent}",
@@ -303,7 +322,45 @@ class PaddleOcrVlProducer:
     def __init__(self, config: PaddleOcrVlConfig):
         self.config = config
 
+    def vision_attention(
+        self,
+        q: np.ndarray,
+        k: np.ndarray,
+        v: np.ndarray,
+        grid: tuple[int, int],
+        *,
+        dense: DenseAttention = dense_attention,
+    ) -> np.ndarray:
+        """Hook for projected, position-encoded patches in an offline CPU tower."""
+        grouping = self.config.patch_grouping
+        if grouping.mode == "dense":
+            return dense(q, k, v)
+        return group_attention(q, k, v, grid, grouping, dense=dense).output
+
+    def run_offline_vision_benchmark(
+        self,
+        image_root: Path,
+        manifest: FrozenManifest,
+        *,
+        prepare: PrepareImage,
+        encode: EncodeImage,
+        decode: DecodeImage,
+        repeats: int = 3,
+        min_speedup: float = DEFAULT_MIN_SPEEDUP,
+    ) -> Comparison:
+        """Compare a caller-supplied frozen CPU tower through both attention modes."""
+        if self.config.patch_grouping.mode != "spatial_photon":
+            raise ValueError("select spatial_photon to run the offline paired benchmark")
+        dense_config = dataclasses.replace(self.config, patch_grouping=PatchGroupingConfig())
+        dense_hook = PaddleOcrVlProducer(dense_config).vision_attention
+        return run_benchmark(
+            image_root, manifest, prepare, encode, decode, dense=dense_hook,
+            spatial=self.vision_attention, repeats=repeats, min_speedup=min_speedup,
+        )
+
     def validate_inputs(self) -> None:
+        if self.config.patch_grouping.mode != "dense":
+            raise ValueError("spatial_photon requires the offline CPU vision-tower callback")
         validate_experimental_binary(self.config.binary)
         if not self.config.model.exists():
             raise FileNotFoundError(f"PaddleOCR-VL model not found: {self.config.model}")
