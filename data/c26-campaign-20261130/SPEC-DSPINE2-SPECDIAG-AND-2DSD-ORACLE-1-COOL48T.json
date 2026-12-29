@@ -1,0 +1,185 @@
+{
+  "schema": "epyc.p9.cool48t.v1",
+  "task_id": "SPEC-DSPINE2-SPECDIAG-AND-2DSD-ORACLE-1",
+  "completed_utc": "2026-12-29T15:40:00Z",
+  "scope": "CPU-only Cool-48T Nodes 2+3 (48-95, HIP_VISIBLE_DEVICES=-1, zero GPU)",
+  "gpu_count": 0,
+  "verdicts": {
+    "tala_upstream_parity": "GO_BIT_PARITY_PASS",
+    "polyphase_770m_cool48t": "NO_GO_EXCEEDS_1.15X",
+    "twodsd_cascade_verify": "CLEAN_ROOM_ORACLE_PASS_UPSTREAM_CUDA_ONLY",
+    "specdiag_l3_7rule": "OFFLINE_TOOLING_READY_AWAITING_S1_TOKEN_LOGS",
+    "looped_qwen38_v31": "ADAPTER_ONLY_ON_DISK_NO_27B_BASE_LOGIT_DUMPS",
+    "m1_m4_gating_summary": "TALA CPU parity CLEARS M4 GPU gate (8/8 greedy, 1.1e-6<=1e-3, 37/37 pytest); Polyphase-770M FAILS <=1.15x Zen 5 decode gate (K=2: 1.196x, K=4: 1.787x -> NO-GO); 2DSD/Looped M4 unlock stays HOLD pending 27B base forward/logit dumps; SpecDiag L3 ready to score S1 SPEC-QWEN4-RETRIEVAL-CLIFF-AND-HSPEC-AUDIT-1 token-level logs."
+  },
+  "offline_oracle_receipt": "data/c26-campaign-20261130/SPEC-DSPINE2-SPECDIAG-AND-2DSD-ORACLE-1-OFFLINE.json",
+  "tala_upstream_real": {
+    "match": "8/8",
+    "max_abs_diff": 1.1026859283447266e-06,
+    "pass_": true,
+    "cases": [
+      {
+        "seed": 0,
+        "match": true,
+        "max_abs_diff": 4.76837158203125e-07
+      },
+      {
+        "seed": 1,
+        "match": true,
+        "max_abs_diff": 8.66129994392395e-07
+      },
+      {
+        "seed": 2,
+        "match": true,
+        "max_abs_diff": 7.674098014831543e-07
+      },
+      {
+        "seed": 3,
+        "match": true,
+        "max_abs_diff": 4.76837158203125e-07
+      },
+      {
+        "seed": 4,
+        "match": true,
+        "max_abs_diff": 1.1026859283447266e-06
+      },
+      {
+        "seed": 5,
+        "match": true,
+        "max_abs_diff": 7.078051567077637e-07
+      },
+      {
+        "seed": 6,
+        "match": true,
+        "max_abs_diff": 6.444752216339111e-07
+      },
+      {
+        "seed": 7,
+        "match": true,
+        "max_abs_diff": 9.462237358093262e-07
+      }
+    ]
+  },
+  "twodsd_upstream_audit": {
+    "cascade_verify_pure_torch": false,
+    "non_vllm_inventory": {
+      "training_drafter_model": "2DSD/training/drafter/model.py: acceptance_counts(correct,valid) (pure torch, per-slot conditional acceptance stats) + expected-accepted-length weighting helper; NOT a CascadeVerify",
+      "scripts": [
+        "benchmark.py",
+        "build_prompts.py",
+        "check_drafter_export.py",
+        "generate.py",
+        "inkling2",
+        "inkling-python"
+      ],
+      "tests": [
+        "tests/training/test_inkling2_drafter.py (mentions acceptance)",
+        "tests/vllm/* (need vllm)"
+      ],
+      "vllm_only": "rejection sampler / spec_decode / cascade_flash_attn live only under 2DSD/vllm-fork"
+    },
+    "cpu_testable_unit": "acceptance_counts only; no cascade verify/rejection sampler outside vllm-fork"
+  },
+  "polyphase_770m_cool48t_real": {
+    "mode": "cool48t",
+    "config": "polyphase-large-770m",
+    "polyphase": 4,
+    "shrunk": false,
+    "K": {
+      "1": {
+        "median_s": 0.14251398690976202,
+        "finite": true,
+        "shape": [
+          1,
+          143,
+          32768
+        ],
+        "tokens": [
+          8297,
+          20545,
+          31145,
+          25330,
+          25372,
+          21064,
+          17976,
+          24111,
+          1389,
+          7800,
+          19694,
+          19132,
+          23141,
+          19761,
+          20009,
+          3642
+        ],
+        "temp_C": 57.125
+      },
+      "2": {
+        "median_s": 0.17047736700624228,
+        "finite": true,
+        "shape": [
+          1,
+          143,
+          32768
+        ],
+        "tokens": [
+          8297,
+          20545,
+          31145,
+          25330,
+          25372,
+          21064,
+          17976,
+          13995,
+          32113,
+          22167,
+          23941,
+          1530,
+          11840,
+          17261,
+          23209,
+          10369
+        ],
+        "temp_C": 55.875
+      },
+      "4": {
+        "median_s": 0.2546284720301628,
+        "finite": true,
+        "shape": [
+          1,
+          143,
+          32768
+        ],
+        "tokens": [
+          8297,
+          20545,
+          31145,
+          25330,
+          25372,
+          21064,
+          17976,
+          13995,
+          32113,
+          22167,
+          23941,
+          1530,
+          11840,
+          17261,
+          23209,
+          10369
+        ],
+        "temp_C": 55.5
+      }
+    },
+    "ratios": {
+      "2": 1.196214987053771,
+      "4": 1.786691099950703
+    },
+    "gate_1.15x": false,
+    "finite_all": true,
+    "k10temp_max_C": 57.125,
+    "temp_ok_75C": true,
+    "pass": false
+  },
+  "offline_summary": {}
+}
