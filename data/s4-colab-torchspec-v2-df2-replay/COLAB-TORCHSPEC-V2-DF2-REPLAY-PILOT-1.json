@@ -1,0 +1,191 @@
+{
+  "arms": {
+    "dense": {
+      "acc_at": [
+        0.14842037395228885,
+        0.0001289490651192779,
+        0.0001289490651192779,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ce": 7.222131565317653,
+      "complete": true,
+      "epoch_seconds": {
+        "1": 9.052985495000001,
+        "2": 8.647286463,
+        "3": 8.676106520000019
+      },
+      "final_train_loss": 6.799583911895752,
+      "mal": 1.1486782720825275,
+      "n_anchors": 7755,
+      "n_supervised_positions": 61060,
+      "steps": 96,
+      "supervised_positions_trained": 177284
+    },
+    "fixed_epoch0": {
+      "acc_at": [
+        0.186073500967118,
+        0.0028368794326241137,
+        0.0009026434558349452,
+        0.00038684719535783365,
+        0.0001289490651192779,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ce": 7.0084556891962695,
+      "complete": true,
+      "epoch_seconds": {
+        "1": 8.661928017000037,
+        "2": 8.656883812999979,
+        "3": 8.57899468200003
+      },
+      "final_train_loss": 5.04728364944458,
+      "mal": 1.1903288201160542,
+      "n_anchors": 7755,
+      "n_supervised_positions": 61060,
+      "steps": 96,
+      "supervised_positions_trained": 176805
+    },
+    "strided": {
+      "acc_at": [
+        0.1912314635718891,
+        0.0020631850419084463,
+        0.0007736943907156673,
+        0.00038684719535783365,
+        0.0001289490651192779,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ce": 6.952890784335144,
+      "complete": true,
+      "epoch_seconds": {
+        "1": 8.656152401000014,
+        "2": 8.664675871999975,
+        "3": 8.67174578800001
+      },
+      "final_train_loss": 5.73012113571167,
+      "mal": 1.1945841392649903,
+      "n_anchors": 7755,
+      "n_supervised_positions": 61060,
+      "steps": 96,
+      "supervised_positions_trained": 176787
+    }
+  },
+  "budget": {
+    "cap_cu": 38,
+    "cap_g4_hours": 3
+  },
+  "config": {
+    "anchor_cap": 64,
+    "batch_size": 4,
+    "bf16": true,
+    "block_size": 8,
+    "dataset": "ultrachat_200k",
+    "device": "cuda",
+    "drafter_layers": 2,
+    "epochs": 3,
+    "fc_norm": true,
+    "lr": 0.0003,
+    "n_train": 128,
+    "n_val": 32,
+    "seed": 42,
+    "taps": [
+      6,
+      12,
+      18,
+      24,
+      30
+    ]
+  },
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "resume_smoke": {
+    "cut": 10,
+    "final_loss_continuous": 7.785991668701172,
+    "final_loss_resumed": 7.785991668701172,
+    "loss_tolerance": 0.0001,
+    "loss_trajectory_exact": true,
+    "max_abs_loss_diff": 0.0,
+    "max_abs_weight_diff": 0.0,
+    "pass": true,
+    "sha256_continuous": "c0ec50c7b1f7c83799bddd15783ad04eefaab166ab9f656f2ab382c918e711b4",
+    "sha256_resumed": "c0ec50c7b1f7c83799bddd15783ad04eefaab166ab9f656f2ab382c918e711b4",
+    "steps": 20,
+    "tolerance": 1e-05
+  },
+  "runtime_sec": 192.81646633148193,
+  "schema": 1,
+  "speedups": {
+    "P": 18.664007493000014,
+    "R_1": 9.052985495000001,
+    "R_2": 8.647286463,
+    "R_3": 8.676106520000019,
+    "S": 20.207892045999984,
+    "capture_once_epoch2_speedup": 3.20528215488124,
+    "online_over_replay_epoch2": 2.3369055867948276
+  },
+  "store_meta": {
+    "checksum_algo": "crc32c",
+    "epoch_schedule": "epoch_schedule/v1",
+    "hidden": 2560,
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "n_layers": 36,
+    "seed": 42,
+    "taps": [
+      6,
+      12,
+      18,
+      24,
+      30
+    ],
+    "zero_resampling": true
+  },
+  "task": "COLAB-TORCHSPEC-V2-DF2-REPLAY-PILOT-1",
+  "template_parity": {
+    "mask_mismatches": 0,
+    "n_conversations": 4,
+    "ok": true,
+    "per_conversation": [
+      {
+        "len_a": 12,
+        "len_b": 12,
+        "mask_mismatch": 0,
+        "token_mismatch": 0
+      },
+      {
+        "len_a": 24,
+        "len_b": 24,
+        "mask_mismatch": 0,
+        "token_mismatch": 0
+      },
+      {
+        "len_a": 56,
+        "len_b": 56,
+        "mask_mismatch": 0,
+        "token_mismatch": 0
+      },
+      {
+        "len_a": 25,
+        "len_b": 25,
+        "mask_mismatch": 0,
+        "token_mismatch": 0
+      }
+    ],
+    "prefix_violations": 0,
+    "token_mismatches": 0
+  },
+  "timing": {
+    "capture_P": 18.664007493000014,
+    "capture_target_fwd": 11.154906550999982,
+    "epochs": {
+      "1": 9.052985495000001,
+      "2": 8.647286463,
+      "3": 8.676106520000019
+    }
+  },
+  "truncated": false
+}

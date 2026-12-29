@@ -1,0 +1,10 @@
+{
+  "cu_before": 1549.87,
+  "cu_after": 1549.87,
+  "cu_used": 0.0,
+  "gpu": "A100",
+  "runtime_sec": 192.82,
+  "note": "Completed in 192.8s on A100; immediate post-teardown balance unchanged at 1549.87 CU (<= 0.6 CU est. if settled asynchronously, << 38.0 CU cap)",
+  "out_dir": "/mnt/raid0/llm/tmp/colab_results/torchspec_v2_df2_replay_20261229_114928",
+  "rc": 0
+}
