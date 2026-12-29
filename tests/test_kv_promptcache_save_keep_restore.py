@@ -1,4 +1,5 @@
 """KV-PROMPTCACHE-SAVE-AND-KEEP-RESTORE-1: contract simulator + static C++ backport checks (zero GPU)."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -95,10 +96,45 @@ def test_cpp_symbols_and_guards():
     assert "is_other && lost >= 256" in ctx and "f_keep < 0.5f ||" in ctx
     assert "find_restore(ret->prompt, task.tokens)" in ctx
     assert "slot.prompt.last_user_end = spans.last_user_message_end()" in ctx
-    assert "on_evict = " in ctx
+    assert "prompt_cache->disk_dir = params_base.slot_save_path" in ctx
+    assert "prompt_cache.spill_requested" in ctx and "prompt_cache.spill_state(prompt, d_tgt, d_dft)" in ctx
 
 
 @needs_cpp
 def test_cpp_ggml_untouched():
     out = subprocess.run(["git", "diff", "--name-only", BASE_SHA, "--", "ggml/"], cwd=CPP, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == ""
+
+
+@needs_cpp
+def test_cpp_disk_restore_and_single_protected_spill_symbols():
+    task_h, task_c = _read("tools/server/server-task.h"), _read("tools/server/server-task.cpp")
+    for sym in ("struct server_prompt_disk_entry", "std::list<server_prompt_disk_entry> disk;", "std::string disk_dir;",
+                "bool spill_requested = false;", "bool spill_state(", "static bool read_spill(", "disk_erase(",
+                "restore_hook", "const server_prompt_cache_state * protect = nullptr);"):
+        assert sym in task_h, sym
+    # framed file, atomic write, fail-closed read, disk candidates in selection, reload evicts only unprotected
+    for g in ('KVPC_MAGIC[8] = {', 'KVPC_EOF', 'std::rename(tmp.c_str(), path.c_str())', "ftell(f) == KVPC_HDR + s_tgt + s_dft + 8",
+              "for (const auto & e : disk)", "auto it_disk = disk.end();", "oldest_unprotected(protect)",
+              "corrupt or missing disk cache file", "spill_requested = true;", "if (!disk_dir.empty())"):
+        assert g in task_c, g
+
+
+CPP_TEST = CPP / "tests" / "test-prompt-cache-save-keep.cpp"
+CPP_BUILD = Path("/mnt/raid0/llm/builds/s1-kv-promptcache-cpu-check")
+
+
+@needs_cpp
+def test_cpp_unit_test_contract():
+    src = CPP_TEST.read_text()
+    assert "test_prompt_cache_save_keeps_the_state_to_restore" in src
+    assert "test_disk_spill_roundtrip_and_fail_closed" in src
+    assert "test_single_protected_entry_tight_cap_spills_to_disk" in src
+    assert "test-prompt-cache-save-keep" in _read("tests/CMakeLists.txt")
+    exe = CPP_BUILD / "bin" / "test-prompt-cache-save-keep"
+    if not exe.exists():
+        pytest.skip("offline CPU build of test-prompt-cache-save-keep absent")
+    env = dict(os.environ, HIP_VISIBLE_DEVICES="-1")
+    out = subprocess.run([str(exe)], capture_output=True, text=True, env=env, cwd=CPP)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert " 0 failed" in out.stderr

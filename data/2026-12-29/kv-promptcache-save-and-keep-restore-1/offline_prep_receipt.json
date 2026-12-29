@@ -7,6 +7,8 @@
   "cpp_changes_committed": true,
   "cpp_files": [
     "common/chat.h",
+    "tests/CMakeLists.txt",
+    "tests/test-prompt-cache-save-keep.cpp",
     "tools/server/server-context.cpp",
     "tools/server/server-task.cpp",
     "tools/server/server-task.h"
@@ -16,7 +18,8 @@
     "status": "PASS",
     "targets": [
       "llama-server",
-      "test-chat"
+      "test-chat",
+      "test-prompt-cache-save-keep"
     ],
     "build_dir": "/mnt/raid0/llm/builds/s1-kv-promptcache-cpu-check",
     "gpu": "none"
@@ -28,7 +31,7 @@
   "pytest": {
     "status": "PASS",
     "file": "tests/test_kv_promptcache_save_keep_restore.py",
-    "passed": 8,
+    "passed": 10,
     "ruff": "PASS"
   },
   "simulator": {
@@ -40,10 +43,16 @@
   "live_mi210_zen5_replay": {
     "status": "DEFERRED_POST_AUTOPILOT"
   },
-  "known_gaps": [
-    "on_evict disk hook writes raw target-state spill files only; no disk->RAM restore path in C++ yet (simulated only)",
-    "outgoing save is skipped (not spilled) in C++ when only the protected entry remains and the new state does not fit"
-  ],
+  "known_gaps": [],
   "cpp_branch": "fork/experimental/v14.2.1-kv-promptcache-save-keep-restore",
-  "cpp_commit_sha": "6ab122f99"
+  "cpp_commit_sha": "aa7615721",
+  "test_prompt_cache_save_keep": "PASS",
+  "test_prompt_cache_save_keep_detail": {
+    "status": "PASS",
+    "checks": 58,
+    "build_dir": "/mnt/raid0/llm/builds/s1-kv-promptcache-cpu-check",
+    "gpu": "none",
+    "note": "polish applied on top of 6ab122f99 (uncommitted at receipt time)"
+  },
+  "cpp_polish_base_sha": "6ab122f99"
 }
