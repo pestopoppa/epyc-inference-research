@@ -1,0 +1,4 @@
+b463c94b223f2c8569e02a7a1906798ec122dfa29bf5bd552665d5f90245ac1f  mobius-1-flash-BF16.gguf
+aac988dc5401bf3f25fcdd2e535c772e35e609f5c1d79c3c9bb076af395192dd  mobius-1-flash-Q8_0.gguf
+1afc9c1f0b31919629ea0e85b36f4159127de8feb8c3d329f112851336ecef8a  mobius-1-flash-Q4_K_M.gguf
+2578832d9c5a17574f05f17692aaa0e65ab3a12adfb3b8d5ba6afc8b63728df5  mobius-1-flash-dm-v5-lora-f16.gguf

@@ -1,0 +1,345 @@
+diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
+index 32d0b92a6..aa508c266 100644
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -40,6 +40,7 @@ static const std::map<llm_arch, const char *> LLM_ARCH_NAMES = {
+     { LLM_ARCH_QWEN3VL,          "qwen3vl"          },
+     { LLM_ARCH_QWEN3VLMOE,       "qwen3vlmoe"       },
+     { LLM_ARCH_QWEN35,           "qwen35"           },
++    { LLM_ARCH_MOBIUS_FLASH,     "mobius-flash"     },
+     { LLM_ARCH_QWEN35MOE,        "qwen35moe"        },
+     { LLM_ARCH_QWEN4EXP,         "qwen4exp"         },
+     { LLM_ARCH_PHI2,             "phi2"             },
+@@ -1335,6 +1336,7 @@ bool llm_arch_is_hybrid(const llm_arch & arch) {
+         case LLM_ARCH_QWEN3NEXT:
+         case LLM_ARCH_KIMI_LINEAR:
+         case LLM_ARCH_QWEN35:
++        case LLM_ARCH_MOBIUS_FLASH:
+         case LLM_ARCH_QWEN35MOE:
+         case LLM_ARCH_QWEN4EXP:
+         case LLM_ARCH_DEEPSEEK4:
+@@ -1362,6 +1364,7 @@ bool llm_arch_is_diffusion(const llm_arch & arch) {
+ bool llm_arch_supports_rs_rollback(const llm_arch & arch) {
+     switch (arch) {
+         case LLM_ARCH_QWEN35:
++        case LLM_ARCH_MOBIUS_FLASH:
+         case LLM_ARCH_QWEN35MOE:
+         case LLM_ARCH_QWEN4EXP:
+         case LLM_ARCH_DEEPSEEK4:
+diff --git a/src/llama-arch.h b/src/llama-arch.h
+index 7c5747061..34b5cc141 100644
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -44,6 +44,7 @@ enum llm_arch {
+     LLM_ARCH_QWEN3VL,
+     LLM_ARCH_QWEN3VLMOE,
+     LLM_ARCH_QWEN35,
++    LLM_ARCH_MOBIUS_FLASH,
+     LLM_ARCH_QWEN35MOE,
+     LLM_ARCH_QWEN4EXP,
+     LLM_ARCH_PHI2,
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 58d395133..6d054cef5 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -456,7 +456,7 @@ llama_context::llama_context(
+         }
+     }
+ 
+-    if (params.attention_type == LLAMA_ATTENTION_TYPE_UNSPECIFIED) {
++    if (model.arch == LLM_ARCH_MOBIUS_FLASH || params.attention_type == LLAMA_ATTENTION_TYPE_UNSPECIFIED) {
+         cparams.causal_attn = hparams.causal_attn;
+     } else {
+         cparams.causal_attn = params.attention_type == LLAMA_ATTENTION_TYPE_CAUSAL;
+@@ -482,6 +482,9 @@ llama_context::llama_context(
+ 
+     cparams.n_ubatch = std::min(cparams.n_batch, params.n_ubatch == 0 ? params.n_batch : params.n_ubatch);
+ 
++    if (model.arch == LLM_ARCH_MOBIUS_FLASH) {
++        cparams.n_ubatch = cparams.n_batch;
++    }
+     cparams.n_outputs_max = params.n_outputs_max == 0 || llama_model_has_encoder(&model) ? cparams.n_batch : params.n_outputs_max;
+ 
+     cparams.op_offload          = params.op_offload;
+@@ -771,6 +774,10 @@ llama_context::llama_context(
+     }
+ }
+ 
++static uint32_t logits_width(const llama_model & model) {
++    return model.arch == LLM_ARCH_MOBIUS_FLASH ? model.hparams.n_cls_out : model.vocab.n_tokens();
++}
++
+ static bool llama_device_accept_enabled(); // AK-GAP-1-SAMPLE, defined below
+ static bool llama_lazy_verify_argmax_enabled(); // OPT-195, defined below
+ 
+@@ -1357,7 +1364,7 @@ float * llama_context::get_logits_ith(int32_t i) {
+         }
+ 
+         const int64_t j = output_resolve_row(i);
+-        return logits.data + j*model.vocab.n_tokens();
++        return logits.data + j*logits_width(model);
+     } catch (const std::exception & err) {
+         LLAMA_LOG_ERROR("%s: invalid logits id %d, reason: %s\n", __func__, i, err.what());
+ #ifndef NDEBUG
+@@ -1995,7 +2002,7 @@ void llama_context::set_nextn_layer_offset(int32_t offset) {
+ void llama_context::set_causal_attn(bool value) {
+     LLAMA_LOG_DEBUG("%s: value = %d\n", __func__, value);
+ 
+-    if (cparams.causal_attn == value) {
++    if (model.arch == LLM_ARCH_MOBIUS_FLASH || cparams.causal_attn == value) {
+         return;
+     }
+ 
+@@ -2690,7 +2697,7 @@ int llama_context::encode(const llama_batch & batch_inp) {
+ 
+     // eagle3/DFlash: features as encoder input, and non-draft paths fall back to model's input dim
+     const int64_t n_embd = hparams.n_embd_inp_enc();
+-    const int64_t n_vocab = model.vocab.n_tokens();
++    const int64_t n_vocab = logits_width(model);
+ 
+     // note: during encode, we always pass the full sequence starting from pos = 0
+     if (!balloc->init(batch_inp, model.vocab, nullptr, n_embd, cparams.kv_unified ? LLAMA_MAX_SEQ : cparams.n_seq_max, true)) {
+@@ -3305,7 +3312,8 @@ int llama_context::decode(const llama_batch & batch_inp) {
+             GGML_ASSERT(backend_res != nullptr);
+             GGML_ASSERT(logits.data != nullptr);
+ 
+-            float * logits_out = logits.data + n_outputs_prev*n_vocab;
++            const int64_t n_logits_row = logits_width(model);
++            float * logits_out = logits.data + n_outputs_prev*n_logits_row;
+ 
+             // AK-GAP-1-SAMPLE: single-ubatch decode with valid device argmax -> defer the download.
+             // C17-FIX-LAZY: "all outputs in this ubatch" is NOT "single ubatch" (multi-seq split_equal / multi-slot
+@@ -3314,7 +3322,7 @@ int llama_context::decode(const llama_batch & batch_inp) {
+             // Lazy only when this ubatch is the whole batch, i.e. the LAST (and only) ubatch of the decode.
+             const bool last_ubatch = n_tokens_prev == 0 && (int64_t) ubatch.n_tokens == (int64_t) n_tokens_all;
+             // DF2-DRAFT-SHARED-COMPUTE-BUF-1: no deferred reads from shared buffers (the peer may overwrite them)
+-            const bool lazy = !shared_compute_buffers_active() && llama_device_accept_enabled() && argmax_valid && res->t_argmax != nullptr &&
++            const bool lazy = t_logits->ne[0] == n_vocab && !shared_compute_buffers_active() && llama_device_accept_enabled() && argmax_valid && res->t_argmax != nullptr &&
+                               n_outputs_prev == 0 && n_outputs == n_outputs_all && last_ubatch;
+             // OPT-195: same last/only-ubatch guards, no device argmax needed; host-resident logits only
+             const bool lazy_host = !lazy && !shared_compute_buffers_active() && llama_lazy_verify_argmax_enabled() && n_outputs > 1 &&
+@@ -3329,8 +3337,8 @@ int llama_context::decode(const llama_batch & batch_inp) {
+                 n_logits_lazy_skip++;
+             } else if (n_outputs) {
+                 GGML_ASSERT( n_outputs_prev + n_outputs <= n_outputs_all);
+-                GGML_ASSERT((n_outputs_prev + n_outputs)*n_vocab <= (int64_t) logits.size);
+-                llama_logits_get_rows(backend_res, t_logits, logits_out, n_outputs, n_vocab);
++                GGML_ASSERT((n_outputs_prev + n_outputs)*n_logits_row <= (int64_t) logits.size);
++                llama_logits_get_rows(backend_res, t_logits, logits_out, n_outputs, n_logits_row);
+             }
+         }
+ 
+@@ -3592,7 +3600,7 @@ uint32_t llama_context::output_reserve(int32_t n_outputs) {
+     size_t backend_token_count = 0;
+     size_t embd_layer_inp_float_count = 0;
+ 
+-    logits.size     = has_logits     ? n_vocab*n_outputs_max     : 0;
++    logits.size     = has_logits     ? logits_width(model)*n_outputs_max     : 0;
+     embd.size       = has_embd       ? n_embd_out*n_outputs_max  : 0;
+     embd_nextn.size = has_embd_nextn ? n_embd_out*n_outputs_max  : 0;
+ 
+@@ -3781,8 +3789,9 @@ void llama_context::output_reorder() {
+         const uint64_t i1 = output_swaps[s].i1;
+ 
+         if (logits.size > 0) {
+-            for (uint64_t k = 0; k < n_vocab; k++) {
+-                std::swap(logits.data[i0*n_vocab + k], logits.data[i1*n_vocab + k]);
++            const auto width = logits_width(model);
++            for (uint64_t k = 0; k < width; k++) {
++                std::swap(logits.data[i0*width + k], logits.data[i1*width + k]);
+             }
+         }
+ 
+@@ -3856,6 +3865,7 @@ uint32_t llama_context::graph_max_nodes(uint32_t n_tokens) const {
+             + 16u * cparams.n_rs_seq * model.hparams.n_layer_all;
+     } else if (model.arch == LLM_ARCH_QWEN3NEXT ||
+         model.arch == LLM_ARCH_KIMI_LINEAR ||
++        model.arch == LLM_ARCH_MOBIUS_FLASH ||
+         model.arch == LLM_ARCH_QWEN35 ||
+         model.arch == LLM_ARCH_QWEN35MOE ||
+         model.arch == LLM_ARCH_QWEN4EXP ||
+diff --git a/src/llama-hparams.h b/src/llama-hparams.h
+index b266f26dd..301320670 100644
+--- a/src/llama-hparams.h
++++ b/src/llama-hparams.h
+@@ -5,6 +5,7 @@
+ #include <array>
+ #include <bitset>
+ #include <cassert>
++#include <string_view>
+ 
+ // bump if necessary
+ #define LLAMA_MAX_LAYERS  512
+@@ -209,6 +210,14 @@ struct llama_hparams {
+     // for Classifiers
+     uint32_t n_cls_out = 1;
+ 
++    uint32_t mobius_weight_layer_count = 0;
++    std::array<uint32_t, 6> mobius_block_bounds = {};
++    uint32_t mobius_pass_count = 0;
++    std::array<float, 2> mobius_steps = {};
++    std::string_view mobius_lora_mode;
++    uint32_t mobius_max_answer_codes = 0;
++    uint32_t mobius_max_questions = 0;
++
+     // input embedding dimension (0 = use n_embd)
+     uint32_t n_embd_inp_impl = 0;
+ 
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index cf8e15a76..d737f2e04 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -308,6 +308,8 @@ static llama_model * llama_model_mapping(llm_arch arch, const llama_model_params
+             return new llama_model_pangu_embed(params);
+         case LLM_ARCH_QWEN3NEXT:
+             return new llama_model_qwen3next(params);
++        case LLM_ARCH_MOBIUS_FLASH:
++            return new llama_model_mobius_flash(params);
+         case LLM_ARCH_QWEN35:
+             return new llama_model_qwen35(params);
+         case LLM_ARCH_QWEN35MOE:
+@@ -621,7 +623,7 @@ struct ggml_backend_meta_split_state llama_meta_device_get_split_state(const str
+             }
+             return {{tensor->ne[axis], 1}};
+         }
+-        if (ud->model->arch == LLM_ARCH_QWEN3NEXT || ud->model->arch == LLM_ARCH_QWEN35 || ud->model->arch == LLM_ARCH_QWEN35MOE ||
++        if (ud->model->arch == LLM_ARCH_QWEN3NEXT || ud->model->arch == LLM_ARCH_MOBIUS_FLASH || ud->model->arch == LLM_ARCH_QWEN35 || ud->model->arch == LLM_ARCH_QWEN35MOE ||
+                 ud->model->arch == LLM_ARCH_QWEN4EXP) {
+             const int64_t head_k_dim = hparams.ssm_d_state;
+             const int64_t head_v_dim = hparams.ssm_d_state;
+@@ -768,7 +770,7 @@ struct ggml_backend_meta_split_state llama_meta_device_get_split_state(const str
+             if (std::regex_match(tensor_name, pattern_q_weight) || std::regex_match(tensor_name, pattern_q_bias)) {
+                 GGML_ASSERT(segments.size() == 1);
+                 // some models have Q gate tensors, for those cases the granularity needs to be doubled:
+-                if (ud->model->arch == LLM_ARCH_QWEN3NEXT || ud->model->arch == LLM_ARCH_QWEN35 || ud->model->arch == LLM_ARCH_QWEN35MOE ||
++                if (ud->model->arch == LLM_ARCH_QWEN3NEXT || ud->model->arch == LLM_ARCH_MOBIUS_FLASH || ud->model->arch == LLM_ARCH_QWEN35 || ud->model->arch == LLM_ARCH_QWEN35MOE ||
+                         ud->model->arch == LLM_ARCH_QWEN4EXP) {
+                     return {std::lcm(2*n_embd_q, blck_size_perf)};
+                 }
+@@ -2523,6 +2525,7 @@ void llama_model::print_info() const {
+                 arch == LLM_ARCH_PLAMO2 ||
+                 arch == LLM_ARCH_GRANITE_HYBRID ||
+                 arch == LLM_ARCH_QWEN3NEXT ||
++                arch == LLM_ARCH_MOBIUS_FLASH ||
+                 arch == LLM_ARCH_QWEN35 ||
+                 arch == LLM_ARCH_QWEN35MOE ||
+                 arch == LLM_ARCH_NEMOTRON_H ||
+@@ -2904,7 +2907,7 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+                         filter_recr = [&](uint32_t il) {
+                             return hparams.is_recr(il) && hparams.n_ff(il) == 0;
+                         };
+-                    } else if (arch == LLM_ARCH_QWEN35 || arch == LLM_ARCH_QWEN35MOE || arch == LLM_ARCH_QWEN4EXP) {
++                    } else if (arch == LLM_ARCH_MOBIUS_FLASH || arch == LLM_ARCH_QWEN35 || arch == LLM_ARCH_QWEN35MOE || arch == LLM_ARCH_QWEN4EXP) {
+                         filter_attn = [&](uint32_t il) {
+                             return il < hparams.n_layer() && !hparams.is_recr(il);
+                         };
+@@ -3113,8 +3116,10 @@ ggml_cgraph * llama_model::build_graph(const llm_graph_params & params) const {
+     llm->build_pooling(cls, cls_b, cls_out, cls_out_b, cls_norm);
+ 
+     // add backend sampling layers (if any)
+-    llm->build_sampling();
+-    llm->build_post_sampling();
++    if (arch != LLM_ARCH_MOBIUS_FLASH) {
++        llm->build_sampling();
++        llm->build_post_sampling();
++    }
+ 
+     // if the gguf model was converted with --sentence-transformers-dense-modules
+     // there will be two additional dense projection layers
+@@ -3399,6 +3404,7 @@ llama_rope_type llama_model_rope_type(const llama_model * model) {
+             return LLAMA_ROPE_TYPE_MROPE;
+         case LLM_ARCH_QWEN3VL:
+         case LLM_ARCH_QWEN3VLMOE:
++        case LLM_ARCH_MOBIUS_FLASH:
+         case LLM_ARCH_QWEN35:
+         case LLM_ARCH_QWEN35MOE:
+         case LLM_ARCH_QWEN4EXP:
+diff --git a/src/llama-quant.cpp b/src/llama-quant.cpp
+index 40584479b..09575ea6e 100644
+--- a/src/llama-quant.cpp
++++ b/src/llama-quant.cpp
+@@ -729,6 +729,17 @@ static ggml_type qwen4exp_control_tensor_type(const ggml_tensor * tensor, ggml_t
+ 
+ // outer wrapper: determine the ggml_type that this tensor should be quantized to
+ static ggml_type llama_tensor_get_type(quantize_state_impl & qs, const llama_model_quantize_params * params, const ggml_tensor * tensor, ggml_type default_type, const tensor_metadata & tm) {
++    if (qs.model.arch == LLM_ARCH_MOBIUS_FLASH &&
++            (params->ftype == LLAMA_FTYPE_MOSTLY_Q8_0 || params->ftype == LLAMA_FTYPE_MOSTLY_Q4_K_M)) {
++        const std::string name(tensor->name);
++        const auto pos = name.find(".ssm_");
++        const auto suffix = pos == std::string::npos ? std::string{} : name.substr(pos + 1);
++        if (name == "cls.output.weight" || name.find("norm.weight") != std::string::npos ||
++                suffix == "ssm_a" || suffix == "ssm_dt.bias" || suffix == "ssm_conv1d.weight" ||
++                suffix == "ssm_alpha.weight" || suffix == "ssm_beta.weight") {
++            return GGML_TYPE_F32;
++        }
++    }
+     if (!tensor_allows_quantization(params, qs.model.arch, tensor)) {
+         return tensor->type;
+     }
+diff --git a/src/models/models.h b/src/models/models.h
+index 44ff6c6f4..b326cfb6e 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -2351,6 +2351,50 @@ struct llama_model_qwen3next : public llama_model_base {
+ };
+ 
+ 
++struct llama_model_mobius_flash : public llama_model_base {
++    llama_model_mobius_flash(const struct llama_model_params & params) : llama_model_base(params) {}
++    void load_arch_hparams(llama_model_loader & ml) override;
++    void load_arch_tensors(llama_model_loader & ml) override;
++
++    struct graph : public llm_build_delta_net_base {
++        graph(const llama_model & model, const llm_graph_params & params);
++    private:
++
++        ggml_tensor * build_layer_attn(
++        llm_graph_input_attn_kv * inp_attn,
++                    ggml_tensor * cur,
++                    ggml_tensor * inp_pos,
++                            int * sections,
++                            int   il,
++                            int   weight);
++
++        ggml_tensor * build_layer_attn_linear(
++             llm_graph_input_rs * inp,
++                    ggml_tensor * cur,
++                            int   il,
++                            int   weight);
++
++        ggml_tensor * build_layer_ffn(
++                    ggml_tensor * cur,
++                            int   il);
++
++        ggml_tensor * build_norm_gated(
++                    ggml_tensor * input,
++                    ggml_tensor * weights,
++                    ggml_tensor * gate,
++                            int   layer);
++
++        // returns pair of qkv, z
++        std::pair<ggml_tensor *, ggml_tensor *> build_qkvz(
++                    ggml_tensor * input,
++                            int   il);
++
++        const llama_model & model;
++    };
++
++    std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
++};
++
+ struct llama_model_qwen35 : public llama_model_base {
+     llama_model_qwen35(const struct llama_model_params & params) : llama_model_base(params) {}
+     void load_arch_hparams(llama_model_loader & ml) override;
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index 8f9fdf1c8..212d91252 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -18,6 +18,7 @@ else()
+     add_subdirectory(gguf-split)
+     add_subdirectory(imatrix)
+     add_subdirectory(llama-bench)
++    add_subdirectory(mobius-eval)
+     add_subdirectory(completion)
+     add_subdirectory(perplexity)
+     add_subdirectory(quantize)

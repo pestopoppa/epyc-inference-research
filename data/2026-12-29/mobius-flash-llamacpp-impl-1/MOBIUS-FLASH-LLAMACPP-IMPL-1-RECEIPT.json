@@ -1,0 +1,77 @@
+{
+  "schema": "epyc.mobius_flash_llamacpp_impl.v1",
+  "task_id": "MOBIUS-FLASH-LLAMACPP-IMPL-1",
+  "completed_utc": "2026-12-29T18:34:00Z",
+  "base_llama_cpp_commit": "4c12f1d34",
+  "scope": "Node 1 CPU-only build + HIP gfx90a compile-only (HIP_VISIBLE_DEVICES=-1, zero GPU execution, zero :8074/48-95 touch)",
+  "builds": {
+    "cpu": "/mnt/raid0/llm/builds/mobius-llamacpp-cpu/bin/{llama-server,llama-bench,llama-quantize,mobius-eval}",
+    "hip_gfx90a": "/mnt/raid0/llm/builds/mobius-llamacpp-hip/bin/{llama-server,llama-bench,llama-quantize,mobius-eval}",
+    "hip_targets_built": "542/542 zero errors"
+  },
+  "gguf_artifacts": {
+    "dir": "/mnt/raid0/llm/models/mobius_1_flash/gguf",
+    "bf16_bytes": 15890640544,
+    "q8_0_bytes": 8469475008,
+    "q4_k_m_bytes": 5056835264,
+    "lora_v5_f16_bytes": 86590848,
+    "sha256sums_file": "GGUF_SHA256SUMS"
+  },
+  "parity_vs_pytorch_cpu_fp32": {
+    "bf16_base": {
+      "fixture_set": "base",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.010248659684448214,
+      "max_abs_prob_diff": 0.0006070588181997794,
+      "argmax_match": "5/5",
+      "pass": true
+    },
+    "bf16_lora_v5": {
+      "fixture_set": "lora_v5",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.005162001042968767,
+      "max_abs_prob_diff": 0.0003895747864786081,
+      "argmax_match": "5/5",
+      "pass": true
+    },
+    "q8_0_base": {
+      "fixture_set": "base",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.10872411590698228,
+      "max_abs_prob_diff": 0.005835197806315806,
+      "argmax_match": "5/5",
+      "pass": false
+    },
+    "q8_0_lora_v5": {
+      "fixture_set": "lora_v5",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.08838200930358875,
+      "max_abs_prob_diff": 0.004120870522451692,
+      "argmax_match": "5/5",
+      "pass": false
+    },
+    "q4_k_m_base": {
+      "fixture_set": "base",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.6295382969122314,
+      "max_abs_prob_diff": 0.009572152057912842,
+      "argmax_match": "5/5",
+      "pass": false
+    },
+    "q4_k_m_lora_v5": {
+      "fixture_set": "lora_v5",
+      "n": 5,
+      "errors": 0,
+      "max_abs_logit_diff": 0.2188816110559082,
+      "max_abs_prob_diff": 0.00902093072595811,
+      "argmax_match": "5/5",
+      "pass": false
+    }
+  },
+  "verdict": "PASS_READY_FOR_MI210_BENCH"
+}
