@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-29",
+  "session": "S1 (MI210 Pure GPU Lead)",
+  "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261229-380a549f0-v14.2.3/bin/llama-server",
+  "lora_gguf": "/mnt/raid0/llm/models/mobius_1_flash/gguf/mobius-1-flash-dm-v6-lora-f16.gguf",
+  "verdict": "NO-GO on DM-LoRA v6 (0.85-ep early stop: T4 71.02% vs v5 82.48% & A1 73.89%, TD-19 6.67%/7.00% vs A1 20.67%); PASS on native v14.2.3@380a549f0 serving (4-decimal PyTorch parity, 0.0 bit-exact non-interference, BF16 T4 p50=275.4ms/p95=346.8ms beating :8198 & :8197)",
+  "vram_breakdown_mib_c8192": {
+    "Q4_K_M": {
+      "model": 4812.11,
+      "lora": 82.55,
+      "kv": 352.0,
+      "rs": 69.09,
+      "compute": 1664.28,
+      "self_total": 6980.03,
+      "card_peak_gib_incl_9000": 10.729
+    },
+    "BF16": {
+      "model": 15144.03,
+      "lora": 82.55,
+      "kv": 352.0,
+      "rs": 69.09,
+      "compute": 1664.28,
+      "self_total": 17311.95,
+      "card_peak_gib_incl_8197_8198": 36.203
+    }
+  },
+  "tracked_files": {
+    "native_v6_bf16_compact.json": "d7ce8d8a3239ec0df74db9b19d635f219249cae9b46d43bbd3b3bdf2f62c78ae",
+    "native_v6_q4km_compact.json": "14baa3f59096dfe808c4ff417ee9e3e37c26c549609d6c14de5badaf68cdf34b",
+    "scripts/benchmark/mobius_v6_native_eval.py": "0eedc6371a9fab98e8b6a34effa7586154c426b2c4dc144ce7e1c23b22e31007"
+  },
+  "external_raw_archives": {
+    "/mnt/raid0/llm/tmp/mobius_v6_live_eval/native_v6_bf16_full.json": {
+      "size_bytes": 5637742,
+      "sha256": "646db510a95ff5fe2948407dbacbac868894b87043692a981b6f4bd7f7dcd833"
+    },
+    "/mnt/raid0/llm/tmp/mobius_v6_live_eval/native_v6_q4km_full.json": {
+      "size_bytes": 5642407,
+      "sha256": "018dc5aa1d8973e1b6567d178c283736caa2d7bafadd284b37791bf52416f053"
+    }
+  }
+}
