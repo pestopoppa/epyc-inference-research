@@ -1089,8 +1089,9 @@ server_mode:
     description: "Coding escalation \u2014 Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0. 2026-07-31: MOVED off frontdoor's :8070 shared 35B process onto architect_general's :8083 GPU process; alias, launches no server of its own. 2026-09-27 ARCHSWAP: the :8083 host role is now architect_critic (same process, same model). Quality on this model NOT yet measured for the coder suite. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
     benchmark_date: null
     benchmark_score: null
-    model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
-    model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+    model: /mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf
+    model_path: /mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf
+    rollback_model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf  # Prior active artifact retained as rollback anchor.
     kv_quant:
       k: q8_0
       v: q4_0
@@ -2277,19 +2278,21 @@ roles:
     tier: B
     description: "Coding escalation — Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). E-7 2026-08-22 at terse template 1443ea9ab4bb: math 85.0%, mmlu_pro 27.5%, gpqa_diamond 47.5%, cruxeval 22.5% (alias on architect_general's :8083; same stamps). 2026-07-31: MOVED off frontdoor. Alias on architect_general's :8083 process; NO LONGER the same model as frontdoor and no longer shares its GGUF mmap. Absorbs the eliminated architect_coding role. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
     model:
-      name: Qwen3.8-27B-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+      name: orcarouter_Qwen3.8-27B-Uncensored-Q8_0
+      path: /mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf
+      rollback_model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf  # Prior active artifact retained as rollback anchor.
       quant: Q8_0
-      size_gb: 27.05
+      size_gb: 29.12
       architecture: qwen35
       ctx_max: 262144
       use_chat_api: true
       disable_thinking: false
       reasoning: auto
       max_tokens_multiplier: 4
-      hf_repo: unsloth/Qwen3.8-27B-GGUF
-      hf_revision: 4ca720788d1e01f1bff70c033e0d0028fd02e502
-      sha256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348
+      hf_repo: bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF
+      hf_revision: 87d37daf5e5eb72a926d8b413e08809a57f1a120
+      sha256: 99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7  # LFS SHA-256
+      size_bytes: 29116389632
       uploader_class: allowlisted_requantizer
     candidate_roles:
     - coder
@@ -2615,19 +2618,21 @@ roles:
       # This visibly violates runtime_defaults L360 ("production roles MUST upgrade to mild or
       # higher") — deliberately, because a visible violation beats an invisible false attestation.
     model:
-      name: Qwen3.8-27B-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+      name: orcarouter_Qwen3.8-27B-Uncensored-Q8_0
+      path: /mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf
+      rollback_model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf  # Prior active artifact retained as rollback anchor.
       quant: Q8_0
-      size_gb: 27.05
+      size_gb: 29.12
       architecture: qwen35
       ctx_max: 262144
       use_chat_api: true
       disable_thinking: false
       reasoning: auto
       max_tokens_multiplier: 4
-      hf_repo: unsloth/Qwen3.8-27B-GGUF
-      hf_revision: 4ca720788d1e01f1bff70c033e0d0028fd02e502
-      sha256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348
+      hf_repo: bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF
+      hf_revision: 87d37daf5e5eb72a926d8b413e08809a57f1a120
+      sha256: 99bdffce202e32149f013e019db0d539ffbcae113d381d5cc55a143e91b5ddb7  # LFS SHA-256
+      size_bytes: 29116389632
       uploader_class: allowlisted_requantizer
     candidate_roles:
     - architect
