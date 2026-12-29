@@ -1,0 +1,56 @@
+{
+  "schema": "epyc.p2.cool48t.v1",
+  "task_id": "KVC-HAPC-AND-HLA-WINDOW-REPLAY-1",
+  "completed_utc": "2026-12-29T15:46:00Z",
+  "scope": "Cool-48T Nodes 2+3 (48-95, HIP_VISIBLE_DEVICES=-1, zero GPU)",
+  "model": "Qwen3-4B-Instruct-2507-Q8_0.gguf (NEW-16 20-case harness: 4 wiki + 16 NIAH)",
+  "prefix_tokens": 2048,
+  "k10temp_peak_c": {
+    "w32": 64.625,
+    "w128": 66.0
+  },
+  "elapsed_s": {
+    "w32": 167.8,
+    "w128": 176.56
+  },
+  "hla_window_w32_to_w128": {
+    "snapkv_pooled_k5_keep50_kld": [
+      0.007392,
+      0.006899
+    ],
+    "snapkv_pooled_k5_keep50_delta_pct": -6.67,
+    "snapkv_pooled_k5_keep30_kld": [
+      0.021103,
+      0.018256
+    ],
+    "snapkv_pooled_k5_keep30_delta_pct": -13.49,
+    "snapkv_pooled_k5_niah_w128": "16/16 (both 50% and 30%)",
+    "ea_token_keep50_kld": [
+      0.294293,
+      0.156137
+    ],
+    "ea_token_keep50_delta_pct": -46.95,
+    "ea_token_niah": "0/16",
+    "verdict": "NO_GO_FOR_M2",
+    "reason": "Pooled SnapKV already achieves 0.0000 KLD in the 32-127 lag bucket at W=32; widening to W=128 only trims KLD -6.6% (keep=50%) / -13.5% (keep=30%), below the >=20% M2 trigger."
+  },
+  "hapc_5probe_blend": {
+    "w32_keep30_snapkv_pooled_k5_kld": 0.021103,
+    "w32_keep30_hapc_rarefloor_kld": 0.030174,
+    "w32_keep30_hapc_rarefloor_delta_pct": 42.98,
+    "w32_keep30_hapc_nofloor_kld": 0.022342,
+    "w32_keep30_hapc_nofloor_delta_pct": 5.87,
+    "probe_overhead_pct_at_2k": {
+      "w32_rarefloor": 40.713497,
+      "w128_rarefloor": 44.973716
+    },
+    "verdict": "NO_GO_FOR_M2",
+    "reason": "At keep=30%, HAPC 5-probe blend worsens KLD by +43.0% (rarefloor) / +5.9% (nofloor) at W=32 and +51.2% / +14.0% at W=128 vs snapkv_pooled_k5 while adding 37.7-45.0% prefill probe overhead at 2K."
+  },
+  "overall_m2_trigger": "NO_GO_DO_NOT_WIRE_M2",
+  "artifacts": [
+    "data/c26-campaign-20261130/p2-cool48t/p2_new16_cool48t_w32.json",
+    "data/c26-campaign-20261130/p2-cool48t/p2_new16_cool48t_w128.json",
+    "data/c26-campaign-20261130/p2-cool48t/p2_hapc_hla_bench.patch"
+  ]
+}

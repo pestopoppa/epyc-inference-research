@@ -1,0 +1,693 @@
+diff --git a/src/llama-kv-compress.cpp b/src/llama-kv-compress.cpp
+index 02b6d4b49..ec772ecba 100644
+--- a/src/llama-kv-compress.cpp
++++ b/src/llama-kv-compress.cpp
+@@ -10,9 +10,11 @@
+ #include "ggml-backend.h"
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cassert>
+ #include <cmath>
+ #include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <fstream>
+ #include <map>
+@@ -21,6 +23,182 @@
+ #include <thread>
+ #include <vector>
+ 
++llama_kv_window_q_capture::llama_kv_window_q_capture(const llama_model * model, int n_window) : window(n_window) {
++    for (int il = 0; il < llama_model_n_layer(model); ++il) {
++        layers.push_back({0, 0, int(model->hparams.n_embd_head_k(il)), int(model->hparams.n_head(il)), {}});
++    }
++}
++
++void llama_kv_window_q_capture::begin(int n_prompt) {
++    prompt = n_prompt;
++    active = valid = window > 0 && prompt > 0;
++    for (auto & layer : layers) {
++        layer.seen = 0;
++        layer.q.clear();
++    }
++}
++
++const std::vector<float> * llama_kv_window_q_capture::get(
++        int il, int n_prompt, int n_window, int d_head, int n_head) const {
++    if (!valid || il < 0 || il >= int(layers.size()) || prompt != n_prompt || window != n_window) {
++        return nullptr;
++    }
++    const auto & layer = layers[il];
++    return layer.seen == prompt && layer.d_head == d_head && layer.n_head == n_head &&
++        layer.q.size() == size_t(std::min(prompt, window)) * d_head * n_head ? &layer.q : nullptr;
++}
++
++bool llama_kv_window_q_capture::callback(ggml_tensor * t, bool ask, void * user_data) {
++    auto & self = *static_cast<llama_kv_window_q_capture *>(user_data);
++    // build_qkv also uses the Qcur name before normalization and RoPE.
++    if (!self.active || !self.valid || t->op != GGML_OP_ROPE || std::strncmp(t->name, "Qcur-", 5) != 0) {
++        return !ask;
++    }
++    char * end = nullptr;
++    const long il = std::strtol(t->name + 5, &end, 10);
++    if (*end || il < 0 || size_t(il) >= self.layers.size()) {
++        self.valid = false;
++        return !ask;
++    }
++    auto & layer = self.layers[il];
++    if (ask) {
++        if (t->type != GGML_TYPE_F32 || !ggml_is_contiguous(t) ||
++                t->ne[0] != layer.d_head || t->ne[1] != layer.n_head || t->ne[3] != 1 ||
++                t->ne[2] <= 0 || t->ne[2] > self.prompt - layer.seen) {
++            self.valid = false;
++            return false;
++        }
++        layer.offset = std::max(0, self.prompt - self.window - layer.seen);
++        layer.seen += t->ne[2];
++        return layer.offset < t->ne[2];
++    }
++    const size_t count = (t->ne[2] - layer.offset) * t->ne[0] * t->ne[1];
++    const size_t previous = layer.q.size();
++    layer.q.resize(previous + count);
++    ggml_backend_tensor_get(t, layer.q.data() + previous, layer.offset * t->nb[2], count * sizeof(float));
++    return true;
++}
++
++static float window_dot(const float * q, const float * k, int d_head) {
++    float partial[8] = {};
++    int d = 0;
++    for (; d + 8 <= d_head; d += 8) {
++        for (int i = 0; i < 8; ++i) {
++            partial[i] += q[d + i] * k[d + i];
++        }
++    }
++    float sum = std::accumulate(std::begin(partial), std::end(partial), 0.0f);
++    for (; d < d_head; ++d) {
++        sum += q[d] * k[d];
++    }
++    return sum;
++}
++
++std::vector<float> llama_kv_window_attention(const float * q, const float * k,
++        int n, int n_window, int n_head, int n_head_kv, int d_head) {
++    if (!q || !k || n <= 0 || n_window <= 0 || d_head <= 0 ||
++            n_head <= 0 || n_head_kv <= 0 || n_head % n_head_kv != 0) {
++        return {};
++    }
++    const int groups = n_head / n_head_kv;
++    const int first = std::max(0, n - n_window);
++    const float scale = 1.0f / std::sqrt(float(d_head));
++    std::vector<float> scores(n), logits(n);
++    for (int pos = first; pos < n; ++pos) {
++        for (int h = 0; h < n_head; ++h) {
++            const float * query = q + (size_t(pos - first) * n_head + h) * d_head;
++            float maximum = -INFINITY;
++            for (int j = 0; j <= pos; ++j) {
++                logits[j] = scale * window_dot(query, k + (size_t(j) * n_head_kv + h / groups) * d_head, d_head);
++                maximum = std::max(maximum, logits[j]);
++            }
++            float sum = 0;
++            for (int j = 0; j <= pos; ++j) {
++                logits[j] = std::exp(logits[j] - maximum);
++                sum += logits[j];
++            }
++            const float inv = 1.0f / sum;
++            for (int j = 0; j <= pos; ++j) {
++                scores[j] += logits[j] * inv;
++            }
++        }
++    }
++    return scores;
++}
++
++static bool uses_window_attention(llama_kv_compress_scorer scorer) {
++    return scorer == LLAMA_KV_SCORER_SNAPKV || scorer == LLAMA_KV_SCORER_CHUNKKV;
++}
++
++static bool valid_window_params(const llama_kv_compress_params & p) {
++    return p.scorer >= LLAMA_KV_SCORER_EXPECTED_ATTENTION && p.scorer <= LLAMA_KV_SCORER_CHUNKKV &&
++        p.n_sink >= 0 && p.n_window > 0 && p.chunk_size > 0 && p.target_keep >= 0 &&
++        std::isfinite(p.compression_ratio) && p.compression_ratio >= 0 && p.compression_ratio <= 1 &&
++        (p.pool_kernel == 0 || (p.scorer == LLAMA_KV_SCORER_SNAPKV && p.pool_kernel > 0 && p.pool_kernel % 2 == 1)) &&
++        (p.layer_reuse_stride == 1 || (p.scorer == LLAMA_KV_SCORER_CHUNKKV && p.layer_reuse_stride == 2));
++}
++
++std::vector<std::vector<llama_pos>> llama_kv_window_plan(int n, int n_layers,
++        const llama_kv_compress_params & p, const std::function<std::vector<float>(int)> & score) {
++    if (n <= 0 || n_layers <= 0 || !valid_window_params(p) || p.target_keep > n) {
++        return {};
++    }
++    const bool chunks = p.scorer == LLAMA_KV_SCORER_CHUNK_EA || p.scorer == LLAMA_KV_SCORER_CHUNKKV;
++    const int width = chunks ? std::min(p.chunk_size, n) : 1;
++    const int sink = std::min(p.n_sink, n);
++    // Chunks intersecting either protected range are mandatory, anchored at position zero.
++    const int first = sink / width + (sink % width != 0);
++    const int last = std::max(first, (n - std::min(p.n_window, n)) / width);
++    const int protected_count = n - (last - first) * width;
++    const int target = p.target_keep > 0 ? p.target_keep : n - int((n - sink) * p.compression_ratio);
++    const int take = std::max(0, target - protected_count) / width;
++    std::vector<std::vector<llama_pos>> plans;
++    plans.reserve(n_layers);
++    for (int layer = 0; layer < n_layers; ++layer) {
++        if (layer % p.layer_reuse_stride != 0) {
++            plans.push_back(plans.back());
++            continue;
++        }
++        auto scores = score(layer);
++        if (int(scores.size()) != n) {
++            return {};
++        }
++        std::vector<std::pair<float, int>> candidates;
++        for (int c = first; c < last; ++c) {
++            const int pos = c * width;
++            float value = 0;
++            if (p.pool_kernel > 0) {
++                const int radius = std::min(p.pool_kernel / 2, n);
++                for (int j = std::max(0, pos - radius); j < std::min(n - std::min(p.n_window, n), pos + radius + 1); ++j) {
++                    value += scores[j];
++                }
++                value /= p.pool_kernel;
++            } else {
++                value = std::accumulate(scores.begin() + pos, scores.begin() + pos + width, 0.0f);
++            }
++            if (!std::isfinite(value)) {
++                return {};
++            }
++            candidates.emplace_back(value, c);
++        }
++        std::stable_sort(candidates.begin(), candidates.end(),
++                [](const auto & a, const auto & b) { return a.first > b.first; });
++        std::vector<bool> keep(n, true);
++        for (int i = take; i < int(candidates.size()); ++i) {
++            const int pos = candidates[i].second * width;
++            std::fill_n(keep.begin() + pos, width, false);
++        }
++        std::vector<llama_pos> positions;
++        for (int pos = 0; pos < n; ++pos) {
++            if (keep[pos]) {
++                positions.push_back(pos);
++            }
++        }
++        plans.push_back(std::move(positions));
++    }
++    return plans;
++}
++
+ // ---------------------------------------------------------------------------
+ // RoPE helpers (inverse + averaged forward)
+ // ---------------------------------------------------------------------------
+@@ -269,11 +447,162 @@ static float get_theta_base(const llama_model * model) {
+     return 1000000.0f;  // fallback
+ }
+ 
++static bool uses_window_plan(const llama_kv_compress_params & p) {
++    return p.scorer != LLAMA_KV_SCORER_EXPECTED_ATTENTION || p.target_keep != 0;
++}
++
++struct window_cache {
++    llama_kv_cache * kv = nullptr;
++    std::vector<uint32_t> layers;
++    std::vector<int64_t> rows;
++    uint32_t stream = 0;
++    int n = 0;
++    int n_head = 0;
++    int n_head_kv = 0;
++    int d_head = 0;
++};
++
++static window_cache get_window_cache(llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & p,
++        bool require_window_q = true) {
++    const llama_model * model = llama_get_model(ctx);
++    const auto & cp = ctx->get_cparams();
++    auto * kv = dynamic_cast<llama_kv_cache *>(llama_get_memory(ctx));
++    if (!valid_window_params(p) || p.compact_positions || !kv || kv->get_head_major() || kv->get_v_trans() ||
++            model->arch != LLM_ARCH_QWEN3 || !cp.causal_attn || cp.dca_chunk_size || cp.n_seq_max != 1 || seq_id != 0) {
++        return {};
++    }
++    ctx->memory_update(false);
++    llama_synchronize(ctx);
++    window_cache cache;
++    cache.kv = kv;
++    cache.n = llama_memory_seq_pos_max(kv, seq_id) + 1;
++    if (cache.n <= 0 || p.target_keep > cache.n) {
++        return {};
++    }
++    cache.stream = kv->get_seq_stream(seq_id);
++    cache.rows.resize(cache.n, -1);
++    const auto & cells = kv->get_cells(seq_id);
++    for (uint32_t i = 0; i < cells.size(); ++i) {
++        if (cells.seq_has(i, seq_id)) {
++            const int pos = cells.pos_get(i);
++            if (pos < 0 || pos >= cache.n || cache.rows[pos] >= 0 || cells.seq_count(i) != 1) {
++                return {};
++            }
++            cache.rows[pos] = i;
++        }
++    }
++    if (std::find(cache.rows.begin(), cache.rows.end(), -1) != cache.rows.end()) {
++        return {};
++    }
++    cache.layers = kv->get_layer_ids();
++    cache.n_head = model->hparams.n_head();
++    cache.n_head_kv = model->hparams.n_head_kv();
++    cache.d_head = model->hparams.n_embd_head_k();
++    if (cache.layers.empty() || cache.d_head <= 0 || cache.n_head_kv <= 0 ||
++            cache.n_head < cache.n_head_kv || cache.n_head % cache.n_head_kv != 0) {
++        return {};
++    }
++    for (size_t i = 0; i < cache.layers.size(); ++i) {
++        const auto il = cache.layers[i];
++        const auto * k = kv->get_k_layer_raw(il);
++        const auto * v = kv->get_v_layer_raw(il);
++        if (!k || !v || !ggml_backend_buffer_is_host(k->buffer) || !ggml_backend_buffer_is_host(v->buffer) ||
++                model->hparams.n_embd_head_k(il) != uint32_t(cache.d_head) ||
++                model->hparams.n_head(il) != uint32_t(cache.n_head) ||
++                model->hparams.n_head_kv(il) != uint32_t(cache.n_head_kv) ||
++                k->ne[0] != cache.n_head_kv * cache.d_head || v->ne[0] != k->ne[0] ||
++                (k->type != GGML_TYPE_F16 && k->type != GGML_TYPE_F32) ||
++                (v->type != GGML_TYPE_F16 && v->type != GGML_TYPE_F32)) {
++            return {};
++        }
++        if (require_window_q && uses_window_attention(p.scorer) && i % p.layer_reuse_stride == 0 &&
++                (!p.window_q || !p.window_q->get(il, cache.n, p.n_window, cache.d_head, cache.n_head))) {
++            return {};
++        }
++    }
++    return cache;
++}
++
++static std::vector<std::vector<float>> score_window_cache(
++        llama_context * ctx, const window_cache & c, const llama_kv_compress_params & p) {
++    const bool exact = uses_window_attention(p.scorer);
++    const float theta = exact ? 0.0f : get_theta_base(llama_get_model(ctx));
++    std::vector<int> positions(c.n);
++    std::iota(positions.begin(), positions.end(), 0);
++    auto cfg = p;
++    cfg.n_sink = std::min(p.n_sink, c.n);
++    std::vector<std::vector<float>> result(c.layers.size());
++    std::atomic<size_t> next{0};
++    auto score = [&] {
++        for (size_t i = next.fetch_add(p.layer_reuse_stride); i < c.layers.size(); i = next.fetch_add(p.layer_reuse_stride)) {
++            const auto il = c.layers[i];
++            std::vector<float> k, v;
++            if (!exact) {
++                extract_layer_kv_f32(c.kv, il, c.n, c.n_head_kv, c.d_head, k, v, c.rows.data(), c.stream);
++                result[i] = score_layer(k.data(), v.data(), positions.data(), c.n, c.n_head_kv,
++                        c.d_head, theta, c.n_head, cfg);
++                continue;
++            }
++            const auto * t = c.kv->get_k_layer_raw(il);
++            const int width = c.n_head_kv * c.d_head;
++            k.resize(size_t(c.n) * width);
++            std::vector<ggml_fp16_t> row(width);
++            for (int j = 0; j < c.n; ++j) {
++                const size_t offset = c.stream * t->nb[2] + c.rows[j] * t->nb[1];
++                float * dst = k.data() + size_t(j) * width;
++                if (t->type == GGML_TYPE_F32) {
++                    ggml_backend_tensor_get(t, dst, offset, t->nb[1]);
++                } else {
++                    ggml_backend_tensor_get(t, row.data(), offset, t->nb[1]);
++                    ggml_fp16_to_fp32_row(row.data(), dst, width);
++                }
++            }
++            const auto & q = *p.window_q->get(il, c.n, p.n_window, c.d_head, c.n_head);
++            result[i] = llama_kv_window_attention(q.data(), k.data(), c.n, p.n_window, c.n_head, c.n_head_kv, c.d_head);
++        }
++    };
++    const int workers = std::min(int(c.layers.size()), llama_n_threads(ctx));
++    std::vector<std::thread> threads;
++    for (int i = 1; i < workers; ++i) {
++        threads.emplace_back(score);
++    }
++    score();
++    for (auto & thread : threads) {
++        thread.join();
++    }
++    return result;
++}
++
++static std::vector<float> aggregate_window_scores(const std::vector<std::vector<float>> & scores,
++        const llama_kv_compress_params & p, int n) {
++    std::vector<float> result(n, 0.0f);
++    float weight_sum = 0.0f;
++    for (size_t i = 0; i < scores.size(); ++i) {
++        const auto & layer = scores[i - i % p.layer_reuse_stride];
++        const float w = p.layer_weights.empty() ? 1.0f : p.layer_weights[std::min(i, p.layer_weights.size() - 1)];
++        for (int j = 0; j < n; ++j) {
++            result[j] += w * layer[j];
++        }
++        weight_sum += w;
++    }
++    if (weight_sum > 0) {
++        for (auto & value : result) {
++            value /= weight_sum;
++        }
++    }
++    return result;
++}
++
+ std::vector<float> llama_kv_compress_score(
+         llama_context * ctx,
+         llama_seq_id    seq_id,
+         const llama_kv_compress_params & params) {
+ 
++    if (uses_window_plan(params)) {
++        const auto cache = get_window_cache(ctx, seq_id, params);
++        return cache.kv ? aggregate_window_scores(score_window_cache(ctx, cache, params), params, cache.n) : std::vector<float>{};
++    }
++
+     llama_memory_t mem = llama_get_memory(ctx);
+     llama_kv_cache * kvc = get_kv_cache(ctx);
+     if (!kvc) return {};
+@@ -389,11 +718,191 @@ int llama_kv_compress_uniform_l4(
+     return evicted;
+ }
+ 
++static int evict_window_cache(const window_cache & c, llama_seq_id seq_id, const llama_kv_compress_params & p,
++        const std::vector<std::vector<float>> & scores) {
++    const bool local = uses_window_attention(p.scorer);
++    const auto plans = llama_kv_window_plan(c.n, local ? int(c.layers.size()) : 1, p, [&](int layer) {
++        return local ? scores[layer] : aggregate_window_scores(scores, p, c.n);
++    });
++    if (plans.empty()) {
++        return -1;
++    }
++    const auto & common = plans.front();
++    // Future queries see every retained prompt row. K already contains its original RoPE;
++    // shared cell positions describe the first layer and must not be used to shift this cache.
++    for (size_t il = 1; il < plans.size(); ++il) {
++        if (plans[il] == common) {
++            continue;
++        }
++        for (auto * t : {c.kv->get_k_layer_raw(c.layers[il]), c.kv->get_v_layer_raw(c.layers[il])}) {
++            const size_t width = t->nb[1];
++            const size_t base = c.stream * t->nb[2];
++            std::vector<uint8_t> rows(common.size() * width);
++            for (size_t i = 0; i < common.size(); ++i) {
++                ggml_backend_tensor_get(t, rows.data() + i * width, base + c.rows[plans[il][i]] * width, width);
++            }
++            for (size_t i = 0; i < common.size(); ++i) {
++                ggml_backend_tensor_set(t, rows.data() + i * width, base + c.rows[common[i]] * width, width);
++            }
++        }
++    }
++    llama_kv_compress_apply(c.n, common,
++            [&](llama_pos first, llama_pos last) { c.kv->seq_rm(seq_id, first, last); },
++            [](llama_pos, llama_pos, llama_pos) {});
++    return c.n - int(common.size());
++}
++
++bool llama_kv_compress_prompt_scores::capture(
++        llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & p) {
++    const auto cache = get_window_cache(ctx, seq_id, p);
++    if (!cache.kv) {
++        scores.clear();
++        return false;
++    }
++    context = ctx;
++    sequence = seq_id;
++    config = p;
++    scores = score_window_cache(ctx, cache, p);
++    return true;
++}
++
++std::vector<float> llama_kv_compress_prompt_scores::mass_share() const {
++    std::vector<float> out;
++    for (const auto & layer : scores) {
++        double sum = 0;
++        for (float s : layer) sum += s;
++        if (out.empty()) out.assign(layer.size(), 0.0f);
++        for (size_t i = 0; sum > 0 && i < layer.size(); ++i) out[i] += float(layer[i] / sum / scores.size());
++    }
++    return out;
++}
++
++bool llama_kv_compress_prompt_scores::capture_hapc(llama_context * ctx, llama_seq_id seq_id,
++        const llama_kv_compress_params & p, const llama_kv_compress_prompt_scores & base,
++        const std::vector<std::vector<std::vector<float>>> & probe_q, int rare_block, int rare_floor) {
++    scores.clear();
++    const auto c = get_window_cache(ctx, seq_id, p, false);
++    if (!c.kv || base.context != ctx || base.sequence != seq_id ||
++            base.scores.size() != c.layers.size() || probe_q.size() != 5) {
++        return false;
++    }
++    const size_t query_width = size_t(c.n_head) * c.d_head;
++    for (size_t i = 0; i < c.layers.size(); ++i) {
++        if (base.scores[i].size() != size_t(c.n)) {
++            return false;
++        }
++        const auto il = c.layers[i];
++        for (const auto & probe : probe_q) {
++            if (il >= probe.size() || probe[il].empty() || probe[il].size() % query_width != 0) {
++                return false;
++            }
++        }
++    }
++    const int width = c.n_head_kv * c.d_head;
++    const int groups = c.n_head / c.n_head_kv;
++    const float scale = 1.0f / std::sqrt(float(c.d_head));
++    std::vector<std::vector<float>> result(c.layers.size());
++    std::atomic<size_t> next{0};
++    auto work = [&] {
++        for (size_t i = next.fetch_add(1); i < c.layers.size(); i = next.fetch_add(1)) {
++            const int il = c.layers[i];
++            const auto * t = c.kv->get_k_layer_raw(il);
++            std::vector<float> k(size_t(c.n) * width);
++            std::vector<ggml_fp16_t> row(width);
++            for (int j = 0; j < c.n; ++j) {
++                const size_t offset = c.stream * t->nb[2] + c.rows[j] * t->nb[1];
++                float * dst = k.data() + size_t(j) * width;
++                if (t->type == GGML_TYPE_F32) {
++                    ggml_backend_tensor_get(t, dst, offset, t->nb[1]);
++                } else {
++                    ggml_backend_tensor_get(t, row.data(), offset, t->nb[1]);
++                    ggml_fp16_to_fp32_row(row.data(), dst, width);
++                }
++            }
++            std::vector<double> attn(c.n, 0.0), logits(c.n);
++            double wsum = 0;
++            for (int a = 0; a < 5; ++a) wsum += std::pow(0.95, 4 - a);
++            for (int a = 0; a < 5; ++a) {
++                const auto & q = probe_q[a][il];
++                const int m = int(q.size() / query_width);
++                std::vector<double> acc(c.n, 0.0);
++                for (int qi = 0; qi < m; ++qi) {
++                    for (int h = 0; h < c.n_head; ++h) {
++                        const float * qq = q.data() + (size_t(qi) * c.n_head + h) * c.d_head;
++                        double mx = -1e300;
++                        for (int j = 0; j < c.n; ++j) {
++                            logits[j] = scale * window_dot(qq, k.data() + (size_t(j) * c.n_head_kv + h / groups) * c.d_head, c.d_head);
++                            mx = std::max(mx, logits[j]);
++                        }
++                        double s = 0;
++                        for (int j = 0; j < c.n; ++j) { logits[j] = std::exp(logits[j] - mx); s += logits[j]; }
++                        for (int j = 0; j < c.n; ++j) acc[j] += logits[j] / s;
++                    }
++                }
++                const double w = std::pow(0.95, 4 - a) / wsum / (double(m) * c.n_head);
++                for (int j = 0; j < c.n; ++j) attn[j] += w * acc[j];
++            }
++            const auto & b = base.scores[i];
++            std::vector<int> order(c.n);
++            std::iota(order.begin(), order.end(), 0);
++            std::sort(order.begin(), order.end(), [&](int x, int y) { return b[x] < b[y]; });
++            std::vector<double> rank(c.n);
++            for (int s = 0; s < c.n;) {
++                int e = s;
++                while (e + 1 < c.n && b[order[e + 1]] == b[order[s]]) ++e;
++                for (int x = s; x <= e; ++x) rank[order[x]] = 0.5 * (s + e) + 1.0;
++                s = e + 1;
++            }
++            const double rank_total = 0.5 * double(c.n) * (c.n + 1);
++            std::vector<float> blend(c.n);
++            for (int j = 0; j < c.n; ++j) blend[j] = float(0.5 * rank[j] / rank_total + 0.5 * attn[j]);
++            for (int s = 0; rare_floor > 0 && rare_block > 0 && s < c.n; s += rare_block) {
++                const int e = std::min(c.n, s + rare_block);
++                std::vector<int> idx(e - s);
++                std::iota(idx.begin(), idx.end(), s);
++                const int take = std::min<int>(rare_floor, idx.size());
++                std::partial_sort(idx.begin(), idx.begin() + take, idx.end(), [&](int x, int y) { return blend[x] > blend[y]; });
++                for (int x = 0; x < take; ++x) blend[idx[x]] += 1.0f;
++            }
++            result[i] = std::move(blend);
++        }
++    };
++    const int workers = std::min(int(c.layers.size()), llama_n_threads(ctx));
++    std::vector<std::thread> threads;
++    for (int i = 1; i < workers; ++i) threads.emplace_back(work);
++    work();
++    for (auto & t : threads) t.join();
++    context = ctx;
++    sequence = seq_id;
++    config = p;
++    scores = std::move(result);
++    return true;
++}
++
++int llama_kv_compress_prompt_scores::evict(
++        llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & p) const {
++    if (context != ctx || sequence != seq_id || scores.empty() ||
++            uses_window_attention(p.scorer) != uses_window_attention(config.scorer) ||
++            p.n_sink != config.n_sink || p.n_future != config.n_future || p.n_window != config.n_window ||
++            p.layer_reuse_stride != config.layer_reuse_stride || p.use_covariance != config.use_covariance ||
++            p.window_q != config.window_q) {
++        return -1;
++    }
++    const auto cache = get_window_cache(ctx, seq_id, p, false);
++    return cache.kv && scores.size() == cache.layers.size() && int(scores.front().size()) == cache.n ?
++        evict_window_cache(cache, seq_id, p, scores) : -1;
++}
++
+ int llama_kv_compress_evict(
+         llama_context * ctx,
+         llama_seq_id    seq_id,
+         const llama_kv_compress_params & params) {
+ 
++    if (uses_window_plan(params)) {
++        const auto cache = get_window_cache(ctx, seq_id, params);
++        return cache.kv ? evict_window_cache(cache, seq_id, params, score_window_cache(ctx, cache, params)) : -1;
++    }
++
+     if (params.compact_positions) {
+         return llama_kv_compress_evict_compact(ctx, seq_id, params, 1, nullptr);
+     }
+@@ -471,7 +980,7 @@ int llama_kv_compress_evict_compact(
+         int             n_recent,
+         std::vector<llama_pos> * kept_positions) {
+ 
+-    if (llama_kv_compress_compact_unsupported(ctx)) {
++    if (uses_window_plan(params) || llama_kv_compress_compact_unsupported(ctx)) {
+         return -1;
+     }
+ 
+diff --git a/src/llama-kv-compress.h b/src/llama-kv-compress.h
+index 851554cdb..c74b880c9 100644
+--- a/src/llama-kv-compress.h
++++ b/src/llama-kv-compress.h
+@@ -9,13 +9,47 @@
+ // Reference: KVPress (github.com/NVIDIA/kvpress), ExpectedAttentionPress
+ 
+ #include "llama.h"
++#include "ggml.h"
+ 
+ #include <algorithm>
++#include <functional>
+ #include <map>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
++enum llama_kv_compress_scorer {
++    LLAMA_KV_SCORER_EXPECTED_ATTENTION,
++    LLAMA_KV_SCORER_CHUNK_EA,
++    LLAMA_KV_SCORER_SNAPKV,
++    LLAMA_KV_SCORER_CHUNKKV,
++};
++
++// Capture a single sequence's zero-based prompt, in order, across microbatches.
++class llama_kv_window_q_capture {
++public:
++    llama_kv_window_q_capture(const llama_model * model, int n_window);
++    void begin(int n_prompt);
++    void finish() { active = false; }
++    const std::vector<float> * raw(int il) const { return valid && il >= 0 && il < int(layers.size()) && layers[il].seen == prompt ? &layers[il].q : nullptr; }
++    const std::vector<float> * get(int layer, int n_prompt, int n_window, int d_head, int n_head) const;
++    static bool callback(ggml_tensor * tensor, bool ask, void * user_data);
++
++private:
++    struct layer_capture {
++        int seen = 0;
++        int offset = 0;
++        int d_head;
++        int n_head;
++        std::vector<float> q;
++    };
++    std::vector<layer_capture> layers;
++    int window;
++    int prompt = 0;
++    bool active = false;
++    bool valid = false;
++};
++
+ struct llama_kv_compress_params {
+     float compression_ratio = 0.50f;  // fraction of KV entries to REMOVE
+     int   n_future          = 128;    // future positions for RoPE averaging
+@@ -35,12 +69,50 @@ struct llama_kv_compress_params {
+     // Example: deep layers matter more for code → weights = [0.5, 0.5, ..., 2.0, 2.0]
+     //          early layers matter more for chat → weights = [2.0, 2.0, ..., 0.5, 0.5]
+     std::vector<float> layer_weights;
++
++    llama_kv_compress_scorer scorer = LLAMA_KV_SCORER_EXPECTED_ATTENTION;
++    int n_window = 32;
++    int chunk_size = 10;
++    int pool_kernel = 0;
++    int layer_reuse_stride = 1;
++    int target_keep = 0; // positive: explicit budget including protected entries
++    const llama_kv_window_q_capture * window_q = nullptr;
+ };
+ 
+-// Score all KV positions for a sequence across all attention layers.
+-// Returns per-position importance scores (higher = more important).
+-// Sink tokens receive max_score + 1.0 (never evicted).
+-// Thread-safe: reads KV cache data without modification.
++// Raw scores for replaying several selections from the same unmodified prompt snapshot.
++class llama_kv_compress_prompt_scores {
++public:
++    bool capture(llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & params);
++    int evict(llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & params) const;
++    // HAPC: 0.5*rank-normalized baseline (a captured SnapKV `base`) + 0.5*EMA(0.95) of mean probe attention over the
++    // prefix keys. probe_q[probe][layer] holds [m, n_head, d_head] post-RoPE queries captured while decoding the probe.
++    // rare_floor > 0 pins the top rare_floor blended entries of every rare_block-token section (per layer).
++    bool capture_hapc(llama_context * ctx, llama_seq_id seq_id, const llama_kv_compress_params & params,
++            const llama_kv_compress_prompt_scores & base, const std::vector<std::vector<std::vector<float>>> & probe_q,
++            int rare_block, int rare_floor);
++    // Mean over layers of per-layer score mass share per position (sums to 1); empty when not captured.
++    std::vector<float> mass_share() const;
++
++private:
++    llama_context * context = nullptr;
++    llama_seq_id sequence = -1;
++    llama_kv_compress_params config;
++    std::vector<std::vector<float>> scores;
++};
++
++// Q and K are token-major, then head-major, with head features contiguous.
++std::vector<float> llama_kv_window_attention(const float * q, const float * k,
++        int n, int n_window, int n_head, int n_head_kv, int d_head);
++
++// Plan in original position space. The scoring callback is invoked only on anchor layers.
++std::vector<std::vector<llama_pos>> llama_kv_window_plan(int n, int n_layers,
++        const llama_kv_compress_params & params,
++        const std::function<std::vector<float>(int)> & score);
++
++// Score all KV positions across attention layers (higher = more important).
++// For window scorers this is an aggregate of raw scores; eviction uses layer-local ranks.
++// The opt-in scorers and explicit budgets require a fresh single-sequence CPU Qwen3 prompt
++// with row-major F16/F32 K and V. Call on an idle context.
+ std::vector<float> llama_kv_compress_score(
+         llama_context * ctx,
+         llama_seq_id    seq_id,
+@@ -148,8 +220,9 @@ int llama_kv_compress_photon_pool(
+         llama_kv_photon_result * result,
+         std::string            * err);
+ 
+-// Score and evict low-importance KV entries in one call.
+-// Evicts the bottom `compression_ratio` fraction of non-sink entries.
++// Legacy EA evicts the bottom `compression_ratio` fraction of non-sink entries.
++// The opt-in path retains the observation window and any chunks that intersect protected tokens.
++// After layer-local eviction, continue at the original prompt length with append-only decoding.
+ // Returns number of entries evicted, or -1 on error.
+ int llama_kv_compress_evict(
+         llama_context * ctx,
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..8dd0c7f21 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -854,3 +854,6 @@ endif()
+ llama_build_and_test(test-chunk-kv-selector.cpp)
+ llama_build_and_test(test-chunk-kv-kdev-contract.cpp)
+ target_include_directories(test-chunk-kv-kdev-contract PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tools/server)
++
++llama_build_and_test(test-kv-chunkkv.cpp)
++llama_build(bench-kv-chunkkv.cpp)
