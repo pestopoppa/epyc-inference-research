@@ -1,0 +1,16 @@
+{
+  "bounds": [
+    0.25,
+    4.0
+  ],
+  "fit_split": "val",
+  "method": "161-point grid and golden-section NLL minimization",
+  "rows": 437,
+  "temperatures": {
+    "fast_worker_gate": 1.4359648756625156,
+    "post_frontdoor": 1.5701352301920801,
+    "post_specialist": 1.8170930296827121,
+    "route_tier": 1.1221363646889964,
+    "thinking_tier": 1.1570029306667984
+  }
+}
