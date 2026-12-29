@@ -1,0 +1,11 @@
+{
+  "cells": 23,
+  "heldout_c2_mae": {
+    "db_mae_ms": 1069.581937825521,
+    "linear_mae_ms": 1981.5484836137998
+  },
+  "all_15_cells_mae": {
+    "db_mae_ms": 1138.6432754231769,
+    "linear_mae_ms": 4911.677391820569
+  }
+}
