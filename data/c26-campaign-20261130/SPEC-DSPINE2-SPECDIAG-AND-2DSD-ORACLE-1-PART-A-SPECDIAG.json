@@ -1,0 +1,181 @@
+{
+  "task": "SPEC-DSPINE2-SPECDIAG-AND-2DSD-ORACLE-1",
+  "part": "part_a_specdiag_l3_live_mi210_logs",
+  "source_eir_commit": "909a9ce12",
+  "source_captures": "data/spec_qwen4_retrieval_cliff_hspec_audit_1/captures.json",
+  "source_captures_sha256": "bdecac24ca04d2c858ef771146a45385737aa1c64aa60f0e14d73a370f317958",
+  "manifest_sha256": "2821d2dd1ba47d9548d3f1413f337455071d561279c738bb1dc993a5746165a1",
+  "window": 2048,
+  "entropy_note": "Target per-token entropy is absent in llama-server speculative capture logs; R1_beyond_window_retrieval vs in-window vs no-source are exact; 7-rule breakdown uses mid-H=0.5 proxy for non-R1 rules.",
+  "arms": {
+    "dflash2": {
+      "n_captures": 6,
+      "n_traces": 312,
+      "n_gen_tokens": 2028,
+      "n_proposed": 1404,
+      "n_accepted": 361,
+      "n_rejected": 1043,
+      "overall_acceptance": 0.2571,
+      "gen_distance_buckets": {
+        "in_window_le2048": 556,
+        "no_source": 301,
+        "beyond_2048": 1171
+      },
+      "acceptance_by_l3_distance": {
+        "beyond_2048": {
+          "accepted": 152,
+          "proposed": 740,
+          "rate": 0.2054
+        },
+        "in_window_le2048": {
+          "accepted": 125,
+          "proposed": 364,
+          "rate": 0.3434
+        },
+        "no_source": {
+          "accepted": 84,
+          "proposed": 300,
+          "rate": 0.28
+        }
+      },
+      "acceptance_by_lag_bucket": {
+        "0-1K": {
+          "accepted": 99,
+          "proposed": 187,
+          "rate": 0.5294
+        },
+        "16K-32K": {
+          "accepted": 16,
+          "proposed": 90,
+          "rate": 0.1778
+        },
+        "1K-4K": {
+          "accepted": 113,
+          "proposed": 498,
+          "rate": 0.2269
+        },
+        "32K-64K": {
+          "accepted": 2,
+          "proposed": 36,
+          "rate": 0.0556
+        },
+        "4K-16K": {
+          "accepted": 47,
+          "proposed": 293,
+          "rate": 0.1604
+        },
+        "no_source": {
+          "accepted": 84,
+          "proposed": 300,
+          "rate": 0.28
+        }
+      },
+      "rejection_coarse_counts": {
+        "no_source": 216,
+        "in_window_le2048": 239,
+        "beyond_2048": 588
+      },
+      "rejection_coarse_shares": {
+        "beyond_2048": 0.5638,
+        "in_window_le2048": 0.2291,
+        "no_source": 0.2071
+      },
+      "rejection_7rule_midH_proxy": {
+        "R6_no_source_mid_H": 216,
+        "R3_in_window_retrieval_mid_H": 239,
+        "R1_beyond_window_retrieval": 588
+      }
+    },
+    "mtp": {
+      "n_captures": 6,
+      "n_traces": 312,
+      "n_gen_tokens": 2028,
+      "n_proposed": 1394,
+      "n_accepted": 834,
+      "n_rejected": 560,
+      "overall_acceptance": 0.5983,
+      "gen_distance_buckets": {
+        "in_window_le2048": 532,
+        "no_source": 331,
+        "beyond_2048": 1165
+      },
+      "acceptance_by_l3_distance": {
+        "beyond_2048": {
+          "accepted": 425,
+          "proposed": 732,
+          "rate": 0.5806
+        },
+        "in_window_le2048": {
+          "accepted": 190,
+          "proposed": 332,
+          "rate": 0.5723
+        },
+        "no_source": {
+          "accepted": 219,
+          "proposed": 330,
+          "rate": 0.6636
+        }
+      },
+      "acceptance_by_lag_bucket": {
+        "0-1K": {
+          "accepted": 122,
+          "proposed": 191,
+          "rate": 0.6387
+        },
+        "16K-32K": {
+          "accepted": 45,
+          "proposed": 70,
+          "rate": 0.6429
+        },
+        "1K-4K": {
+          "accepted": 272,
+          "proposed": 483,
+          "rate": 0.5631
+        },
+        "32K-64K": {
+          "accepted": 13,
+          "proposed": 36,
+          "rate": 0.3611
+        },
+        "4K-16K": {
+          "accepted": 163,
+          "proposed": 284,
+          "rate": 0.5739
+        },
+        "no_source": {
+          "accepted": 219,
+          "proposed": 330,
+          "rate": 0.6636
+        }
+      },
+      "rejection_coarse_counts": {
+        "in_window_le2048": 142,
+        "no_source": 111,
+        "beyond_2048": 307
+      },
+      "rejection_coarse_shares": {
+        "beyond_2048": 0.5482,
+        "in_window_le2048": 0.2536,
+        "no_source": 0.1982
+      },
+      "rejection_7rule_midH_proxy": {
+        "R3_in_window_retrieval_mid_H": 142,
+        "R6_no_source_mid_H": 111,
+        "R1_beyond_window_retrieval": 307
+      }
+    }
+  },
+  "verdict": {
+    "m1_dspine2_lite": "TRIGGER_CONFIRMED",
+    "dflash2_r1_beyond_window_rejection_share": 0.5638,
+    "mtp_r1_beyond_window_rejection_share": 0.5482,
+    "dflash2_in_vs_beyond_acc": [
+      0.3434,
+      0.2054
+    ],
+    "mtp_in_vs_beyond_acc": [
+      0.5723,
+      0.5806
+    ]
+  }
+}
