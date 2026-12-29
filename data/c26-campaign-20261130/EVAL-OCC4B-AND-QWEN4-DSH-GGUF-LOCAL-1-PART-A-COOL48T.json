@@ -1,0 +1,211 @@
+{
+  "schema": "epyc.p14.part_a_occ4b.cool48t.v1",
+  "task_id": "EVAL-OCC4B-AND-QWEN4-DSH-GGUF-LOCAL-1",
+  "leg": "part_a_occ4b_vs_qwen35_4b_cool48t",
+  "completed_utc": "2026-12-29T16:29:00Z",
+  "scope": "Cool-48T Nodes 2+3 (48-95, numactl --cpunodebind=2,3 --interleave=2,3, HIP_VISIBLE_DEVICES=-1, zero GPU, zero RL, zero Gemma)",
+  "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261229-05e7969ab-v14.2.2/bin/llama-server",
+  "settings": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 256,
+    "max_turns": 6,
+    "enable_thinking": false
+  },
+  "verdict_part_a_occ4b": "NO_GO_DO_NOT_PROMOTE_OCC4B",
+  "rationale": "Both Qwen3.5-4B-Q8_0 (24/24 dev, 24/24 heldout, 153.5 tok/succ) and Qwen3-4B-Instruct-2507-Q8_0 (24/24, 24/24, 127.1 tok/succ) outperform OCC-4B by +79.2 pp on heldout (100.0% vs 20.8%) and 11.1x-19.7x lower all-attempt tokens/success. OCC-4B-Q8_0 (20.8%) and OCC-4B-IQ4_XS (20.8%) collapse identically by burning max_turns=6 on redundant/distractor ms.expand calls, proving this is model behavior rather than IQ4_XS quantization.",
+  "arms": {
+    "qwen3.5-4b-q8_0": {
+      "dev_ok": 24,
+      "dev_n": 24,
+      "dev_acc": 1.0,
+      "heldout_ok": 24,
+      "heldout_n": 24,
+      "heldout_acc": 1.0,
+      "decode_tps": 39.823,
+      "search_calls_total": 48,
+      "tool_calls_total": 190,
+      "tool_schema_valid_rate": 1.0,
+      "llama_server_tool_id_note": "llama-server v14.2.2 emits 32-char alphanumeric IDs without call_ prefix; 100% of tool names/args passed Qwen tool schema validation.",
+      "token_efficiency": {
+        "dev": {
+          "n": 24,
+          "n_success": 24,
+          "total_tokens": 3598,
+          "all_attempt_tokens_per_success": 149.91666666666666,
+          "all_attempt_tokens_per_attempt": 149.91666666666666,
+          "success_only_tokens_per_success": 149.91666666666666
+        },
+        "heldout": {
+          "n": 24,
+          "n_success": 24,
+          "total_tokens": 3685,
+          "all_attempt_tokens_per_success": 153.54166666666666,
+          "all_attempt_tokens_per_attempt": 153.54166666666666,
+          "success_only_tokens_per_success": 153.54166666666666
+        }
+      },
+      "k10temp_c": [
+        62.5,
+        69.0
+      ],
+      "thermal_ok": true
+    },
+    "qwen3-4b-instruct-2507-q8_0": {
+      "dev_ok": 24,
+      "dev_n": 24,
+      "dev_acc": 1.0,
+      "heldout_ok": 24,
+      "heldout_n": 24,
+      "heldout_acc": 1.0,
+      "decode_tps": 44.6,
+      "search_calls_total": 48,
+      "tool_calls_total": 190,
+      "tool_schema_valid_rate": 1.0,
+      "llama_server_tool_id_note": "llama-server v14.2.2 emits 32-char alphanumeric IDs without call_ prefix; 100% of tool names/args passed Qwen tool schema validation.",
+      "token_efficiency": {
+        "dev": {
+          "n": 24,
+          "n_success": 24,
+          "total_tokens": 2989,
+          "all_attempt_tokens_per_success": 124.54166666666667,
+          "all_attempt_tokens_per_attempt": 124.54166666666667,
+          "success_only_tokens_per_success": 124.54166666666667
+        },
+        "heldout": {
+          "n": 24,
+          "n_success": 24,
+          "total_tokens": 3051,
+          "all_attempt_tokens_per_success": 127.125,
+          "all_attempt_tokens_per_attempt": 127.125,
+          "success_only_tokens_per_success": 127.125
+        }
+      },
+      "k10temp_c": [
+        62.25,
+        66.625
+      ],
+      "thermal_ok": true
+    },
+    "occ-4b-q8_0": {
+      "dev_ok": 4,
+      "dev_n": 24,
+      "dev_acc": 0.1667,
+      "heldout_ok": 5,
+      "heldout_n": 24,
+      "heldout_acc": 0.2083,
+      "decode_tps": 40.243,
+      "search_calls_total": 48,
+      "tool_calls_total": 276,
+      "tool_schema_valid_rate": 1.0,
+      "llama_server_tool_id_note": "llama-server v14.2.2 emits 32-char alphanumeric IDs without call_ prefix; 100% of tool names/args passed Qwen tool schema validation.",
+      "token_efficiency": {
+        "dev": {
+          "n": 24,
+          "n_success": 4,
+          "total_tokens": 7464,
+          "all_attempt_tokens_per_success": 1866.0,
+          "all_attempt_tokens_per_attempt": 311.0,
+          "success_only_tokens_per_success": 249.75
+        },
+        "heldout": {
+          "n": 24,
+          "n_success": 5,
+          "total_tokens": 8485,
+          "all_attempt_tokens_per_success": 1697.0,
+          "all_attempt_tokens_per_attempt": 353.5416666666667,
+          "success_only_tokens_per_success": 373.8
+        }
+      },
+      "k10temp_c": [
+        69.75,
+        62.75
+      ],
+      "thermal_ok": true
+    },
+    "occ-4b-iq4_xs": {
+      "dev_ok": 6,
+      "dev_n": 24,
+      "dev_acc": 0.25,
+      "heldout_ok": 5,
+      "heldout_n": 24,
+      "heldout_acc": 0.2083,
+      "decode_tps": 61.583,
+      "search_calls_total": 91,
+      "tool_calls_total": 271,
+      "tool_schema_valid_rate": 1.0,
+      "llama_server_tool_id_note": "llama-server v14.2.2 emits 32-char alphanumeric IDs without call_ prefix; 100% of tool names/args passed Qwen tool schema validation.",
+      "token_efficiency": {
+        "dev": {
+          "n": 24,
+          "n_success": 6,
+          "total_tokens": 11047,
+          "all_attempt_tokens_per_success": 1841.1666666666667,
+          "all_attempt_tokens_per_attempt": 460.2916666666667,
+          "success_only_tokens_per_success": 411.6666666666667
+        },
+        "heldout": {
+          "n": 24,
+          "n_success": 5,
+          "total_tokens": 12500,
+          "all_attempt_tokens_per_success": 2500.0,
+          "all_attempt_tokens_per_attempt": 520.8333333333334,
+          "success_only_tokens_per_success": 485.2
+        }
+      },
+      "k10temp_c": [
+        66.875,
+        69.375
+      ],
+      "thermal_ok": true
+    }
+  },
+  "paired_vs_qwen35_4b": {
+    "occ-4b-q8_0": {
+      "paired_heldout": {
+        "n": 24,
+        "acc_a": 1.0,
+        "acc_b": 0.20833333333333334,
+        "delta_pp": -79.16666666666667,
+        "rescue": 0,
+        "harm": 19
+      },
+      "common_success_heldout": {
+        "n_common": 5,
+        "a_tokens_per_common": 140.6,
+        "b_tokens_per_common": 373.8
+      }
+    },
+    "occ-4b-iq4_xs": {
+      "paired_heldout": {
+        "n": 24,
+        "acc_a": 1.0,
+        "acc_b": 0.20833333333333334,
+        "delta_pp": -79.16666666666667,
+        "rescue": 0,
+        "harm": 19
+      },
+      "common_success_heldout": {
+        "n_common": 5,
+        "a_tokens_per_common": 128.6,
+        "b_tokens_per_common": 485.2
+      }
+    },
+    "qwen3-4b-instruct-2507-q8_0": {
+      "paired_heldout": {
+        "n": 24,
+        "acc_a": 1.0,
+        "acc_b": 1.0,
+        "delta_pp": 0.0,
+        "rescue": 0,
+        "harm": 0
+      },
+      "common_success_heldout": {
+        "n_common": 24,
+        "a_tokens_per_common": 153.54166666666666,
+        "b_tokens_per_common": 127.125
+      }
+    }
+  },
+  "part_b_status": "OPEN_PENDING_60GB_QWEN4_35B_DSH_ADAPTED_Q8_0_SCREEN"
+}
