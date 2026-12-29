@@ -1,0 +1,50 @@
+{
+  "candidate": "gpu-20261229-380a549f0-v14.2.3",
+  "delta_5_6": null,
+  "factorial": null,
+  "failing_stages": [],
+  "mode": "pre_cutover",
+  "stages": {
+    "S1_CORRECTNESS": {
+      "code": "S1_CORRECTNESS",
+      "detail": {
+        "failures": [],
+        "kld": 0.0,
+        "kld_ceiling": 0.005
+      },
+      "fail_severity": null,
+      "pass": true
+    },
+    "S2_KV_VRAM": {
+      "code": "S2_KV_VRAM",
+      "detail": {
+        "ceiling_mib": 256.0,
+        "isolated_speedup_pct": 30.57,
+        "shrink_mib": 0.10000000000218279,
+        "waived": false
+      },
+      "fail_severity": null,
+      "pass": true
+    },
+    "S3_MODEL": {
+      "code": "S3_MODEL",
+      "detail": {
+        "failures": [],
+        "regressed_roles_pct": {}
+      },
+      "fail_severity": null,
+      "pass": true
+    },
+    "S4_CONTENTION": {
+      "code": "S4_CONTENTION",
+      "detail": {
+        "failures": [],
+        "headroom_mib": 16018.5,
+        "regression_pct": -0.0911213622643639
+      },
+      "fail_severity": null,
+      "pass": true
+    }
+  },
+  "verdict": "PROMOTE"
+}

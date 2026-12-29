@@ -1,0 +1,49 @@
+{
+  "candidate": "gpu-20261229-380a549f0-v14.2.3",
+  "baseline": "gpu-20261229-4c12f1d34-v14.2.2",
+  "date": "2026-12-29",
+  "session": "S1 (MI210 Pure GPU Lead)",
+  "stage1": {
+    "tbo_pass": true,
+    "parity_pass": true,
+    "kld": 0.0,
+    "kld_ceiling": 0.005,
+    "sha256sums_ok": true,
+    "linkage_ok": true,
+    "forbidden_models": 0,
+    "notes": "44/44 SHA256SUMS OK, verify_ggml_linkage PASS (llama-server/llama-bench/mobius-eval), 96/96 test-prompt-cache-save-keep PASS, 2044/2044 MUL_MAT PASS, 38445/38445 test-lever-registry PASS, 4-decimal PyTorch MOBIUS B_BF16 parity & 0.0 bit-exact non-interference (EIR@41cc7fed0), exact greedy match on orcarouter-27B and Qwen4-35B-A3B"
+  },
+  "stage2": {
+    "isolated_speedup_pct": 30.57,
+    "kv_free_vram_baseline_mib": 19296.2,
+    "kv_free_vram_candidate_mib": 19296.1,
+    "max_kv_vram_regression_mib": 256.0,
+    "mobius_bf16_c4096_self_mib": 16272.0,
+    "mobius_bf16_c4096_p50_ms": 252.2
+  },
+  "stage3": {
+    "quality_ok": true,
+    "max_regression_pct": 1.0,
+    "roles": {
+      "architect_critic_8083_orcarouter27b": {
+        "baseline_tok_s": 120.18,
+        "candidate_tok_s": 119.55
+      },
+      "frontdoor_8070_qwen4_35b_np1": {
+        "baseline_tok_s": 102.49,
+        "candidate_tok_s": 101.79
+      },
+      "decider_8198_mobius_bf16_c4096_req_s": {
+        "baseline_tok_s": 3.0367,
+        "candidate_tok_s": 3.9651
+      }
+    }
+  },
+  "stage4": {
+    "baseline_tok_s": 175.59,
+    "candidate_tok_s": 175.75,
+    "headroom_mib": 16018.5,
+    "min_headroom_mib": 4096.0,
+    "max_regression_pct": 1.0
+  }
+}
