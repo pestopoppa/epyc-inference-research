@@ -1,0 +1,179 @@
+{
+  "schema": "epyc.v14_2_gpu_promotion_gate.v1",
+  "generated_at": "2026-12-29T04:13:13.072934+00:00",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/gpu-20261228-c12b537b0-v14.2",
+  "candidate_commit": "c12b537b0",
+  "baseline_store": "/mnt/raid0/llm/kernels/builds/gpu-20261228-3c53936fc-v14.1",
+  "baseline_commit": "3c53936fc",
+  "ggml_files_changed_vs_v14_1": 0,
+  "llguidance_enabled": true,
+  "companion_tools": [
+    "llama-completion",
+    "llama-speculative",
+    "llama-lookup",
+    "llama-mtmd-cli",
+    "llama-cli"
+  ],
+  "sha256sums_count": 36,
+  "offline_unit_tests": "8/8 PASS (test-kv-compress-gatesight 4.47e-8, test-kv-compress-keeplist, test-grammar-llguidance, test-lever-registry, test-dflash-fc-norm, test-dflash-hc-last-layer, test-inkling2-anchor-strided, test-qwen4-dflash-tap-source)",
+  "verify_kernel_store": "4/4 PASS (production/gpu -> gpu-20261228-c12b537b0-v14.2/bin)",
+  "verdict": "PROMOTE_READY_WITH_LLAMA_GATESIGHT_MODEL_UNSET",
+  "critical_guardrail": "Keep LLAMA_GATESIGHT_MODEL UNSET on :8083 until a follow-up replaces ggml_backend_sched_set_eval_callback (cb_eval) with a HIP-graph-safe prefill-only GDN capture path. When LLAMA_GATESIGHT_MODEL is set, cb_eval disables HIP Graphs and forces per-node host sync on every decode step, dropping DFlash2 tg64 from 105.79 t/s to 27.09 t/s (-74.40%) and perturbing greedy parity (418/512). With LLAMA_GATESIGHT_MODEL UNSET, v14.2 is 100.00% bit-exact (512/512) and speed-identical (105.79 vs 105.82 t/s, -0.03%) to v14.1.",
+  "clean_solo_parity_and_dflash2_tg64": {
+    "v14_1_vs_v14_2_gs_off": {
+      "exact_prompts": 8,
+      "total_prompts": 8,
+      "matched_tokens": 512,
+      "total_tokens": 512,
+      "token_match_rate": 1.0,
+      "diffs": []
+    },
+    "v14_1_vs_v14_2_gs_on": {
+      "exact_prompts": 3,
+      "total_prompts": 8,
+      "matched_tokens": 418,
+      "total_tokens": 512,
+      "token_match_rate": 0.81640625,
+      "diffs": [
+        {
+          "idx": 1,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 59
+        },
+        {
+          "idx": 2,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 59
+        },
+        {
+          "idx": 4,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 6
+        },
+        {
+          "idx": 5,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 52
+        },
+        {
+          "idx": 6,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 50
+        }
+      ]
+    },
+    "v14_2_gs_off_vs_gs_on": {
+      "exact_prompts": 3,
+      "total_prompts": 8,
+      "matched_tokens": 418,
+      "total_tokens": 512,
+      "token_match_rate": 0.81640625,
+      "diffs": [
+        {
+          "idx": 1,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 59
+        },
+        {
+          "idx": 2,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 59
+        },
+        {
+          "idx": 4,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 6
+        },
+        {
+          "idx": 5,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 52
+        },
+        {
+          "idx": 6,
+          "ref_len": 64,
+          "cand_len": 64,
+          "matched": 50
+        }
+      ]
+    },
+    "mean_dflash2_tg64_tps": {
+      "v14_1": 105.82,
+      "v14_2_gs_off": 105.787,
+      "v14_2_gs_on": 27.094,
+      "gs_off_vs_v14_1_pct": -0.03,
+      "gs_on_vs_v14_1_pct": -74.4
+    }
+  },
+  "dflash2_on_gatesight_long_context": [
+    {
+      "n_tok": 32768,
+      "keep_ratio": 0.5,
+      "tg_n": 128,
+      "reps": 2,
+      "n_evicted": 16384,
+      "gatesight_score_ms_mean": 127.68,
+      "gatesight_score_ms_runs": [
+        214.24,
+        41.12
+      ],
+      "compact_http_wall_ms_mean": 663.59,
+      "full_dflash2_tg_tps_mean": 28.27,
+      "full_dflash2_tg_tps_runs": [
+        28.207,
+        28.334
+      ],
+      "gs_dflash2_tg_tps_mean": 25.319,
+      "gs_dflash2_tg_tps_runs": [
+        25.594,
+        25.045
+      ],
+      "dflash2_tg_speedup_x": 0.8956,
+      "dflash2_tg_pct_delta": -10.44,
+      "full_draft_accept_mean": 0.3465,
+      "gs_draft_accept_mean": 0.2739,
+      "tf_kl_mean_64tok": 0.0003382086422978807,
+      "tf_kl_p50_64tok": 1.8876730106200893e-05,
+      "n_ref_tokens": 64
+    },
+    {
+      "n_tok": 60000,
+      "keep_ratio": 0.5,
+      "tg_n": 128,
+      "reps": 2,
+      "n_evicted": 30000,
+      "gatesight_score_ms_mean": 75.02,
+      "gatesight_score_ms_runs": [
+        75.57,
+        74.47
+      ],
+      "compact_http_wall_ms_mean": 1036.93,
+      "full_dflash2_tg_tps_mean": 21.973,
+      "full_dflash2_tg_tps_runs": [
+        22.123,
+        21.824
+      ],
+      "gs_dflash2_tg_tps_mean": 22.026,
+      "gs_dflash2_tg_tps_runs": [
+        21.789,
+        22.264
+      ],
+      "dflash2_tg_speedup_x": 1.0024,
+      "dflash2_tg_pct_delta": 0.24,
+      "full_draft_accept_mean": 0.2271,
+      "gs_draft_accept_mean": 0.2278,
+      "tf_kl_mean_64tok": 0.01825831003641848,
+      "tf_kl_p50_64tok": 0.0002611860579299996,
+      "n_ref_tokens": 64
+    }
+  ]
+}
