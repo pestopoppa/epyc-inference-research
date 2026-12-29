@@ -1,0 +1,27 @@
+{
+  "task": "MOBIUS-FLASH-LLAMACPP-LOOP-CONTRACT-1",
+  "date": "2026-12-29",
+  "base_commit": "520484fcb",
+  "source_blobs": {
+    "brief": "7ec6516ee",
+    "k0_mobius_tala": "7d405e8c8",
+    "k1_mobius_contracts": "e0150a1c6"
+  },
+  "intake": [5020, 5021, 4984],
+  "status": "passed",
+  "scope": "Draft GGUF decision header and synthetic CPU graph oracle",
+  "target_descriptors": ["gfx90a", "zen5"],
+  "verified": [
+    "Strict converter and loader rejection of incomplete or unknown metadata and unlooped graphs",
+    "44 ordered logical executions over 32 weight layers with block-level FP32 half steps",
+    "Independent per-pass and per-question state with bidirectional branch attention",
+    "Branch-local LoRA delta with bit-exact disabled execution",
+    "Final-position FP32 answer-code logits and zero autoregressive decode steps"
+  ],
+  "validation": {
+    "pytest": {"passed": 44, "exit_code": 0},
+    "ruff": {"exit_code": 0},
+    "execution_prefix": "HIP_VISIBLE_DEVICES=-1 nice -n 19 taskset -c 16-17",
+    "gpu_used": false
+  }
+}
