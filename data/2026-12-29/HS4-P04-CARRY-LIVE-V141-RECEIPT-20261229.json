@@ -1,0 +1,72 @@
+{
+  "all_passed": true,
+  "base_url": "http://127.0.0.1:8000",
+  "checks": [
+    {
+      "check": "x_orchestrator_role",
+      "elapsed_s": 0.384389,
+      "has_routing_metadata": true,
+      "has_sse_stream": null,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": ")\nRunning:\n  curl -sS --fail-with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-\n\n{\"id\":\"chatcmpl-f2866de3\",\"object\":\"chat.completion\",\"created\":1798516487,\"model\":\"orchestrator\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"OK\",\"tool_calls\":null,\"tool_call_id\":null,\"name\":null},\"delta\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":30,\"completion_tokens\":2,\"total_tokens\":32,\"usage_status\":\"reported\",\"usage_provenance\":[\"server_reported\"],\"prompt_tokens_details\":{\"cached_tokens\":13}},\"x_orchestrator_metadata\":{\"role\":\"frontdoor\",\"elapsed_seconds\":0.<REDACTED_ID>,\"max_escalation\":\"B2\",\"repl_disabled\":true,\"request_keys\":{\"x_orchestrator_role\":\"frontdoor\"}}}"
+    },
+    {
+      "check": "x_force_model",
+      "elapsed_s": 0.264239,
+      "has_routing_metadata": true,
+      "has_sse_stream": null,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": "with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-\n\n{\"id\":\"chatcmpl-ac800f6f\",\"object\":\"chat.completion\",\"created\":1798516487,\"model\":\"orchestrator\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"OK\",\"tool_calls\":null,\"tool_call_id\":null,\"name\":null},\"delta\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":30,\"completion_tokens\":2,\"total_tokens\":32,\"usage_status\":\"reported\",\"usage_provenance\":[\"server_reported\"],\"prompt_tokens_details\":{\"cached_tokens\":26}},\"x_orchestrator_metadata\":{\"role\":\"frontdoor\",\"elapsed_seconds\":0.<REDACTED_ID>,\"max_escalation\":\"B2\",\"repl_disabled\":true,\"request_keys\":{\"x_force_model\":\"frontdoor\",\"x_orchestrator_role\":\"frontdoor\"}}}"
+    },
+    {
+      "check": "x_max_escalation",
+      "elapsed_s": 0.333002,
+      "has_routing_metadata": true,
+      "has_sse_stream": null,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": "t)\nRunning:\n  curl -sS --fail-with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-\n\n{\"id\":\"chatcmpl-1035bc6f\",\"object\":\"chat.completion\",\"created\":1798516487,\"model\":\"orchestrator\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"4\",\"tool_calls\":null,\"tool_call_id\":null,\"name\":null},\"delta\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":31,\"completion_tokens\":2,\"total_tokens\":33,\"usage_status\":\"reported\",\"usage_provenance\":[\"server_reported\"],\"prompt_tokens_details\":{\"cached_tokens\":13}},\"x_orchestrator_metadata\":{\"role\":\"frontdoor\",\"elapsed_seconds\":0.<REDACTED_ID>,\"max_escalation\":\"B1\",\"repl_disabled\":true,\"request_keys\":{\"x_orchestrator_role\":\"frontdoor\"}}}"
+    },
+    {
+      "check": "x_disable_repl",
+      "elapsed_s": 0.303374,
+      "has_routing_metadata": true,
+      "has_sse_stream": null,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": "t)\nRunning:\n  curl -sS --fail-with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-\n\n{\"id\":\"chatcmpl-b261680d\",\"object\":\"chat.completion\",\"created\":1798516488,\"model\":\"orchestrator\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"4\",\"tool_calls\":null,\"tool_call_id\":null,\"name\":null},\"delta\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":36,\"completion_tokens\":2,\"total_tokens\":38,\"usage_status\":\"reported\",\"usage_provenance\":[\"server_reported\"],\"prompt_tokens_details\":{\"cached_tokens\":13}},\"x_orchestrator_metadata\":{\"role\":\"frontdoor\",\"elapsed_seconds\":0.<REDACTED_ID>,\"max_escalation\":\"B2\",\"repl_disabled\":true,\"request_keys\":{\"x_orchestrator_role\":\"frontdoor\"}}}"
+    },
+    {
+      "check": "x_show_routing",
+      "elapsed_s": 1.919744,
+      "has_routing_metadata": true,
+      "has_sse_stream": null,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": "-sS --fail-with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-\n\n{\"id\":\"chatcmpl-0cdadf92\",\"object\":\"chat.completion\",\"created\":1798516488,\"model\":\"orchestrator\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"YES\",\"tool_calls\":null,\"tool_call_id\":null,\"name\":null},\"delta\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":172,\"completion_tokens\":4,\"total_tokens\":176,\"usage_status\":\"reported\",\"usage_provenance\":[\"server_reported\"],\"prompt_tokens_details\":{\"cached_tokens\":155}},\"x_orchestrator_metadata\":{\"role\":\"coder_escalation\",\"elapsed_seconds\":1.<REDACTED_ID>,\"max_escalation\":\"B2\",\"repl_disabled\":true,\"request_keys\":{\"x_orchestrator_role\":\"coder_escalation\"}}}"
+    },
+    {
+      "check": "stream_with_overrides",
+      "elapsed_s": 0.281638,
+      "has_routing_metadata": true,
+      "has_sse_stream": true,
+      "ok": true,
+      "rc": 0,
+      "stderr_excerpt": "",
+      "stdout_excerpt": "hon (OpenAI-compatible SDK):\nfrom openai import OpenAI\n\nclient = OpenAI(base_url=\"http://127.0.0.1:8000/v1\", api_key=\"local\")\n\nresponse = client.chat.completions.create(\n    model=\"orchestrator\",\n    messages=[{'content': 'Reply with ONLY the word STREAM.', 'role': 'user'}],\n    stream=True,\n    extra_body={   'max_tokens': 16,\n    'x_disable_repl': True,\n    'x_max_escalation': 'A',\n    'x_orchestrator_role': 'frontdoor',\n    'x_show_routing': True},\n)\nfor chunk in response:\n    delta = chunk.choices[0].delta.content if chunk.choices else None\n    if delta:\n        print(delta, end='', flush=True)\nprint()\nRunning:\n  curl -sS --fail-with-body --max-time 60 http://127.0.0.1:8000/v1/chat/completions -H \"Content-Type: application/json\" -X POST -H \"Authorization: Bearer local\" --data-binary @-"
+    }
+  ],
+  "client_script": "scripts/hermes/reference_openai_client.py",
+  "date": "2026-12-29",
+  "kernel_pin": "v14.1@3c53936fc",
+  "passed": 6,
+  "task_id": "HS-4-P0.4-CARRY",
+  "total": 6
+}
