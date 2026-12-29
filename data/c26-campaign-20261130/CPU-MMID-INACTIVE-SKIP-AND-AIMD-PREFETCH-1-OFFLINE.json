@@ -1,0 +1,246 @@
+{
+  "aimd_trace": [
+    {
+      "budget": 9,
+      "copy_us": 90.0,
+      "issued": 9,
+      "overrun": true,
+      "safety_after": 0.76,
+      "safety_before": 0.95
+    },
+    {
+      "budget": 7,
+      "copy_us": 70.0,
+      "issued": 7,
+      "overrun": false,
+      "safety_after": 0.77,
+      "safety_before": 0.76
+    }
+  ],
+  "cool_48t": {
+    "arms": {
+      "A": {
+        "argv": [
+          "numactl",
+          "--cpunodebind=2,3",
+          "--interleave=2,3",
+          "taskset",
+          "-c",
+          "48-95",
+          "/mnt/raid0/llm/kernels/production/cpu/llama-cli",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "-t",
+          "48",
+          "-tb",
+          "48",
+          "--device",
+          "none",
+          "-ngl",
+          "0",
+          "-c",
+          "1024",
+          "-p",
+          "Explain why mixture-of-experts models concentrate token mass on the top routed experts:",
+          "-n",
+          "64",
+          "--ignore-eos",
+          "--temp",
+          "0",
+          "--top-k",
+          "1",
+          "-s",
+          "42",
+          "--no-conversation",
+          "--simple-io",
+          "--no-display-prompt",
+          "--no-warmup"
+        ],
+        "arm": "A",
+        "bench_binary": "/mnt/raid0/llm/kernels/production/cpu/llama-bench",
+        "block": 1,
+        "env": {
+          "CUDA_VISIBLE_DEVICES": "-1",
+          "GGML_CPU_MMID_SKIP_INACTIVE": "0",
+          "HIP_VISIBLE_DEVICES": "-1",
+          "LC_ALL": "C",
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/kernels/production/cpu",
+          "NO_COLOR": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NUM_THREADS": "48",
+          "ROCR_VISIBLE_DEVICES": ""
+        },
+        "slot": 1
+      },
+      "B": {
+        "argv": [
+          "numactl",
+          "--cpunodebind=2,3",
+          "--interleave=2,3",
+          "taskset",
+          "-c",
+          "48-95",
+          "/mnt/raid0/llm/tmp/llama_build_mmid_aimd/bin/llama-cli",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "-t",
+          "48",
+          "-tb",
+          "48",
+          "--device",
+          "none",
+          "-ngl",
+          "0",
+          "-c",
+          "1024",
+          "-p",
+          "Explain why mixture-of-experts models concentrate token mass on the top routed experts:",
+          "-n",
+          "64",
+          "--ignore-eos",
+          "--temp",
+          "0",
+          "--top-k",
+          "1",
+          "-s",
+          "42",
+          "--no-conversation",
+          "--simple-io",
+          "--no-display-prompt",
+          "--no-warmup"
+        ],
+        "arm": "B",
+        "bench_binary": "/mnt/raid0/llm/tmp/llama_build_mmid_aimd/bin/llama-bench",
+        "block": 1,
+        "env": {
+          "CUDA_VISIBLE_DEVICES": "-1",
+          "GGML_CPU_MMID_SKIP_INACTIVE": "1",
+          "HIP_VISIBLE_DEVICES": "-1",
+          "LC_ALL": "C",
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/tmp/llama_build_mmid_aimd/bin",
+          "NO_COLOR": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NUM_THREADS": "48",
+          "ROCR_VISIBLE_DEVICES": ""
+        },
+        "slot": 2
+      }
+    },
+    "block_count": 3,
+    "cpu_list": "48-95",
+    "execution": "llama-cli CPU parity screen; llama-bench paths recorded for provenance",
+    "experimental_binaries_present": true,
+    "nodes": [
+      2,
+      3
+    ],
+    "runs_96t": 0,
+    "sequence": [
+      "A",
+      "B",
+      "B",
+      "A",
+      "A",
+      "B",
+      "B",
+      "A",
+      "A",
+      "B",
+      "B",
+      "A"
+    ],
+    "threads": 48
+  },
+  "cpp_build_and_unit_proof": {
+    "aimd_and_nps4_cpp_asserts": "PASS",
+    "base_commit": "3c53936fc",
+    "bitwise_parity_memcmp_zero": true,
+    "build_dir": "/mnt/raid0/llm/tmp/llama_build_mmid_aimd/bin",
+    "build_flags": "canonical build_store.sh CPU (-DGGML_NATIVE=ON -DGGML_HIP=OFF -DGGML_OPENMP=ON -DGGML_IQK_FLASH_ATTENTION=ON gcc-15/g++-15 -j 4 on cores 24-27)",
+    "cpp_unit_test_binary": "/mnt/raid0/llm/tmp/test_mmid_aimd_cpp",
+    "llama_bench_sha256": "14f38e8c35cb6f93fff798b018c84b20b0cd2159ccad8e667d3054b06aeb964d",
+    "llama_cli_sha256": "e455f7b301f0b6b20ec785352e36d10aac32ef5e684b2ff24af84f5f3d5b7d31",
+    "masked_90pct_32tok_4t_cores24_27_us": {
+      "iqk_q4_0": {
+        "speedup_x": 0.89
+      },
+      "iqk_q8_0": {
+        "speedup_x": 1.03
+      },
+      "non_iqk_q4_0": {
+        "off_us": 506,
+        "on_us": 416,
+        "speedup_x": 1.22
+      },
+      "non_iqk_q8_0": {
+        "off_us": 883,
+        "on_us": 717,
+        "speedup_x": 1.23
+      },
+      "note": "IQK batch-1 already quantizes lazily; Cool-48T full-model ABBA required post-AutoPilot."
+    },
+    "mmid_switch_symbol_in_libggml_cpu": true,
+    "modified_files": [
+      "ggml/src/ggml-cpu/ggml-cpu.c",
+      "ggml/src/ggml-cpu/ggml-cpu-impl.h",
+      "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+      "ggml/src/ggml-moe-aimd-prefetch.hpp"
+    ],
+    "parity_failures": 0,
+    "parity_matrix": "Q4_0/Q8_0/Q4_K/F16 x IQK(ON/OFF) x {full-active, mixed, all-inactive, broadcast-src1, single-token}",
+    "patch_path": "/mnt/raid0/llm/tmp/llama_mmid_aimd_v141.patch",
+    "patch_sha256": "4c0d5c21d6dcaa717963c59d03cf2aa9673a5fdf9a1d9bc99e39bfedaf0dc03b",
+    "production_untouched": true,
+    "worktree": "/mnt/raid0/llm/tmp/llama_wt_mmid_aimd"
+  },
+  "evidence": "synthetic_only",
+  "native_gates": {
+    "h2d": "pending",
+    "mmid": "pending",
+    "tpot": "pending"
+  },
+  "negative_controls": {
+    "greedy_drift_rejected": true,
+    "logit_sign_bit_drift_rejected": true,
+    "subthreshold_h2d_rejected": true
+  },
+  "staging_chunks": [
+    {
+      "node": 2,
+      "offset": 0,
+      "owner": "device-0-copy-stream",
+      "size": 536870912
+    },
+    {
+      "node": 2,
+      "offset": 536870912,
+      "owner": "device-0-copy-stream",
+      "size": 4096
+    }
+  ],
+  "status": "OFFLINE_HARNESS_AND_ORACLES_READY_AWAITING_POST_AUTOPILOT_48T",
+  "synthetic_gates": {
+    "h2d": {
+      "bandwidth_gain_pct": 10.0,
+      "passed": true
+    },
+    "mmid": {
+      "eligible_masked_regime": true,
+      "logits_bitwise_equal": true,
+      "op_time_saving_pct": 2.0,
+      "passed": true,
+      "skipped_conversion_rows": 1
+    },
+    "tpot": {
+      "greedy_bitwise_equal": true,
+      "median_paired_reduction_pct": 3.0,
+      "paired_reductions_pct": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "passed": true
+    }
+  },
+  "task_id": "CPU-MMID-INACTIVE-SKIP-AND-AIMD-PREFETCH-1"
+}
