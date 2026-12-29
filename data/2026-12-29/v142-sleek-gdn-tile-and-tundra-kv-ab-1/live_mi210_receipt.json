@@ -1,0 +1,118 @@
+{
+  "task": "V142-SLEEK-GDN-TILE-AND-TUNDRA-KV-AB-1",
+  "device": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1)",
+  "kernel_branch": "fork/experimental/v14.2.1-sleek-gdn-tile-tundra-kv@5148dadfd",
+  "verdict": "DROP_NO_GO",
+  "tbo_gated_delta_net": {
+    "cpb32": "329/329 PASS",
+    "cpb16": "329/329 PASS"
+  },
+  "gdn_rows_isolated_20run_rocprofv3": {
+    "workload": {
+      "s_v": 64,
+      "state_dtype": "F32",
+      "mode": "linear",
+      "heads": 48,
+      "sequences": 1,
+      "tokens": 1
+    },
+    "bit_exact_output_and_state": true,
+    "aa_cpb32_us": [
+      6.24,
+      6.24,
+      6.08,
+      6.24
+    ],
+    "aa_rel_spread_pct": 2.56,
+    "abba_cpb32_us": [
+      6.24,
+      6.24,
+      6.24,
+      6.24,
+      6.24,
+      6.24
+    ],
+    "abba_cpb16_us": [
+      6.24,
+      6.24,
+      6.24,
+      6.24,
+      6.32,
+      6.24
+    ],
+    "abba_cpb32_median_us": 6.24,
+    "abba_cpb16_median_us": 6.24,
+    "paired_speedups_pct": [
+      0.0,
+      0.0,
+      -0.64
+    ],
+    "median_paired_speedup_pct": 0.0,
+    "observed_symbols": [
+      "CPB=16:_Z13gdn_rows_cudaILi64ELb0EfLb0ELi16EEvPKfS1_S1_S1_S1_PKT1_PS2_S5_lilllllllll15HIP_vector_typeIjLj3EES7_fliPKi",
+      "CPB=32:_Z13gdn_rows_cudaILi64ELb0EfLb0ELi32EEvPKfS1_S1_S1_S1_PKT1_PS2_S5_lilllllllll15HIP_vector_typeIjLj3EES7_fliPKi"
+    ]
+  },
+  "e2e_llama_bench_abba": {
+    "orcarouter27b": {
+      "cpb32": {
+        "pp512": [
+          1288.05,
+          1288.61
+        ],
+        "tg128": [
+          28.17,
+          28.41
+        ]
+      },
+      "cpb16": {
+        "pp512": [
+          1290.8,
+          1290.16
+        ],
+        "tg128": [
+          28.75,
+          28.63
+        ]
+      },
+      "tg128_mean_cpb32": 28.29,
+      "tg128_mean_cpb16": 28.69
+    },
+    "qwen4_35b": {
+      "cpb32": {
+        "pp512": [
+          3419.03,
+          3480.76
+        ],
+        "tg128": [
+          139.28,
+          146.23
+        ]
+      },
+      "cpb16": {
+        "pp512": [
+          3366.45,
+          3482.17
+        ],
+        "tg128": [
+          148.45,
+          150.38
+        ]
+      },
+      "tg128_mean_cpb32": 142.75,
+      "tg128_mean_cpb16": 149.41
+    }
+  },
+  "tundra_kv_telemetry": {
+    "cases_verified": 16,
+    "dtypes": [
+      "BF16",
+      "FP16",
+      "Q4_0",
+      "Q8_0"
+    ],
+    "snapshots_roundtrip_verified": "8/8 PASS",
+    "projections_verified": "4/4 PASS"
+  },
+  "no_go_reason": "Isolated gdn_rows_cuda (S_v=64, H=48) is launch/L2 latency-bound at 6.24 us for both CPB=32 (96 CTAs) and CPB=16 (192 CTAs) (+0.00% paired speedup vs >=5% gate), and on production Qwen3.8-27B GGML_HIP_GDN_SUBLAYER already handles decode."
+}

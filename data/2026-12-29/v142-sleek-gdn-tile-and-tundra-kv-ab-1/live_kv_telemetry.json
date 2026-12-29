@@ -1,0 +1,370 @@
+[
+  {
+    "case": {
+      "dtype": "FP16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 805306368
+    },
+    "observed_k_dtype": "FP16",
+    "observed_v_dtype": "FP16",
+    "filled_context_per_slot": 32768,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2650800128,
+    "device_vram_peak_bytes": 2650800128,
+    "engine_kv_allocated_bytes": 805306368
+  },
+  {
+    "case": {
+      "dtype": "FP16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 3221225472
+    },
+    "observed_k_dtype": "FP16",
+    "observed_v_dtype": "FP16",
+    "filled_context_per_slot": 32768,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 5066719232,
+    "device_vram_peak_bytes": 5066719232,
+    "engine_kv_allocated_bytes": 3221225472
+  },
+  {
+    "case": {
+      "dtype": "FP16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 3221225472
+    },
+    "observed_k_dtype": "FP16",
+    "observed_v_dtype": "FP16",
+    "filled_context_per_slot": 131072,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 5066719232,
+    "device_vram_peak_bytes": 5066719232,
+    "engine_kv_allocated_bytes": 3221225472
+  },
+  {
+    "case": {
+      "dtype": "FP16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 12884901888
+    },
+    "observed_k_dtype": "FP16",
+    "observed_v_dtype": "FP16",
+    "filled_context_per_slot": 131072,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 14730395648,
+    "device_vram_peak_bytes": 14730395648,
+    "engine_kv_allocated_bytes": 12884901888
+  },
+  {
+    "case": {
+      "dtype": "BF16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 805306368
+    },
+    "observed_k_dtype": "BF16",
+    "observed_v_dtype": "BF16",
+    "filled_context_per_slot": 32768,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2650800128,
+    "device_vram_peak_bytes": 2650800128,
+    "engine_kv_allocated_bytes": 805306368
+  },
+  {
+    "case": {
+      "dtype": "BF16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 3221225472
+    },
+    "observed_k_dtype": "BF16",
+    "observed_v_dtype": "BF16",
+    "filled_context_per_slot": 32768,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 5066719232,
+    "device_vram_peak_bytes": 5066719232,
+    "engine_kv_allocated_bytes": 3221225472
+  },
+  {
+    "case": {
+      "dtype": "BF16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 3221225472
+    },
+    "observed_k_dtype": "BF16",
+    "observed_v_dtype": "BF16",
+    "filled_context_per_slot": 131072,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 5066719232,
+    "device_vram_peak_bytes": 5066719232,
+    "engine_kv_allocated_bytes": 3221225472
+  },
+  {
+    "case": {
+      "dtype": "BF16",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 12884901888
+    },
+    "observed_k_dtype": "BF16",
+    "observed_v_dtype": "BF16",
+    "filled_context_per_slot": 131072,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 14730395648,
+    "device_vram_peak_bytes": 14730395648,
+    "engine_kv_allocated_bytes": 12884901888
+  },
+  {
+    "case": {
+      "dtype": "Q8_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 427819008
+    },
+    "observed_k_dtype": "Q8_0",
+    "observed_v_dtype": "Q8_0",
+    "filled_context_per_slot": 32768,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2277507072,
+    "device_vram_peak_bytes": 2277507072,
+    "engine_kv_allocated_bytes": 427831296
+  },
+  {
+    "case": {
+      "dtype": "Q8_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 1711276032
+    },
+    "observed_k_dtype": "Q8_0",
+    "observed_v_dtype": "Q8_0",
+    "filled_context_per_slot": 32768,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 3560964096,
+    "device_vram_peak_bytes": 3560964096,
+    "engine_kv_allocated_bytes": 1711288320
+  },
+  {
+    "case": {
+      "dtype": "Q8_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 1711276032
+    },
+    "observed_k_dtype": "Q8_0",
+    "observed_v_dtype": "Q8_0",
+    "filled_context_per_slot": 131072,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 3560964096,
+    "device_vram_peak_bytes": 3560964096,
+    "engine_kv_allocated_bytes": 1711288320
+  },
+  {
+    "case": {
+      "dtype": "Q8_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 6845104128
+    },
+    "observed_k_dtype": "Q8_0",
+    "observed_v_dtype": "Q8_0",
+    "filled_context_per_slot": 131072,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 8694792192,
+    "device_vram_peak_bytes": 8694792192,
+    "engine_kv_allocated_bytes": 6845116416
+  },
+  {
+    "case": {
+      "dtype": "Q4_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 226492416
+    },
+    "observed_k_dtype": "Q4_0",
+    "observed_v_dtype": "Q4_0",
+    "filled_context_per_slot": 32768,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2076180480,
+    "device_vram_peak_bytes": 2076180480,
+    "engine_kv_allocated_bytes": 226498560
+  },
+  {
+    "case": {
+      "dtype": "Q4_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 32768,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 905969664
+    },
+    "observed_k_dtype": "Q4_0",
+    "observed_v_dtype": "Q4_0",
+    "filled_context_per_slot": 32768,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2755657728,
+    "device_vram_peak_bytes": 2755657728,
+    "engine_kv_allocated_bytes": 905975808
+  },
+  {
+    "case": {
+      "dtype": "Q4_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 1,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 905969664
+    },
+    "observed_k_dtype": "Q4_0",
+    "observed_v_dtype": "Q4_0",
+    "filled_context_per_slot": 131072,
+    "active_slots": 1,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 2755657728,
+    "device_vram_peak_bytes": 2755657728,
+    "engine_kv_allocated_bytes": 905975808
+  },
+  {
+    "case": {
+      "dtype": "Q4_0",
+      "geometry": {
+        "layers": 12,
+        "kv_heads": 4,
+        "k_dim": 128,
+        "v_dim": 128,
+        "context_per_slot": 131072,
+        "slots": 4,
+        "token_alignment": 256
+      },
+      "estimated_kv_bytes": 3623878656
+    },
+    "observed_k_dtype": "Q4_0",
+    "observed_v_dtype": "Q4_0",
+    "filled_context_per_slot": 131072,
+    "active_slots": 4,
+    "device_vram_before_bytes": 1690304512,
+    "device_vram_filled_bytes": 5473566720,
+    "device_vram_peak_bytes": 5473566720,
+    "engine_kv_allocated_bytes": 3623884800
+  }
+]
