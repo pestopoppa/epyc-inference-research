@@ -139,3 +139,29 @@ def test_ordered_reduction():
 def test_hip_health_rejects_cpu_fallback():
     assert arc.engine_matches("llamacpp@b11669-arc+rocm+kv-f16+fa", "hip")
     assert not arc.engine_matches(R["native"]["health"]["engine"], "hip")
+
+
+def test_hip_receipt():
+    hip = json.loads((arc.DATA / f"{arc.TASK}-HIP.json").read_text())
+    assert hip["task"] == arc.TASK and hip["backend"] == "hip"
+    assert hip["manifest_sha256"] == R["manifest_sha256"]
+    assert hip["reference_sha256"] == R["reference_sha256"]
+    assert hip["artifacts"] == R["artifacts"]
+    assert arc.sha(Path(hip["native"]["command"][0])) == hip["encoder_sha256"]
+    native = hip["native"]
+    assert native["budget_probe_tokens"] == native["health"]["budget"] == 8192
+    assert arc.engine_matches(native["health"]["engine"], "hip")
+    assert native["reset_max_abs"] == 0.0
+    assert 0 <= native["append_max_abs"] < 1
+    for label in arc.PAIRS:
+        h = hip["hidden"][label]
+        assert 0 <= h["mean_abs"] <= h["max_abs"]
+        assert 0.99 < h["min_cos"] <= 1
+        for key in ("stage_one", "stage_two"):
+            head = hip[key][label]
+            assert head["top1_matches"] == sum(d["top1_match"] for d in head["fixtures"]) == 12
+    vram = hip["gpu_vram"]
+    assert vram["pci_bus"] == "0000:43:00.0"
+    assert vram["sysfs_delta_mib"] > 500
+    assert vram["ggml_rocm0_total_mib"] > 500
+
