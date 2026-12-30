@@ -1,0 +1,50 @@
+{
+ "K": 4,
+ "base": {
+  "exact_match": 0.07740585774058577,
+  "invalid_writer_rate": 0.023121387283236993,
+  "macro_f1": 0.1614075002223084,
+  "mean_memory_tokens": 1517.6666666666667,
+  "per_category_f1": {
+   "1": 0.220813871015434,
+   "2": 0.05079365079365079,
+   "3": 0.16114865322731034,
+   "4": 0.21287382585283848
+  }
+ },
+ "beta": 0.4,
+ "ci95_pp": [
+  -3.2004998864058942,
+  1.0993638130159966
+ ],
+ "clip_eps": 0.2,
+ "delta_macro_f1_pp": -1.0749902439562087,
+ "dry_run": false,
+ "locomo_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+ "memsp": {
+  "exact_match": 0.06799163179916318,
+  "invalid_writer_rate": 0.0,
+  "macro_f1": 0.15065759778274632,
+  "mean_memory_tokens": 1503.5,
+  "per_category_f1": {
+   "1": 0.19341318014985215,
+   "2": 0.03963184575750021,
+   "3": 0.17076684112261503,
+   "4": 0.1988185241010179
+  }
+ },
+ "model": "Qwen/Qwen3-4B",
+ "n": 4,
+ "n_test_convs": 6,
+ "n_test_questions": 956,
+ "n_train_convs": 4,
+ "ratio_mode": "TAM",
+ "runtime_sec": 2854.066,
+ "sampler_digest": "494b25102d0fa1113b3471846dca45fb6cdfe08c9172d0ec704a847b75ce0bba",
+ "sampler_kl_beta": 0.01,
+ "steps_run": 22,
+ "stopped_by_runtime_guard": true,
+ "task": "COLAB-MEMSP-QWEN3-4B-REPLICATE-1",
+ "train_test_disjoint": true,
+ "verdict": "DROP"
+}
