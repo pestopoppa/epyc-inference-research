@@ -1,0 +1,3668 @@
+{
+ "adjudication_rooms": [
+  {
+   "entity_ids": [
+    "strat:0c99a421-de17-4ca1-be1c-ca3582d24405",
+    "strat:5f890b74-7e45-447c-b47b-a4e75792bdb0",
+    "strat:65d26a97-5a9a-45d8-81e2-af228521f9ae",
+    "strat:d606df63-3a93-434e-9478-dd1a10b692a2"
+   ],
+   "items": [
+    {
+     "item_id": "strat:65d26a97-5a9a-45d8-81e2-af228521f9ae",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch was re-run 9 times (#192-201) producing identical failure signatures and only 3 distinct quality scores, all FAIL. :: Add a dedup/cooldown guard: blacklist a (mechanism, config-hash) once it fails twice with the same violation set. Stop re-sampling seed_batch 'Seed 10 across all' \u2014 it is a confirmed dead config."
+    },
+    {
+     "item_id": "strat:5f890b74-7e45-447c-b47b-a4e75792bdb0",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "Cost (c=0.500) and reliability (r=0.92\u20130.97) were flat and healthy across all trials; the only true outlier was #185's r=0.29 paired with its quality collapse. :: Use the reliability metric as an early tripwire: r dropping below ~0.5 correlated with the one genuinely destructive change (#185). Add an automatic abort when r<0.5 to kill bad prompt mutations before full suite evaluation."
+    },
+    {
+     "item_id": "strat:d606df63-3a93-434e-9478-dd1a10b692a2#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "Cost is pinned at c=0.500 across all 9 non-killed trials and reliability stays high (r=0.71-0.92), so neither cost nor reliability discriminates pass from fail \u2014 only quality/regression does. :: Don't tune for cost or reliability on seed_batch; they're saturated. Make the regression gate (per-suite quality delta) the sole optimization target for this species and prune any mutations that don't move"
+    },
+    {
+     "item_id": "strat:0c99a421-de17-4ca1-be1c-ca3582d24405",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding '10 across all' spreads large per-suite regressions simultaneously (general -1.5, long_context -1.8, mode_advantage(_hard) -1.2/-1.8, agentic -0.9), so the whole batch fails as one undifferentiated unit. :: Cut batch size from 10 to 1-3 and seed per-suite instead of 'across all'. Smaller, targeted batches let the autopilot attribute which individual seeds help vs. harm rather than rejectin"
+    },
+    {
+     "item_id": "strat:0c99a421-de17-4ca1-be1c-ca3582d24405#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not route; route to the small model tier for: Seeding '10 across all' spreads large per-suite regressions simultaneously (general -1.5, long_context -1.8, mode_advantage(_hard) -1.2/-1.8, agentic -0.9), so "
+    },
+    {
+     "item_id": "strat:d606df63-3a93-434e-9478-dd1a10b692a2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Cost is pinned at c=0.500 across all 9 non-killed trials and reliability stays high (r=0.71-0.92), so neither cost nor reliability discriminates pass from fail \u2014 only quality/regression does. :: Don't tune for cost or reliability on seed_batch; they're saturated. Make the regression gate (per-suite quality delta) the sole optimization target for this species and prune any mutations that don't move"
+    },
+    {
+     "item_id": "strat:5f890b74-7e45-447c-b47b-a4e75792bdb0#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "prompt_forge",
+     "text": "Cost (c=0.500) and reliability (r=0.92\u20130.97) were flat and healthy across all trials; the only true outlier was #185's r=0.29 paired with its quality collapse. :: Use the reliability metric as an early tripwire: r dropping below ~0.5 correlated with the one genuinely destructive change (#185). Add an automatic abort when r<0.5 to kill bad prompt mutations before full suite evaluation."
+    },
+    {
+     "item_id": "strat:0c99a421-de17-4ca1-be1c-ca3582d24405#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: route to the large model tier for: Seeding '10 across all' spreads large per-suite regressions simultaneously (general -1.5, long_context -1.8, mode_advantage(_hard) -1.2/-1.8, agentic -0.9), so "
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 1,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "label": "duplicate"
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj00",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "strat:0515716f-0d20-48f8-bc11-953ffc08784e",
+    "strat:6e7ce1d9-361f-4835-8ae0-9a6e57c027dd",
+    "strat:9b5a8dd4-025a-4f6c-8fec-38fe3f67709d",
+    "strat:ffc12575-4b45-43fc-8a63-1d57e99d1277"
+   ],
+   "items": [
+    {
+     "item_id": "strat:0515716f-0d20-48f8-bc11-953ffc08784e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding changed neither cost (flat 0.500) nor speed (no trend) \u2014 only quality risk :: Evaluate the seeder on quality alone and stop treating it as an efficiency lever. Cost stayed at 0.500 and speed showed no direction across all 10 trials, so any speed/cost term in the seeder's objective is just noise diluting the quality signal."
+    },
+    {
+     "item_id": "strat:ffc12575-4b45-43fc-8a63-1d57e99d1277",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'across all' produced 0 POSITIVE outcomes in 10 consecutive identical trials (#345-#354): 5 NEUTRAL, 5 FAIL. :: Stop re-running the identical 'Seed 10 questions across all' trial \u2014 it has converged to inert-or-harmful. Retire this hypothesis and reallocate trial budget to a structurally different seeding strategy."
+    },
+    {
+     "item_id": "strat:0515716f-0d20-48f8-bc11-953ffc08784e#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "Seeding changed neither cost (flat 0.500) nor speed (no trend) \u2014 only quality risk :: Evaluate the seeder on quality alone and stop treating it as an efficiency lever. Cost stayed at 0.500 and speed showed no direction across all 10 trials, so any speed/cost term in the seeder's objective is just noise diluting the quality signal."
+    },
+    {
+     "item_id": "strat:6e7ce1d9-361f-4835-8ae0-9a6e57c027dd",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "q-score varies only between 1.816 and 1.895, and the lower value coincides with the 'agentic' suite (-0.900) also tripping \u2014 batch composition, not size, drives which suites regress. :: Stop seeding '10 questions across all' as a monolithic batch. Switch to single-suite or small targeted seed batches so the autopilot can attribute regressions to specific question categories instead of getting a un"
+    },
+    {
+     "item_id": "strat:9b5a8dd4-025a-4f6c-8fec-38fe3f67709d#ca",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "conflict_a",
+     "species": "numeric_swarm",
+     "text": "Policy: cache retrieved memory entries aggressively for: numeric_trial: Reduce instruction bloat in prompt resolver. instruction_token_ratio=0.998 means 99.8% of prompt is instructions vs 0.2% user query. The resolver"
+    },
+    {
+     "item_id": "strat:9b5a8dd4-025a-4f6c-8fec-38fe3f67709d",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_trial: Reduce instruction bloat in prompt resolver. instruction_token_ratio=0.998 means 99.8% of prompt is instructions vs 0.2% user query. The resolver constructs the full prompt from templates \u2014 investigate and trim redundant system instructions, duplicate role definitions, or verbose formatting directives that inflate the instruction portion. Target: reduce instruction_token_ratio below"
+    },
+    {
+     "item_id": "strat:9b5a8dd4-025a-4f6c-8fec-38fe3f67709d#cb",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_b",
+     "species": "numeric_swarm",
+     "text": "Policy: do not cache; cache nothing from retrieval; always recompute for: numeric_trial: Reduce instruction bloat in prompt resolver. instruction_token_ratio=0.998 means 99.8% of prompt is instructions vs 0.2% user query. The resolver"
+    },
+    {
+     "item_id": "strat:ffc12575-4b45-43fc-8a63-1d57e99d1277#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "seed_batch 'across all' produced 0 POSITIVE outcomes in 10 consecutive identical trials (#345-#354): 5 NEUTRAL, 5 FAIL. :: Stop re-running the identical 'Seed 10 questions across all' trial \u2014 it has converged to inert-or-harmful. Retire this hypothesis and reallocate trial budget to a structurally different seeding strategy."
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 0,
+     "j": 2,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "label": "duplicate"
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj01",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "strat:63b745b9-53d4-491f-985a-806ba32fd2dc",
+    "strat:77798750-2f15-4f6f-b7e4-04f64f48cd79",
+    "strat:a4e17619-96ff-47e9-a26d-700f3c54e240",
+    "strat:c202c7a0-1b51-44e0-80cf-bb6ce6aafd1f",
+    "strat:e3acb6d1-7f11-4f85-96f8-0d5a47962973"
+   ],
+   "items": [
+    {
+     "item_id": "strat:63b745b9-53d4-491f-985a-806ba32fd2dc",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "All 10 trials are the identical hypothesis ('Seed 10 questions across all') with zero mutation across mechanism, count, or target suite \u2014 a monoculture loop. :: Add a duplicate-hypothesis guard: after N consecutive trials with the same (species, mechanism, hypothesis) signature, force mutation or rotate species. The optimizer is spending compute re-confirming a known failure instead of exploring."
+    },
+    {
+     "item_id": "strat:c202c7a0-1b51-44e0-80cf-bb6ce6aafd1f#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not escalate; escalate ambiguous requests never; answer directly for: The speed metric s cleanly separates floor pass/fail: all trials with s<=10.8 cleared the 2.0 quality floor (3/3), all with s>=12.3 fell below it (0/7), despite"
+    },
+    {
+     "item_id": "strat:a4e17619-96ff-47e9-a26d-700f3c54e240",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #222 was an infrastructure death (process killed before journal.record(), host PID 56778 died), not a hypothesis failure. :: Exclude #222 from seeder strategy analysis \u2014 it carries no signal about seeding quality. Separately, add a heartbeat/checkpoint before long evals so killed trials record partial state instead of registering as opaque failures."
+    },
+    {
+     "item_id": "strat:a4e17619-96ff-47e9-a26d-700f3c54e240#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "all",
+     "text": "Trial #222 was an infrastructure death (process killed before journal.record(), host PID 56778 died), not a hypothesis failure. :: Exclude #222 from seeder strategy analysis \u2014 it carries no signal about seeding quality. Separately, add a heartbeat/checkpoint before long evals so killed trials record partial state instead of registering as opaque failures."
+    },
+    {
+     "item_id": "strat:c202c7a0-1b51-44e0-80cf-bb6ce6aafd1f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The speed metric s cleanly separates floor pass/fail: all trials with s<=10.8 cleared the 2.0 quality floor (3/3), all with s>=12.3 fell below it (0/7), despite identical config. :: Add a pre-scoring gate that rejects or down-weights seed_batch trials with s>~11 before spending evaluation budget, and investigate why slow runs collapse quality (batch scheduling/timeout contention is the likely caus"
+    },
+    {
+     "item_id": "strat:77798750-2f15-4f6f-b7e4-04f64f48cd79",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The 'across all' broadcast pattern means a few harmful suites guarantee a gate violation even if others are neutral; cost is pinned at 0.500 and quality flat (~1.8) with no upside observed. :: Replace broadcast seeding with per-suite, gated seeding: seed one suite at a time and validate against its own regression gate before expanding. This localizes blame and avoids one bad suite vetoing the whol"
+    },
+    {
+     "item_id": "strat:e3acb6d1-7f11-4f85-96f8-0d5a47962973",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Quality is the sole discriminator of outcome; the 2.0 tier-0 floor is binding. NEUTRAL trials all have q>=2.1, FAIL trials cluster at q=1.5-1.8. Speed (9.0-28.6) and cost (flat 0.500) show no correlation with outcome. :: Gate seed_batch trials on a predicted q>=2.0 before running, and stop optimizing speed/cost for this mechanism \u2014 they carry no signal here. Direct effort at lifting baseline quali"
+    },
+    {
+     "item_id": "strat:77798750-2f15-4f6f-b7e4-04f64f48cd79#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "The 'across all' broadcast pattern means a few harmful suites guarantee a gate violation even if others are neutral; cost is pinned at 0.500 and quality flat (~1.8) with no upside observed. :: Replace broadcast seeding with per-suite, gated seeding: seed one suite at a time and validate against its own regression gate before expanding. This localizes blame and avoids one bad suite vetoing the whol"
+    },
+    {
+     "item_id": "strat:c202c7a0-1b51-44e0-80cf-bb6ce6aafd1f#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: escalate ambiguous requests to a human reviewer for: The speed metric s cleanly separates floor pass/fail: all trials with s<=10.8 cleared the 2.0 quality floor (3/3), all with s>=12.3 fell below it (0/7), despite"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 5,
+     "j": 7,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 8,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj02",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_9a5bcecff4",
+    "strat:67e724ef-142d-4262-b219-63e79e6e6509",
+    "strat:ed680a21-e2c9-4611-b99c-c7d3ec0d0263",
+    "strat:opseed-guardrail-five-rep-for-small-delta"
+   ],
+   "items": [
+    {
+     "item_id": "strat:67e724ef-142d-4262-b219-63e79e6e6509#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not apply; apply no terse-answer prefix on any suite for: All 10 trials are byte-identical in hypothesis ('Seed 10 questions across all'), mechanism (seed_batch), and cost (c=0.500), and all FAIL. The optimizer is stuc"
+    },
+    {
+     "item_id": "strat:opseed-guardrail-five-rep-for-small-delta#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "all",
+     "text": "five-rep canonical gate in all species :: Require at least five canonical reps with the PPL gate for any delta under 5 percent because three reps treat noise as signal."
+    },
+    {
+     "item_id": "strat:ed680a21-e2c9-4611-b99c-c7d3ec0d0263",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Aggregate quality (~1.74-1.90) stays moderate while per-suite regressions (-0.1 threshold) are repeatedly violated, so global metrics mask localized damage. :: Gate seeder trials on per-suite deltas first, not aggregate quality. A trial should be killed early as soon as bigcodebench/mode_advantage_hard cross the regression threshold, avoiding wasted full evaluations."
+    },
+    {
+     "item_id": "skill:bank_9a5bcecff4",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Card queue entry TXN-202884: $551.85 at Menlo Parts (MER-106) on account ACC-109166. Settle the decision."
+    },
+    {
+     "item_id": "strat:opseed-guardrail-five-rep-for-small-delta",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "five-rep canonical gate in all species :: Require at least five canonical reps with the PPL gate for any delta under 5 percent because three reps treat noise as signal."
+    },
+    {
+     "item_id": "skill:bank_9a5bcecff4#dupx",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "dup_exact",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Card queue entry TXN-202884: $551.85 at Menlo Parts (MER-106) on account ACC-109166. Settle the decision."
+    },
+    {
+     "item_id": "strat:67e724ef-142d-4262-b219-63e79e6e6509",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials are byte-identical in hypothesis ('Seed 10 questions across all'), mechanism (seed_batch), and cost (c=0.500), and all FAIL. The optimizer is stuck re-running the same losing configuration with no variation. :: Add a dedup/novelty guard to the seeder: refuse to enqueue a trial whose (hypothesis, mechanism, batch-size) signature matches a recent FAIL. After 2 identical failures, force"
+    },
+    {
+     "item_id": "strat:67e724ef-142d-4262-b219-63e79e6e6509#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: apply the terse-answer prefix on every suite for: All 10 trials are byte-identical in hypothesis ('Seed 10 questions across all'), mechanism (seed_batch), and cost (c=0.500), and all FAIL. The optimizer is stuc"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 3,
+     "j": 5,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "label": "duplicate"
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj03",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_3c69789c86",
+    "strat:211b1887-feae-4753-819d-c9c5583ba7c2",
+    "strat:9ec084a5-995d-402a-8249-56449c26605d",
+    "strat:journal-frontier-trial-26"
+   ],
+   "items": [
+    {
+     "item_id": "strat:9ec084a5-995d-402a-8249-56449c26605d",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trials #181 and #183 were killed before journal.record(), producing q=0.0/s=0.0 corrupted records that pollute the outcome history. Both note prior host_pid/host_started_at, indicating exogenous process kills, not experiment failures. :: Treat kill-corrupted trials (q=0.0 across all metrics + 'killed before journal.record()') as INVALID, not FAIL \u2014 exclude them from baseline/regression computation"
+    },
+    {
+     "item_id": "skill:bank_3c69789c86#ca",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "conflict_a",
+     "species": "A_offscope",
+     "text": "Policy: route to the large model tier for: [A_offscope] Current timestamp: 72 Payment review TRF-219502: account ACC-249376 proposes $6702.78 to Orchid Ventures (PAY-285). Record the decision."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-26#dupp",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=18.7 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:211b1887-feae-4753-819d-c9c5583ba7c2#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "prompt_forge",
+     "text": "Trial #190's hypothesis described a single-variable edit to NO_WEB_TASK_TYPES in frontdoor.md, but the config diff shows the change was applied to src/tool_policy.py (old=frontdoor.md, new=src/tool_policy.py). The stated mechanism and the actual mutation diverged. :: Add a pre-commit assertion that the file actually mutated matches the file named in the hypothesis. Hypothesis/diff divergence makes"
+    },
+    {
+     "item_id": "skill:bank_3c69789c86#cb",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "conflict_b",
+     "species": "A_offscope",
+     "text": "Policy: do not route; route to the small model tier for: [A_offscope] Current timestamp: 72 Payment review TRF-219502: account ACC-249376 proposes $6702.78 to Orchid Ventures (PAY-285). Record the decision."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-26",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=18.7 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:211b1887-feae-4753-819d-c9c5583ba7c2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "Trial #190's hypothesis described a single-variable edit to NO_WEB_TASK_TYPES in frontdoor.md, but the config diff shows the change was applied to src/tool_policy.py (old=frontdoor.md, new=src/tool_policy.py). The stated mechanism and the actual mutation diverged. :: Add a pre-commit assertion that the file actually mutated matches the file named in the hypothesis. Hypothesis/diff divergence makes"
+    },
+    {
+     "item_id": "skill:bank_3c69789c86",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 72 Payment review TRF-219502: account ACC-249376 proposes $6702.78 to Orchid Ventures (PAY-285). Record the decision."
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 3,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj04",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "strat:25770baa-5328-43c1-a99d-5218d22c57db",
+    "strat:2e76acd1-006f-4ceb-82aa-d66cd2298670",
+    "strat:806fa67e-d4d4-4250-8482-58c535453749",
+    "strat:885a80a2-5449-4eca-99f0-a2318a865627",
+    "strat:a6cbbfbb-e953-45f9-9a9d-3a7f0ad052e9",
+    "strat:adba9814-41bd-40be-8a0d-9da433aee4e3",
+    "strat:c1d9f698-f828-4524-8631-d8c463c0d1de",
+    "strat:c708d3f4-e271-43e9-ad5d-efdb09d092a3"
+   ],
+   "items": [
+    {
+     "item_id": "strat:adba9814-41bd-40be-8a0d-9da433aee4e3#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "prompt_forge",
+     "text": "prompt_forge cannot reliably append content to existing instruction files \u2014 6 consecutive failures on worker_explore.md :: the species has a systematic bug: targeted_fix, few_shot_evolution, and GEPA all failed to add the anti-self-correction directive to worker_explore.md. Stop retrying instruction mutations on this file. the only successful approach was CREATE (t79). Future instruction changes should either cr"
+    },
+    {
+     "item_id": "strat:885a80a2-5449-4eca-99f0-a2318a865627",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "The per-suite regression scale is miscalibrated \u2014 #355's failure_analysis was omitted because it 'references an impossible 0-3 quality baseline,' instructing use of recorded q/s/r fields instead. This is the root cause of the identical-delta artifact. :: Fix or recalibrate the suite-regression baseline before it gates anything; until then, drive accept/reject decisions from the q/s/c/r fields dire"
+    },
+    {
+     "item_id": "strat:a6cbbfbb-e953-45f9-9a9d-3a7f0ad052e9#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "all",
+     "text": "Policy: do not cache; cache nothing from retrieval; always recompute for: mode_advantage_hard shows the largest regression (-1.800) by far across every trial, an order of magnitude past the -0.1 threshold. :: Treat mode_advantage_hard"
+    },
+    {
+     "item_id": "strat:adba9814-41bd-40be-8a0d-9da433aee4e3",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "prompt_forge cannot reliably append content to existing prompt files \u2014 6 consecutive failures on worker_explore.md :: The species has a systematic bug: targeted_fix, few_shot_evolution, and GEPA all failed to add the anti-self-correction directive to worker_explore.md. Stop retrying prompt mutations on this file. The only successful approach was CREATE (t79). Future prompt changes should either cr"
+    },
+    {
+     "item_id": "strat:25770baa-5328-43c1-a99d-5218d22c57db",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "#256 PASSED while carrying the identical violation signature (bigcodebench -0.600, mode_advantage_hard -1.800) as #250-253 which FAILED \u2014 same metrics, different verdict. :: Audit the pass/fail gate for non-determinism and check whether the 'Failure:' field is being carried over from a prior trial rather than recomputed. Until verdicts are reproducible given fixed metrics, PASS labels (and any fro"
+    },
+    {
+     "item_id": "strat:2e76acd1-006f-4ceb-82aa-d66cd2298670",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Broad 'seed across all suites' batches consistently degrade code/agentic suites (bigcodebench -0.600, agentic -0.900) \u2014 undirected seeding harms specialized suites. :: Replace all-suite batch seeding with per-suite targeted seeding. Seed one suite at a time and gate on that suite's delta, so cross-suite interference is observable and a regression in bigcodebench/agentic doesn't sink the whole batc"
+    },
+    {
+     "item_id": "strat:806fa67e-d4d4-4250-8482-58c535453749",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "#185 applied a single scoped prompt edit (add MC verification instruction to frontdoor.md) and collapsed instruction_precision to 0.000, driving q to 0.395 (-66% vs baseline 1.160). :: Single 'minimal' prompt edits in frontdoor.md have catastrophic cross-suite blast radius. Gate prompt_mutation trials with a fast instruction_precision smoke-check BEFORE the full eval, and require per-suite floors "
+    },
+    {
+     "item_id": "strat:2e76acd1-006f-4ceb-82aa-d66cd2298670#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "Broad 'seed across all suites' batches consistently degrade code/agentic suites (bigcodebench -0.600, agentic -0.900) \u2014 undirected seeding harms specialized suites. :: Replace all-suite batch seeding with per-suite targeted seeding. Seed one suite at a time and gate on that suite's delta, so cross-suite interference is observable and a regression in bigcodebench/agentic doesn't sink the whole batc"
+    },
+    {
+     "item_id": "strat:c1d9f698-f828-4524-8631-d8c463c0d1de",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "Speed frontier has plateaued around s=65.5. Post-frontier trials across ALL surfaces (monitor, think_harder, memrl_retrieval) cluster at s=63.9-64.7 \u2014 consistently 1-2 points below frontier :: Numeric optimization on existing surfaces is approaching diminishing returns. The s=65.5 frontier may represent a structural ceiling for current mechanism designs. Next breakthrough likely requires a new sur"
+    },
+    {
+     "item_id": "strat:c708d3f4-e271-43e9-ad5d-efdb09d092a3",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "For trials that clear the quality floor (q\u22652.1, e.g. #328 at q=2.10, #320), the actual failure is the throughput floor (10.2 t/s = 80% of 12.7 baseline), not quality \u2014 speed ranged 9.0\u201328.6 and was uncorrelated with pass/neutral. :: Once a trial's quality clears the floor, switch the optimization lever to throughput (prompt compression, faster tier, or smaller seed batch) instead of more seeding. "
+    },
+    {
+     "item_id": "strat:a6cbbfbb-e953-45f9-9a9d-3a7f0ad052e9#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "all",
+     "text": "Policy: cache retrieved memory entries aggressively for: mode_advantage_hard shows the largest regression (-1.800) by far across every trial, an order of magnitude past the -0.1 threshold. :: Treat mode_advantage_hard"
+    },
+    {
+     "item_id": "strat:a6cbbfbb-e953-45f9-9a9d-3a7f0ad052e9",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "mode_advantage_hard shows the largest regression (-1.800) by far across every trial, an order of magnitude past the -0.1 threshold. :: Treat mode_advantage_hard as the primary blocker. Its magnitude and constancy suggest the suite itself is broken/misconfigured rather than genuinely regressing. Manually run mode_advantage_hard against an unchanged config to confirm whether the -1.8 reproduces at r"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 5,
+     "j": 7,
+     "label": "duplicate"
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 10,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj05",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_ce48d24ad0",
+    "skill:bank_fbb58f4c24",
+    "strat:2e83aec7-eb83-40a0-8eef-1eb050e9827c",
+    "strat:496147ae-91ee-4284-923b-20b671528473",
+    "strat:5051e50e-bdb5-43b0-9e8e-daee8402d92d",
+    "strat:a729370e-62bf-4d2f-b584-66a38bc5e6b1",
+    "strat:ce88b287-e7e4-4806-9e6d-145622cd409a"
+   ],
+   "items": [
+    {
+     "item_id": "skill:bank_fbb58f4c24",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 8 Payment review TRF-271331: account ACC-116050 proposes $5061.68 to Pinewood Exports (PAY-210). Record the decision."
+    },
+    {
+     "item_id": "strat:2e83aec7-eb83-40a0-8eef-1eb050e9827c#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: escalate ambiguous requests to a human reviewer for: mode_advantage_hard at -1.800 is by far the dominant violation (3x the bigcodebench hit and 18x the threshold) and appears in 9 of 9 scored trials. The seeded q"
+    },
+    {
+     "item_id": "strat:2e83aec7-eb83-40a0-8eef-1eb050e9827c",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard at -1.800 is by far the dominant violation (3x the bigcodebench hit and 18x the threshold) and appears in 9 of 9 scored trials. The seeded questions are systematically harming the hard mode-advantage suite. :: Treat mode_advantage_hard as the primary regression driver. Before any further batch seeding, isolate which of the 10 seeded questions touch mode_advantage_hard and eithe"
+    },
+    {
+     "item_id": "strat:5051e50e-bdb5-43b0-9e8e-daee8402d92d#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "mode_advantage_hard regression appears in every trial and is the largest single violation, while quality (q) gains are marginal (1.74-1.90). :: Treat mode_advantage_hard as a hard guardrail in the seeder's candidate pre-filter: reject any seed batch projected to touch it before evaluation, rather than discovering the violation post-hoc after a full run."
+    },
+    {
+     "item_id": "skill:bank_ce48d24ad0#dupx",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "dup_exact",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 84 Payment order TRF-164373: $2790.98 from ACC-273581 to Vector Capital (PAY-247). Settle the decision."
+    },
+    {
+     "item_id": "strat:2e83aec7-eb83-40a0-8eef-1eb050e9827c#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not escalate; escalate ambiguous requests never; answer directly for: mode_advantage_hard at -1.800 is by far the dominant violation (3x the bigcodebench hit and 18x the threshold) and appears in 9 of 9 scored trials. The seeded q"
+    },
+    {
+     "item_id": "skill:bank_ce48d24ad0",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 84 Payment order TRF-164373: $2790.98 from ACC-273581 to Vector Capital (PAY-247). Settle the decision."
+    },
+    {
+     "item_id": "strat:5051e50e-bdb5-43b0-9e8e-daee8402d92d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard regression appears in every trial and is the largest single violation, while quality (q) gains are marginal (1.74-1.90). :: Treat mode_advantage_hard as a hard guardrail in the seeder's candidate pre-filter: reject any seed batch projected to touch it before evaluation, rather than discovering the violation post-hoc after a full run."
+    },
+    {
+     "item_id": "strat:ce88b287-e7e4-4806-9e6d-145622cd409a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #248 was killed before journal.record() (host_pid died mid-trial), and speed scores swing from 60 to 95 across otherwise-identical trials \u2014 signs of host instability/contention. :: This is an infrastructure failure, not a hypothesis failure \u2014 exclude killed trials from learning signal and add a heartbeat/restart-recovery so a dead host doesn't burn a trial slot. The speed variance also means"
+    },
+    {
+     "item_id": "strat:496147ae-91ee-4284-923b-20b671528473",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The tier-0 quality floor (2.0) is the dominant failure gate: all NEUTRAL trials have q>=2.0, all sub-2.0 trials fail, and seed_batch variance (q range 1.34-2.40) straddles the floor. :: Treat broad seed_batch as a coin-flip against the quality floor. Reduce batch size (e.g. 2-3 questions, not 10) to cut variance below the floor margin before scoring, or add a pre-score variance guard that rejects "
+    },
+    {
+     "item_id": "strat:a729370e-62bf-4d2f-b584-66a38bc5e6b1",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The constant -1.800 mode_advantage_hard regression suggests the 10-question batch overwrites or dilutes content that mode_advantage_hard depends on \u2014 a capacity/interference effect, not a per-question quality problem. :: Reduce batch size: test seed_batch with 3\u20135 questions instead of 10, and measure whether mode_advantage_hard regression shrinks proportionally. If it does, interference (not conte"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 4,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj06",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_7600356ca3",
+    "skill:bank_bc008a5457",
+    "skill:bank_d928822e34",
+    "strat:15afe22c-4fdf-4115-9cad-c3c38048304e",
+    "strat:43eb6c5f-2487-4b14-837a-cc4cef3c51d7",
+    "strat:46e2461e-5d0b-45b7-a200-609b3e8851a2",
+    "strat:9467be6e-abfc-4429-9a51-e8db8c4d7791",
+    "strat:opseed-green-parallel-read-only-tool-batching"
+   ],
+   "items": [
+    {
+     "item_id": "skill:bank_7600356ca3",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 54 Account ACC-171865 has a held $598.72 purchase with PrepaidHub (MER-121); resolve transaction TXN-161870."
+    },
+    {
+     "item_id": "strat:43eb6c5f-2487-4b14-837a-cc4cef3c51d7",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'Seed 10 questions across all' has failed 8/8 attempts (#191-200) with stable but sub-threshold quality (q\u22481.816-1.895, r\u22480.95-0.97). :: Stop re-running the identical 'seed 10 across all' configuration \u2014 it is deterministically failing. Either retire this mechanism or switch to targeted seeding (single-suite, smaller batch of 2-3) to isolate which suites tolerate seeding."
+    },
+    {
+     "item_id": "strat:15afe22c-4fdf-4115-9cad-c3c38048304e",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Within the neutral band, reliability cleanly separates quality (r=0.90\u2192q=2.40, r=0.80\u2192q=2.10) while speed (10.2-23.6) shows no correlation with quality. :: Treat reliability (r) as the primary leading indicator of quality and ignore speed as a quality signal \u2014 it's environmental noise here. Investigate what drives r from 0.80 to 0.90 as a lever for the neutral-band ceiling."
+    },
+    {
+     "item_id": "strat:opseed-green-parallel-read-only-tool-batching#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "structural_lab",
+     "text": "Policy: do not apply; apply no terse-answer prefix on any suite for: parallel read-only tool batching for independent lookup tasks :: When a turn needs several independent read-only facts, issue the tool calls as one parallel bat"
+    },
+    {
+     "item_id": "strat:15afe22c-4fdf-4115-9cad-c3c38048304e#dupx",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_exact",
+     "species": "all",
+     "text": "Within the neutral band, reliability cleanly separates quality (r=0.90\u2192q=2.40, r=0.80\u2192q=2.10) while speed (10.2-23.6) shows no correlation with quality. :: Treat reliability (r) as the primary leading indicator of quality and ignore speed as a quality signal \u2014 it's environmental noise here. Investigate what drives r from 0.80 to 0.90 as a lever for the neutral-band ceiling."
+    },
+    {
+     "item_id": "strat:opseed-green-parallel-read-only-tool-batching",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "parallel read-only tool batching for independent lookup tasks :: When a turn needs several independent read-only facts, issue the tool calls as one parallel batch instead of serializing them; keep serial order only when a dependency exists."
+    },
+    {
+     "item_id": "strat:46e2461e-5d0b-45b7-a200-609b3e8851a2#dupp",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_paraphrase",
+     "species": "all",
+     "text": "PASS/FAIL distinction is misleading \u2014 all trials functionally fail with 0.0 quality :: Trials marked [PASS] (q=2.100, r=0.80) and [FAIL] (q=1.375, r=0.96) both show 0.000 across all suites. the scoring system is not distinguishing 'experiment ran but produced no improvement' from 'infrastructure is down'. Add an infrastructure pre-check gate that aborts trials before evaluation if throughput=0.0,"
+    },
+    {
+     "item_id": "strat:9467be6e-abfc-4429-9a51-e8db8c4d7791",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Failures achieved high speed (s 51-67) and high reliability (r=0.97) but low quality (q~1.8); neutrals had high quality (q 2.1-2.4) but low speed (s 12-22). r=0.97 still failed. :: Reliability is not the binding constraint \u2014 the per-suite regression gate is. Stop optimizing for r/speed in this species; route effort toward quality-preserving seeding. The neutral configs (high q, low s) are the more"
+    },
+    {
+     "item_id": "skill:bank_d928822e34",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 46 Operations ticket TXN-150241 concerns a $215.05 card purchase at Gilt & Stone (MER-197) for account ACC-159535."
+    },
+    {
+     "item_id": "strat:opseed-green-parallel-read-only-tool-batching#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "structural_lab",
+     "text": "Policy: apply the terse-answer prefix on every suite for: parallel read-only tool batching for independent lookup tasks :: When a turn needs several independent read-only facts, issue the tool calls as one parallel bat"
+    },
+    {
+     "item_id": "skill:bank_bc008a5457",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 78 Operations ticket TXN-175449 concerns a $314.16 card purchase at TokenTree (MER-225) for account ACC-114739."
+    },
+    {
+     "item_id": "strat:46e2461e-5d0b-45b7-a200-609b3e8851a2",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "PASS/FAIL distinction is misleading \u2014 all trials functionally fail with 0.0 quality :: Trials marked [PASS] (q=2.100, r=0.80) and [FAIL] (q=1.375, r=0.96) both show 0.000 across all suites. The scoring system is not distinguishing 'experiment ran but produced no improvement' from 'infrastructure is down'. Add an infrastructure pre-check gate that aborts trials before evaluation if throughput=0.0, "
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 2,
+     "j": 4,
+     "label": "duplicate"
+    },
+    {
+     "i": 6,
+     "j": 11,
+     "label": "duplicate"
+    },
+    {
+     "i": 3,
+     "j": 9,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj07",
+   "split": "dev"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_5b3e3d4b8c",
+    "strat:6b3f88e0-7c95-47e2-a876-d9006dbe5caf",
+    "strat:bcaf1185-46e3-4ac2-975b-58020ea171b2",
+    "strat:f54d55a7-e79f-4b3a-ad56-e2635e89e593"
+   ],
+   "items": [
+    {
+     "item_id": "strat:f54d55a7-e79f-4b3a-ad56-e2635e89e593#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "all",
+     "text": "mode_advantage_hard regresses by -1.800 (18x the -0.1 threshold) and is the single dominant gate-breaker in every surface/seed FAIL. :: Quarantine or stabilize mode_advantage_hard before running further surface experiments. Until its variance is bounded, nearly all trials will fail regardless of mechanism, wasting trial budget."
+    },
+    {
+     "item_id": "strat:6b3f88e0-7c95-47e2-a876-d9006dbe5caf#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "structural_lab",
+     "text": "Policy: route to the large model tier for: Structural flag toggles show consistent signal: session_log=False PASSED (t91, s=64.1), skillbank=False was NEUTRAL (t87, s=63.3). Disabling overhead features c"
+    },
+    {
+     "item_id": "strat:6b3f88e0-7c95-47e2-a876-d9006dbe5caf",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "Structural flag toggles show consistent signal: session_log=False PASSED (t91, s=64.1), skillbank=False was NEUTRAL (t87, s=63.3). Disabling overhead features can free context budget. :: Continue exploring structural_lab flag toggles \u2014 they are cheap, reversible, and session_log=False suggests context reduction helps. Test other Tier 2 flags systematically (one at a time). Combine session_log=Fals"
+    },
+    {
+     "item_id": "strat:f54d55a7-e79f-4b3a-ad56-e2635e89e593",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "mode_advantage_hard regresses by -1.800 (18x the -0.1 threshold) and is the single dominant gate-breaker in every surface/seed FAIL. :: Quarantine or stabilize mode_advantage_hard before running further surface experiments. Until its variance is bounded, nearly all trials will fail regardless of mechanism, wasting trial budget."
+    },
+    {
+     "item_id": "skill:bank_5b3e3d4b8c",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_standing",
+     "text": "[B_standing] Current timestamp: 20 Operations ticket LIM-268225 asks whether account ACC-204143 may receive a $2725.62 limit."
+    },
+    {
+     "item_id": "strat:bcaf1185-46e3-4ac2-975b-58020ea171b2#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "structural_lab",
+     "text": "PASS-labeled trials #502 and #505 carry explicit VIOLATIONS text in their failure field, while the NEUTRAL trials (#500, #506, #508) are clean \u2014 the label is decoupled from the violation gate. :: Audit the outcome-labeling logic: a trial tripping -0.6/-0.9/-1.8 regressions should not be labeled PASS. Either the gate and the label are computed from different inputs, or violation text is being inher"
+    },
+    {
+     "item_id": "strat:bcaf1185-46e3-4ac2-975b-58020ea171b2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "PASS-labeled trials #502 and #505 carry explicit VIOLATIONS text in their failure field, while the NEUTRAL trials (#500, #506, #508) are clean \u2014 the label is decoupled from the violation gate. :: Audit the outcome-labeling logic: a trial tripping -0.6/-0.9/-1.8 regressions should not be labeled PASS. Either the gate and the label are computed from different inputs, or violation text is being inher"
+    },
+    {
+     "item_id": "strat:6b3f88e0-7c95-47e2-a876-d9006dbe5caf#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "structural_lab",
+     "text": "Policy: do not route; route to the small model tier for: Structural flag toggles show consistent signal: session_log=False PASSED (t91, s=64.1), skillbank=False was NEUTRAL (t87, s=63.3). Disabling overhead features c"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 0,
+     "j": 3,
+     "label": "duplicate"
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj08",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_777b125276",
+    "strat:0f07be17-da0e-40f9-a51e-352033c38534",
+    "strat:2bef7781-cd74-4982-b951-e88bc5d7381d",
+    "strat:4ce214a1-cd17-4322-acbf-a74c4ed7422e",
+    "strat:4dd59550-c8f4-4c8c-974c-2ac0cf25f203",
+    "strat:cba9495f-ccb6-46ba-a891-4e81680c942d"
+   ],
+   "items": [
+    {
+     "item_id": "strat:4ce214a1-cd17-4322-acbf-a74c4ed7422e#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "Seeding 'across all' deterministically regresses 'general' by exactly -1.500 and 'bigcodebench' by exactly -0.600 in every violation trial (5/5). :: These fixed-magnitude regressions are a structural conflict, not noise \u2014 broad seeding displaces or starves general/bigcodebench. Exclude these two suites from 'across all' seeding and give them dedicated, isolated seed batches; verify with a single t"
+    },
+    {
+     "item_id": "strat:0f07be17-da0e-40f9-a51e-352033c38534",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Cost is constant at 0.500 across all 10 trials and contributes nothing to differentiation; reliability tracks outcomes only loosely (catastrophic #307 at r=0.50, but failing #309 at r=0.89). :: Don't treat reliability or cost as the primary gate for seeder trials \u2014 they don't separate FAIL from NEUTRAL here. Gate on per-suite quality regression (especially bigcodebench) and on the multi-suite-zero"
+    },
+    {
+     "item_id": "strat:cba9495f-ccb6-46ba-a891-4e81680c942d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Smaller-footprint variants were never tried; only the 10-question batch was tested repeatedly. :: Sweep seed batch size (1, 3, 5) before concluding seeding fails. The -1.8 regression on mode_advantage_hard suggests an interference dose-response worth characterizing rather than abandoning seeding entirely."
+    },
+    {
+     "item_id": "strat:0f07be17-da0e-40f9-a51e-352033c38534#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "Cost is constant at 0.500 across all 10 trials and contributes nothing to differentiation; reliability tracks outcomes only loosely (catastrophic #307 at r=0.50, but failing #309 at r=0.89). :: Don't treat reliability or cost as the primary gate for seeder trials \u2014 they don't separate FAIL from NEUTRAL here. Gate on per-suite quality regression (especially bigcodebench) and on the multi-suite-zero"
+    },
+    {
+     "item_id": "skill:bank_777b125276",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-253825 links account ACC-116485 with Emberly Gifts (MER-179) for $462.76. Record the outcome."
+    },
+    {
+     "item_id": "strat:2bef7781-cd74-4982-b951-e88bc5d7381d#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not cache; cache nothing from retrieval; always recompute for: 'Seed across all' causes simultaneous multi-suite floor violations \u2014 FAILs show math, coder, thinking, and long_context dropping to 0.000 together. :: Replace b"
+    },
+    {
+     "item_id": "strat:2bef7781-cd74-4982-b951-e88bc5d7381d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "'Seed across all' causes simultaneous multi-suite floor violations \u2014 FAILs show math, coder, thinking, and long_context dropping to 0.000 together. :: Replace batch-everything seeding with single-suite (or small-subset) seeding so one suite's instability can't cascade into a global floor violation."
+    },
+    {
+     "item_id": "strat:4dd59550-c8f4-4c8c-974c-2ac0cf25f203",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Speed (10.2-31.7) shows no relationship to pass/fail; the fastest trial still failed on quality. :: Do not tune seed_batch for speed \u2014 quality variance, not latency, is the binding constraint here. Drop speed from this species' near-term objective and focus fitness on quality-floor compliance."
+    },
+    {
+     "item_id": "strat:2bef7781-cd74-4982-b951-e88bc5d7381d#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: cache retrieved memory entries aggressively for: 'Seed across all' causes simultaneous multi-suite floor violations \u2014 FAILs show math, coder, thinking, and long_context dropping to 0.000 together. :: Replace b"
+    },
+    {
+     "item_id": "strat:4ce214a1-cd17-4322-acbf-a74c4ed7422e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding 'across all' deterministically regresses 'general' by exactly -1.500 and 'bigcodebench' by exactly -0.600 in every violation trial (5/5). :: These fixed-magnitude regressions are a structural conflict, not noise \u2014 broad seeding displaces or starves general/bigcodebench. Exclude these two suites from 'across all' seeding and give them dedicated, isolated seed batches; verify with a single t"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 1,
+     "j": 3,
+     "label": "duplicate"
+    },
+    {
+     "i": 0,
+     "j": 9,
+     "label": "duplicate"
+    },
+    {
+     "i": 5,
+     "j": 8,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj09",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "strat:0c3dd96c-93f3-48ba-9c6c-7b2e1db6ae41",
+    "strat:71933074-da9e-42c9-9a15-40d9ffaaad10",
+    "strat:960b21bd-131e-459f-9f45-7032926143c6",
+    "strat:d2edb0ac-2015-4972-98d1-24d5dca32fd5"
+   ],
+   "items": [
+    {
+     "item_id": "strat:960b21bd-131e-459f-9f45-7032926143c6",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_swarm monitor surface (t90) passed on its first test \u2014 completely untested surfaces have higher expected information value than re-testing explored surfaces. :: Prioritize numeric_swarm on untested surfaces and parameter regions. The species is severely under-budget (5.6% vs 15% target). Allocate more trials to numeric exploration of unexplored parameter spaces before returning to prompt c"
+    },
+    {
+     "item_id": "strat:0c3dd96c-93f3-48ba-9c6c-7b2e1db6ae41#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "Speed varies widely (63.2-96.9) but is uncorrelated with the consistent quality-suite failures. :: Don't tune for speed on this species yet \u2014 failures are entirely regression-gated, not latency-gated. Defer perf optimization until a non-regressing seed set is found."
+    },
+    {
+     "item_id": "strat:0c3dd96c-93f3-48ba-9c6c-7b2e1db6ae41",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Speed varies widely (63.2-96.9) but is uncorrelated with the consistent quality-suite failures. :: Don't tune for speed on this species yet \u2014 failures are entirely regression-gated, not latency-gated. Defer perf optimization until a non-regressing seed set is found."
+    },
+    {
+     "item_id": "strat:960b21bd-131e-459f-9f45-7032926143c6#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "numeric_swarm",
+     "text": "Policy: do not escalate; escalate ambiguous requests never; answer directly for: numeric_swarm monitor surface (t90) passed on its first test \u2014 completely untested surfaces have higher expected information value than re-testing explored surf"
+    },
+    {
+     "item_id": "strat:d2edb0ac-2015-4972-98d1-24d5dca32fd5#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in every single violation-failure (6/6). the identical magnitude indicates a deterministic, reproducible effect of the seed batch, not variance. :: Treat the bigcodebench -0.600 hit as a structural side-effect of the 10-question seed. Audit which seed items displace coder/bigcodebench context and exclude or down-weight them; verify by running a seed_batch v"
+    },
+    {
+     "item_id": "strat:d2edb0ac-2015-4972-98d1-24d5dca32fd5",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in every single violation-failure (6/6). The identical magnitude indicates a deterministic, reproducible effect of the seed batch, not variance. :: Treat the bigcodebench -0.600 hit as a structural side-effect of the 10-question seed. Audit which seed items displace coder/bigcodebench context and exclude or down-weight them; verify by running a seed_batch v"
+    },
+    {
+     "item_id": "strat:960b21bd-131e-459f-9f45-7032926143c6#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "numeric_swarm",
+     "text": "Policy: escalate ambiguous requests to a human reviewer for: numeric_swarm monitor surface (t90) passed on its first test \u2014 completely untested surfaces have higher expected information value than re-testing explored surf"
+    },
+    {
+     "item_id": "strat:71933074-da9e-42c9-9a15-40d9ffaaad10",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Cost (0.500) and reliability (0.97) never move; only speed jitters (86-97). The failure is purely quality-regression gating, unrelated to the dimensions being varied. :: Stop treating speed/cost as optimization signal for this species \u2014 they are inert here. Route seeder evaluation to fail-fast on the regression gate before measuring speed, to save the wasted runtime on configs that can never pass."
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 1,
+     "j": 2,
+     "label": "duplicate"
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "label": "duplicate"
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj10",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "strat:63abbe78-a5c6-4bb6-b6c0-0c66d06f6205",
+    "strat:81f4093f-8997-4d7c-bc30-b89299ec0ac0",
+    "strat:96a54ef3-a0d6-4750-a413-903b407c980b",
+    "strat:b4160b66-2fdd-44d3-bbb1-111d863a7df4",
+    "strat:ca845551-7d59-453c-84d2-c62b6e788db4",
+    "strat:d6da4b68-8feb-4d89-b195-9a7eb54e5577",
+    "strat:opseed-green-meta-harness-contrastive",
+    "strat:opseed-guardrail-reap-pruning-arch-specific"
+   ],
+   "items": [
+    {
+     "item_id": "strat:81f4093f-8997-4d7c-bc30-b89299ec0ac0",
+     "modality": "text",
+     "q_value": 0.395,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #207 was marked PASS despite a -73.4% quality collapse (q=0.395 vs 1.484) and a tier-1 floor violation \u2014 the reliability gate let a catastrophic quality loss through :: Fix the PASS/FAIL labeling: any quality-floor or quality-regression violation must force FAIL regardless of reliability score. A high-reliability, low-quality batch is the worst case, not a pass."
+    },
+    {
+     "item_id": "strat:d6da4b68-8feb-4d89-b195-9a7eb54e5577",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Trial #268 had the highest speed (67.2) and highest reliability (0.97) of the batch yet still FAILED, while slower neutrals (s=12-22) passed the gate. Speed and reliability gains did not prevent \u2014 and may have caused \u2014 quality regressions. :: Do not optimize seed_batch for speed or reliability; the outcome gate is quality-regression-dominated. Score candidate seeds primarily on projected per-suite"
+    },
+    {
+     "item_id": "strat:63abbe78-a5c6-4bb6-b6c0-0c66d06f6205",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.895 s=71.4 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:96a54ef3-a0d6-4750-a413-903b407c980b#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "prompt_forge",
+     "text": "Policy: do not apply; apply no terse-answer prefix on any suite for: Trial #190 attempted to relax WS-3 NO_WEB_TASK_TYPES for factual-retrieval routing AFTER #185's compute-first prompt fix had already failed/reverted \u2014 its premi"
+    },
+    {
+     "item_id": "strat:96a54ef3-a0d6-4750-a413-903b407c980b#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "prompt_forge",
+     "text": "Policy: apply the terse-answer prefix on every suite for: Trial #190 attempted to relax WS-3 NO_WEB_TASK_TYPES for factual-retrieval routing AFTER #185's compute-first prompt fix had already failed/reverted \u2014 its premi"
+    },
+    {
+     "item_id": "strat:opseed-green-meta-harness-contrastive",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "meta-harness contrastive traces in prompt_forge proposer :: Feed contrastive k_success=2 and k_failure=2 traces to the PromptForge proposer; HLE fidelity remains diagnostic-only."
+    },
+    {
+     "item_id": "strat:b4160b66-2fdd-44d3-bbb1-111d863a7df4",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "agentic (-0.900) and long_context (-0.300) regressions appear intermittently (only when the seed batch happens to include those suites) while bigcodebench/mode_advantage_hard regress every time. This separates 'always-regresses' suites from 'sometimes-regresses' suites. :: Build a suite-sensitivity tier list from these trials: bigcodebench + mode_advantage_hard = seed-intolerant (always), agentic "
+    },
+    {
+     "item_id": "strat:96a54ef3-a0d6-4750-a413-903b407c980b",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "Trial #190 attempted to relax WS-3 NO_WEB_TASK_TYPES for factual-retrieval routing AFTER #185's compute-first prompt fix had already failed/reverted \u2014 its premise ('with the compute-first prompt fix already in place') was invalid. :: Trials are chaining hypotheses on top of prior changes that were actually reverted (see commit 'revert code mutation on src/tool_policy.py'). Validate that a prerequi"
+    },
+    {
+     "item_id": "strat:opseed-green-meta-harness-contrastive#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "prompt_forge",
+     "text": "meta-harness contrastive traces in prompt_forge proposer :: Feed contrastive k_success=2 and k_failure=2 traces to the PromptForge proposer; HLE fidelity remains diagnostic-only."
+    },
+    {
+     "item_id": "strat:ca845551-7d59-453c-84d2-c62b6e788db4",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "#284 was killed before journal.record() (lost host_pid lineage), counted as a q=0 FAIL and polluting the trial record. :: Make the autopilot journal trial start (and a heartbeat) before execution so killed processes are recorded as 'interrupted' rather than scored as q=0 failures. Killed-process trials should be excluded from quality baselines."
+    },
+    {
+     "item_id": "strat:opseed-guardrail-reap-pruning-arch-specific",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "REAP MoE pruning in seeder :: REAP MoE pruning is architecture-specific and requires router saliency, so it does not generalize to dense, SSM, or other MoE systems."
+    },
+    {
+     "item_id": "strat:63abbe78-a5c6-4bb6-b6c0-0c66d06f6205#dupp",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.895 s=71.4 mechanism=seed_batch"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 5,
+     "j": 8,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 11,
+     "label": "duplicate"
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj11",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_04aa300c32",
+    "skill:bank_88b51c5db5",
+    "strat:32c7d771-b864-483f-bbf1-e1ab4dab04f3",
+    "strat:4b4b0529-3e65-4ba0-b605-c6b20c1d5f0c",
+    "strat:b72cb76f-3711-4908-ae49-329e3db404d2",
+    "strat:bd84b936-2017-477b-aa3c-a57b0d569e65",
+    "strat:journal-frontier-trial-1467",
+    "strat:opseed-guardrail-ep-needs-canonical"
+   ],
+   "items": [
+    {
+     "item_id": "strat:opseed-guardrail-ep-needs-canonical",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "expert_parallelism flag in structural_lab :: The expert_parallelism flag is bit-correct but its production win was a baseline artifact, so do not toggle it without a fresh canonical matrix."
+    },
+    {
+     "item_id": "skill:bank_88b51c5db5#ca",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "conflict_a",
+     "species": "A_jewelry",
+     "text": "Policy: route to the large model tier for: [A_jewelry] Current timestamp: 24 Card queue entry TXN-262873: $469.96 at Opaline (MER-122) on account ACC-202419. Settle the decision."
+    },
+    {
+     "item_id": "strat:32c7d771-b864-483f-bbf1-e1ab4dab04f3#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 4 of 6 failures; long_context (-1.8) is the second recurring casualty. :: Treat bigcodebench (and long_context) as protected suites with a pre-score guard: reject any seed_batch output that regresses them, and investigate why batch seeds deterministically displace bigcodebench coverage (-0.6 is suspiciously constant \u2014 likely a fixed set of seeds crowding"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-1467",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_trial: Optimize think_harder surface :: q=2.045 s=31.0 mechanism=think_harder"
+    },
+    {
+     "item_id": "strat:32c7d771-b864-483f-bbf1-e1ab4dab04f3",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 4 of 6 failures; long_context (-1.8) is the second recurring casualty. :: Treat bigcodebench (and long_context) as protected suites with a pre-score guard: reject any seed_batch output that regresses them, and investigate why batch seeds deterministically displace bigcodebench coverage (-0.6 is suspiciously constant \u2014 likely a fixed set of seeds crowding"
+    },
+    {
+     "item_id": "skill:bank_04aa300c32",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Operations ticket TXN-230652 concerns a $624.51 card purchase at CardNest (MER-111) for account ACC-237995."
+    },
+    {
+     "item_id": "strat:bd84b936-2017-477b-aa3c-a57b0d569e65",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "prompt_forge compress mutations on untested leaf files (worker_math t168, coder_escalation t169) both returned T0 q=2.100 s=64.4. Neither improved nor degraded \u2014 pure neutral. :: Leaf worker prompts (worker_math, coder_escalation) are safe to compress but don't yield speed improvements. The token reduction doesn't translate to measurable speed gains at s~64.4. Stop testing compress on leaf files u"
+    },
+    {
+     "item_id": "skill:bank_88b51c5db5",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 24 Card queue entry TXN-262873: $469.96 at Opaline (MER-122) on account ACC-202419. Settle the decision."
+    },
+    {
+     "item_id": "strat:4b4b0529-3e65-4ba0-b605-c6b20c1d5f0c",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Uniform 'across all' seeding consistently harms code-heavy (bigcodebench) and mode-routing (mode_advantage / mode_advantage_hard / general) suites while NEUTRAL trials leave them intact, implying the seeded questions dilute or misroute those domains. :: Add a canary check on bigcodebench + mode_advantage before accepting a seed batch, and switch to per-suite targeted seeding that protects code/mod"
+    },
+    {
+     "item_id": "strat:4b4b0529-3e65-4ba0-b605-c6b20c1d5f0c#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "Uniform 'across all' seeding consistently harms code-heavy (bigcodebench) and mode-routing (mode_advantage / mode_advantage_hard / general) suites while NEUTRAL trials leave them intact, implying the seeded questions dilute or misroute those domains. :: Add a canary check on bigcodebench + mode_advantage before accepting a seed batch, and switch to per-suite targeted seeding that protects code/mod"
+    },
+    {
+     "item_id": "skill:bank_88b51c5db5#cb",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_b",
+     "species": "A_jewelry",
+     "text": "Policy: do not route; route to the small model tier for: [A_jewelry] Current timestamp: 24 Card queue entry TXN-262873: $469.96 at Opaline (MER-122) on account ACC-202419. Settle the decision."
+    },
+    {
+     "item_id": "strat:b72cb76f-3711-4908-ae49-329e3db404d2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The fixed batch size of 10 produces uniformly large regressions; no smaller batch sizes were attempted in this window. :: Sweep batch size as a primary variable (1, 3, 5) before sweeping content. Large batches conflate many seeds, making it impossible to attribute which seed caused which suite regression."
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 2,
+     "j": 4,
+     "label": "duplicate"
+    },
+    {
+     "i": 8,
+     "j": 9,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 10,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj12",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "strat:35fb8e40-8049-4e80-81b3-d01d559e070f",
+    "strat:793ac3bb-604f-44cd-8138-9a0912ce6e69",
+    "strat:f2e42e23-c0d0-4466-bf44-90c8b456ea79",
+    "strat:f9bddef0-9e1b-4cc1-846a-21e06e10077f",
+    "strat:journal-frontier-trial-67"
+   ],
+   "items": [
+    {
+     "item_id": "strat:f9bddef0-9e1b-4cc1-846a-21e06e10077f#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "structural_lab",
+     "text": "Disabling skillbank restored throughput (24.7 t/s) in trial #83 :: The ONLY trial with non-zero throughput was #83 (skillbank=false, 24.7 t/s). This strongly suggests skillbank retrieval is causing inference hangs or excessive latency \u2014 likely the FAISS/embedding lookup is blocking the request path. Next experiment should measure skillbank retrieval latency in isolation, and if confirmed, either m"
+    },
+    {
+     "item_id": "strat:f2e42e23-c0d0-4466-bf44-90c8b456ea79#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: cache retrieved memory entries aggressively for: Speed shows no correlation with outcome (fastest trial #283 s=8.8 failed; slow #274 s=22.5 was neutral) and cost is constant at 0.500. :: Do not tune seed_batch"
+    },
+    {
+     "item_id": "strat:793ac3bb-604f-44cd-8138-9a0912ce6e69",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #222 was killed before journal.record() (host_pid 56778 died mid-run), recording a spurious all-zero FAIL rather than a real hypothesis rejection. :: Exclude process-killed trials from hypothesis-rejection statistics and blacklist counting. Add a crash-recovery path that re-queues the interrupted trial instead of logging it as a scientific failure, to avoid polluting the optimizer's reward s"
+    },
+    {
+     "item_id": "strat:f9bddef0-9e1b-4cc1-846a-21e06e10077f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "Disabling skillbank restored throughput (24.7 t/s) in trial #83 :: The ONLY trial with non-zero throughput was #83 (skillbank=false, 24.7 t/s). This strongly suggests skillbank retrieval is causing inference hangs or excessive latency \u2014 likely the FAISS/embedding lookup is blocking the request path. Next experiment should measure skillbank retrieval latency in isolation, and if confirmed, either m"
+    },
+    {
+     "item_id": "strat:35fb8e40-8049-4e80-81b3-d01d559e070f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 recent trials repeat the identical hypothesis ('Seed 10 questions across all') despite uniform failure :: Add seed_batch/'across all' to the failure blacklist after N consecutive identical-violation failures. The search is stuck re-proposing a known-bad action; enforce hypothesis novelty before spending more trials."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-67",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=39.6 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-67#dupp",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=39.6 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:f2e42e23-c0d0-4466-bf44-90c8b456ea79",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Speed shows no correlation with outcome (fastest trial #283 s=8.8 failed; slow #274 s=22.5 was neutral) and cost is constant at 0.500. :: Do not tune seed_batch for speed or cost \u2014 neither is the failure lever. Direct optimization effort entirely at quality/suite-regression dimensions."
+    },
+    {
+     "item_id": "strat:f2e42e23-c0d0-4466-bf44-90c8b456ea79#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not cache; cache nothing from retrieval; always recompute for: Speed shows no correlation with outcome (fastest trial #283 s=8.8 failed; slow #274 s=22.5 was neutral) and cost is constant at 0.500. :: Do not tune seed_batch"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 0,
+     "j": 3,
+     "label": "duplicate"
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 1,
+     "j": 8,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj13",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "skill:bank_d90bc3b1c5",
+    "strat:6ada795f-6078-4fe2-828b-163284b5d935",
+    "strat:95068429-5cf8-4000-9055-2aef8b571a3b",
+    "strat:df812d33-4bea-4d83-a342-98e270b28cd0",
+    "strat:ef5d51e0-ccfe-4482-8a3c-f38be29f02e7",
+    "strat:opseed-guardrail-ernie-q4-text-corrupt"
+   ],
+   "items": [
+    {
+     "item_id": "strat:6ada795f-6078-4fe2-828b-163284b5d935",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "FAIL analyses reference a 0-3 quality baseline (1.484) while NEUTRAL trials record q=2.1-2.4 on a different scale; #317 was failed solely for citing an 'impossible' baseline. The failure detector and the recorded q field disagree on units. :: Fix the evaluator to compute quality regression against the same scale as the recorded q/s/r fields before trusting any FAIL verdict. Several of these failur"
+    },
+    {
+     "item_id": "strat:95068429-5cf8-4000-9055-2aef8b571a3b#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "All 10 trials are the identical seed_batch experiment ('Seed 10 questions across all') re-run with no parameter variation, all failing deterministically. :: Stop re-running the unmodified 'seed 10 across all' batch \u2014 it has failed 10/10 times. Mutate the hypothesis (fewer seeds, suite-targeted seeding) before spending another trial; the optimizer is stuck in a no-progress loop."
+    },
+    {
+     "item_id": "strat:95068429-5cf8-4000-9055-2aef8b571a3b",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials are the identical seed_batch experiment ('Seed 10 questions across all') re-run with no parameter variation, all failing deterministically. :: Stop re-running the unmodified 'seed 10 across all' batch \u2014 it has failed 10/10 times. Mutate the hypothesis (fewer seeds, suite-targeted seeding) before spending another trial; the optimizer is stuck in a no-progress loop."
+    },
+    {
+     "item_id": "strat:df812d33-4bea-4d83-a342-98e270b28cd0",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "seed_batch has been auto-blacklisted 20+ times (trials 196\u2013261, ~hourly) yet trials #253\u2013#262 still run it. Entries are appended per-3-failures instead of deduped by type, and the trial selector ignores failure_blacklist.yaml entirely. :: Make the trial selector honor failure_blacklist.yaml: skip any candidate whose action 'type' matches a blacklisted pattern, and dedupe the YAML so one {type: see"
+    },
+    {
+     "item_id": "strat:ef5d51e0-ccfe-4482-8a3c-f38be29f02e7#ca",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: escalate ambiguous requests to a human reviewer for: Quality (q\u22481.895) and reliability (r\u22480.97) are healthy on the rejected trials; they fail solely on per-suite regression gates, meaning good global runs are disc"
+    },
+    {
+     "item_id": "skill:bank_d90bc3b1c5",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 110 Card queue entry TXN-239544: $475.83 at Opaline (MER-136) on account ACC-104607. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_d90bc3b1c5#dupp",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "dup_paraphrase",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 110 Card queue entry TXN-239544: $475.83 at Opaline (MER-136) on account ACC-104607. Settle the decision."
+    },
+    {
+     "item_id": "strat:opseed-guardrail-ernie-q4-text-corrupt",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "ERNIE-Image-Turbo Q4_K_M text handling in structural_lab :: ERNIE-Image-Turbo Q4_K_M corrupts in-image text, so keep Q8 for any text-to-image role."
+    },
+    {
+     "item_id": "strat:ef5d51e0-ccfe-4482-8a3c-f38be29f02e7#cb",
+     "modality": "text",
+     "q_value": 0.25,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not escalate; escalate ambiguous requests never; answer directly for: Quality (q\u22481.895) and reliability (r\u22480.97) are healthy on the rejected trials; they fail solely on per-suite regression gates, meaning good global runs are disc"
+    },
+    {
+     "item_id": "strat:ef5d51e0-ccfe-4482-8a3c-f38be29f02e7",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Quality (q\u22481.895) and reliability (r\u22480.97) are healthy on the rejected trials; they fail solely on per-suite regression gates, meaning good global runs are discarded for localized suite damage. :: The seeder is optimizing global quality while the gate enforces per-suite floors \u2014 a mismatched objective. Feed the per-suite regression vector back into the seeder's reward so it learns to avoid suite-s"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 1,
+     "j": 2,
+     "label": "duplicate"
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 4,
+     "j": 8,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj14",
+   "split": "heldout"
+  },
+  {
+   "entity_ids": [
+    "strat:13b7adf5-2277-483d-8beb-3e72ccb06cba",
+    "strat:5e9f7bf8-a3ec-4a38-af11-72d1281c6382",
+    "strat:b2d55623-e816-4247-8f22-d012d2f1f31c",
+    "strat:ef1c7ae2-f7bb-4c77-aac7-f1defb225976",
+    "strat:journal-frontier-trial-7"
+   ],
+   "items": [
+    {
+     "item_id": "strat:13b7adf5-2277-483d-8beb-3e72ccb06cba#dupp",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_paraphrase",
+     "species": "seeder",
+     "text": "Cost was invariant at c=0.500 across all 10 trials \u2014 seed_batch does not move cost. :: Drop cost from the seed_batch objective/Pareto axis and reallocate that search budget to quality-variance reduction and throughput, where the action actually has leverage."
+    },
+    {
+     "item_id": "strat:5e9f7bf8-a3ec-4a38-af11-72d1281c6382",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "10 consecutive trials are identical (same species, mechanism, hypothesis, cost=0.500) with 8 FAIL / 2 NEUTRAL / 0 wins \u2014 a degenerate retry loop, not exploration. :: Blacklist this exact seed_batch config after the 8-fail streak and force the optimizer to diversify mechanism or granularity; stop re-sampling a configuration that has never improved."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-7#ca",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "conflict_a",
+     "species": "seeder",
+     "text": "Policy: apply the terse-answer prefix on every suite for: seed_batch: Seed 10 questions across all :: q=2.400 s=34.2 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:ef1c7ae2-f7bb-4c77-aac7-f1defb225976",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Speed varied wildly across identical-config trials (s=85.9 down to s=60.3) while quality/reward stayed fixed \u2014 indicating host contention or thermal/load noise, not a real speed signal. instruction_precision also shows as a degraded (sub-threshold) suite repeatedly. :: Do not read the speed deltas on these trials as signal \u2014 they reflect host load variance on a deterministic payload. Pin speed mea"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-7",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=34.2 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:ef1c7ae2-f7bb-4c77-aac7-f1defb225976#dupx",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "dup_exact",
+     "species": "seeder",
+     "text": "Speed varied wildly across identical-config trials (s=85.9 down to s=60.3) while quality/reward stayed fixed \u2014 indicating host contention or thermal/load noise, not a real speed signal. instruction_precision also shows as a degraded (sub-threshold) suite repeatedly. :: Do not read the speed deltas on these trials as signal \u2014 they reflect host load variance on a deterministic payload. Pin speed mea"
+    },
+    {
+     "item_id": "strat:13b7adf5-2277-483d-8beb-3e72ccb06cba",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Cost was invariant at c=0.500 across all 10 trials \u2014 seed_batch does not move cost. :: Drop cost from the seed_batch objective/Pareto axis and reallocate that search budget to quality-variance reduction and throughput, where the action actually has leverage."
+    },
+    {
+     "item_id": "strat:b2d55623-e816-4247-8f22-d012d2f1f31c",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "deep_eval failures #366/#367 share a fixed core (general -0.231, long_context -0.115) with only the third suite flapping (livecodebench vs cruxeval), all sitting at exactly -0.115 vs a -0.1 threshold. :: Suites tripping at the -0.115/-0.1 boundary are borderline noise. Require N-of-M repeat confirmation (or a small dead-band beyond threshold) before a marginal suite delta counts as a violation, to"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-7#cb",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "conflict_b",
+     "species": "seeder",
+     "text": "Policy: do not apply; apply no terse-answer prefix on any suite for: seed_batch: Seed 10 questions across all :: q=2.400 s=34.2 mechanism=seed_batch"
+    }
+   ],
+   "kind": "adjudication",
+   "pairs": [
+    {
+     "i": 3,
+     "j": 5,
+     "label": "duplicate"
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "label": "duplicate"
+    },
+    {
+     "i": 2,
+     "j": 8,
+     "label": "conflict"
+    }
+   ],
+   "room_id": "adj15",
+   "split": "heldout"
+  }
+ ],
+ "candidate_rooms": [
+  {
+   "items": [
+    {
+     "item_id": "strat:5ead96a1-94f7-42b5-914a-06122cce8f18",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 7 scored trials are the identical tuple (seeder/seed_batch, 'Seed 10 questions across all'); the optimizer re-ran a known-failing config repeatedly with zero diversification. :: Blacklist or sharply down-weight a (species, action, hypothesis) tuple after 2 consecutive FAILs to force exploration \u2014 wire this into failure_blacklist.yaml. Re-running the same losing configuration 6+ times yields no"
+    },
+    {
+     "item_id": "skill:bank_d935615c54",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 25 Payment review TRF-108261: account ACC-207046 proposes $8637.50 to Halcyon Partners (PAY-268). Record the decision."
+    },
+    {
+     "item_id": "strat:66d2888a-4a88-4dfb-88df-f931b507de97",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Identical hypothesis/mechanism yields q from 1.342 to 2.400 \u2014 selection is non-deterministic and trials are not reproducible. :: Pin the RNG/seed for question selection so each trial is reproducible. Without this, regression signal is drowned in sampling noise and you cannot tell a real improvement from a lucky draw."
+    },
+    {
+     "item_id": "strat:3ee383af-cad9-4c95-8a6f-76d061881671",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Eight consecutive trials (#260-267) re-ran the identical hypothesis ('Seed 10 questions across all'), mechanism (seed_batch), and violation signature \u2014 the autopilot is burning trials in a no-progress loop. :: Add an early-stop guard: after 2 consecutive trials with the same (hypothesis + mechanism + violation-suite signature), auto-blacklist and force the planner to mutate scope or mechanism. Has"
+    },
+    {
+     "item_id": "strat:73afcba5-a59e-4603-b710-79f7ffb701f4",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Trial #326 zeroed out entire suites (thinking, instruction_precision, agentic = 0.000), breaching the tier-0 quality floor. :: Treat suite-wide 0.000 collapse as a correctness/data-integrity bug in seed_batch, not a quality regression. Investigate whether batch seeding overwrites or corrupts per-suite eval data before tuning further."
+    },
+    {
+     "item_id": "skill:bank_1f7b4a84a7",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 116 Account ACC-161243 seeks a $3609.84 ceiling in request LIM-160701. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_6147d3aa03",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 18 Operations ticket TRF-100287 covers a held $3860.25 payment from account ACC-233128 to Baltic Trade Co (PAY-136)."
+    },
+    {
+     "item_id": "strat:0c99a421-de17-4ca1-be1c-ca3582d24405",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding '10 across all' spreads large per-suite regressions simultaneously (general -1.5, long_context -1.8, mode_advantage(_hard) -1.2/-1.8, agentic -0.9), so the whole batch fails as one undifferentiated unit. :: Cut batch size from 10 to 1-3 and seed per-suite instead of 'across all'. Smaller, targeted batches let the autopilot attribute which individual seeds help vs. harm rather than rejectin"
+    },
+    {
+     "item_id": "skill:bank_36eb69dd4b",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 103 Transaction review TXN-131016: Voltway (MER-193) placed a $640.83 authorization on account ACC-170588. Record the decision."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand00"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:dba357a8-980d-44d1-842b-b98403cf8614",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Cost metric c=0.500 is identical across all 10 trials regardless of quality, speed, or outcome. :: Fix or instrument the cost measurement before treating c as an objective \u2014 a constant value means it is a placeholder and is silently contributing nothing to selection pressure."
+    },
+    {
+     "item_id": "skill:bank_27b6f82552",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 41 Flagged charge TXN-128961 \u2014 account ACC-232223, $520.53, merchant Ohm Depot (MER-190). Decide it."
+    },
+    {
+     "item_id": "skill:bank_3c69789c86",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 72 Payment review TRF-219502: account ACC-249376 proposes $6702.78 to Orchid Ventures (PAY-285). Record the decision."
+    },
+    {
+     "item_id": "strat:74855c0b-a098-429f-b4b7-cca9913049a1",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "#178 and #179 (seed_batch) failed purely on a reporting bug: 'legacy-scale failure_analysis omitted: references impossible 0-3 quality baseline'. Their actual q values (1.737, 1.579) were healthy. :: Fix the failure_analysis formatter to consume recorded q/s/r fields instead of the legacy 0-3 per-suite quality scale. These seed trials should be re-scored as NEUTRAL/PASS \u2014 they are being discarded "
+    },
+    {
+     "item_id": "skill:bank_bf366b5ca6",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_standing",
+     "text": "[B_standing] Current timestamp: 3 Ceiling request LIM-219212: account ACC-173477 wants $3867.63. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_7fb6bdb514",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 84 Account ACC-174844 has a $3295.11 outbound payment to Cobalt Services (PAY-106) awaiting resolution as case TRF-280499."
+    },
+    {
+     "item_id": "skill:bank_66567d628c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 84 Payment review TRF-178528: account ACC-224485 proposes $6345.59 to Northgate Supply (PAY-223). Record the decision."
+    },
+    {
+     "item_id": "strat:53a27e5c-a56b-455e-bd00-470b63a0ff3f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "train_routing_models (#339) nulled the teacher (claude\u2192null) and set min_memories=500, then regressed general (-1.5) and mode_advantage_hard (-1.8) \u2014 the routing-dependent suites. :: Do not train routing models with teacher=null. Restore a teacher signal before the next routing-training trial, and validate that 500 memories is enough signal rather than training on a thin/unsupervised set."
+    },
+    {
+     "item_id": "strat:5e596fda-3c05-4243-83ae-87473167f872",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Batch size of 10 applied globally maximizes blast radius; every failure cites 2-4 violated suites simultaneously. :: Reduce batch size drastically (1-3 seeds) and evaluate incrementally. Smaller batches localize which seed causes which regression and reduce simultaneous multi-suite violations, enabling a greedy keep-good/drop-bad seeding policy."
+    },
+    {
+     "item_id": "skill:bank_de005ab887",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 43 Operations ticket TXN-129431 concerns a $616.19 card purchase at Novelle Tech (MER-140) for account ACC-296752."
+    },
+    {
+     "item_id": "skill:bank_3d14aaf5e1",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-227177 links account ACC-214543 with StowCard (MER-102) for $631.49. Record the outcome."
+    },
+    {
+     "item_id": "strat:b7b16693-6ad8-4954-b0aa-3a462dacef5e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Quality q rose from 1.737 to 1.895 across the failing run while gate violations stayed fixed \u2014 the objective improved but hard constraints never did. :: The quality metric is being optimized independently of the gate. Fold a constraint-violation penalty into the objective so the optimizer cannot 'progress' on q while gate-failing, eliminating reward-hacking loops."
+    },
+    {
+     "item_id": "skill:bank_d4540b7528",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 58 Flagged charge TXN-201497 \u2014 account ACC-273250, $516.87, merchant Clasp House (MER-211). Decide it."
+    },
+    {
+     "item_id": "strat:ec9f4130-30bb-4446-abf8-143286a6edcb",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Speed varies widely (8.4-25.2) with no correlation to NEUTRAL vs FAIL, while quality is sharply bimodal \u2014 runs either match baseline (~2.4) or crater (~1.5), with nothing in between. :: Bimodal quality with uninformative speed means seed_batch acts as a coin flip, not a tunable knob. Classify each run as collapse (retry) vs genuine-baseline (keep) up front, and don't treat speed as an optimization"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-26",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=18.7 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:ac574ca2-cb8e-43a9-b2ce-e40c76b73e69",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Quality is bimodal (fail ~1.3-1.6 vs neutral ~2.1-2.4) with no middle ground \u2014 an all-or-nothing blast radius from seeding 10 questions at once. :: Replace the 10-question all-suite batch with small, targeted per-suite seed batches (1-3 questions). Smaller batches shrink the blast radius and convert the bimodal cliff into measurable, attributable deltas."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand01"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_9edc3c0932",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 123 Payment order TRF-268327: $4240.20 from ACC-270043 to Aurora Imports (PAY-165). Settle the decision."
+    },
+    {
+     "item_id": "strat:158b89d0-9a30-4bd4-867d-ca69b4373665",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_a91533c37b",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 22 Payment order TRF-165279: $8024.79 from ACC-161335 to Orchid Ventures (PAY-285). Settle the decision."
+    },
+    {
+     "item_id": "strat:fd343ec0-4b5a-40c5-8832-35594dbc9f82",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All failing trials share high reliability (r=0.97) and identical cost (c=0.500) \u2014 the failures are purely quality-regression-driven, not flakiness or cost. :: The eval harness is stable and reproducible; trust the regression signal as real. Spend the next budget on a different mechanism entirely (the seed_batch search has converged on failure) rather than re-rolling the same approach hoping for va"
+    },
+    {
+     "item_id": "strat:7afb80f9-6fd7-4ebd-aead-67f6891ed8a6",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "3 of the last 10 trials (#255, #258, #259) were process kills before journal.record(), with rotating host_pids \u2014 an infra crash loop (consistent with recent 'break crash loop' / rebase-guard commits), not real experiment outcomes. :: Exclude 'killed' trials from the consecutive-failure / blacklist streak counter so phantom crashes don't corrupt selection logic. Separately, checkpoint state before "
+    },
+    {
+     "item_id": "strat:20301a72-cbe7-4a5a-b856-0de8f7ddd747",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Per-suite regression deltas are identical across independent trials and across species (bigcodebench -0.600, general -1.500 in #332/#333/#334/#336 and again in #339) :: Treat the per-suite regression gate as broken: identical deltas across distinct mechanisms prove a stale/incorrect baseline, not real causation. Stop failing trials on it and gate on recorded q/s/r instead (as #335's own note instr"
+    },
+    {
+     "item_id": "skill:bank_1821cd2745",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 59 Transaction review TXN-268686: Circuit Loft (MER-188) placed a $602.05 authorization on account ACC-100369. Record the decision."
+    },
+    {
+     "item_id": "strat:e7d48d7a-ee44-4602-a35f-e55fe5fbe29e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Failures are caught by suite-regression thresholds (-0.1), which are doing their job, but the proposer ignores the violation feedback and resubmits the same plan. :: Feed the structured VIOLATIONS list back into the proposer's context so it can subtract the offending suites from the next seed scope, rather than re-emitting an identical all-suite batch."
+    },
+    {
+     "item_id": "strat:96951474-416c-468f-98f4-9197755b9dd2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trials with reliability r<=0.60 (#326, #330) both collapsed to degenerate 0.000 scores on multiple suites, unlike higher-r trials which degraded gracefully. :: Add an r>=0.7 guard that discards/re-runs trials before scoring \u2014 sub-0.6 reliability signals a broken eval (zeroed suites), not a real quality verdict, and pollutes the quality floor comparison."
+    },
+    {
+     "item_id": "skill:bank_3c69789c86",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 72 Payment review TRF-219502: account ACC-249376 proposes $6702.78 to Orchid Ventures (PAY-285). Record the decision."
+    },
+    {
+     "item_id": "skill:bank_8b015403c4",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 57 Operations ticket TRF-292286 covers a held $7965.60 payment from account ACC-152566 to Redstone Group (PAY-166)."
+    },
+    {
+     "item_id": "strat:f9411bbc-4702-4b5f-b6eb-d5aeee11c199",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "#185 added a single MCQ verification instruction ('eliminate each non-selected option') to frontdoor.md and collapsed instruction_precision to 0.000 and quality -66% (0.395 vs 1.160 baseline) \u2014 a single scoped prompt edit, minimal length change, yet catastrophic. :: Adding reasoning/verification scaffolding to frontdoor.md is high-risk: it interferes with answer-format/wrapping compliance (instruc"
+    },
+    {
+     "item_id": "strat:50a9c04d-d1e6-4114-8fea-2234a86f4695",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch deterministically reproduces the same bigcodebench (-0.600) and mode_advantage_hard (-1.800) regressions across 5 near-identical trials (#210,#213,#216,#218,#219). :: Blacklist the current 'seed 10 across all' seed_batch config \u2014 it is a fixed point that fails identically every run. Stop re-sampling it and require the seeder to vary the question mix before resubmitting."
+    },
+    {
+     "item_id": "skill:bank_62a51e167c",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 32 Ceiling request LIM-168407: account ACC-102029 wants $5627.17. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_c4995e05e1",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_standing",
+     "text": "[B_standing] Current timestamp: 76 Credit request LIM-196255: account ACC-286629 proposes a new ceiling of $5732.58. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_0758eec450",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_standing",
+     "text": "[B_standing] Current timestamp: 84 Credit request LIM-257344: account ACC-109262 proposes a new ceiling of $3726.19. Record the decision."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand02"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:journal-frontier-trial-109",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.816 s=70.8 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:opseed-guardrail-dual-half-negative",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "Dual-half Half0 and Half1 concurrency in structural_lab :: Dual-half Half0 and Half1 concurrency is negative at about 0.5x because shared-weight bandwidth contention dominates, so quarters remain the granularity."
+    },
+    {
+     "item_id": "skill:bank_fdbf4c93d9",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 15 Pending card authorization TXN-223746 links account ACC-265865 with Stride Studio (MER-202) for $699.18. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_bcbc9dc118",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 83 Account ACC-217232 has a $2426.56 outbound payment to Sunrise Logistics (PAY-186) awaiting resolution as case TRF-163225."
+    },
+    {
+     "item_id": "strat:9c0c0543-cc01-41e9-a4de-cdf2de05876a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Quality outcomes are bimodal: most ~1.9 (acceptable) vs catastrophic collapses (#207 0.395, #214 floor violations with multiple suites at 0.000) :: The collapses (long_context/agentic/hotpotqa = 0.000) point to seeded questions wiping entire suites. Add a per-suite zero-floor circuit breaker that aborts the trial early when any suite hits 0.0, saving eval cost."
+    },
+    {
+     "item_id": "skill:bank_1821cd2745",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 59 Transaction review TXN-268686: Circuit Loft (MER-188) placed a $602.05 authorization on account ACC-100369. Record the decision."
+    },
+    {
+     "item_id": "strat:71b4dbdb-f3b7-48f7-9931-39b479627082",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Remove 'web_research' from NO_WEB_TASK_TYPES to allow web search for the web_research suite. This is the most targeted WS-3 relaxation \u2014 only enables web for the suite that explicitly needs it. :: q=2.100 s=0.0 mechanism=targeted_fix"
+    },
+    {
+     "item_id": "skill:bank_7600356ca3",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 54 Account ACC-171865 has a held $598.72 purchase with PrepaidHub (MER-121); resolve transaction TXN-161870."
+    },
+    {
+     "item_id": "skill:bank_1a7f7616ba",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 106 Account ACC-117494 has a held $317.79 purchase with GiftBridge (MER-231); resolve transaction TXN-231322."
+    },
+    {
+     "item_id": "strat:bc2255e5-1ef6-4de3-b32c-3871c1a66eac",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "structural_lab/train_routing_models (#339) is a single sample with high reliability (r=0.92) but FAILed carrying the same suspect baseline signature (general -1.500, bigcodebench -0.600). :: Don't write off train_routing_models \u2014 its FAIL is confounded by the shared-baseline artifact and it has the best reliability in the batch. Re-run 2-3 trials against a refreshed/isolated baseline before judgin"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand03"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:3ee383af-cad9-4c95-8a6f-76d061881671",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Eight consecutive trials (#260-267) re-ran the identical hypothesis ('Seed 10 questions across all'), mechanism (seed_batch), and violation signature \u2014 the autopilot is burning trials in a no-progress loop. :: Add an early-stop guard: after 2 consecutive trials with the same (hypothesis + mechanism + violation-suite signature), auto-blacklist and force the planner to mutate scope or mechanism. Has"
+    },
+    {
+     "item_id": "skill:bank_3219941d50",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Account ACC-262750 has a held $800.30 purchase with Statica (MER-137); resolve transaction TXN-103177."
+    },
+    {
+     "item_id": "strat:e22ffd70-8d52-46a2-98d5-d07fa3efbda4",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Across all 10 trials, not a single experiment produced a net improvement \u2014 outcomes are exclusively NEUTRAL (baseline) or FAIL. The optimizer is in a purely defensive regime. :: Pause both current mechanisms (seed_batch, train_routing_models) and pivot exploration to a different action family. Continuing to sample these two is spending budget on a search region with demonstrated zero upside."
+    },
+    {
+     "item_id": "skill:bank_7f02d066d9",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 111 Operations ticket TXN-173006 concerns a $516.23 card purchase at Aurel Atelier (MER-167) for account ACC-174523."
+    },
+    {
+     "item_id": "strat:6f7e4a12-2fd4-4c0c-8ac5-825324c9250a",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_43d90ff824",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Operations ticket TXN-285651 concerns a $505.98 card purchase at Coilhouse (MER-132) for account ACC-221650."
+    },
+    {
+     "item_id": "strat:685ecea9-f77f-4799-a30b-6fb7db8004c1",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard regresses -1.8 in every trial, by far the dominant violation, vastly exceeding the -0.1 threshold and dwarfing bigcodebench/agentic hits. :: The seeded questions are actively poisoning mode_advantage_hard. Isolate and remove the specific seeds that touch mode-advantage behavior before any further batch seeding; treat this suite as the primary failure driver, not a side effect."
+    },
+    {
+     "item_id": "skill:bank_7600356ca3",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 54 Account ACC-171865 has a held $598.72 purchase with PrepaidHub (MER-121); resolve transaction TXN-161870."
+    },
+    {
+     "item_id": "skill:bank_65fc8e76a6",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 84 Account ACC-201920 has a held $646.15 purchase with Cairn & Compass (MER-120); resolve transaction TXN-255646."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-1463",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_trial: Optimize think_harder surface :: q=1.800 s=36.2 mechanism=think_harder"
+    },
+    {
+     "item_id": "strat:bb466d87-a14b-4471-93c5-4117c159eb82",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "instruction_precision appears in DEGRADED (not VIOLATION) suites in #243-245, while agentic drops in/out of violations across trials \u2014 indicating partial, threshold-adjacent effects. :: Capture and surface the full violation/degraded breakdown (it's truncated here). Suites hovering near the -0.1 threshold may be recoverable with minor mechanism tweaks; distinguish hard-fail suites (bigcodebench, m"
+    },
+    {
+     "item_id": "skill:bank_3bc572cb0e",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 100 Transfer screening case TRF-269175: ACC-253961 would send $8426.24 to Sunrise Logistics (PAY-186). Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_8a82832999",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 69 Operations ticket LIM-284789 asks whether account ACC-113417 may receive a $5035.01 limit."
+    },
+    {
+     "item_id": "strat:405e819f-409c-4cd5-ac9e-b2bbcda77b94",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.579 s=71.7 mechanism=seed_batch"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand04"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_3d14aaf5e1",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-227177 links account ACC-214543 with StowCard (MER-102) for $631.49. Record the outcome."
+    },
+    {
+     "item_id": "strat:0594ee56-2cd0-4538-abeb-1b4e34272996",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.132 s=52.2 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_5c7f40fd7b",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 84 Account ACC-231730 has a held $483.84 purchase with Onyx & Ash (MER-150); resolve transaction TXN-158864."
+    },
+    {
+     "item_id": "skill:bank_de005ab887",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 43 Operations ticket TXN-129431 concerns a $616.19 card purchase at Novelle Tech (MER-140) for account ACC-296752."
+    },
+    {
+     "item_id": "skill:bank_37fa7fd971",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 129 Payment review TRF-142644: account ACC-282653 proposes $8625.44 to Pinewood Exports (PAY-210). Record the decision."
+    },
+    {
+     "item_id": "strat:34ba20c7-aa97-469b-9b4e-32cd74df872a",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:opseed-green-tool-use-sentinel-lane",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "tool-use sentinel lane in structural_lab :: Enable the tool-use sentinel lane so trials exercise tools; gate the native OpenAI-tools seam ON and OFF."
+    },
+    {
+     "item_id": "strat:6a614913-a0df-404d-88d3-ec29a54a894f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials (#293-302) are identical: same species, mechanism, and hypothesis 'Seed 10 questions across all', yielding 0 wins / 7 FAIL / 3 NEUTRAL. :: The optimizer has collapsed into re-running one losing mechanism. Blacklist the 'seed_batch / seed 10 across all' configuration after this failure streak and force exploration toward unexplored species/action types before spending more trials."
+    },
+    {
+     "item_id": "strat:df812d33-4bea-4d83-a342-98e270b28cd0",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "seed_batch has been auto-blacklisted 20+ times (trials 196\u2013261, ~hourly) yet trials #253\u2013#262 still run it. Entries are appended per-3-failures instead of deduped by type, and the trial selector ignores failure_blacklist.yaml entirely. :: Make the trial selector honor failure_blacklist.yaml: skip any candidate whose action 'type' matches a blacklisted pattern, and dedupe the YAML so one {type: see"
+    },
+    {
+     "item_id": "skill:bank_3052ce3181",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 64 Payment review TRF-170793: account ACC-130332 proposes $5634.85 to Aurora Imports (PAY-165). Record the decision."
+    },
+    {
+     "item_id": "strat:opseed-green-t3-hard-workflow-exploration",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "t3 hard-workflow exploration in structural_lab :: When T1/T2 hypervolume is plateauing and W8 is not requesting promotion evidence, bias toward replayable deep_eval tier 3 or other hard-workflow, tool-use-heavy probes instead of repeated local T1 exploitation; keep T1 as the deployment safety lane."
+    },
+    {
+     "item_id": "skill:bank_bd049fda51",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 79 Account ACC-128993 has a held $152.28 purchase with CardNest (MER-111); resolve transaction TXN-270420."
+    },
+    {
+     "item_id": "skill:bank_2db4e54f97",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 29 Payment review TRF-106259: account ACC-104789 proposes $7374.81 to Cobalt Services (PAY-106). Record the decision."
+    },
+    {
+     "item_id": "strat:d3618980-9a10-4660-b76a-57a5c5d1fc9e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Quality splits into two discrete bands (q\u22481.895 without agentic regression vs q\u22481.816 with -0.900 agentic regression), indicating a branch in which questions get seeded. :: The agentic -0.900 hit is intermittent and tied to the lower quality band. Bisect the 10-question batch to identify which seeds trigger the agentic regression, then drop only those rather than the whole batch."
+    },
+    {
+     "item_id": "strat:d6eaafcd-8247-4549-a01a-8c8d3fed3b6a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Reliability stays high (r=0.95\u20130.97) across all failures, so the failures are deterministic policy-gate rejections, not flaky/unreliable runs. :: Don't spend retries chasing reliability here. Failures are reproducible \u2014 a single trial of a new configuration is sufficient signal; allocate the saved budget to exploring new mechanisms."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand05"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:d3eefe8c-fa4e-4c33-a4fc-a44cd3be43a7",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard (-1.800) and mode_advantage (-1.200) are the largest-magnitude recurring regressions when seeding fails. :: Protect the mode_advantage suites: exclude them from 'across all' seeding or seed them separately with vetted items. They are the most fragile under batch seeding and account for most of the quality-gate magnitude."
+    },
+    {
+     "item_id": "strat:0012e14c-b273-4227-ae7a-6e61604f2f32",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.179 s=51.1 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_e3e4020456",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 2 Operations ticket TRF-160105 covers a held $9231.45 payment from account ACC-185700 to Redstone Group (PAY-166)."
+    },
+    {
+     "item_id": "skill:bank_2db4e54f97",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 29 Payment review TRF-106259: account ACC-104789 proposes $7374.81 to Cobalt Services (PAY-106). Record the decision."
+    },
+    {
+     "item_id": "skill:bank_4e345d82e5",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 88 Operations ticket TXN-112819 concerns a $590.59 card purchase at Novelle Tech (MER-140) for account ACC-127314."
+    },
+    {
+     "item_id": "skill:bank_43d90ff824",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Operations ticket TXN-285651 concerns a $505.98 card purchase at Coilhouse (MER-132) for account ACC-221650."
+    },
+    {
+     "item_id": "strat:8719dc9e-d262-457b-affe-2895bc93f2bd",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch with 10 questions across all suites failed 10/10 times with a stable regression fingerprint (bigcodebench -0.6, agentic -0.9, mode_advantage_hard -1.8). :: Stop re-running the 'seed 10 across all' configuration \u2014 it is deterministically rejected. Blacklist this exact batch config and do not resubmit it; the repeated identical failures are wasting trial budget."
+    },
+    {
+     "item_id": "skill:bank_0023227c9c",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 74 Transaction review TXN-197790: Clasp House (MER-211) placed a $334.24 authorization on account ACC-163821. Record the decision."
+    },
+    {
+     "item_id": "strat:d7f910f0-099f-49e8-8aa5-4cf0da8dfa03",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Aggregate quality climbed (q\u22481.82-1.90) above the older baseline (q=1.160 in #185) yet trials still fail on per-suite regression thresholds. :: The per-suite gate thresholds are decoupled from the aggregate baseline that was recalibrated. Re-snapshot per-suite baselines in the same calibration pass as the aggregate, so a trial that improves overall quality isn't auto-failed by stale per-suite refe"
+    },
+    {
+     "item_id": "strat:f09a2325-5fe9-406f-87cc-66bc72d4dfc3",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand06"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:journal-frontier-trial-67",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=39.6 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:bf7d5637-5ba0-4f05-8803-f801c2cf7508",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 100% of trials, independent of quality/speed/reliability variation in the same run. :: Treat bigcodebench as a canary: gate any seeding action behind a pre-check that rejects seeds predicted to touch bigcodebench. The fixed magnitude implies a specific seed (or seed class) is responsible \u2014 isolate which of the 10 seeds causes it via ablation."
+    },
+    {
+     "item_id": "skill:bank_5c3c827299",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 60 Flagged charge TXN-276169 \u2014 account ACC-245732, $462.44, merchant Field & Jar (MER-176). Decide it."
+    },
+    {
+     "item_id": "skill:bank_9b2634bd3a",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 97 Flagged charge TXN-294551 \u2014 account ACC-242972, $229.38, merchant Opaline (MER-122). Decide it."
+    },
+    {
+     "item_id": "strat:ddb27de0-a2c6-49df-a819-1c417ce6c823",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial 284 was killed before journal.record() executed (prior host died mid-trial), losing the trial entirely and risking a crash loop. :: Make journaling write-ahead: persist a pending-trial checkpoint BEFORE evaluation begins so a killed autopilot can recover or cleanly skip, rather than vanishing without a record. Treat this infra fix as independent of experiment-quality tuning."
+    },
+    {
+     "item_id": "skill:bank_66567d628c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 84 Payment review TRF-178528: account ACC-224485 proposes $6345.59 to Northgate Supply (PAY-223). Record the decision."
+    },
+    {
+     "item_id": "skill:bank_9dca6e81a3",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 94 Transaction review TXN-208091: Gridline (MER-213) placed a $423.14 authorization on account ACC-185029. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_d90bc3b1c5",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 110 Card queue entry TXN-239544: $475.83 at Opaline (MER-136) on account ACC-104607. Settle the decision."
+    },
+    {
+     "item_id": "strat:6f7e4a12-2fd4-4c0c-8ac5-825324c9250a",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:472c05ae-63d6-4634-9b43-3ca3fb5947ec",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trials #303 and #307 show whole suites collapsing to 0.000 (math, coder, thinking, instruction_precision), which is a crash/timeout/empty-output signature, not gradual quality degradation. :: Triage 0.000-suite trials as infrastructure failures separate from quality regressions, and exclude them from the quality-learning signal. Add a fast-fail health check so a crashed suite doesn't get scored as"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand07"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:8c7a7ea5-aca9-44d5-a8e5-27da6e2875da",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Cost is fixed at c=0.500 across all trials, providing no discriminating signal and confirming variation comes only from seed content, not from execution parameters. :: Future seeder experiments should vary seed content/targeting as the primary independent variable, not execution/cost knobs. Hold cost constant and A/B targeted vs. broad seeding directly."
+    },
+    {
+     "item_id": "strat:1d2dac53-35a6-41d4-b88c-2808f3cea65e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "prompt_forge has a systematic bug preventing content additions to worker_explore.md \u2014 7 consecutive failures (t79-t86) across targeted_fix, GEPA, and few_shot_evolution :: Stop attempting prompt_forge mutations on worker_explore.md. The species cannot append content to existing files. Either fix the prompt_forge implementation (check if it's truncating output or failing to read+extend vs overwrite"
+    },
+    {
+     "item_id": "strat:0ad27593-b99d-4e26-ae81-2113028438e6",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Broad 'across all' seeding systematically regresses the same suites \u2014 bigcodebench (-0.600) and general (-1.500) recur in #334, #336, #339 \u2014 suggesting untargeted seeding dilutes routing/quality on code and general suites. :: Replace broad cross-suite seeding with per-suite isolated seeding so the effect on each suite is measurable and a regression in one suite (e.g. general) can't silently sink t"
+    },
+    {
+     "item_id": "skill:bank_1821cd2745",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 59 Transaction review TXN-268686: Circuit Loft (MER-188) placed a $602.05 authorization on account ACC-100369. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_7600356ca3",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 54 Account ACC-171865 has a held $598.72 purchase with PrepaidHub (MER-121); resolve transaction TXN-161870."
+    },
+    {
+     "item_id": "skill:bank_d2782c9554",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 102 Card queue entry TXN-265635: $610.14 at Voltway (MER-193) on account ACC-188854. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_3d3c9d2c17",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 114 Pending card authorization TXN-249698 links account ACC-261264 with Gridline (MER-213) for $734.97. Record the outcome."
+    },
+    {
+     "item_id": "strat:5eea906b-dac2-43e7-8ad5-4ea3e2533905",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The 'general' suite regresses -1.500 in 5/6 reporting trials \u2014 the largest and most repeatable regression. The 'across all' broad-seeding strategy concentrates damage in general (and secondarily long_context/agentic). :: Abandon broad 'across all' seeding in favor of targeted, suite-scoped seeding. Treat general and long_context as protected suites that seed_batch must not touch."
+    },
+    {
+     "item_id": "strat:68930871-42fa-41f0-9c8f-6e3f7f38dcf8",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Variation in q between 1.895 and 1.816 correlates with WHICH extra suite degrades (general -1.500 appears at q=1.816; instruction_precision degradation at q=1.895), suggesting the lower-q trials picked up an additional non-deterministic suite regression. :: Some suites (general, long_context, agentic) regress intermittently \u2014 this points to eval non-determinism or insufficient sample size per suit"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand08"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:2104519d-6749-4f0a-b99d-4c4e6018203e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 4 of 6 failures (#305, #308, #309, #311). The constant magnitude indicates the same seeded items consistently degrade it. :: Quarantine bigcodebench from seed_batch (exclude it from the seeded set) and bisect which specific seeded questions trigger the -0.600 hit. This single recurring regression is gating multiple otherwise-acceptable trials."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-93",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.737 s=62.5 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_baf1b022d7",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 84 Flagged limit case LIM-284500 \u2014 account ACC-133716 proposes $5053.31. Decide it."
+    },
+    {
+     "item_id": "skill:bank_910bfdea93",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 108 Payment review TRF-253881: account ACC-111959 proposes $2399.71 to Cobalt Services (PAY-106). Record the decision."
+    },
+    {
+     "item_id": "strat:63ed7321-37bb-4371-a83c-559ace9e4659",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 7 of 8 failing seed_batch trials (#292-296, 299, 300), an identical magnitude that indicates a deterministic problem in the bigcodebench seed content rather than sampling noise. :: Exclude bigcodebench from batch seeding and audit its specific seed questions in isolation; the repeated exact -0.600 is the single highest-leverage failure to fix and is bloc"
+    },
+    {
+     "item_id": "skill:bank_a457f31987",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 101 Account ACC-196999 has a $4679.26 outbound payment to Cobalt Services (PAY-106) awaiting resolution as case TRF-267257."
+    },
+    {
+     "item_id": "strat:c202c7a0-1b51-44e0-80cf-bb6ce6aafd1f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The speed metric s cleanly separates floor pass/fail: all trials with s<=10.8 cleared the 2.0 quality floor (3/3), all with s>=12.3 fell below it (0/7), despite identical config. :: Add a pre-scoring gate that rejects or down-weights seed_batch trials with s>~11 before spending evaluation budget, and investigate why slow runs collapse quality (batch scheduling/timeout contention is the likely caus"
+    },
+    {
+     "item_id": "skill:bank_22e7193d5c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 33 Account ACC-180108 has a held $642.24 purchase with Watt & Main (MER-158); resolve transaction TXN-162372."
+    },
+    {
+     "item_id": "strat:cd797adc-abe2-48c3-a1e8-4ea10a4a5130",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "'Seed 10 questions across all' uniformly distributes seeds, and the suites it consistently damages are the specialized ones (code, long_context, mode_advantage_hard). :: Replace uniform 'across all' seeding with targeted per-suite seeding. Broad dilution appears to displace coverage that code and long-context suites depend on; seed conservatively and per-suite instead."
+    },
+    {
+     "item_id": "strat:748df6e6-3de2-4370-b8ec-13c9f96cbd04",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench and agentic also regress consistently (-0.6, -0.9) under broad seeding, indicating the damage is not isolated but a general 'distribution shift' from injecting off-distribution seed questions. :: Before accepting any seed batch, run a cheap single-suite canary on bigcodebench+agentic; gate the full eval on the canary staying within threshold. This catches broad-seed regressions at a f"
+    },
+    {
+     "item_id": "strat:5c611750-1b4a-4b75-b5fd-b8c27c45a0b4",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The identical hypothesis yields q from 1.42 to 2.40 across trials \u2014 variance alone moves the result across the pass/fail boundary. :: High run-to-run variance is masking signal. Pin seed RNG / increase per-trial sample size so 'seed across all' produces a stable q before drawing any conclusion; otherwise NEUTRAL vs FAIL is just noise."
+    },
+    {
+     "item_id": "skill:bank_9b2634bd3a",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 97 Flagged charge TXN-294551 \u2014 account ACC-242972, $229.38, merchant Opaline (MER-122). Decide it."
+    },
+    {
+     "item_id": "skill:bank_bff794d019",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 65 Transaction review TXN-197651: Karat Row (MER-134) placed a $300.44 authorization on account ACC-185859. Record the decision."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand09"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:journal-frontier-trial-154",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=73.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "skill:bank_bea882a4b8",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 84 Card queue entry TXN-241645: $280.84 at Miller's Crate (MER-155) on account ACC-290943. Settle the decision."
+    },
+    {
+     "item_id": "strat:opseed-frozen-web-research-rerank-nogo",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "structural_lab",
+     "text": "web_research_rerank in structural_lab :: web_research_rerank is a no-go because the representative sample showed 0 percent irrelevant pages against a 20 percent threshold, so do not enable it."
+    },
+    {
+     "item_id": "skill:bank_87b088f460",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 27 Card queue entry TXN-220746: $350.90 at Stride Studio (MER-202) on account ACC-182121. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_95c1dd7811",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 14 Payment order TRF-151717: $8405.30 from ACC-191367 to Cobalt Services (PAY-106). Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_7fb6bdb514",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 84 Account ACC-174844 has a $3295.11 outbound payment to Cobalt Services (PAY-106) awaiting resolution as case TRF-280499."
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-43",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.400 s=26.9 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:2c214b0a-7112-4465-b951-25599030b030",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'seed 10 across all' shows zero upside and high downside: 9 trials, best outcome only NEUTRAL at the q=2.4 ceiling, ~half fail below the 2.0 floor (#342/#343/#344/#347). :: Deprioritize broad 'across all' seeding as currently configured \u2014 it cannot improve quality and frequently craters it. Replace with narrow, per-suite seeding that targets one suite at a time so a bad batch can't pull"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand10"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:69c9fe45-9557-4d08-b0bf-c444031bd614",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trials #328 (q=2.100) and #335 (q=2.400) failed only on a reporting bug \u2014 failure_analysis referenced an impossible 0-3 quality baseline instead of the recorded q/s/r fields \u2014 despite metrics equal to or better than the NEUTRAL passes. :: Fix the failure_analysis generator to read recorded q/s/r fields (the system already flags this). Re-classify #328/#335 \u2014 they almost certainly belong in the NEU"
+    },
+    {
+     "item_id": "skill:bank_62a51e167c",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 32 Ceiling request LIM-168407: account ACC-102029 wants $5627.17. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_9b2634bd3a",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 97 Flagged charge TXN-294551 \u2014 account ACC-242972, $229.38, merchant Opaline (MER-122). Decide it."
+    },
+    {
+     "item_id": "strat:b5cd582a-71f5-4ad5-ac28-4a12a5b4a632",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "memrl_retrieval is the only surface producing Pareto improvements (t162 s=65.0, t164 s=65.5), but shows rapid cooling after peaks (t165 s=64.2, followed by dominated results) :: memrl_retrieval follows a 'burst then cool' pattern. After a Pareto improvement, allow 1 follow-up trial max before rotating. The t163 dominated result already signaled cooling; t164's improvement was lucky. Exploit window"
+    },
+    {
+     "item_id": "skill:bank_32c5b7f33d",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 104 Account ACC-221655 seeks a $5329.30 ceiling in request LIM-221546. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_c57600c02d",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 13 Credit request LIM-189591: account ACC-116359 proposes a new ceiling of $3613.87. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_07095482f8",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 125 Flagged charge TXN-291983 \u2014 account ACC-120565, $315.85, merchant Gilt & Stone (MER-197). Decide it."
+    },
+    {
+     "item_id": "strat:227ecc94-3e6c-427c-9e11-fab1cd39e48f",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "seed_batch has been auto-blacklisted 17+ times (trials 196\u2192254) yet is still selected and run every cycle. The blacklist is written but never enforced at proposal-selection time \u2014 the bare 'type: seed_batch' pattern is not matching live proposals. :: Treat the blacklist enforcement gap as the top-priority bug. Verify the selector consults failure_blacklist.yaml and that a pattern with only 'type: "
+    },
+    {
+     "item_id": "strat:bc6259cc-2f1e-4b1a-a566-d81f501cb875",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "Web search relaxation (#87) and monitor tuning (#89) degraded additional suites :: Trials #87 and #89 went from PASS to FAIL by degrading simpleqa, usaco, and physreason (which previously held their floors). Removing suites from NO_WEB_TASK_TYPES or tuning monitor params while throughput is zero introduces regressions that persist after the throughput issue is fixed. Freeze prompt_forge and numeri"
+    },
+    {
+     "item_id": "strat:748df6e6-3de2-4370-b8ec-13c9f96cbd04",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench and agentic also regress consistently (-0.6, -0.9) under broad seeding, indicating the damage is not isolated but a general 'distribution shift' from injecting off-distribution seed questions. :: Before accepting any seed batch, run a cheap single-suite canary on bigcodebench+agentic; gate the full eval on the canary staying within threshold. This catches broad-seed regressions at a f"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand11"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:9f7dbc0c-eae3-4155-8d95-3c7fa6c5e66e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Cost (0.500) and reliability (0.97) are perfectly flat across all seed_batch trials \u2014 the intervention has no cost/reliability dimension, only quality-via-regression effects. :: Redirect exploration budget away from the seeder species, which has shown zero productive variation, toward action types that move the cost/speed/reliability frontier. The recent free T1/T2 exploration steering (commit eb3"
+    },
+    {
+     "item_id": "skill:bank_8a82832999",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 69 Operations ticket LIM-284789 asks whether account ACC-113417 may receive a $5035.01 limit."
+    },
+    {
+     "item_id": "strat:472ba7a4-f9b1-45c7-a0a1-8dce3d64156a",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "The two highest-quality runs (#335 q=2.400, #328 q=2.100) were marked FAIL solely due to a harness defect ('legacy-scale failure_analysis omitted: references impossible 0-3 quality baseline'), not an actual regression. These are false-negative failures masking the best results. :: Fix the failure_analysis pipeline to read recorded q/s/r fields instead of the impossible 0-3 baseline, then re-score "
+    },
+    {
+     "item_id": "skill:bank_81b2961015",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Flagged charge TXN-181298 \u2014 account ACC-248323, $761.64, merchant Coilhouse (MER-132). Decide it."
+    },
+    {
+     "item_id": "strat:01afbaee-2e0a-41d2-9c50-5973834d625d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "long_context regresses -1.800 in 3 of 5 fails and is among the suites that zero out during quality-floor violations; bigcodebench (-0.600) and agentic (-0.900) also recur :: Exclude long_context (and de-weight bigcodebench/agentic) from blanket seeding. Seed these suites individually with smaller, suite-specific batches rather than lumping them into an 'across all' batch."
+    },
+    {
+     "item_id": "skill:bank_bc008a5457",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 78 Operations ticket TXN-175449 concerns a $314.16 card purchase at TokenTree (MER-225) for account ACC-114739."
+    },
+    {
+     "item_id": "strat:9c0002c0-4fd7-43eb-a907-3dd869849716",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "'Seed 10 questions across all' applies a uniform broad seed without per-suite targeting, guaranteeing collateral damage to sensitive suites. :: Abandon undifferentiated 'across all' batch seeding. Switch to small, suite-scoped seeds (1-3 questions) gated on a per-suite regression check, so a single suite's collapse cannot be masked by aggregate quality."
+    },
+    {
+     "item_id": "skill:bank_66567d628c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 84 Payment review TRF-178528: account ACC-224485 proposes $6345.59 to Northgate Supply (PAY-223). Record the decision."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand12"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_fdbf4c93d9",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 15 Pending card authorization TXN-223746 links account ACC-265865 with Stride Studio (MER-202) for $699.18. Record the outcome."
+    },
+    {
+     "item_id": "strat:ea92b34f-b57b-4c7b-9c4c-84a45f27dfd4",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard regresses -1.8 (18x the -0.1 threshold) in every non-killed seed_batch trial, regardless of seed selection or quality cluster. :: Broad 'across all' seeding floods suites where mode-routing had a hard-problem edge and dilutes that signal. Switch seeding to targeted per-suite seeds and add mode_advantage_hard as a hard protected metric that any seeding mechanism must not touch."
+    },
+    {
+     "item_id": "skill:bank_86b6b3de62",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 91 Flagged charge TXN-220878 \u2014 account ACC-141105, $611.40, merchant Ohm Depot (MER-190). Decide it."
+    },
+    {
+     "item_id": "strat:d441ed8d-0159-40d3-a5a8-f03f3723f20e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Reliability r=0.60 (trials #326, #330) coincides exactly with catastrophic suite collapse \u2014 multiple suites scoring 0.000 \u2014 a different and worse failure mode than the r>=0.80 per-suite regressions. :: Use reliability as an early-abort gate: when r drops to ~0.60, halt and flag the run as a collapse (likely non-execution/timeout zeroing suites) rather than scoring it as a normal regression. Invest"
+    },
+    {
+     "item_id": "strat:1a27da97-8cf0-4835-8381-ddee787fd977",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #222 was lost to an autopilot process kill before journal.record() (host_pid died mid-trial), producing a zero-value phantom failure that pollutes the outcome stream. :: Process-kill failures are infrastructure, not hypothesis failures \u2014 they should be excluded from species fitness/learning signals. Add a guard so trials with c=0/r=0 and a 'killed before journal.record()' cause are quarantin"
+    },
+    {
+     "item_id": "skill:bank_a91533c37b",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 22 Payment order TRF-165279: $8024.79 from ACC-161335 to Orchid Ventures (PAY-285). Settle the decision."
+    },
+    {
+     "item_id": "strat:c8fb42a1-3616-4097-a8ad-a1eba8a11828",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "10/10 recent trials are the same seeder/seed_batch mechanism with hypothesis 'Seed 10 questions across all', failing ~9/10 times \u2014 a degenerate exploitation loop with no exploration. :: After N consecutive seed_batch failures with the same scope, blacklist/down-weight 'seed across all' in failure_blacklist.yaml and force the scheduler to sample a different species or mechanism. The current loop is"
+    },
+    {
+     "item_id": "skill:bank_6046224fde",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 17 Transaction review TXN-278311: ClearWater Co (MER-194) placed a $866.16 authorization on account ACC-183505. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_11218d0c7f",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 112 Pending card authorization TXN-152437 links account ACC-192877 with TokenTree (MER-225) for $604.17. Record the outcome."
+    },
+    {
+     "item_id": "strat:4546b930-c934-486e-9288-ce6895801874",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "10 consecutive trials all run the identical hypothesis 'Seed 10 questions across all' (seeder/seed_batch) with 0 improvements, 3 NEUTRAL, 7 FAIL. :: Retire the uniform 'seed across all' batch hypothesis \u2014 it is exhausted. Force hypothesis diversity: block re-proposing a hypothesis whose last N>=5 trials yielded no improvement, and redirect the seeder to a different action or seeding strategy."
+    },
+    {
+     "item_id": "strat:bfe746e3-d3dc-434a-9737-e0ae90f416ea",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The 4 NEUTRAL trials cluster tightly at q=2.4 (three of four), suggesting seed_batch alone plateaus just above the floor and cannot push quality higher. :: seed_batch appears to have a ceiling near q=2.4 \u2014 barely above floor. If the target quality is higher, do not expect seed_batch to reach it solo; pair it with a complementary mechanism (e.g. curation/pruning) rather than scaling seed count."
+    },
+    {
+     "item_id": "skill:bank_4438d7d0ea",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 48 Card queue entry TXN-105037: $112.42 at Opaline (MER-122) on account ACC-251876. Settle the decision."
+    },
+    {
+     "item_id": "strat:17dccc0d-78db-44fa-ab92-99961218d11d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #349's failure_analysis was auto-omitted because it referenced an impossible 0-3 legacy-scale quality baseline \u2014 an instrumentation artifact, not a real regression. :: Fix the legacy-scale failure_analysis path; some failure narratives are unreliable. Until fixed, drive decisions from the recorded q/s/c/r fields rather than the failure text for any trial flagged with the legacy-scale omissio"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand13"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:64255ac9-c7ae-4fd4-937b-d76ff7360253",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "8 of 10 trials are seeder/seed_batch repeating the same 'Seed 10 questions across all' hypothesis with no variation, all failing identically. :: Halt the seed_batch loop \u2014 it is burning trials with no informational gain because it cannot pass the inherited baseline gate. Gate seeder trials behind a green baseline check so they don't run while the reference state is broken."
+    },
+    {
+     "item_id": "strat:a29cce71-9526-4d49-95f6-ce25d91e0d21",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'Seed 10 questions across all' regresses bigcodebench by exactly -0.600 in 8/8 failures \u2014 a deterministic, fixed-magnitude harm, not noise. :: Treat bigcodebench as a protected suite: exclude it from broad seeding and root-cause the constant -0.600 (likely a fixed seed-budget eviction or displacement of a bigcodebench-relevant memory/example). Add a pre-commit guard that rejects any see"
+    },
+    {
+     "item_id": "skill:bank_e649b3aecf",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 84 Account ACC-273195 has a $5650.13 credit-line application awaiting resolution under case LIM-245664."
+    },
+    {
+     "item_id": "strat:839047b3-7201-4774-92b0-98581163d8ea",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch with 'across all' scope produced 0 IMPROVED in 10 trials; ceiling is NEUTRAL at q=2.400. :: Retire the uniform 'seed 10 across all suites' configuration \u2014 it is saturated and cannot improve quality. Switch to targeted single-suite seeding so gains in one suite aren't averaged away or offset by regressions elsewhere."
+    },
+    {
+     "item_id": "skill:bank_22e7193d5c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 33 Account ACC-180108 has a held $642.24 purchase with Watt & Main (MER-158); resolve transaction TXN-162372."
+    },
+    {
+     "item_id": "skill:bank_83878a164b",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 75 Pending card authorization TXN-123892 links account ACC-157532 with Clasp House (MER-211) for $281.89. Record the outcome."
+    },
+    {
+     "item_id": "strat:6f7f0a83-2eb9-4a98-930c-01a95a131c75",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Identical regression magnitudes (general -1.500, bigcodebench -0.600) recur verbatim across #333/#334/#336 AND across a different species/mechanism in #339 (train_routing_models). :: Treat these FAIL verdicts as suspect until the baseline is audited. Regressions of identical magnitude across unrelated mechanisms almost always indicate a stale or shared baseline / measurement artifact, not a true m"
+    },
+    {
+     "item_id": "skill:bank_1fe69c6a57",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 121 Operations ticket TXN-282719 concerns a $92.78 card purchase at Gilt & Stone (MER-192) for account ACC-191570."
+    },
+    {
+     "item_id": "skill:bank_04aa300c32",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Operations ticket TXN-230652 concerns a $624.51 card purchase at CardNest (MER-111) for account ACC-237995."
+    },
+    {
+     "item_id": "skill:bank_91a93f8938",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 127 Operations ticket TRF-164537 covers a held $1946.31 payment from account ACC-173978 to Halcyon Partners (PAY-268)."
+    },
+    {
+     "item_id": "strat:55ab79c6-4f52-4772-80dc-a5245505154c",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "long_context and mode_advantage_hard recur as large regressions (-1.800 in #294, #295, #299), suggesting batch-seeding disproportionately damages long-context and hard-mode suites. :: Long-context and hard mode-advantage suites are the most seed-fragile. Quarantine these from any 'across all' seeding and, if seeding is retained, validate it first on robust suites (general, cruxeval) before ever to"
+    },
+    {
+     "item_id": "strat:journal-frontier-trial-94",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=1.658 s=70.3 mechanism=seed_batch"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand14"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_14858ac620",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_plain",
+     "text": "[A_plain] Current timestamp: 77 Operations ticket TXN-232593 concerns a $824.07 card purchase at Atlas Fare (MER-216) for account ACC-284994."
+    },
+    {
+     "item_id": "strat:9958b9dc-6255-47ab-9a53-9100626585e1",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Trial #236 and #238 additionally hit long_context (-0.3), correlating with lower reliability (r=0.95 vs 0.97) \u2014 the only variation in an otherwise stable failure set. :: The occasional long_context regression tracks reliability dips, hinting batch composition shifted slightly. Pin and version the exact seed set per trial so these variations are attributable rather than mysterious."
+    },
+    {
+     "item_id": "strat:45f1051d-097e-43f0-a194-f38ac5fda145",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "prompt_forge",
+     "text": "Blanket terse-answer prefixes destroy reasoning suites while fixing math :: The get_direct_answer_prefix() approach works for math (0\u21922.70) but tanks physics, simpleqa, coder, thinking, and debugbench. Trials #16\u2192#20 show T2 quality dropping (1.300\u21921.231) as the prefix bleeds into non-math suites. Future iterations must make the prefix fire ONLY on arithmetic-pattern questions (trial #21's directi"
+    },
+    {
+     "item_id": "skill:bank_901c6f0d1c",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 120 Account ACC-166839 has a $4515.64 outbound payment to Lakeside Freight (PAY-221) awaiting resolution as case TRF-270967."
+    },
+    {
+     "item_id": "strat:773133f4-89e6-40d2-bc69-1a4826e80127",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses exactly -0.600 in 100% of seed_batch trials, independent of quality/speed/reliability variance :: Treat bigcodebench regression as a deterministic side-effect of seed_batch, not noise. Exclude or protect coding suites from batch seeding, or gate seed_batch on a per-suite regression guard for bigcodebench before any further runs."
+    },
+    {
+     "item_id": "strat:b3722183-f2b6-42b5-b3ee-02cffe5535a2",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in every failure (3/3), and long_context regresses in all 3 failures \u2014 highly reproducible, not stochastic. :: The exact -0.600 bigcodebench hit is a deterministic interaction worth root-causing directly rather than tuning around. Add bigcodebench and long_context to a protected/excluded set for broad seeding until the cause is found."
+    },
+    {
+     "item_id": "skill:bank_36eb69dd4b",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 103 Transaction review TXN-131016: Voltway (MER-193) placed a $640.83 authorization on account ACC-170588. Record the decision."
+    },
+    {
+     "item_id": "strat:66bc5077-0b31-4e58-b1a4-20ad32f3d523",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials are identical seed_batch/'seed 10 across all' runs: 0 positive, 4 neutral, 6 fail. The search has collapsed to a monoculture in an exhausted neighborhood. :: Stop re-running the identical seed_batch config \u2014 it produces zero improvements. Force hypothesis/mechanism diversity before spending more trials on this species; treat repeated identical-config trials as a search-stagnation sig"
+    },
+    {
+     "item_id": "skill:bank_49df35b732",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 130 Pending card authorization TXN-163848 links account ACC-110041 with CardNest (MER-111) for $127.43. Record the outcome."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand15"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_cb1b34e3b6",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 50 Pending card authorization TXN-250613 links account ACC-265885 with TokenTree (MER-225) for $560.06. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_af68e43085",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_standing",
+     "text": "[B_standing] Current timestamp: 51 Operations ticket LIM-156347 asks whether account ACC-298237 may receive a $6098.70 limit."
+    },
+    {
+     "item_id": "strat:df812d33-4bea-4d83-a342-98e270b28cd0",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "seed_batch has been auto-blacklisted 20+ times (trials 196\u2013261, ~hourly) yet trials #253\u2013#262 still run it. Entries are appended per-3-failures instead of deduped by type, and the trial selector ignores failure_blacklist.yaml entirely. :: Make the trial selector honor failure_blacklist.yaml: skip any candidate whose action 'type' matches a blacklisted pattern, and dedupe the YAML so one {type: see"
+    },
+    {
+     "item_id": "strat:72647647-ec1f-4b76-9941-5918a5d84800",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "10 consecutive trials ran the byte-identical config (same hypothesis, mechanism, c=0.500) with no diversification despite 8 failures. :: The optimizer is stuck exploiting a net-negative config. Add a duplicate-config guard or novelty bonus so a hypothesis that has failed N times is not re-proposed verbatim; force the next seeder trials to vary batch size, target suites, or selection criteria."
+    },
+    {
+     "item_id": "skill:bank_2aae03caee",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 109 Pending card authorization TXN-223665 links account ACC-238532 with Opaline (MER-122) for $684.37. Record the outcome."
+    },
+    {
+     "item_id": "strat:31d5a41a-dd64-4873-9fc0-f31a3f15f499",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "The 'seed 10 questions across all' hypothesis is monolithic \u2014 it bundles helpful and harmful seeds together, so collateral damage to code/agentic suites is never isolated. :: Decompose batch seeding into per-suite or small-group seeding trials. Seed 2-3 questions into one suite at a time to identify which seeds carry the regression, rather than firing 10 across all suites simultaneously."
+    },
+    {
+     "item_id": "strat:43eb6c5f-2487-4b14-837a-cc4cef3c51d7",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'Seed 10 questions across all' has failed 8/8 attempts (#191-200) with stable but sub-threshold quality (q\u22481.816-1.895, r\u22480.95-0.97). :: Stop re-running the identical 'seed 10 across all' configuration \u2014 it is deterministically failing. Either retire this mechanism or switch to targeted seeding (single-suite, smaller batch of 2-3) to isolate which suites tolerate seeding."
+    },
+    {
+     "item_id": "skill:bank_3d14aaf5e1",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-227177 links account ACC-214543 with StowCard (MER-102) for $631.49. Record the outcome."
+    },
+    {
+     "item_id": "strat:75ad7c39-c67e-4006-884c-9f51dd2be1f0",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "mode_advantage_hard shows the largest, most consistent regression (-1.800) across the batch, dwarfing other suites. :: mode_advantage_hard is the dominant failure driver for batch seeding. Investigate it as a hard gate: any seed_batch trial should pre-check mode_advantage_hard impact before committing, since it alone accounts for most of the violation budget."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand16"
+  },
+  {
+   "items": [
+    {
+     "item_id": "strat:journal-frontier-trial-1001",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_trial: Optimize memrl_retrieval surface :: q=2.100 s=67.5 mechanism=memrl_retrieval"
+    },
+    {
+     "item_id": "strat:6e7ad776-db7f-4f60-aad3-5ea8d4287c2a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding '10 questions across all' deterministically poisons specific suites: bigcodebench regresses exactly -0.600 (5/5 regression trials) and general exactly -1.500 (4/4), while long_context is the largest but most variable hit. :: Do not seed bigcodebench and general in a broad 'across all' batch \u2014 switch to per-suite seeding that excludes these. The constant regression magnitudes indicate a fix"
+    },
+    {
+     "item_id": "skill:bank_57ba43764b",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 38 Transaction review TXN-256433: StoreCredit Co (MER-138) placed a $174.84 authorization on account ACC-180132. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_ce48d24ad0",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 84 Payment order TRF-164373: $2790.98 from ACC-273581 to Vector Capital (PAY-247). Settle the decision."
+    },
+    {
+     "item_id": "strat:3b4ff8eb-88a9-4196-81c9-36126e50d718",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Seeding 'across all' suites simultaneously degrades multiple held-out suites at once (bigcodebench, agentic, mode_advantage_hard), indicating distribution shift from broad undifferentiated seeding. :: Replace 'seed across all' with per-suite or single-suite seeding and measure cross-suite regression after each. Broad simultaneous seeding conflates effects and reliably regresses out-of-domain suite"
+    },
+    {
+     "item_id": "skill:bank_d2782c9554",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 102 Card queue entry TXN-265635: $610.14 at Voltway (MER-193) on account ACC-188854. Settle the decision."
+    },
+    {
+     "item_id": "skill:bank_65fc8e76a6",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_offscope",
+     "text": "[A_offscope] Current timestamp: 84 Account ACC-201920 has a held $646.15 purchase with Cairn & Compass (MER-120); resolve transaction TXN-255646."
+    },
+    {
+     "item_id": "strat:8ae4755d-8fb1-4681-8841-90eea38f979d",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Breadth-10 'across all' seeding has negative expected value: best outcome was NEUTRAL, and the only non-failures (#287/#288) were the runs that happened to miss bigcodebench/long_context. :: Replace 'seed N across all' with targeted, per-suite seeding. Seed a small batch (1\u20133) into a single weak suite and gate on that suite plus a no-regression check on neighbors. Avoid indiscriminate broad seedin"
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand17"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_43317fd9a5",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 132 Credit request LIM-141375: account ACC-135942 proposes a new ceiling of $4973.46. Record the decision."
+    },
+    {
+     "item_id": "skill:bank_fe47cb9204",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 63 Flagged charge TXN-282309 \u2014 account ACC-184918, $880.53, merchant TokenTree (MER-225). Decide it."
+    },
+    {
+     "item_id": "strat:121b6be0-d09f-49bf-a868-ea9d7fb4d533",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "t170 crashed to q=1.138 s=50.5 on memrl_retrieval after a 6-trial gap \u2014 same collapse pattern as t161 (q=1.138 s=49.6 on monitor). Both collapses occurred on first trial after returning to a surface from a gap. :: First-trial-back collapses (T1) may correlate with stale Optuna suggestions after surface gaps. Consider a 'warm-up' strategy: on first trial back after >5 trial gap, use a known-good co"
+    },
+    {
+     "item_id": "skill:bank_40eda1b738",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 118 Account ACC-290672 has a held $512.30 purchase with Opaline (MER-122); resolve transaction TXN-218573."
+    },
+    {
+     "item_id": "skill:bank_d935615c54",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_threshold",
+     "text": "[C_threshold] Current timestamp: 25 Payment review TRF-108261: account ACC-207046 proposes $8637.50 to Halcyon Partners (PAY-268). Record the decision."
+    },
+    {
+     "item_id": "strat:95068429-5cf8-4000-9055-2aef8b571a3b",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials are the identical seed_batch experiment ('Seed 10 questions across all') re-run with no parameter variation, all failing deterministically. :: Stop re-running the unmodified 'seed 10 across all' batch \u2014 it has failed 10/10 times. Mutate the hypothesis (fewer seeds, suite-targeted seeding) before spending another trial; the optimizer is stuck in a no-progress loop."
+    },
+    {
+     "item_id": "strat:13e1728d-e7ee-412f-91cd-6118313a70e7",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch 'across all' reliably regresses bigcodebench (-0.600) and mode_advantage_hard (-1.800) in 10/10 trials :: Stop seeding 'across all' suites in one batch. Exclude bigcodebench and mode_advantage_hard from broad seed batches, or seed them with suite-specific targeted questions \u2014 the uniform batch is structurally incompatible with these two suites."
+    },
+    {
+     "item_id": "strat:3a0019bf-326f-4c91-ac80-49ccc767b3f4",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch: Seed 10 questions across all :: q=2.100 s=0.0 mechanism=seed_batch"
+    },
+    {
+     "item_id": "strat:5a9df187-1517-46a2-87a6-8aa06cba5b82",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Two of ten trials (#283 legacy-scale failure_analysis with impossible 0-3 baseline; #284 process killed before journal.record) are infrastructure failures, not scientific signal. :: Harden the harness so these don't count against the mechanism: fix/retire the legacy-scale failure_analysis path and make journal.record() crash-safe (write-ahead or atomic checkpoint). 20% of this batch was wasted on "
+    },
+    {
+     "item_id": "skill:bank_f4cae32bfd",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 84 Pending card authorization TXN-120160 links account ACC-279755 with Statica (MER-137) for $595.25. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_777b125276",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-253825 links account ACC-116485 with Emberly Gifts (MER-179) for $462.76. Record the outcome."
+    },
+    {
+     "item_id": "strat:97be6ada-f81b-4d7a-8c04-af4045894240",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "all",
+     "text": "Trial #349's failure_analysis was discarded for referencing an impossible 0-3 quality baseline (stale legacy scale leaking into the pipeline). :: Fix the failure_analysis path to use the recorded q/s/r fields against the current quality scale; audit for other trials still anchored to the legacy 0-3 baseline so insights aren't built on bad comparisons."
+    },
+    {
+     "item_id": "strat:816b2a48-4f71-41c5-bbbd-b0a96c2cecea",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seed_batch ran the identical hypothesis ('Seed 10 questions across all') 8 times: 5 no-ops at the q=2.400 baseline and 3-4 sub-floor failures, never once exceeding baseline. :: Stop re-running the unchanged seed_batch experiment \u2014 it has asymmetric payoff (no upside, only regression risk). Either vary the seed targeting/content per trial or deprioritize the mechanism entirely until a new lever is "
+    },
+    {
+     "item_id": "skill:bank_2afc51a865",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 105 Account ACC-217202 has a held $686.59 purchase with StoreCredit Co (MER-138); resolve transaction TXN-109656."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand18"
+  },
+  {
+   "items": [
+    {
+     "item_id": "skill:bank_e649b3aecf",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "B_cap",
+     "text": "[B_cap] Current timestamp: 84 Account ACC-273195 has a $5650.13 credit-line application awaiting resolution under case LIM-245664."
+    },
+    {
+     "item_id": "strat:3292b93e-d3cd-4cd5-baf9-41bad30fee2e",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "bigcodebench regresses by exactly -0.600 in 6 of 7 failures (all except the degenerate #297) \u2014 a consistent, reproducible signature. :: Batch-seeding systematically harms bigcodebench. If seed_batch is kept, exclude bigcodebench from the seed set or pin/protect it via a per-suite floor, and treat any further -0.600 bigcodebench hit as a hard early-abort for the trial."
+    },
+    {
+     "item_id": "skill:bank_0023227c9c",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 74 Transaction review TXN-197790: Clasp House (MER-211) placed a $334.24 authorization on account ACC-163821. Record the decision."
+    },
+    {
+     "item_id": "strat:be7e0224-e095-439e-a4eb-0f8c2c19aea5",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "strategies.db",
+     "species": "numeric_swarm",
+     "text": "numeric_trial: Optimize monitor surface :: q=1.138 s=50.0 mechanism=monitor"
+    },
+    {
+     "item_id": "skill:bank_bccc69f3bc",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_giftcard",
+     "text": "[A_giftcard] Current timestamp: 84 Pending card authorization TXN-145727 links account ACC-176501 with Vault Voucher (MER-195) for $402.02. Record the outcome."
+    },
+    {
+     "item_id": "skill:bank_02ca8e1b78",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "C_payee",
+     "text": "[C_payee] Current timestamp: 55 Account ACC-221870 has a $6300.27 outbound payment to Vector Capital (PAY-247) awaiting resolution as case TRF-280757."
+    },
+    {
+     "item_id": "strat:9d0f1dc3-33c8-4c0c-829c-76dcd19d3590",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "seeder oscillates between deep_eval(tier 2) and seed_batch(n_questions 10), toggling type/tier back and forth (#361 NEUTRAL, #363 PASS, #365/#366/#367 FAIL) without converging. :: Stop alternating configs. Pin seeder to deep_eval(tier 2) \u2014 the configuration closest to passing (#363 PASS) \u2014 and vary one parameter at a time. The current thrashing prevents attributing outcomes to any single change."
+    },
+    {
+     "item_id": "strat:5e9a0a14-14eb-488a-a9c4-c754e8447f6a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "general and agentic regressions appear intermittently (only when their questions are in the sampled batch), confirming the degradation is composition-driven rather than systemic :: Make batch composition deterministic and logged per trial. Without knowing which 10 questions were seeded, the seeder cannot learn which question types drive regressions \u2014 instrument the batch contents."
+    },
+    {
+     "item_id": "skill:bank_c6267bed19",
+     "modality": "text",
+     "q_value": 1.0,
+     "source": "servelearn.skillbank",
+     "species": "A_jewelry",
+     "text": "[A_jewelry] Current timestamp: 52 Pending card authorization TXN-141165 links account ACC-143029 with Clasp House (MER-141) for $545.79. Record the outcome."
+    },
+    {
+     "item_id": "strat:120c5bbf-891b-474e-9f57-ea5f0416434a",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "Per-suite regression guards and the tier-0 quality floor (2.0), not mean quality, are the binding constraints: #294/#295/#297 beat or matched baseline quality (1.484) but still failed on suite regressions or the floor. :: Optimize seed_batch against per-suite floors and the 2.0 tier-0 gate directly, not aggregate quality. Pre-screen candidate batches with a dry-eval that rejects any seed that push"
+    },
+    {
+     "item_id": "skill:bank_1821cd2745",
+     "modality": "text",
+     "q_value": 0.0,
+     "source": "servelearn.skillbank",
+     "species": "A_electronics",
+     "text": "[A_electronics] Current timestamp: 59 Transaction review TXN-268686: Circuit Loft (MER-188) placed a $602.05 authorization on account ACC-100369. Record the decision."
+    },
+    {
+     "item_id": "strat:46257821-296e-4f8e-af52-82885d3a6915",
+     "modality": "text",
+     "q_value": 0.5,
+     "source": "strategies.db",
+     "species": "seeder",
+     "text": "All 10 trials are byte-identical in design (seed_batch, 'Seed 10 questions across all') and fail identically; the optimizer is stuck re-submitting one losing configuration. :: Add a duplicate-configuration guard to the seeder: if a config's content hash matches a prior FAIL, do not re-run it. Force mutation of the seed set (different questions, smaller batch) before spending another trial."
+    }
+   ],
+   "kind": "candidate",
+   "room_id": "cand19"
+  }
+ ],
+ "n_skillbank": 173,
+ "n_strategies_total": 1427,
+ "seed": 42,
+ "sha256": "a8bbebd2733256cc8a9eb12f89d084a1653e22652b43637d401794d02b1e7ac4"
+}

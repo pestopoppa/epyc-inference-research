@@ -1,0 +1,316 @@
+{
+ "baseline": {
+  "dev": {
+   "conflict": {
+    "f1": 0.23529411764705882,
+    "fn": 6,
+    "fp": 7,
+    "precision": 0.2222222222222222,
+    "recall": 0.25,
+    "tp": 2
+   },
+   "duplicate": {
+    "f1": 0.8,
+    "fn": 0,
+    "fp": 8,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "tp": 16
+   },
+   "joint": {
+    "f1": 0.631578947368421,
+    "fn": 6,
+    "fp": 15,
+    "precision": 0.5454545454545454,
+    "recall": 0.75,
+    "tp": 18
+   },
+   "selection": {
+    "gold_dup_pairs_left_in_selection": 0,
+    "k": 5,
+    "q_retained_ratio": 0.9
+   }
+  },
+  "heldout": {
+   "conflict": {
+    "f1": 0.15384615384615385,
+    "fn": 7,
+    "fp": 4,
+    "precision": 0.2,
+    "recall": 0.125,
+    "tp": 1
+   },
+   "duplicate": {
+    "f1": 0.7804878048780487,
+    "fn": 0,
+    "fp": 9,
+    "precision": 0.64,
+    "recall": 1.0,
+    "tp": 16
+   },
+   "joint": {
+    "f1": 0.6296296296296297,
+    "fn": 7,
+    "fp": 13,
+    "precision": 0.5666666666666667,
+    "recall": 0.7083333333333334,
+    "tp": 17
+   },
+   "selection": {
+    "gold_dup_pairs_left_in_selection": 0,
+    "k": 5,
+    "q_retained_ratio": 0.9272727272727272
+   }
+  }
+ },
+ "decision": {
+  "decided_on_mode": "deep",
+  "per_mode": {
+   "deep": {
+    "reasons": [
+     "duplicate_f1 0.542 < baseline 0.780 + 0.05",
+     "conflict_f1 0.062 < baseline 0.154 + 0.05"
+    ],
+    "verdict": "DROP"
+   },
+   "fast": {
+    "reasons": [
+     "duplicate_f1 0.525 < baseline 0.780 + 0.05",
+     "conflict_f1 0.062 < baseline 0.154 + 0.05"
+    ],
+    "verdict": "DROP"
+   }
+  },
+  "reasons": [
+   "duplicate_f1 0.542 < baseline 0.780 + 0.05",
+   "conflict_f1 0.062 < baseline 0.154 + 0.05"
+  ],
+  "verdict": "DROP"
+ },
+ "dry_run": false,
+ "license_governance": {
+  "cleared_by": "operator 2026-12-30",
+  "license": "CC-BY-NC-4.0",
+  "model": "eltokh7/weave-8b-v0.1",
+  "use": "non-commercial personal research lab only"
+ },
+ "provenance": {
+  "files": {
+   ".gitattributes": "03593d24bc00d574c6e98eb501abd851d8eb67a7",
+   "LICENSE": "5a3ec9f5fc7b2361e4a44bcba8289b94c84788c6",
+   "README.md": "6bdc975232b55fede75e91cde71e6b44088163a3",
+   "backbone/chat_template.jinja": "28028c056af412405debd878cdda0171e35fa5d1",
+   "backbone/config.json": "aa5a2414453fc5bab5656013fb48126a3f5499f8",
+   "backbone/model-00001-of-00004.safetensors": "0bca7a64cc8cf9e86ada30568fbf973dbc0172ed5d20cdfa954dbeb056e323a5",
+   "backbone/model-00002-of-00004.safetensors": "28607d875cd3041d9076eadf35d4c80ff83e4455c195fd3c7e5c887eaf23f58c",
+   "backbone/model-00003-of-00004.safetensors": "31b80c1bbcc8e360ca28293dd87cb25f054d24ff71380124fb8f94266181a1f3",
+   "backbone/model-00004-of-00004.safetensors": "f03a4ba3131e8e2f9b3a612dd909fd006940cf35ef5967020fc43fa4a510e78d",
+   "backbone/model.safetensors": "216051586fc09a75c52155e7568736729adaed51b2af90fac88bb8b24ad09065",
+   "backbone/model.safetensors.index.json": "e58dd475b90a0bc82d9f7bd8ac8e54beaaba2d25",
+   "backbone/tokenizer.json": "31f82e8f8c173bff1b34626d065393d33938f6d27a7448cfb706bbf9d3c0e651",
+   "backbone/tokenizer_config.json": "e3be6945f7499ecf647bfe96d2e9eea0df519ee1",
+   "docs/assets/cost-scaling.png": "62a0f2130d0b4426597f2d1f6f8ec3fc7e016a6da46a677b0cd6967809c78cc6",
+   "docs/assets/eval-table.png": "5a6592c55e1f41507c3da768d52b3e1ac1ee9e16fca4803ded4d974f6f3ce522",
+   "docs/assets/score-vs-cost.png": "6057991505a772cd779940877edf7773a35dd0c81c61ed0c7f4e349071b2f0d6",
+   "docs/assets/weave-cover.png": "f4febaf7c063d041ce579fefc351198c9a3e00055fce0f2933069a984efde9a6",
+   "meta.json": "7b3bbc82d58ce233c9a108fde66fca5542d1d8f2",
+   "signed_calibration.json": "a7a3fa89155f529af50d9398e31a0f88ccd28121",
+   "weave_head.safetensors": "d11545eaa2c84522e2da2714b434e213185fcffdad8936073cb505484f372481"
+  },
+  "hf_commit_sha": "9130527e6712e0f2d9f20e837f8f86e7a146d73c"
+ },
+ "rooms_sha256": "a8bbebd2733256cc8a9eb12f89d084a1653e22652b43637d401794d02b1e7ac4",
+ "task": "MEM-WEAVE-8B-RELATIONAL-REPLAY-1",
+ "thresholds": {
+  "conflict_prob": 0.5,
+  "dup_prob": 0.5
+ },
+ "weave": {
+  "deep": {
+   "coverage": {
+    "coverage_ratio": 1.0,
+    "evaluated_pairs": 5724,
+    "requested_pairs": 5724,
+    "unmatched_output_count": 0
+   },
+   "cycles": {
+    "curl_ratio_mean": 0.08121885099868485,
+    "cycle_rate_max": 0.01818181818181818,
+    "cycle_rate_mean": 0.0005813630813630813
+   },
+   "invariance": {
+    "order_max_abs_diff": 0.02300494909286499,
+    "order_mean_abs_diff": 0.003376705223251236,
+    "order_skew_error_max": 2.9802322387695312e-08,
+    "same_max_abs_diff": 0.03650367259979248,
+    "same_mean_abs_diff": 0.0009188430832416872,
+    "same_symmetry_error_max": 0.0,
+    "stance_mean_abs_diff": 0.0030878048183853213,
+    "swap_flip_rate": 0.0053284416491963665
+   },
+   "latency_ms_per_room": {
+    "p50": 1892.2038045000136,
+    "p95": 3599.1418120000844
+   },
+   "mode": "deep",
+   "peak_vram_gib": 14.438774585723877,
+   "weave": {
+    "dev": {
+     "conflict": {
+      "f1": 0.11764705882352941,
+      "fn": 6,
+      "fp": 24,
+      "precision": 0.07692307692307693,
+      "recall": 0.25,
+      "tp": 2
+     },
+     "duplicate": {
+      "f1": 0.5614035087719299,
+      "fn": 0,
+      "fp": 25,
+      "precision": 0.3902439024390244,
+      "recall": 1.0,
+      "tp": 16
+     },
+     "joint": {
+      "f1": 0.39560439560439564,
+      "fn": 6,
+      "fp": 49,
+      "precision": 0.26865671641791045,
+      "recall": 0.75,
+      "tp": 18
+     },
+     "selection": {
+      "gold_dup_pairs_left_in_selection": 0,
+      "k": 5,
+      "q_retained_ratio": 0.82
+     }
+    },
+    "heldout": {
+     "conflict": {
+      "f1": 0.0625,
+      "fn": 7,
+      "fp": 23,
+      "precision": 0.041666666666666664,
+      "recall": 0.125,
+      "tp": 1
+     },
+     "duplicate": {
+      "f1": 0.5423728813559322,
+      "fn": 0,
+      "fp": 27,
+      "precision": 0.37209302325581395,
+      "recall": 1.0,
+      "tp": 16
+     },
+     "joint": {
+      "f1": 0.3736263736263737,
+      "fn": 7,
+      "fp": 50,
+      "precision": 0.2537313432835821,
+      "recall": 0.7083333333333334,
+      "tp": 17
+     },
+     "selection": {
+      "gold_dup_pairs_left_in_selection": 0,
+      "k": 5,
+      "q_retained_ratio": 0.8545454545454545
+     }
+    }
+   }
+  },
+  "fast": {
+   "coverage": {
+    "coverage_ratio": 1.0,
+    "evaluated_pairs": 5724,
+    "requested_pairs": 5724,
+    "unmatched_output_count": 0
+   },
+   "cycles": {
+    "curl_ratio_mean": 0.07976290280514829,
+    "cycle_rate_max": 0.01818181818181818,
+    "cycle_rate_mean": 0.0005813630813630813
+   },
+   "invariance": {
+    "order_max_abs_diff": 0.021197915077209473,
+    "order_mean_abs_diff": 0.0032905235352576464,
+    "order_skew_error_max": 2.9802322387695312e-08,
+    "same_max_abs_diff": 0.019954204559326172,
+    "same_mean_abs_diff": 0.0008685079348434561,
+    "same_symmetry_error_max": 0.0,
+    "stance_mean_abs_diff": 0.002960654681703476,
+    "swap_flip_rate": 0.006027253668763103
+   },
+   "latency_ms_per_room": {
+    "p50": 1194.1531979999809,
+    "p95": 6948.888439
+   },
+   "mode": "fast",
+   "peak_vram_gib": 14.422206401824951,
+   "weave": {
+    "dev": {
+     "conflict": {
+      "f1": 0.15999999999999998,
+      "fn": 6,
+      "fp": 15,
+      "precision": 0.11764705882352941,
+      "recall": 0.25,
+      "tp": 2
+     },
+     "duplicate": {
+      "f1": 0.5614035087719299,
+      "fn": 0,
+      "fp": 25,
+      "precision": 0.3902439024390244,
+      "recall": 1.0,
+      "tp": 16
+     },
+     "joint": {
+      "f1": 0.4390243902439025,
+      "fn": 6,
+      "fp": 40,
+      "precision": 0.3103448275862069,
+      "recall": 0.75,
+      "tp": 18
+     },
+     "selection": {
+      "gold_dup_pairs_left_in_selection": 0,
+      "k": 5,
+      "q_retained_ratio": 0.82
+     }
+    },
+    "heldout": {
+     "conflict": {
+      "f1": 0.0625,
+      "fn": 7,
+      "fp": 23,
+      "precision": 0.041666666666666664,
+      "recall": 0.125,
+      "tp": 1
+     },
+     "duplicate": {
+      "f1": 0.5245901639344263,
+      "fn": 0,
+      "fp": 29,
+      "precision": 0.35555555555555557,
+      "recall": 1.0,
+      "tp": 16
+     },
+     "joint": {
+      "f1": 0.36559139784946243,
+      "fn": 7,
+      "fp": 52,
+      "precision": 0.2463768115942029,
+      "recall": 0.7083333333333334,
+      "tp": 17
+     },
+     "selection": {
+      "gold_dup_pairs_left_in_selection": 0,
+      "k": 5,
+      "q_retained_ratio": 0.8545454545454545
+     }
+    }
+   }
+  }
+ }
+}

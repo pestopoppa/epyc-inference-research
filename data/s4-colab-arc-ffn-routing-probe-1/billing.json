@@ -1,0 +1,14 @@
+{
+  "pack": "P4_ARC_FFN_PROBE_AND_P5_WEAVE_8B",
+  "started_utc": "2026-12-30T09:49:50Z",
+  "finished_utc": "2026-12-30T10:04:39Z",
+  "elapsed_seconds": 889,
+  "exit_code": 0,
+  "cu_before": 3457.9,
+  "cu_after": 3457.49,
+  "cu_spent": 0.41,
+  "task": "COLAB-ARC-FFN-ROUTING-PROBE-1",
+  "pilot_seconds": 206.63,
+  "cu_spent_allocated": 0.115,
+  "pack_total_cu": 0.41
+}
