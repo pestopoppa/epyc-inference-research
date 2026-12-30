@@ -1,0 +1,11 @@
+{
+  "task": "ARC-LOCAL-MULTIHEAD-COLAB-1",
+  "started_utc": "2026-12-30T00:06:23Z",
+  "finished_utc": "2026-12-30T00:19:48Z",
+  "elapsed_seconds": 805,
+  "exit_code": 0,
+  "cu_before": 3467.82,
+  "cu_after": 3466.46,
+  "cu_spent": 1.36,
+  "cu_budget_cap": 5.0
+}

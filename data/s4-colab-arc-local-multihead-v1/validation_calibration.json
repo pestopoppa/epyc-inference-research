@@ -1,0 +1,38 @@
+{
+  "arc_frozen_mlp": {
+    "abstention_max_p_threshold": 0.88,
+    "abstention_temperature": 1.020161406745932,
+    "bounds": [
+      0.25,
+      4.0
+    ],
+    "fit_split": "val",
+    "rows": 437,
+    "temperatures": {
+      "fast_worker_gate": 1.5817694615850815,
+      "post_frontdoor": 3.159317333553725,
+      "post_specialist": 3.8312718266336434,
+      "route_tier": 2.269407882493267,
+      "thinking_tier": 1.8206410313126562
+    },
+    "ure1_abstention": 0.88
+  },
+  "arc_lora_r16": {
+    "abstention_max_p_threshold": 0.87,
+    "abstention_temperature": 1.601180830218046,
+    "bounds": [
+      0.25,
+      4.0
+    ],
+    "fit_split": "val",
+    "rows": 437,
+    "temperatures": {
+      "fast_worker_gate": 1.7519142136300228,
+      "post_frontdoor": 2.8901328989928086,
+      "post_specialist": 3.987177160061311,
+      "route_tier": 2.379940171231447,
+      "thinking_tier": 2.2989207833480974
+    },
+    "ure1_abstention": 0.87
+  }
+}

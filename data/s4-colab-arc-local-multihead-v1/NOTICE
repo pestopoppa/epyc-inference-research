@@ -1,0 +1,43 @@
+ARC-1.0
+Copyright 2026 Atlas Futures, Inc.
+
+Licensed under the Apache License, Version 2.0. A copy is in the LICENSE file.
+
+Base model
+----------
+This release is derived from Qwen3.5-0.8B (Qwen/Qwen3.5-0.8B, revision
+2fc06364715b967f1860aea9cf38778875588b17), Copyright the Qwen Team, Alibaba
+Cloud, licensed under the Apache License, Version 2.0.
+
+- model.safetensors, "model.*" tensors: the first 12 of the base's 24 text
+  layers (layers 0-11) and the full vision tower. These tensor values are
+  unchanged. The generation head is removed.
+- question_head/<name>/upper.safetensors: the base's text layers 12-23,
+  fine-tuned by Atlas Futures, Inc. for the question head.
+- The tokenizer and processor files are copied unchanged from the same
+  revision.
+
+Heads added by Atlas Futures, Inc.
+----------------------------------
+- Routing, stage one ("stage_one.*" in model.safetensors): chooses the model.
+- Routing, stage two ("stage_two.*" in model.safetensors): chooses the
+  setting of the chosen model.
+- Question head (question_head/<name>/: the fine-tuned layers 12-23 above and
+  pointer.safetensors, a pointer head over the answer options): answers
+  questions about a conversation.
+- PII detection ("signals.pii.payload.*" in model.safetensors): which kinds of
+  personal data a conversation holds.
+- Request classification ("signals.topic.operation.*" and
+  "signals.topic.domain.*" in model.safetensors): what a request asks for and
+  its subject area.
+
+config.json holds each head's configuration (thresholds, calibration and
+per-class status). provenance.json lists the heads this release carries.
+
+Third-party data
+----------------
+The PII detection head was trained in part on the Nemotron-PII dataset by
+NVIDIA Corporation (Hugging Face dataset nvidia/Nemotron-PII), licensed
+under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). The dataset is not
+redistributed here.
