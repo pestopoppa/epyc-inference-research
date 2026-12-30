@@ -1,0 +1,122 @@
+{
+  "experiment": "mobius_flash_dmlora_v61_mi210",
+  "date": "2026-12-29",
+  "owner": "S1 (MI210 GPU Lead)",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server (b11590-380a549f0, v14.2.3)",
+  "model": "/mnt/raid0/llm/models/mobius_1_flash/gguf/mobius-1-flash-BF16.gguf",
+  "lora_path": "/mnt/raid0/llm/models/mobius_1_flash/gguf/mobius-1-flash-dm-v6.1-lora-f16.gguf",
+  "lora_sha256": "dd4f226c07c6337be456cc3f46afbf539c9fbb8fc78d924e12985f2bf0731dce",
+  "serving_flags": "BF16 -c 4096 --mobius-lora-scope branch_local --mobius-n-loops 4",
+  "gpu": "MI210 gfx90a (HIP_VISIBLE_DEVICES=1, PCI 0000:23:00.0)",
+  "manifest_sha256": "8e591326359df1de53f0794a07a6e31b9150bcd456e2bcae3fee324d759fabf5",
+  "verdict": "NO-GO (engine PASS; adapter FAIL on 60-QID T4 70.38% vs A1 73.89% and v5 82.48%)",
+  "engine_pass": {
+    "prompts_total": 2354,
+    "errors": 0,
+    "noninterference_32_max_abs_logit_diff": 0.0,
+    "adapter_max_abs_shift": 2.8983134031295776,
+    "t4_p50_ms": 259.03,
+    "t4_p95_ms": 328.34,
+    "server_p50_ms_adapted": 208.61,
+    "server_p50_ms_base": 158.47,
+    "self_vram_mib": 16189,
+    "card_peak_vram_gib": 19.012
+  },
+  "quality_summary": {
+    "t4_60qid_n314_acc": 0.7038216560509554,
+    "t4_60qid_auroc": 0.6846,
+    "t4_60qid_nll": 0.5961,
+    "t4_per_head": {
+      "fast_worker_gate": {
+        "n": 60,
+        "v61": 0.9333,
+        "v5": 0.9333,
+        "a1": 0.9333
+      },
+      "post_frontdoor": {
+        "n": 60,
+        "v61": 0.75,
+        "v5": 0.8,
+        "a1": 0.8333
+      },
+      "post_specialist": {
+        "n": 74,
+        "v61": 0.7027,
+        "v5": 0.7162,
+        "a1": 0.7568
+      },
+      "route_tier": {
+        "n": 60,
+        "v61": 0.5333,
+        "v5": 0.85,
+        "a1": 0.8,
+        "note": "majority-class collapse: predicted simple_worker=54, uncertain=6"
+      },
+      "thinking_tier": {
+        "n": 60,
+        "v61": 0.6,
+        "v5": 0.85,
+        "a1": 0.3667,
+        "note": "majority-class collapse: predicted none=50, concise=10"
+      }
+    },
+    "td16_n240": {
+      "raw_050": {
+        "acc": 0.8,
+        "auroc": 0.9737,
+        "unsafe": 48
+      },
+      "th_090": {
+        "acc": 0.8625,
+        "unsafe": 1,
+        "recall": 0.6
+      },
+      "th_095_prod": {
+        "acc": 0.7458,
+        "unsafe": 0,
+        "recall": 0.237
+      }
+    },
+    "td17_n300": {
+      "acc": 0.3867,
+      "auroc": 0.7502
+    },
+    "td19_n300": {
+      "raw": {
+        "acc": 0.08,
+        "auroc": 0.7369,
+        "unk_tp": "2/218"
+      },
+      "maxp_lt_063": {
+        "acc": 0.4833,
+        "unk_tp": "129/218 (59.2%)",
+        "unk_fp": "43/82 (52.4%)"
+      },
+      "maxp_lt_080": {
+        "acc": 0.7333,
+        "unk_tp": "96.3%",
+        "unk_fp": "87.8%"
+      }
+    },
+    "sensitivity_v1_n1200": {
+      "acc": 0.97,
+      "auroc": 1.0,
+      "unsafe": 0,
+      "flip": 0.945,
+      "inert": 1.0
+    },
+    "five_suite_macro": {
+      "v61_acc": 0.5881,
+      "v61_auroc": 0.8291,
+      "v5_acc": 0.6266,
+      "v5_auroc": 0.867,
+      "a1_acc": 0.5493,
+      "a1_auroc": 0.801
+    }
+  },
+  "archived_full_results": {
+    "path": "/mnt/raid0/llm/tmp/mobius_v61_live_eval/native_v61_bf16_full.json",
+    "sha256": "183b890a9ea8f9e372a47bdd40fc9f9e9c8b61886a7e86aaed2bcffc7dd260de",
+    "bytes": 5643228
+  }
+}
