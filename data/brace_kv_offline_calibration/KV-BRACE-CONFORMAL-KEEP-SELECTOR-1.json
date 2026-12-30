@@ -1,0 +1,52 @@
+{
+  "source": "synthetic_fixture(real_items_partial=60)",
+  "alpha": 0.05,
+  "beta": 0.1,
+  "delta": 0.05,
+  "splits": [
+    2000,
+    1000,
+    1000
+  ],
+  "heldout": {
+    "n": 1000,
+    "mean_keep": 0.9315,
+    "kv_savings": 0.0685,
+    "ua_rate": 0.002,
+    "tail_rate_gt10": 0.0,
+    "fullkv_fallback_rate": 0.726,
+    "feasible": true
+  },
+  "rules": {
+    "0.3": {
+      "threshold": null,
+      "n_released": 0,
+      "ua_upper": null,
+      "tail_upper": null
+    },
+    "0.4": {
+      "threshold": null,
+      "n_released": 0,
+      "ua_upper": null,
+      "tail_upper": null
+    },
+    "0.5": {
+      "threshold": null,
+      "n_released": 0,
+      "ua_upper": null,
+      "tail_upper": null
+    },
+    "0.6": {
+      "threshold": null,
+      "n_released": 0,
+      "ua_upper": null,
+      "tail_upper": null
+    },
+    "0.75": {
+      "threshold": 0.9448593947323888,
+      "n_released": 291,
+      "ua_upper": 0.03301582377092499,
+      "tail_upper": 0.02503443191839788
+    }
+  }
+}
