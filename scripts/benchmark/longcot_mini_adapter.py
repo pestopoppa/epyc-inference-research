@@ -378,6 +378,13 @@ class LongCoTMiniAdapter(BaseAdapter):
         difficulty = str(row.get("difficulty", "easy"))
         template = str(row.get("template", ""))
         prompt = str(row.get("prompt", ""))
+        if prompt.startswith("HM-TRACE:"):
+            prompt = prompt.replace(
+                'solution = {"q1": <str> "q2":',
+                'solution = {"checkpoint_indices": <list of indices from J>, '
+                '"q1": <str>, "q2":',
+                1,
+            )
         if "solution =" not in prompt.lower():
             prompt = prompt.rstrip() + SOLUTION_FORMAT_INSTRUCTION
         canary = str(row.get("canary", ""))

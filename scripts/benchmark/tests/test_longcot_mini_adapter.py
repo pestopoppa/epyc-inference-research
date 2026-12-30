@@ -15,7 +15,6 @@ is absent.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -274,6 +273,25 @@ def test_suites_load_suite_bridge():
     assert len(suite.questions) == 402
     q0 = suite.questions[0]
     assert q0.prompt and q0.expected  # prompt + gold flow through the bridge
+
+
+def test_hm_prompt_example_includes_all_gold_fields():
+    example = (
+        'Return you answer in the format: solution = {"q1": <str> "q2": <str>, '
+        '"q3": <str>, "q4": <int>, "q5": <binding list>}'
+    )
+    row = {"prompt": f"HM-TRACE: Hindley-Milner type inference puzzle.\n\nJ = [1, 40]\n\n{example}"}
+    adapter = LongCoTMiniAdapter()
+    adapter._dataset = [row]
+
+    question = adapter.extract_all()[0]
+
+    assert question["prompt"] == (
+        "HM-TRACE: Hindley-Milner type inference puzzle.\n\nJ = [1, 40]\n\n"
+        'Return you answer in the format: solution = {"checkpoint_indices": '
+        '<list of indices from J>, "q1": <str>, "q2": <str>, "q3": <str>, '
+        '"q4": <int>, "q5": <binding list>}'
+    )
 
 
 # ── stdlib runner ─────────────────────────────────────────────────────────────

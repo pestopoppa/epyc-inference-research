@@ -240,20 +240,42 @@ class LEvalAdapter(BaseAdapter):
         if self._dataset is not None:
             return
 
-        import json
         all_rows = []
         base = EVAL_DIR / "leval"
+        document_index = 0
 
         # L-Eval files may be named like "coursera.jsonl" or in subdirectories
         for cfg in self._CONFIGS:
-            candidates = list(base.rglob(f"*{cfg}*.jsonl"))
-            for jsonl_file in candidates:
+            for jsonl_file in sorted(base.rglob(f"*{cfg}*.jsonl")):
                 try:
-                    for line in jsonl_file.read_text().strip().split("\n"):
-                        if line.strip():
-                            row = json.loads(line)
-                            row["_config"] = cfg
-                            all_rows.append(row)
+                    for line in jsonl_file.read_text().splitlines():
+                        if not line.strip():
+                            continue
+                        row = json.loads(line)
+                        document_id = f"leval_{cfg}_{document_index}"
+                        document_index += 1
+                        instructions = row.get("instructions", "")
+                        outputs = row.get("outputs", row.get("output", ""))
+                        if not isinstance(instructions, list):
+                            instructions = [instructions]
+                            if isinstance(outputs, list) and len(outputs) != 1:
+                                outputs = [outputs or ""]
+                        if not isinstance(outputs, list):
+                            outputs = [outputs]
+                        if not instructions or len(instructions) != len(outputs):
+                            self.drop_row("unaligned_questions_and_answers", source=cfg)
+                            continue
+                        for question_index, (instruction, expected) in enumerate(zip(instructions, outputs)):
+                            question_id = document_id
+                            if len(instructions) > 1:
+                                question_id = f"{document_id}_{question_index}"
+                            all_rows.append({
+                                "id": question_id,
+                                "_config": cfg,
+                                "input": row.get("input", ""),
+                                "instruction": str(instruction),
+                                "expected": expected,
+                            })
                 except Exception as e:
                     print(f"  [leval] {jsonl_file.name} parse failed: {e}")
 
@@ -263,14 +285,7 @@ class LEvalAdapter(BaseAdapter):
 
     def _get_tier_for_index(self, idx: int) -> int:
         row = self._dataset[idx]
-        input_text = row.get("input", "")
-        instructions = row.get("instructions", "")
-        # instructions may be a list of questions
-        if isinstance(instructions, list):
-            instr_text = "\n".join(instructions)
-        else:
-            instr_text = str(instructions)
-        total_chars = len(instr_text) + len(input_text)
+        total_chars = len(row["instruction"]) + len(row["input"])
         if total_chars < 10_000:
             return 1
         elif total_chars < 30_000:
@@ -278,27 +293,18 @@ class LEvalAdapter(BaseAdapter):
         return 3
 
     def _row_to_prompt(self, idx: int, row: dict) -> dict:
-        cfg = row.get("_config", "unknown")
-        instructions = row.get("instructions", "")
-        input_text = row.get("input", "")
-        # L-Eval uses "outputs" (plural) — may be a list of acceptable answers
-        outputs = row.get("outputs", row.get("output", ""))
-
-        if isinstance(instructions, list):
-            instr_text = "\n".join(instructions)
-        else:
-            instr_text = str(instructions)
-
-        if isinstance(outputs, list):
-            expected = outputs[0] if outputs else ""
-        else:
-            expected = str(outputs)
+        cfg = row["_config"]
+        instr_text = row["instruction"]
+        input_text = row["input"]
+        expected = row["expected"]
+        # The scoring interface takes text. Keep every selection in list-valued gold.
+        expected = json.dumps(expected, ensure_ascii=False) if isinstance(expected, list) else str(expected)
 
         prompt = f"{input_text}\n\n{instr_text}" if input_text else instr_text
         scoring = "exact_match" if cfg in self._CLOSED_ENDED else "llm_judge"
 
         return {
-            "id": f"leval_{cfg}_{idx}",
+            "id": row["id"],
             "suite": "leval",
             "prompt": prompt.strip(),
             "expected": expected,
