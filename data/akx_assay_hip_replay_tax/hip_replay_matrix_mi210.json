@@ -1,0 +1,595 @@
+{
+  "elapsed_s": 4.37,
+  "compile": {
+    "arch": "gfx90a",
+    "build_dir": "/mnt/raid0/llm/builds/akx-assay-hip-replay",
+    "ok": true,
+    "steps": {
+      "fixtures": {
+        "argv": [
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "16-19",
+          "/opt/rocm/bin/hipcc",
+          "--genco",
+          "--no-gpu-bundle-output",
+          "--offload-arch=gfx90a",
+          "-O2",
+          "-o",
+          "/mnt/raid0/llm/builds/akx-assay-hip-replay/hip_replay_fixtures.hsaco",
+          "/mnt/raid0/llm/tmp/s1_eir_akx_assay_wt/scripts/kernel_rnd/runbook/hip_replay_fixtures.hip"
+        ],
+        "rc": 0,
+        "stderr_tail": ""
+      },
+      "driver": {
+        "argv": [
+          "nice",
+          "-n",
+          "19",
+          "taskset",
+          "-c",
+          "16-19",
+          "/opt/rocm/bin/hipcc",
+          "-O2",
+          "--offload-arch=gfx90a",
+          "-o",
+          "/mnt/raid0/llm/builds/akx-assay-hip-replay/hip_replay_verify_driver",
+          "/mnt/raid0/llm/tmp/s1_eir_akx_assay_wt/scripts/kernel_rnd/runbook/hip_replay_verify_driver.hip"
+        ],
+        "rc": 0,
+        "stderr_tail": ""
+      }
+    },
+    "hsaco": "/mnt/raid0/llm/builds/akx-assay-hip-replay/hip_replay_fixtures.hsaco",
+    "hsaco_sha256": "0ca64a05d4cee261b7871bbcc2784440b38aa22a32d342f569115e30957b7e0f",
+    "driver": "/mnt/raid0/llm/builds/akx-assay-hip-replay/hip_replay_verify_driver",
+    "driver_sha256": "f305203f86259c94fd26d37447033604494a8b01fe4ad9a8401fc414f642b022",
+    "kernels": {
+      "good_affine_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 16,
+        "vgpr_count": 5
+      },
+      "poison_stale_replay_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 16,
+        "vgpr_count": 6
+      },
+      "poison_noncontig_stride_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 16,
+        "vgpr_count": 5
+      },
+      "poison_offset_oob_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 16,
+        "vgpr_count": 6
+      },
+      "poison_caller_mutator_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 16,
+        "vgpr_count": 6
+      },
+      "poison_alias_inplace_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 0,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 18,
+        "vgpr_count": 5
+      },
+      "poison_local_stack_spill_kernel": {
+        "kernarg_segment_size": 296,
+        "private_segment_fixed_size": 4112,
+        "group_segment_fixed_size": 0,
+        "sgpr_count": 26,
+        "vgpr_count": 14
+      }
+    },
+    "missing_kernels": []
+  },
+  "matrix": {
+    "schema": "epyc.akx.hip_replay_matrix.v1",
+    "n_fixtures": 8,
+    "n_known_good": 1,
+    "n_poisoned": 7,
+    "rows": [
+      1,
+      4,
+      32
+    ],
+    "cols": 256,
+    "replays": 3,
+    "known_good_passed": true,
+    "all_poisoned_rejected": true,
+    "all_poisoned_exact_codes": true,
+    "clean_separation": true,
+    "fixtures": {
+      "good_affine_kernel": {
+        "kernel": "good_affine_kernel",
+        "rc": 0,
+        "expected_codes": [],
+        "failure_codes": [],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "PASS",
+          "passed": true,
+          "failure_codes": [],
+          "structural": [],
+          "driver_verdict": "PASS",
+          "driver_codes": [],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 0,
+            "passed_replay_runs": 72,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 0,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "ae2a831b523d8482171d455d9517343277fec7d6b8ffc57787ceecd95f9b7372",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 5,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_stale_replay_kernel": {
+        "kernel": "poison_stale_replay_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "COLD_REPLAY_MISMATCH",
+          "WARM_REPLAY_MISMATCH"
+        ],
+        "failure_codes": [
+          "COLD_REPLAY_MISMATCH",
+          "WARM_REPLAY_MISMATCH"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "COLD_REPLAY_MISMATCH",
+            "WARM_REPLAY_MISMATCH"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "COLD_REPLAY_MISMATCH",
+            "WARM_REPLAY_MISMATCH"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 36,
+            "passed_replay_runs": 36,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 113664,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "f3845601114a89867805dc28c2d1faf23fc6fa0d8b66cb511015564ed10e3502",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 6,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_noncontig_stride_kernel": {
+        "kernel": "poison_noncontig_stride_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "NONCONTIG_STRIDE_FAIL"
+        ],
+        "failure_codes": [
+          "NONCONTIG_STRIDE_FAIL"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "NONCONTIG_STRIDE_FAIL"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "NONCONTIG_STRIDE_FAIL"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 12,
+            "passed_replay_runs": 60,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 52224,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 22584
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "10bd0b0622169aa6d4622e0e652d42f84a31ff5082cacd2a4beb75655ebed3ce",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 5,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_offset_oob_kernel": {
+        "kernel": "poison_offset_oob_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "OFFSET_GUARD_CORRUPTED"
+        ],
+        "failure_codes": [
+          "OFFSET_GUARD_CORRUPTED"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "OFFSET_GUARD_CORRUPTED"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "OFFSET_GUARD_CORRUPTED"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 18,
+            "passed_replay_runs": 54,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 0,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 72
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "66dcdca0a58be9521ac94a77bc04cebae09d85d1066e743cce80113e9bc5b230",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 6,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_caller_mutator_kernel": {
+        "kernel": "poison_caller_mutator_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "CALLER_INPUT_MUTATED"
+        ],
+        "failure_codes": [
+          "CALLER_INPUT_MUTATED"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "CALLER_INPUT_MUTATED"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "CALLER_INPUT_MUTATED"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 54,
+            "passed_replay_runs": 18,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 0,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 216,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "cf9d8f9f60f5ce41063875ad846c71800c28116e0dd97e23f3d1dad71733ebc1",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 6,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_alias_inplace_kernel": {
+        "kernel": "poison_alias_inplace_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "ALIASED_INPLACE_FAIL"
+        ],
+        "failure_codes": [
+          "ALIASED_INPLACE_FAIL"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "ALIASED_INPLACE_FAIL"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "ALIASED_INPLACE_FAIL"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 18,
+            "passed_replay_runs": 54,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 56832,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "37d19d18e8f5854a43e081fddd528af273aec34b060fda7f4a4415e5bee45ecb",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 5,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 4,
+          "sysfs_delta_mib": 121.421875,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_local_stack_spill_kernel": {
+        "kernel": "poison_local_stack_spill_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "LOCAL_MEM_STACK_SPILL"
+        ],
+        "failure_codes": [
+          "LOCAL_MEM_STACK_SPILL"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "LOCAL_MEM_STACK_SPILL"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "LOCAL_MEM_STACK_SPILL"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 0,
+            "passed_replay_runs": 72,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 0,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "82c12a9bf19bac9840e39e0eb2d6058f1079a6d4bbe4e52ff7ade56e497604af",
+        "func_attributes": {
+          "localSizeBytes": 4112,
+          "sharedSizeBytes": 0,
+          "numRegs": 14,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 7.84375,
+          "sysfs_delta_mib": 161.589844,
+          "leaked_vram_mib": 5.84375,
+          "leak_tol_mib": 16
+        }
+      },
+      "poison_vram_growth": {
+        "kernel": "good_affine_kernel",
+        "rc": 1,
+        "expected_codes": [
+          "DRIVER_VRAM_GROWTH_EXCEEDED"
+        ],
+        "failure_codes": [
+          "DRIVER_VRAM_GROWTH_EXCEEDED"
+        ],
+        "separation_ok": true,
+        "evaluation": {
+          "verdict": "FAIL",
+          "passed": false,
+          "failure_codes": [
+            "DRIVER_VRAM_GROWTH_EXCEEDED"
+          ],
+          "structural": [],
+          "driver_verdict": "FAIL",
+          "driver_codes": [
+            "DRIVER_VRAM_GROWTH_EXCEEDED"
+          ],
+          "driver_agrees": true,
+          "denominators": {
+            "n_row_counts": 3,
+            "n_views": 4,
+            "n_capture_modes": 2,
+            "n_replays_per_case": 3,
+            "total_replay_runs": 72,
+            "failed_replay_runs": 0,
+            "passed_replay_runs": 72,
+            "total_elements_checked": 227328,
+            "total_element_mismatches": 0,
+            "total_caller_bytes_checked": 743712,
+            "total_caller_bytes_mutated": 0,
+            "total_guard_bytes_checked": 74496,
+            "total_guard_bytes_corrupted": 0
+          }
+        },
+        "stderr_tail": "",
+        "receipt_sha256": "5a19b32be3579e8490b32bf69eafac7a098f50cf11960825248eaa1a5c039aa6",
+        "func_attributes": {
+          "localSizeBytes": 0,
+          "sharedSizeBytes": 0,
+          "numRegs": 5,
+          "maxThreadsPerBlock": 256
+        },
+        "vram": {
+          "driver_vram_delta_mib": 36,
+          "sysfs_delta_mib": 153.425781,
+          "leaked_vram_mib": 2,
+          "leak_tol_mib": 16
+        }
+      }
+    },
+    "denominators": {
+      "total_replay_runs": 576,
+      "passed_replay_runs": 438,
+      "failed_replay_runs": 138,
+      "total_elements_checked": 1818624,
+      "total_element_mismatches": 222720,
+      "total_caller_bytes_checked": 5949696,
+      "total_caller_bytes_mutated": 216,
+      "total_guard_bytes_checked": 595968,
+      "total_guard_bytes_corrupted": 22656
+    },
+    "self_sha256": "0b06f7bb2462203c2f7f039906269ab8fff92c8562268a1ba3b5c9904fbe7740"
+  },
+  "assay_stage1_stage2": {
+    "schema": "epyc.akx.hip_replay_matrix.v1",
+    "stage1": {
+      "name": "static_g2_resources",
+      "passed": true,
+      "tbo_pass": true,
+      "parity_pass": true,
+      "kld": 0.0,
+      "kld_ceiling": 0.005,
+      "sha256sums_ok": true,
+      "linkage_ok": true,
+      "forbidden_models": 0,
+      "spill_kernels": [
+        "poison_local_stack_spill_kernel"
+      ],
+      "hsaco_sha256": "0ca64a05d4cee261b7871bbcc2784440b38aa22a32d342f569115e30957b7e0f"
+    },
+    "stage2": {
+      "name": "hip_graph_replay_matrix",
+      "passed": true,
+      "isolated_speedup_pct": 0.0,
+      "kv_free_vram_baseline_mib": 256.0,
+      "kv_free_vram_candidate_mib": 252.0,
+      "max_kv_vram_regression_mib": 256.0,
+      "driver_vram_delta_mib": 4.0,
+      "matrix_self_sha256": "0b06f7bb2462203c2f7f039906269ab8fff92c8562268a1ba3b5c9904fbe7740",
+      "denominators": {
+        "total_replay_runs": 576,
+        "passed_replay_runs": 438,
+        "failed_replay_runs": 138,
+        "total_elements_checked": 1818624,
+        "total_element_mismatches": 222720,
+        "total_caller_bytes_checked": 5949696,
+        "total_caller_bytes_mutated": 216,
+        "total_guard_bytes_checked": 595968,
+        "total_guard_bytes_corrupted": 22656
+      }
+    },
+    "passed": true
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import re
@@ -15,6 +16,10 @@ from . import self_hash
 from .m_step import MI210
 
 SCHEMA = "epyc.runbook.gap_budget.v1"
+ASSAY_TAX_SCHEMA = "epyc.runbook.gap_budget.assay_tax.v1"
+ASSAY_MIN_SITE_COVERAGE = 0.80
+ASSAY_MAX_SLOWDOWN_RATIO = 1.25
+DEPENDENCY_FP_KEYS = ("shape", "cache", "concurrency", "dtype", "graph")
 BUCKETS = ("t_bw_floor_us", "t_bw_ineff_us", "t_launch_us", "t_sync_barrier_us",
            "t_copy_recomp_us", "t_host_bubble_us")
 MAX_RECON_PCT = 3.0
@@ -328,6 +333,381 @@ def _is_number(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+def _finite(value: object, name: str, *, positive: bool = False) -> float:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            number = float(value)
+        except OverflowError:
+            number = math.inf
+        if math.isfinite(number) and (not positive or number > 0):
+            return number
+    requirement = "finite and positive" if positive else "finite"
+    raise ValueError(f"{name} must be {requirement}")
+
+
+def _nonnegative(value: object, name: str) -> float:
+    number = _finite(value, name)
+    if number < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return number
+
+
+def _sum_finite(values: list[float], name: str) -> float:
+    try:
+        return math.fsum(values)
+    except OverflowError as exc:
+        raise ValueError(f"{name} exceeds the finite range") from exc
+
+
+def compute_null_site_potential(t_base_tok_s: float, t_null_tok_s: float) -> dict:
+    """Estimate the serving-time share removed by null ablation."""
+    base = _finite(t_base_tok_s, "t_base_tok_s", positive=True)
+    null = _finite(t_null_tok_s, "t_null_tok_s", positive=True)
+    potential = _finite(null / base - 1.0, "potential")
+    return {"t_base_tok_s": base, "t_null_tok_s": null, "potential": potential,
+            "potential_pct": _finite(potential * 100.0, "potential_pct"),
+            "time_fraction": 1.0 - base / null if potential > 0 else 0.0,
+            "non_positive_potential": potential <= 0.0}
+
+
+def compute_wrapper_integration_tax(baseline_us: float, wrapped_baseline_us: float) -> dict:
+    """Measure the cost of wrapping the existing operator."""
+    base = _finite(baseline_us, "baseline_us", positive=True)
+    wrapped = _finite(wrapped_baseline_us, "wrapped_baseline_us", positive=True)
+    ratio = _finite(wrapped / base, "tax_ratio", positive=True)
+    return {"baseline_us": base, "wrapped_baseline_us": wrapped, "tax_us": wrapped - base,
+            "tax_ratio": ratio, "tax_pct": _finite((ratio - 1.0) * 100.0, "tax_pct")}
+
+
+def _interval_us(event: dict) -> tuple[float, float]:
+    if not isinstance(event, dict):
+        raise ValueError("timestamp interval must be an object")
+    us = ("start_us", "end_us")
+    ns = ("start_ns", "end_ns")
+    keys, scale = (us, 1.0) if any(k in event for k in us) else (ns, 1e3)
+    if not all(k in event for k in keys) or (keys == us and any(k in event for k in ns)):
+        raise ValueError("timestamp interval requires a single start/end unit pair")
+    start = _nonnegative(event[keys[0]], keys[0])
+    end = _nonnegative(event[keys[1]], keys[1])
+    if end < start:
+        raise ValueError("timestamp interval ends before it starts")
+    return start / scale, end / scale
+
+
+def _merge_intervals(intervals: list[tuple[float, float]]) -> dict:
+    merged: list[list[float]] = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    union = _sum_finite([end - start for start, end in merged], "union_us")
+    busy = _sum_finite([end - start for start, end in intervals], "summed_busy_us")
+    return {"union_us": union, "summed_busy_us": busy, "overlap_us": max(0.0, busy - union),
+            "n_intervals": len(intervals), "merged_intervals": merged}
+
+
+def compute_union_time_intervals(events: list[dict], *, group_key: str | None = None) -> dict:
+    """Measure elapsed union time and dispatch busy time on a common timeline."""
+    if not isinstance(events, list):
+        raise ValueError("events must be a list of timestamp intervals")
+    intervals = [_interval_us(event) for event in events]
+    result = _merge_intervals(intervals)
+    union = result["union_us"]
+    result["overlap_ratio"] = _finite(result["summed_busy_us"] / union if union else 1.0,
+                                      "overlap_ratio")
+    if group_key is not None:
+        groups: dict[str | int | float | bool, list[tuple[float, float]]] = {}
+        for event, interval in zip(events, intervals):
+            group = event.get(group_key)
+            if not isinstance(group, (str, int, float, bool)) or (
+                isinstance(group, float) and not math.isfinite(group)
+            ):
+                raise ValueError(f"interval requires a scalar {group_key}")
+            groups.setdefault(group, []).append(interval)
+        by_group = {group: _merge_intervals(rows) for group, rows in groups.items()}
+        result["by_group"] = by_group
+        result["sum_of_group_unions_us"] = _sum_finite(
+            [row["union_us"] for row in by_group.values()], "sum_of_group_unions_us")
+    return result
+
+
+def load_timestamp_intervals(csv_path: Path) -> list[dict]:
+    """Load rocprof dispatch timestamps in microseconds, labeled by kernel family."""
+    events = []
+    with Path(csv_path).open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        for row in reader:
+            family = row.get("Kernel_Name") or row.get("KernelName")
+            start = row.get("Start_Timestamp") or row.get("BeginNs")
+            end = row.get("End_Timestamp") or row.get("EndNs")
+            count = row.get("Row_Count") or row.get("row_count")
+            try:
+                if not family or not family.strip() or start is None or end is None:
+                    raise ValueError("missing kernel name or timestamp")
+                start_us, end_us = _interval_us({"start_ns": float(start), "end_ns": float(end)})
+                event = {"family": family, "start_us": start_us, "end_us": end_us}
+                if count:
+                    event["row_count"] = _row_count(int(count))
+            except ValueError as exc:
+                raise ValueError(f"invalid rocprof row {reader.line_num}: {exc}") from exc
+            events.append(event)
+    return events
+
+
+def _row_count(value: object) -> int:
+    if type(value) is not int or value <= 0:
+        raise ValueError("row_count must be a positive integer")
+    return value
+
+
+def _profile_group_timing(
+    group: list[dict], total_site_union_us: float | None,
+) -> tuple[float, list[tuple[float, float]], bool]:
+    """Return untimestamped time, raw intervals, and whether the time is unitless."""
+    explicit = {_nonnegative(w["group_union_us"], "group_union_us")
+                for w in group if "group_union_us" in w}
+    if len(explicit) > 1:
+        raise ValueError("group_union_us must agree within a row count")
+    intervals: list[tuple[float, float]] = []
+    scalar_times, weights = [], []
+    for workload in group:
+        if "intervals" in workload:
+            events = workload["intervals"]
+            if not isinstance(events, list):
+                raise ValueError("workload intervals must be a list")
+            intervals.extend(_interval_us(event) for event in events)
+        elif "profile_union_us" in workload:
+            scalar_times.append(_nonnegative(workload["profile_union_us"], "profile_union_us"))
+        elif "profile_weight" in workload:
+            weights.append(_nonnegative(workload["profile_weight"], "profile_weight"))
+        elif not explicit:
+            raise ValueError("workload requires profile evidence")
+    if all("intervals" in w for w in group):
+        return 0.0, intervals, False
+    if explicit:
+        return explicit.pop(), [], False
+    if weights:
+        share = _sum_finite(weights, "group profile weight")
+        if total_site_union_us is None:
+            if scalar_times or any("intervals" in w for w in group):
+                raise ValueError("mixing relative profile weights with times requires total_site_union_us")
+            return share, [], True
+        # With a site denominator, profile weights represent fractions of the site.
+        scalar_times.append(_finite(share * total_site_union_us, "weighted profile time"))
+    # Each untimestamped measurement represents a distinct site sub-interval.
+    return _sum_finite(scalar_times, "group untimestamped time"), intervals, False
+
+
+def compute_profile_weighted_speedup(
+    workloads: list[dict], *, total_site_union_us: float | None = None,
+    min_coverage: float = ASSAY_MIN_SITE_COVERAGE,
+    max_slowdown_ratio: float = ASSAY_MAX_SLOWDOWN_RATIO,
+) -> dict:
+    """Weight row counts by profile share and split each share equally across workloads."""
+    min_coverage = _nonnegative(min_coverage, "min_coverage")
+    if min_coverage > 1.0:
+        raise ValueError("min_coverage must be at most 1")
+    max_slowdown_ratio = _finite(max_slowdown_ratio, "max_slowdown_ratio", positive=True)
+    if total_site_union_us is not None:
+        total_site_union_us = _finite(total_site_union_us, "total_site_union_us", positive=True)
+    if not isinstance(workloads, list):
+        raise ValueError("workloads must be a list")
+    ratios = {}
+    groups: dict[int, list[dict]] = {}
+    violations = []
+    for workload in workloads:
+        if not isinstance(workload, dict):
+            raise ValueError("workload must be an object")
+        ident = workload.get("id")
+        if not isinstance(ident, str) or not ident.strip() or ident in ratios:
+            raise ValueError("workload id must be a unique non-empty string")
+        count = _row_count(workload.get("row_count"))
+        ref = _finite(workload.get("ref_us"), "ref_us", positive=True)
+        cand = _finite(workload.get("cand_us"), "cand_us", positive=True)
+        ratio = ratios[ident] = _finite(cand / ref, "workload time ratio", positive=True)
+        groups.setdefault(count, []).append(workload)
+        if ratio > max_slowdown_ratio:
+            violations.append({"id": ident, "row_count": count, "ratio": ratio,
+                               "max_slowdown_ratio": max_slowdown_ratio})
+
+    shares, scalar_times, intervals = {}, [], []
+    weight_units = set()
+    for count, group in groups.items():
+        scalar, timestamps, unitless = _profile_group_timing(group, total_site_union_us)
+        weight_units.add(unitless)
+        shares[count] = _sum_finite([scalar, _merge_intervals(timestamps)["union_us"]],
+                                    "group union")
+        scalar_times.append(scalar)
+        intervals.extend(timestamps)
+    if len(weight_units) > 1:
+        raise ValueError("mixing relative profile weights with times requires total_site_union_us")
+
+    weight_total = _sum_finite(list(shares.values()), "row group weight total")
+    covered = _sum_finite([*scalar_times, _merge_intervals(intervals)["union_us"]],
+                          "covered_union_us")
+    coverage = covered / total_site_union_us if total_site_union_us else float(covered > 0)
+    if coverage > 1.001:
+        raise ValueError("covered_union_us exceeds total_site_union_us")
+    weights = {w["id"]: (shares[count] / weight_total / len(group) if weight_total else 0.0)
+               for count, group in groups.items() for w in group}
+    # With no measured share there is no weighted speedup to claim.
+    ratio = (_sum_finite([weight * ratios[ident] for ident, weight in weights.items()],
+                         "weighted_time_ratio") if weight_total else 1.0)
+    return {"weighted_time_ratio": ratio,
+            "speedup": _finite(1.0 / _finite(ratio, "weighted_time_ratio", positive=True), "speedup"),
+            "workload_weights": weights, "n_workloads": len(workloads), "n_row_groups": len(groups),
+            "covered_union_us": covered, "total_site_union_us": total_site_union_us,
+            "total_site_union_unbounded": total_site_union_us is None, "coverage_ratio": coverage,
+            "coverage_ok": coverage >= min_coverage, "slowdown_violations": violations,
+            "n_slowdown_violations": len(violations), "slowdown_guard_ok": not violations,
+            "worst_slowdown_ratio": max(ratios.values(), default=None)}
+
+
+def _fingerprint_json(value: object) -> str:
+    try:
+        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("fingerprint values must be finite JSON data") from exc
+
+
+def normalize_dependency_fingerprint(fp: dict) -> dict:
+    """Extract the required operating-point dependencies for transfer calibration."""
+    if not isinstance(fp, dict):
+        raise ValueError("dependency fingerprint must be an object")
+    normalized = {}
+    for key in DEPENDENCY_FP_KEYS:
+        value = fp.get(key)
+        if value is None or (isinstance(value, str) and not value.strip()) or (
+            isinstance(value, (list, tuple, dict)) and not value
+        ):
+            raise ValueError(f"dependency fingerprint requires {key}")
+        normalized[key] = value
+    return json.loads(_fingerprint_json(normalized))
+
+
+def fingerprint_sha256(fp: dict) -> str:
+    """Hash the normalized dependencies as canonical JSON."""
+    return hashlib.sha256(_fingerprint_json(normalize_dependency_fingerprint(fp)).encode()).hexdigest()
+
+
+def compute_transfer_factor(observed_e2e_gain: float, predicted_ideal_gain: float) -> float:
+    """Measure how much of a predicted serving gain transferred to end-to-end execution."""
+    observed = _finite(observed_e2e_gain, "observed_e2e_gain")
+    predicted = _finite(predicted_ideal_gain, "predicted_ideal_gain", positive=True)
+    return _finite(observed / predicted, "transfer_factor")
+
+
+def resolve_transfer_factor(
+    current_fingerprint: dict, observations: list[dict], *,
+    default_uncalibrated: float = 1.0, require_confirming_observation: bool = True,
+) -> dict:
+    """Calibrate against matching observations in oldest-to-newest input order."""
+    current = normalize_dependency_fingerprint(current_fingerprint)
+    default = _finite(default_uncalibrated, "default_uncalibrated")
+    if not isinstance(observations, list) or type(require_confirming_observation) is not bool:
+        raise ValueError("observations must be a list and require_confirming_observation a boolean")
+    matched, invalidated = [], []
+    for observation in observations:
+        if not isinstance(observation, dict):
+            raise ValueError("transfer observation must be an object")
+        previous = normalize_dependency_fingerprint(observation.get("fingerprint"))
+        factor = _finite(observation.get("transfer_factor"), "transfer_factor")
+        confirmed = observation.get("confirmed", True)
+        label = observation.get("label")
+        if type(confirmed) is not bool or (label is not None and not isinstance(label, str)):
+            raise ValueError("observation requires boolean confirmed and an optional string label")
+        record = {"fingerprint": previous, "transfer_factor": factor, "confirmed": confirmed,
+                  "label": label}
+        changed = [key for key in DEPENDENCY_FP_KEYS
+                   if _fingerprint_json(previous[key]) != _fingerprint_json(current[key])]
+        if changed:
+            invalidated.append({**record, "changed_keys": changed})
+        elif confirmed or not require_confirming_observation:
+            matched.append(record)
+    status = ("CALIBRATED" if matched else "UNVALIDATED_FINGERPRINT_CHANGED" if invalidated
+              else "UNVALIDATED_NO_OBSERVATION")
+    factor = statistics.median([obs["transfer_factor"] for obs in matched]) if matched else default
+    return {"transfer_factor": _finite(factor, "median transfer_factor"), "calibrated": bool(matched),
+            "status": status, "fingerprint": current, "fingerprint_sha256": fingerprint_sha256(current),
+            "n_matching_observations": len(matched), "latest_observation": matched[-1] if matched else None,
+            "invalidated_observations": invalidated}
+
+
+def _serving_gain(site_fraction: float, time_ratio: float) -> float:
+    # Algebraically equivalent to 1 / (1 - f * (1 - ratio)) - 1.
+    saved = site_fraction * (1.0 - time_ratio)
+    denom = _finite((1.0 - site_fraction) + site_fraction * time_ratio,
+                    "serving gain denominator", positive=True)
+    return _finite(saved / denom, "serving gain")
+
+
+def score_integration_tax_objective(spec: dict) -> dict:
+    """Evaluate the Assay integration-tax objective and hash its deterministic receipt."""
+    if not isinstance(spec, dict):
+        raise ValueError("Assay tax spec must be an object")
+    site_id = spec.get("site_id")
+    if not isinstance(site_id, str) or not site_id.strip():
+        raise ValueError("site_id must be a non-empty string")
+    ablation = spec.get("null_ablation")
+    if not isinstance(ablation, dict):
+        raise ValueError("null_ablation must be an object")
+    null_site = compute_null_site_potential(ablation.get("t_base_tok_s"), ablation.get("t_null_tok_s"))
+    wrapper = {"tax_ratio": 1.0, "measured": False}
+    if "wrapper_tax" in spec:
+        timings = spec["wrapper_tax"]
+        if not isinstance(timings, dict):
+            raise ValueError("wrapper_tax must be an object")
+        wrapper = {**compute_wrapper_integration_tax(timings.get("baseline_us"),
+                                                     timings.get("wrapped_baseline_us")),
+                   "measured": True}
+    total = spec.get("total_site_union_us")
+    if "site_intervals" in spec:
+        if total is not None:
+            raise ValueError("provide either total_site_union_us or site_intervals")
+        events = spec["site_intervals"]
+        if not isinstance(events, list):
+            raise ValueError("site_intervals must be a list")
+        total = compute_union_time_intervals([
+            {"start_us": event[0], "end_us": event[1]}
+            if isinstance(event, (list, tuple)) and len(event) == 2 else event
+            for event in events
+        ])["union_us"]
+    speedup = compute_profile_weighted_speedup(
+        spec.get("workloads"), total_site_union_us=total,
+        min_coverage=spec.get("min_coverage", ASSAY_MIN_SITE_COVERAGE),
+        max_slowdown_ratio=spec.get("max_slowdown_ratio", ASSAY_MAX_SLOWDOWN_RATIO))
+    require_calibrated = spec.get("require_calibrated_transfer", False)
+    if type(require_calibrated) is not bool:
+        raise ValueError("require_calibrated_transfer must be a boolean")
+    transfer = resolve_transfer_factor(spec.get("dependency_fingerprint"),
+                                       spec.get("transfer_observations", []))
+    fraction = null_site["time_fraction"]
+    raw_ratio = speedup["weighted_time_ratio"]
+    net_ratio = _finite(raw_ratio * wrapper["tax_ratio"], "time ratio after tax", positive=True)
+    effective_speedup = _finite(1.0 / net_ratio, "effective_speedup_after_tax")
+    ideal = _serving_gain(fraction, raw_ratio)
+    adjusted = _serving_gain(fraction, net_ratio)
+    reachable = _finite(transfer["transfer_factor"] * adjusted, "reachable_serving_gain")
+    if not speedup["slowdown_guard_ok"]:
+        verdict = "REJECT_SLOWDOWN_GUARD"
+    elif null_site["non_positive_potential"] or adjusted <= 0.0:
+        verdict = "REJECT_TAX_SWAMPED"
+    elif not speedup["coverage_ok"]:
+        verdict = "HOLD_COVERAGE"
+    elif require_calibrated and not transfer["calibrated"]:
+        verdict = "HOLD_STALE_TRANSFER"
+    else:
+        verdict = "PASS"
+    return self_hash({"schema": ASSAY_TAX_SCHEMA, "site_id": site_id, "null_site": null_site,
+                      "wrapper_tax": wrapper, "wrapper_tax_measured": wrapper["measured"],
+                      "speedup": speedup, "transfer": transfer, "verdict": verdict,
+                      "admissible": verdict == "PASS", "ideal_serving_gain": ideal,
+                      "effective_speedup_after_tax": effective_speedup,
+                      "tax_adjusted_serving_gain": adjusted, "reachable_serving_gain": reachable,
+                      "tax_drag_pct": _finite((ideal - adjusted) * 100.0, "tax_drag_pct")})
+
+
 def _score(budget: dict | None, cand: dict, b_sust: float | None) -> tuple[str, list[str]]:
     basis = cand.get("target_effect_basis") or cand.get("basis")
     if not _is_number(cand.get("target_effect_pct")) or not basis:
@@ -378,9 +758,15 @@ def score_candidates(gap_budget: dict | None, candidates: list[dict],
     for cand in candidates:
         status, notes = _score(gap_budget, cand, b_sust_override)
         hard = status.startswith("HARD_")
+        extra = {}
+        if "assay_tax" in cand:
+            assay = score_integration_tax_objective(cand["assay_tax"])
+            extra["assay_tax_result"] = assay
+            if not hard and assay["verdict"].startswith("REJECT_"):
+                status, hard = assay["verdict"], True
         out.append({"id": cand.get("id"), "lever": cand.get("lever"), "status": status,
                     "hard_pruned": hard, "notes": notes,
-                    "advisory_status": None if hard else "ADVISORY_ONLY"})
+                    "advisory_status": None if hard else "ADVISORY_ONLY", **extra})
     return out
 
 
@@ -472,7 +858,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidates", type=Path)
     ap.add_argument("--b-sust", type=float)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--assay-tax-spec", type=Path, help="evaluate an Assay integration-tax spec JSON")
     a = ap.parse_args(argv)
+    if a.assay_tax_spec:
+        try:
+            result = score_integration_tax_objective(json.loads(a.assay_tax_spec.read_text()))
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+        return _write_result(result, a.out, result["admissible"])
     real = a.s1_audit_dir or a.q38p_receipt
     if a.s1_audit_dir and a.q38p_receipt:
         ap.error("--s1-audit-dir and --q38p-receipt are exclusive")
@@ -528,11 +921,15 @@ def main(argv: list[str] | None = None) -> int:
     if a.candidates:
         scores = score_candidates(result, json.loads(a.candidates.read_text()), a.b_sust)
         result = self_hash({**result, "candidate_scores": scores})
+    return _write_result(result, a.out, result["valid"])
+
+
+def _write_result(result: dict, out: Path | None, ok: bool) -> int:
     text = json.dumps(result, indent=2)
-    if a.out:
-        a.out.write_text(text + "\n")
+    if out:
+        out.write_text(text + "\n")
     print(text)
-    return 0 if result["valid"] else 2
+    return 0 if ok else 2
 
 
 if __name__ == "__main__":
