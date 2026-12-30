@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -29,6 +30,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -213,8 +215,8 @@ def jsd_divergence_chunked(student_logits, target_logprobs, mask, chunk_tokens: 
     V = student_logits.shape[-1]
     lg, tg, mk = student_logits.reshape(-1, V), target_logprobs.reshape(-1, V), mask.reshape(-1).float()
 
-    def _chunk(l, t, m):
-        lp = torch.log_softmax(l.float(), dim=-1)
+    def _chunk(logits, t, m):
+        lp = torch.log_softmax(logits.float(), dim=-1)
         lq = t.float()
         lm = torch.logaddexp(lp, lq) - math.log(2.0)
         kl_p = (lp.exp() * (lp - lm)).sum(-1)
@@ -293,6 +295,103 @@ def grpo_loss(student_logprobs, old_logprobs, ref_logprobs, rewards, mask,
     return per_seq.mean()
 
 
+RATIO_MODES = ("delete", "cap-all", "M", "TAM")
+
+
+def sampler_digest(checkpoint, sequence_id, prompt, tokens, logprobs, entropy):
+    """Fingerprint a full sampler record for comparison against a trusted digest."""
+    if not checkpoint or not sequence_id or not tokens or len(tokens) != len(logprobs) or len(tokens) != len(entropy):
+        raise ValueError("incomplete sampler provenance")
+    payload = (checkpoint, sequence_id, prompt, tokens, logprobs, entropy)
+    return hashlib.sha256(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def stability_grpo_loss(rows, rewards, records, identities, digests, *,
+                        mode="TAM", kl="k1", beta=0.01, window=(0.5, 2.0)):
+    """Token mean over unpadded rollouts. KL also covers tokens deleted from PG."""
+    import torch
+
+    lower, upper = window
+    if mode not in RATIO_MODES or kl not in ("k1", "k3"):
+        raise ValueError("invalid ratio or KL mode")
+    if not (0 < lower <= 1 <= upper < math.inf and 0 <= beta < math.inf):
+        raise ValueError("invalid ratio window or KL coefficient")
+    if rewards.ndim != 1 or not rewards.numel() or not torch.isfinite(rewards).all():
+        raise ValueError("expected finite group rewards")
+    rewards = rewards.detach().float()
+    advantages = (rewards - rewards.mean()) / (rewards.std(unbiased=False) + 1e-6)
+    ledger = dict(tokens=0, out_of_window=0, deleted_tokens=0, capped_tokens=0,
+                  positive_deleted_tokens=0, positive_trajectories=0,
+                  positive_trajectories_with_deletions=0, positive_trajectories_fully_deleted=0)
+    losses = []
+    for current, advantage, record, identity, digest in zip(
+            rows, advantages, records, identities, digests, strict=True):
+        if not hmac.compare_digest(sampler_digest(*identity, *record), digest):
+            raise ValueError("sampler provenance mismatch")
+        if current.shape != (len(identity[-1]),):
+            raise ValueError("misaligned learner logprobs")
+        current = current.float()
+        old, entropy = (current.new_tensor(values) for values in record)
+        if not torch.isfinite(current).all() or (old > 0).any() or (entropy < 0).any():
+            raise ValueError("invalid logprobs or entropy")
+        d = current - old
+        outside = (d < math.log(lower)) | (d > math.log(upper))
+        positive = bool(advantage > 0)
+        rescue = {"delete": False, "cap-all": True, "M": positive,
+                  "TAM": advantage * (old + entropy) < 0}[mode]
+        deleted = outside & ~torch.as_tensor(rescue, device=d.device)
+        rescued = outside & ~deleted
+        bounded = torch.where(rescued, d.clamp_max(math.log(2)), d)
+        ratio = bounded.masked_fill(deleted, -torch.inf).exp()
+        penalty = -d if kl == "k1" else torch.expm1(d) - d
+        if beta and not torch.isfinite(penalty).all():
+            raise ValueError("nonfinite sampler-learner KL")
+        # A capped importance weight must still reinforce the sampled action.
+        pg = -ratio.detach() * advantage * current
+        losses.append(pg + (beta * penalty if beta else 0))
+        count = int(deleted.sum())
+        ledger["tokens"] += current.numel()
+        ledger["out_of_window"] += int(outside.sum())
+        ledger["deleted_tokens"] += count
+        ledger["capped_tokens"] += int((rescued & (d > math.log(2))).sum())
+        ledger["positive_deleted_tokens"] += count if positive else 0
+        ledger["positive_trajectories"] += int(positive)
+        ledger["positive_trajectories_with_deletions"] += int(positive and count > 0)
+        ledger["positive_trajectories_fully_deleted"] += int(positive and count == current.numel())
+    return torch.cat(losses).mean(), ledger
+
+
+def reference_mixed_log_score(forecast, outcome, reference, outcome_weight):
+    """Categorical log score with observed and reference-weighted components."""
+    if not 0 <= outcome_weight <= 1 or len(forecast) != len(reference):
+        raise ValueError("invalid outcome weight or outcome space")
+    if type(outcome) is not int or not 0 <= outcome < len(forecast):
+        raise ValueError("outcome must index the forecast")
+    for distribution in (forecast, reference):
+        if any(not 0 <= p <= 1 for p in distribution) or not math.isclose(sum(distribution), 1):
+            raise ValueError("expected normalized probabilities")
+    if any(p == 0 for p in forecast):
+        raise ValueError("forecast probabilities must be positive for finite rewards")
+    expected = math.fsum(q * math.log(p) for p, q in zip(forecast, reference, strict=True))
+    return outcome_weight * math.log(forecast[outcome]) + (1 - outcome_weight) * expected
+
+
+def split_dated_forecasts(rows, cutoff):
+    """Use resolved-by-cutoff training items and strictly post-cutoff predictions."""
+    boundary = date.fromisoformat(cutoff)
+    splits = {"train": [], "heldout": [], "excluded": []}
+    seen = set()
+    for row in rows:
+        prediction = date.fromisoformat(row["prediction_date"])
+        resolution = date.fromisoformat(row["resolution_date"])
+        if prediction >= resolution or row["id"] in seen:
+            raise ValueError("invalid chronology or duplicate forecast ID")
+        seen.add(row["id"])
+        split = "train" if resolution <= boundary else "heldout" if prediction > boundary else "excluded"
+        splits[split].append(row)
+    return splits
+
+
 # ----------------------------------------------------------------------------
 # Statistics
 # ----------------------------------------------------------------------------
@@ -338,8 +437,8 @@ def go_drop_verdict(acc_gain: float, ci_lo: float, tilda_pass4: float, sdpo_pass
 def choose_lambda_star(results: dict) -> float:
     """results: lam -> {acc, mean_len, truncation_rate}; best acc, then shorter
     valid length, then lower truncation."""
-    return min(results, key=lambda l: (-round(results[l]["acc"], 9), results[l]["mean_len"],
-                                       results[l]["truncation_rate"], l))
+    return min(results, key=lambda lam: (-round(results[lam]["acc"], 9), results[lam]["mean_len"],
+                                         results[lam]["truncation_rate"], lam))
 
 
 def summarize_eval(correct, lengths, truncated, invalid) -> dict:
@@ -474,26 +573,59 @@ class Ctx:
                                            add_generation_prompt=True)
         return self.tok(txt, return_tensors="pt").input_ids.to("cuda")
 
-    def generate(self, questions: list[str], n: int, max_new: int, seed: int):
+    def generate(self, questions: list[str], n: int, max_new: int, seed: int, *, stability=False, prompt_suffix=PROMPT_SUFFIX):
         torch = self.torch
-        txts = [self.tok.apply_chat_template([{"role": "user", "content": q + PROMPT_SUFFIX}],
+        txts = [self.tok.apply_chat_template([{"role": "user", "content": q + prompt_suffix}],
                                              tokenize=False, add_generation_prompt=True) for q in questions]
         enc = self.tok(txts, return_tensors="pt", padding=True).to("cuda")
         torch.manual_seed(seed)
         self.model.eval()
+        sampling = {"temperature": 0.6, "top_p": 0.95}
+        if stability:
+            from transformers import GenerationConfig
+
+            # Full-support sampling allows exact policy scoring under the sampler weights.
+            sampling = {"generation_config": GenerationConfig(
+                top_k=0, eos_token_id=self.model.generation_config.eos_token_id)}
         with torch.no_grad():
-            out = self.model.generate(**enc, do_sample=True, temperature=0.6, top_p=0.95,
+            out = self.model.generate(**enc, do_sample=True, **sampling,
                                       max_new_tokens=max_new, num_return_sequences=n, use_cache=True,
                                       pad_token_id=self.tok.pad_token_id)
         P = enc.input_ids.shape[1]
         res = []
         eos = {self.tok.eos_token_id, self.tok.convert_tokens_to_ids("<|im_end|>")}
-        for row in out[:, P:].tolist():
+        for index, row in enumerate(out[:, P:].tolist()):
             fin = next((i for i, t in enumerate(row) if t in eos), None)
             ids = row if fin is None else row[:fin + 1]
             res.append({"ids": ids, "finished": fin is not None,
                         "text": self.tok.decode(ids, skip_special_tokens=True)})
+            if stability:
+                prompt = enc.input_ids[index // n][enc.attention_mask[index // n].bool()]
+                res[-1]["prompt"] = prompt.unsqueeze(0)
+        if stability:
+            self.record_sampler(res, seed)
         return res  # ordered item-major, n per item
+
+    def record_sampler(self, rows, seed):
+        checkpoint = hashlib.sha256()
+        checkpoint.update(json.dumps([self.args.model_id, self.model.config._commit_hash]).encode())
+        for name, tensor in sorted(self.get_state().items()):
+            checkpoint.update(json.dumps([name, list(tensor.shape), str(tensor.dtype)]).encode())
+            checkpoint.update(tensor.numpy().tobytes())
+        checkpoint_id = checkpoint.hexdigest()
+        with self.torch.no_grad():
+            for index, row in enumerate(rows):
+                hidden, comp = self.hidden_on(row["prompt"], row["ids"], grad=False)
+                chosen, entropy = [], []
+                for start in range(0, len(comp), CHUNK_TOKENS):
+                    sl = slice(start, start + CHUNK_TOKENS)
+                    lp = self.lm_head(hidden[sl]).float().log_softmax(-1)
+                    chosen.extend(lp.gather(-1, comp[sl, None]).flatten().tolist())
+                    entropy.extend((-(lp.exp() * lp).sum(-1)).tolist())
+                row["identity"] = (checkpoint_id, f"{seed}:{index}")
+                row["sampler"] = (chosen, entropy)
+                row["digest"] = sampler_digest(*row["identity"], row["prompt"][0].tolist(),
+                                               row["ids"], chosen, entropy)
 
     def hidden_on(self, prompt_ids, comp_ids: list[int], grad: bool):
         """Final hidden states [T,H] at completion-predicting positions (no lm_head, no logits)."""
@@ -514,8 +646,15 @@ class Ctx:
 
 def train_arm(ctx: Ctx, arm: str, lam: float, seed: int, train_items: list[dict], steps: int,
               group_size: int, max_new: int, start_step: int = 0, opt_state=None,
-              stop_at: int | None = None, sched_state=None, batch_items: int = 8) -> dict:
+              stop_at: int | None = None, sched_state=None, batch_items: int = 8, *,
+              forecast_parser=None, forecast_cutoff=None, outcome_weight=0.5) -> dict:
     """arm in {SDPO, TILDA, GRPO}; identical data order + rollout seeds across arms."""
+    if forecast_parser is not None:
+        if arm != "GRPO" or forecast_cutoff is None:
+            raise ValueError("forecast rewards require GRPO and an explicit cutoff")
+        train_items = split_dated_forecasts(train_items, forecast_cutoff)["train"]
+        if not train_items:
+            raise ValueError("no resolved training forecasts before cutoff")
     torch = ctx.torch
     params = [p for p in ctx.model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=5e-5, weight_decay=0.0)
@@ -526,14 +665,17 @@ def train_arm(ctx: Ctx, arm: str, lam: float, seed: int, train_items: list[dict]
         sched.load_state_dict(sched_state)
     order = list(range(len(train_items)))
     random.Random(seed).shuffle(order)
-    log = {"losses": [], "step_sec": [], "all_wrong": 0, "groups": 0, "reward": []}
+    log = {"losses": [], "step_sec": [], "all_wrong": 0, "groups": 0, "reward": [], "stability_steps": []}
     torch.cuda.reset_peak_memory_stats()
     end = steps if stop_at is None else stop_at
     for step in range(start_step, end):
         ctx.deadline.check()
         t0 = time.time()
         batch = [train_items[order[(step * batch_items + j) % len(order)]] for j in range(batch_items)]
-        roll_all = ctx.generate([it["question"] for it in batch], group_size, max_new, seed * 100003 + step)
+        roll_all = ctx.generate([it["question"] for it in batch], group_size, max_new, seed * 100003 + step,
+                                stability=(arm == "GRPO"),
+                                prompt_suffix=PROMPT_SUFFIX if forecast_parser is None else "")
+        step_ledger = {}
         opt.zero_grad(set_to_none=True)
         lv = 0.0
         nb = len(batch)
@@ -541,34 +683,31 @@ def train_arm(ctx: Ctx, arm: str, lam: float, seed: int, train_items: list[dict]
             roll = roll_all[bi * group_size:(bi + 1) * group_size]
             rew = []
             for r in roll:
-                ok, _ = verify_answer(r["text"], item["answer"], truncated=not r["finished"])
-                rew.append(1.0 if ok else 0.0)
+                if forecast_parser is None:
+                    ok, _ = verify_answer(r["text"], item["answer"], truncated=not r["finished"])
+                    rew.append(1.0 if ok else 0.0)
+                else:
+                    rew.append(reference_mixed_log_score(
+                        forecast_parser(r["text"]), item["outcome"], item["reference"], outcome_weight))
             log["groups"] += 1
-            log["all_wrong"] += int(sum(rew) == 0)
+            log["all_wrong"] += int(forecast_parser is None and not any(rew))
             log["reward"].append(float(np.mean(rew)))
-            p_plain = ctx.prompt_ids(item["question"])
             if arm == "GRPO":
-                s_lp, r_lp, masks = [], [], []
+                learner_rows, identities = [], []
                 for r in roll:
-                    h, comp = ctx.hidden_on(p_plain, r["ids"], grad=True)
-                    s_lp.append(chosen_logprobs_chunked(ctx.lm_head, h, comp, CHUNK_TOKENS))
-                T = max(x.shape[0] for x in s_lp)
-
-                def pad(x, T=T):
-                    return torch.nn.functional.pad(x, (0, T - x.shape[0]))
-                for x in s_lp:
-                    masks.append(pad(torch.ones_like(x)))
-                S = torch.stack([pad(x) for x in s_lp])
-                O = S.detach()
-                with ctx.model.disable_adapter():
-                    for r in roll:
-                        h, comp = ctx.hidden_on(p_plain, r["ids"], grad=False)
-                        r_lp.append(pad(chosen_logprobs_chunked(ctx.lm_head, h, comp, CHUNK_TOKENS)))
-                loss = grpo_loss(S, O, torch.stack(r_lp), torch.tensor(rew, device="cuda"),
-                                 torch.stack(masks)) / nb
-                loss.backward()
-                lv += float(loss.detach())
+                    h, comp = ctx.hidden_on(r["prompt"], r["ids"], grad=True)
+                    learner_rows.append(chosen_logprobs_chunked(ctx.lm_head, h, comp, CHUNK_TOKENS))
+                    identities.append((*r["identity"], r["prompt"][0].tolist(), comp.tolist()))
+                loss, group_ledger = stability_grpo_loss(
+                    learner_rows, torch.tensor(rew, device=learner_rows[0].device),
+                    [r["sampler"] for r in roll], identities, [r["digest"] for r in roll],
+                    mode=ctx.args.ratio_mode, kl=ctx.args.sampler_kl, beta=ctx.args.sampler_kl_beta)
+                for key, value in group_ledger.items():
+                    step_ledger[key] = step_ledger.get(key, 0) + value
+                (loss / nb).backward()
+                lv += float(loss.detach()) / nb
             else:
+                p_plain = ctx.prompt_ids(item["question"])
                 p_priv = ctx.prompt_ids(item["question"], hint=item["answer"])
                 for r in roll:
                     with torch.no_grad():
@@ -584,6 +723,9 @@ def train_arm(ctx: Ctx, arm: str, lam: float, seed: int, train_items: list[dict]
                     lv += float(loss.detach())
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
+        if arm == "GRPO":
+            log["stability_steps"].append({
+                "step": step, **step_ledger, "sampler_digests": [r["digest"] for r in roll_all]})
         sched.step()
         log["losses"].append(lv)
         log["step_sec"].append(time.time() - t0)
@@ -765,6 +907,8 @@ def run_pilot(args) -> int:
                 receipt["phase2"][f"{arm}_{seed}"] = {"all_wrong_share": lg["all_wrong_share"],
                                                        "mean_step_sec": float(np.mean(lg["step_sec"])),
                                                        "peak_vram_gb": lg["peak_vram_gb"]}
+                if arm == "GRPO":
+                    receipt["phase2"][f"{arm}_{seed}"]["stability_steps"] = lg["stability_steps"]
                 receipt["heldout"][f"{arm}_{seed}"] = ev
                 pack_outputs(work, {**receipt, "status": "partial"}, args.out_tar)
         receipt["comparison"] = compare_arms(res, seeds)
@@ -789,6 +933,9 @@ def run_pilot(args) -> int:
 # ----------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=PILOT_ID)
+    p.add_argument("--ratio-mode", choices=RATIO_MODES, default="TAM")
+    p.add_argument("--sampler-kl", choices=("k1", "k3"), default="k1")
+    p.add_argument("--sampler-kl-beta", type=float, default=0.01)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--skip-parity", action="store_true")
     p.add_argument("--fixed-lambda", type=float, default=None)

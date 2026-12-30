@@ -24,7 +24,14 @@
   "optional": true,
   "forward_only": true,
   "population": 30,
-  "fixed_hyperparams": true,
+  "base_sigma": 0.001,
+  "sigma_screen": {
+   "multipliers": [0.3, 1.0, 3.0],
+   "split": "held-out selection, disjoint from optimization",
+   "selection": "maximum mean fitness among candidates above the variance floor"
+  },
+  "min_reward_variance": 1e-12,
+  "on_variance_collapse": "freeze and record without applying an update",
   "added_g4h": 0
  },
  "gates": {

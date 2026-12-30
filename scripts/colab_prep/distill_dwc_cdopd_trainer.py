@@ -408,51 +408,137 @@ def train_arm_lora(model, tok, train_rows, arm, seed, total_steps, lora_r=16, lr
     return pm, rec
 
 
-def run_es_v3_arm(model, tok, eval_subset, lora_r=16, pop_size=30, sigma=0.001, alpha=5e-4, generations=4,
-                  seed=42):
+ES_SIGMA_MULTIPLIERS = (0.3, 1.0, 3.0)
+ES_MIN_REWARD_VARIANCE = 1e-12
+
+
+def es_reward_variance(rewards):
+    if len(rewards) < 2 or not all(math.isfinite(reward) for reward in rewards):
+        raise ValueError("ES needs at least two finite population rewards")
+    return statistics.pvariance(rewards)
+
+
+def screen_es_sigma(evaluate_population, sigma, min_variance=ES_MIN_REWARD_VARIANCE):
+    """Select the viable width with highest mean held-out perturbation fitness."""
+    if not (0 < sigma < math.inf and 0 <= min_variance < math.inf):
+        raise ValueError("invalid ES sigma or variance floor")
+    candidates = []
+    for multiplier in ES_SIGMA_MULTIPLIERS:
+        width = sigma * multiplier
+        rewards = evaluate_population(width)
+        variance = es_reward_variance(rewards)
+        candidates.append({"multiplier": multiplier, "sigma": width,
+                           "mean_reward": statistics.mean(rewards), "reward_variance": variance,
+                           "viable": variance > min_variance})
+    viable = [x for x in candidates if x["viable"]]
+    selected = max(viable, key=lambda x: (x["mean_reward"], -abs(math.log(x["multiplier"])))) if viable else None
+    return selected["sigma"] if selected else None, candidates
+
+
+def lora_neighborhood_probe(adapter, evaluate, *, scale=0.01, draws=16, seed=42, max_loss=0.01):
+    """CPU probe. evaluate(state) returns scores for two neighborhoods (higher is better).
+
+    Each tensor gets Gaussian noise normalized to scale times its original L2 norm.
+    Shared-neighborhood share counts draws that preserve both scores within max_loss.
+    """
     import torch
+
+    if not adapter or not (0 < scale < math.inf and draws > 0 and 0 <= max_loss < math.inf):
+        raise ValueError("invalid neighborhood probe configuration")
+    if any(not p.is_floating_point() or p.device.type != "cpu" or not p.isfinite().all()
+           for p in adapter.values()):
+        raise ValueError("expected finite floating-point CPU LoRA tensors")
+    original = {name: p.detach().clone() for name, p in sorted(adapter.items())}
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.inference_mode():
+        baseline = tuple(evaluate({name: p.clone() for name, p in original.items()}))
+        scores = []
+        for _ in range(draws):
+            perturbed = {}
+            for name, p in original.items():
+                noise = torch.randn(p.shape, generator=gen, dtype=torch.float64)
+                norm = noise.norm().clamp_min(torch.finfo(noise.dtype).tiny)
+                perturbed[name] = (p + noise * (scale * p.double().norm() / norm)).to(p.dtype)
+            scores.append(tuple(evaluate(perturbed)))
+    if any(len(pair) != 2 or not all(math.isfinite(x) for x in pair) for pair in [baseline, *scores]):
+        raise ValueError("expected two finite scores per adapter")
+    retained = [tuple(x >= b - max_loss for x, b in zip(pair, baseline, strict=True)) for pair in scores]
+    return {"baseline": baseline, "scores": scores, "scale": scale, "seed": seed, "draws": draws,
+            "max_loss": max_loss, "shared_neighborhood_share": statistics.mean(all(pair) for pair in retained)}
+
+
+def run_es_v3_arm(model, tok, eval_subset, lora_r=16, pop_size=30, sigma=0.001, alpha=5e-4, generations=4,
+                  seed=42, *, selection_subset, min_variance=ES_MIN_REWARD_VARIANCE):
+    import torch
+
+    eval_subset, selection_subset = list(eval_subset), list(selection_subset)
+    if not eval_subset or not selection_subset or pop_size < 2 or pop_size % 2:
+        raise ValueError("ES requires two nonempty splits and an even population")
+    selection_tokens = [_tokenize_row(tok, row) for row in selection_subset]
+    train_tokens = [_tokenize_row(tok, row) for row in eval_subset]
+    selection_prompts = {tuple(ids[:labels.count(-100)]) for ids, labels in selection_tokens}
+    training_prompts = {tuple(ids[:labels.count(-100)]) for ids, labels in train_tokens}
+    if selection_prompts & training_prompts:
+        raise ValueError("ES selection and optimization prompts overlap")
     t0 = time.monotonic()
     pm = _attach_lora(model, lora_r, seed)
     dev = _model_device(pm)
     params = [p for n, p in pm.named_parameters() if "lora_B" in n]
+    if not params:
+        raise GateError("ES requires LoRA B parameters")
     for p in pm.parameters():
         p.requires_grad_(False)
     gen = torch.Generator(device="cpu").manual_seed(seed)
     pm.eval()
 
-    def fit():
-        tot = []
+    def fit(rows):
         with torch.inference_mode():
-            for row in eval_subset:
-                ids, labels = _tokenize_row(tok, row)
-                tot.append(-float(_masked_nll(pm, ids, labels, dev).mean()))
-        return sum(tot) / max(1, len(tot))
-    hist = [fit()]
-    half = pop_size // 2
-    for _ in range(generations):
+            return statistics.mean(-float(_masked_nll(pm, ids, labels, dev).mean()) for ids, labels in rows)
+
+    def population(width, rows, generator):
+        originals = [p.detach().clone() for p in params]
         eps_all, rewards = [], []
-        for _i in range(half):
-            eps = [torch.randn(p.shape, generator=gen).to(p.device, p.dtype) for p in params]
-            pair = []
-            for sgn in (1, -1):
-                with torch.no_grad():
-                    for p, e in zip(params, eps):
-                        p.add_(sgn * sigma * e)
-                pair.append(fit())
-                with torch.no_grad():
-                    for p, e in zip(params, eps):
-                        p.sub_(sgn * sigma * e)
-            eps_all.append(eps)
-            rewards.append(pair)
-        flat = [r for pr in rewards for r in pr]
-        sd = statistics.pstdev(flat) or 1.0
         with torch.no_grad():
-            for eps, (rp, rm) in zip(eps_all, rewards):
-                c = alpha * (rp - rm) / (2 * sigma * sd * half)
-                for p, e in zip(params, eps):
-                    p.add_(c * sigma * e)
-        hist.append(fit())
+            try:
+                for _ in range(pop_size // 2):
+                    eps = [torch.randn(p.shape, generator=generator).to(p.device, p.dtype) for p in params]
+                    for sign in (1, -1):
+                        for p, original, e in zip(params, originals, eps, strict=True):
+                            p.copy_(original + sign * width * e)
+                        rewards.append(fit(rows))
+                    eps_all.append(eps)
+            finally:
+                for p, original in zip(params, originals, strict=True):
+                    p.copy_(original)
+        return eps_all, rewards
+
+    def selection_population(width):
+        # Common random directions make this comparison paired across widths.
+        screen_gen = torch.Generator(device="cpu").manual_seed(seed + 1)
+        return population(width, selection_tokens, screen_gen)[1]
+
+    sigma, screen = screen_es_sigma(selection_population, sigma, min_variance)
+    hist = [fit(train_tokens)]
+    variances = []
+    freeze = "sigma_screen" if sigma is None else None
+    if sigma is not None:
+        for _ in range(generations):
+            eps_all, rewards = population(sigma, train_tokens, gen)
+            variance = es_reward_variance(rewards)
+            variances.append(variance)
+            if variance <= min_variance:
+                freeze = "generation"
+                break
+            denominator = pop_size * math.sqrt(variance)
+            with torch.no_grad():
+                for index, eps in enumerate(eps_all):
+                    rp, rm = rewards[2 * index:2 * index + 2]
+                    for p, e in zip(params, eps, strict=True):
+                        p.add_(e, alpha=alpha * (rp - rm) / denominator)
+            hist.append(fit(train_tokens))
     return pm, {"fitness_history": hist, "pop_size": pop_size, "generations": generations,
+                "completed_generations": len(hist) - 1, "sigma": sigma, "sigma_screen": screen,
+                "reward_variances": variances, "min_reward_variance": min_variance, "freeze": freeze,
                 "backward_passes": 0, "elapsed_s": time.monotonic() - t0}
 
 
