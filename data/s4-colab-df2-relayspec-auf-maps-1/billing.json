@@ -1,0 +1,14 @@
+{
+  "pack": "P1_RELAYSPEC_AUF_MAPS_AND_P2_FLASHLIGHT_QSD",
+  "started_utc": "2026-12-30T13:27:02Z",
+  "finished_utc": "2026-12-30T14:09:00Z",
+  "elapsed_seconds": 2518,
+  "exit_code": 0,
+  "cu_before": 3438.4,
+  "cu_after": 3434.42,
+  "cu_spent": 3.98,
+  "task": "COLAB-DF2-RELAYSPEC-AUF-MAPS-1",
+  "capture_sec": 695.59,
+  "pilot1_sec": 484.01,
+  "cu_budget_cap": 12.0
+}
