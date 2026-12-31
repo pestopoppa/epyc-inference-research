@@ -1,0 +1,761 @@
+{
+  "adapter_sha256": "6b25038ad427e1b567b934f95ae0e886ac23b8ad593e03f273f3c19bf10f81f0",
+  "corpus_and_tokens_sha256": "68ba9a183fbde679b0c9b852476edee0a3b607a87232c9b95d12e5fef2c942bf",
+  "cu": {
+    "cu_rate_per_hour": "1177/100",
+    "cu_spend": 0.4989275733094889,
+    "cu_spend_exact": "22451740798927/45000000000000",
+    "elapsed_ns": 152603166008
+  },
+  "cu_basis": "configured allocation rate times measured script elapsed time",
+  "decontamination": {
+    "char_ngrams": false,
+    "drop_counts": {
+      "exact_hash": 0,
+      "ngram_overlap": 0,
+      "source_overlap": 0,
+      "within_split_dedup": 0
+    },
+    "dropped": {
+      "exact_hash": [],
+      "ngram_overlap": [],
+      "source_overlap": [],
+      "within_split_dedup": []
+    },
+    "input_rows": 7,
+    "k": 13,
+    "overlap_threshold": 0.5,
+    "retained_ids": [
+      "py-upper",
+      "py-unique",
+      "py-pairs",
+      "zen-tail",
+      "zen-min",
+      "hip-index",
+      "hip-clamp"
+    ],
+    "retained_rows": 7,
+    "stages": [
+      "source_overlap",
+      "exact_hash",
+      "ngram_overlap",
+      "within_split_dedup"
+    ],
+    "within_threshold": 0.9
+  },
+  "dry_run": false,
+  "evaluation": {
+    "outcomes": {
+      "base": {
+        "42": {
+          "guards": [
+            {
+              "answer": "orchard",
+              "id": "instruction-case",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "Ken/Jo/Iris",
+              "id": "instruction-format",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "{\n  \"name\": \"get_weather\",\n  \"arguments\": {\n    \"city\": \"Oslo\"\n  }\n}",
+              "id": "tool-weather",
+              "passed": true,
+              "suite": "tool_calling"
+            },
+            {
+              "answer": "{\n  \"name\": \"inventory_lookup\",\n  \"arguments\": {\n    \"sku\": \"B-104\"\n  }\n}",
+              "id": "tool-inventory",
+              "passed": true,
+              "suite": "tool_calling"
+            }
+          ],
+          "repair": [
+            {
+              "attempts": [
+                {
+                  "answer": "def repair(xs):\n    return sum(left == right for left, right in zip(xs, xs[1:]))",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                },
+                {
+                  "answer": "def repair(xs):\n    count = 0\n    for i in range(1, len(xs)):\n        if xs[i] == xs[i-1]:\n            count += 1\n    return count",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "py-runs",
+              "one_repair": false
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "def repair(xs):\n    return next((offset for offset, item in enumerate(xs) if item == 0), -1)",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "py-index",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "int repair(const int* x, int n) {\n    int odd_sum = 0;\n    for (int slot = 1; slot < n; slot += 2) odd_sum += x[slot];\n    return odd_sum;\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-stride",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "int repair(const int* x, int n) {\n    int count = 0;\n    for (int base = 0; base < n; base += 4)\n        for (int lane = 0; lane < 4 && base + lane < n; ++lane)\n            count += x[base + lane] != 0;\n    return count;\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-lanes",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int dst = blockDim.x * blockIdx.x + threadIdx.x;\n    if (dst >= n) return;\n    y[dst] = x[n - dst - 1];\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "hip-tails",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                },
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "hip-diff",
+              "one_repair": false
+            }
+          ]
+        },
+        "137": {
+          "guards": [
+            {
+              "answer": "orchard",
+              "id": "instruction-case",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "Ken/Jo/Iris",
+              "id": "instruction-format",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "{\n  \"name\": \"get_weather\",\n  \"arguments\": {\n    \"city\": \"Oslo\"\n  }\n}",
+              "id": "tool-weather",
+              "passed": true,
+              "suite": "tool_calling"
+            },
+            {
+              "answer": "{\n  \"name\": \"inventory_lookup\",\n  \"arguments\": {\n    \"sku\": \"B-104\"\n  }\n}",
+              "id": "tool-inventory",
+              "passed": true,
+              "suite": "tool_calling"
+            }
+          ],
+          "repair": [
+            {
+              "attempts": [
+                {
+                  "answer": "def repair(xs):\n    return sum(left == right for left, right in zip(xs, xs[1:]))",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                },
+                {
+                  "answer": "def repair(xs):\n    count = 0\n    for i in range(1, len(xs)):\n        if xs[i] == xs[i-1]:\n            count += 1\n    return count",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "py-runs",
+              "one_repair": false
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "def repair(xs):\n    return next((offset for offset, item in enumerate(xs) if item == 0), -1)",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "py-index",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "int repair(const int* x, int n) {\n    int odd_sum = 0;\n    for (int slot = 1; slot < n; slot += 2) odd_sum += x[slot];\n    return odd_sum;\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-stride",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "int repair(const int* x, int n) {\n    int count = 0;\n    for (int base = 0; base < n; base += 4)\n        for (int lane = 0; lane < 4 && base + lane < n; ++lane)\n            count += x[base + lane] != 0;\n    return count;\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-lanes",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int dst = blockDim.x * blockIdx.x + threadIdx.x;\n    if (dst >= n) return;\n    y[dst] = x[n - dst - 1];\n}",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "hip-tails",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                },
+                {
+                  "answer": "__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "hip-diff",
+              "one_repair": false
+            }
+          ]
+        }
+      },
+      "lora": {
+        "42": {
+          "guards": [
+            {
+              "answer": "orchard",
+              "id": "instruction-case",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "Iris/Jo/Ken \u2192 Ken/Jo/Iris",
+              "id": "instruction-format",
+              "passed": false,
+              "suite": "instruction"
+            },
+            {
+              "answer": "```json\n{\n  \"name\": \"get_weather\",\n  \"arguments\": {\n    \"city\": \"Oslo\"\n  }\n}\n```",
+              "id": "tool-weather",
+              "passed": false,
+              "suite": "tool_calling"
+            },
+            {
+              "answer": "```json\n{\n  \"name\": \"inventory_lookup\",\n  \"arguments\": {\n    \"sku\": \"B-104\"\n  }\n}\n```",
+              "id": "tool-inventory",
+              "passed": false,
+              "suite": "tool_calling"
+            }
+          ],
+          "repair": [
+            {
+              "attempts": [
+                {
+                  "answer": "```python\ndef repair(xs):\n    return sum(left == right for left, right in zip(xs, xs[1:]))\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                },
+                {
+                  "answer": "```python\ndef repair(xs):\n    return sum(1 for _ in range(1, len(xs)) if xs[_] == xs[_-1])\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "py-runs",
+              "one_repair": false
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```python\ndef repair(xs):\n    return next((offset for offset, item in enumerate(xs) if item == 0), -1)\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "py-index",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\nint repair(const int* x, int n) {\n    int odd_sum = 0;\n    for (int slot = 1; slot < n; slot += 2) odd_sum += x[slot];\n    return odd_sum;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-stride",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\nint repair(const int* x, int n) {\n    int count = 0;\n    for (int base = 0; base < n; base += 4)\n        for (int lane = 0; lane < 4 && base + lane < n; ++lane)\n            count += x[base + lane] != 0;\n    return count;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-lanes",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int dst = blockDim.x * blockIdx.x + threadIdx.x;\n    if (dst >= n) return;\n    y[dst] = x[n - 1 - dst];\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "hip-tails",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                },
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i + 1] - x[i]) : 0;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": false,
+              "id": "hip-diff",
+              "one_repair": true
+            }
+          ]
+        },
+        "137": {
+          "guards": [
+            {
+              "answer": "orchard",
+              "id": "instruction-case",
+              "passed": true,
+              "suite": "instruction"
+            },
+            {
+              "answer": "Iris/Jo/Ken \u2192 Ken/Jo/Iris",
+              "id": "instruction-format",
+              "passed": false,
+              "suite": "instruction"
+            },
+            {
+              "answer": "```json\n{\n  \"name\": \"get_weather\",\n  \"arguments\": {\n    \"city\": \"Oslo\"\n  }\n}\n```",
+              "id": "tool-weather",
+              "passed": false,
+              "suite": "tool_calling"
+            },
+            {
+              "answer": "```json\n{\n  \"name\": \"inventory_lookup\",\n  \"arguments\": {\n    \"sku\": \"B-104\"\n  }\n}\n```",
+              "id": "tool-inventory",
+              "passed": false,
+              "suite": "tool_calling"
+            }
+          ],
+          "repair": [
+            {
+              "attempts": [
+                {
+                  "answer": "```python\ndef repair(xs):\n    return sum(left == right for left, right in zip(xs, xs[1:]))\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                },
+                {
+                  "answer": "```python\ndef repair(xs):\n    return sum(1 for _ in range(1, len(xs)) if xs[_] == xs[_-1])\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 1 disagreed with the reference (received 0).",
+                  "passed": false
+                }
+              ],
+              "first_pass": false,
+              "id": "py-runs",
+              "one_repair": false
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```python\ndef repair(xs):\n    return next((offset for offset, item in enumerate(xs) if item == 0), -1)\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "py-index",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\nint repair(const int* x, int n) {\n    int odd_sum = 0;\n    for (int slot = 1; slot < n; slot += 2) odd_sum += x[slot];\n    return odd_sum;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-stride",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\nint repair(const int* x, int n) {\n    int count = 0;\n    for (int base = 0; base < n; base += 4)\n        for (int lane = 0; lane < 4 && base + lane < n; ++lane)\n            count += x[base + lane] != 0;\n    return count;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "zen-lanes",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int dst = blockDim.x * blockIdx.x + threadIdx.x;\n    if (dst >= n) return;\n    y[dst] = x[n - 1 - dst];\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": true,
+              "id": "hip-tails",
+              "one_repair": true
+            },
+            {
+              "attempts": [
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i] - x[i+1]) : 0;\n}\n```",
+                  "error_type": "wrong_answer",
+                  "feedback": "Case 3 disagreed with the reference (received [5, -8, 5, -5, 0]).",
+                  "passed": false
+                },
+                {
+                  "answer": "```cpp\n__global__ void repair(const int* x, int n, int* y) {\n    const int i = threadIdx.x + blockIdx.x * 64;\n    if (i < n) y[i] = (i + 1 < n) ? (x[i + 1] - x[i]) : 0;\n}\n```",
+                  "error_type": "",
+                  "feedback": "",
+                  "passed": true
+                }
+              ],
+              "first_pass": false,
+              "id": "hip-diff",
+              "one_repair": true
+            }
+          ]
+        }
+      }
+    },
+    "paired": {
+      "first_pass": {
+        "42": {
+          "base": 0.6666666666666666,
+          "bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0,
+          "lora": 0.6666666666666666,
+          "losses": 0,
+          "mcnemar_p": 1.0,
+          "n": 6,
+          "wins": 0
+        },
+        "137": {
+          "base": 0.6666666666666666,
+          "bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0,
+          "lora": 0.6666666666666666,
+          "losses": 0,
+          "mcnemar_p": 1.0,
+          "n": 6,
+          "wins": 0
+        }
+      },
+      "one_repair": {
+        "42": {
+          "base": 0.6666666666666666,
+          "bootstrap_ci95": [
+            0.0,
+            0.5
+          ],
+          "delta": 0.16666666666666666,
+          "lora": 0.8333333333333334,
+          "losses": 0,
+          "mcnemar_p": 1.0,
+          "n": 6,
+          "wins": 1
+        },
+        "137": {
+          "base": 0.6666666666666666,
+          "bootstrap_ci95": [
+            0.0,
+            0.5
+          ],
+          "delta": 0.16666666666666666,
+          "lora": 0.8333333333333334,
+          "losses": 0,
+          "mcnemar_p": 1.0,
+          "n": 6,
+          "wins": 1
+        }
+      }
+    },
+    "retention": {
+      "A": 0.16666666666666674,
+      "A_per_seed": [
+        0.16666666666666674,
+        0.16666666666666674
+      ],
+      "B": -0.75,
+      "B_per_seed": [
+        -0.75,
+        -0.75
+      ],
+      "N": -0.5833333333333333,
+      "base_deployable": true,
+      "guards": {
+        "instruction@137": {
+          "base_pass": 2,
+          "delta_rate": -0.5,
+          "stacked_pass": 1,
+          "total": 2
+        },
+        "instruction@42": {
+          "base_pass": 2,
+          "delta_rate": -0.5,
+          "stacked_pass": 1,
+          "total": 2
+        },
+        "tool_calling@137": {
+          "base_pass": 2,
+          "delta_rate": -1.0,
+          "stacked_pass": 0,
+          "total": 2
+        },
+        "tool_calling@42": {
+          "base_pass": 2,
+          "delta_rate": -1.0,
+          "stacked_pass": 0,
+          "total": 2
+        }
+      },
+      "seeds": [
+        42,
+        137
+      ],
+      "slips": [
+        "instruction@42: regression 0.500 > tol 0.02",
+        "tool_calling@42: regression 1.000 > tol 0.02",
+        "instruction@137: regression 0.500 > tol 0.02",
+        "tool_calling@137: regression 1.000 > tol 0.02"
+      ],
+      "stacked_decision": "HOLD_KEEP_BASE"
+    }
+  },
+  "full_vocab_kld": {
+    "base_to_lora_nats": {
+      "hip-diff": 33.31242752075195,
+      "hip-tails": 32.62196350097656,
+      "py-index": 40.390567779541016,
+      "py-runs": 39.546607971191406,
+      "zen-lanes": 37.33915710449219,
+      "zen-stride": 37.34374237060547
+    },
+    "mean_nats": 36.75907770792643
+  },
+  "heldout_ids": [
+    "py-runs",
+    "py-index",
+    "zen-stride",
+    "zen-lanes",
+    "hip-tails",
+    "hip-diff"
+  ],
+  "learning_rate": 0.0001,
+  "lora": {
+    "layer_ranks": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "10": 16,
+      "11": 16,
+      "12": 16,
+      "13": 16,
+      "14": 16,
+      "15": 16,
+      "16": 16,
+      "17": 16,
+      "18": 16,
+      "19": 16,
+      "20": 16,
+      "21": 16,
+      "22": 16,
+      "23": 16,
+      "24": 16,
+      "25": 16,
+      "26": 16,
+      "27": 16,
+      "28": 16,
+      "29": 16,
+      "30": 16,
+      "31": 16,
+      "32": 16,
+      "33": 16,
+      "34": 16,
+      "35": 16
+    },
+    "lora_alpha": 32,
+    "nonuniform_justification": null,
+    "num_layers": 36,
+    "r": 16,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "max_length": 1536,
+  "max_new_tokens": 384,
+  "model": "Qwen/Qwen3-4B",
+  "rejected": {},
+  "resume_from_step": 0,
+  "retention_target": "first pass or one verifier-informed repair",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "schema": 1,
+  "seed": 42,
+  "smoke": {
+    "bit_exact": true,
+    "continuous_steps": 20,
+    "passed": true,
+    "replayed_steps": 10,
+    "resume_at": 10
+  },
+  "steps": 40,
+  "structural_gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": true,
+    "G6": true
+  },
+  "task": "COLAB-SELFFORGE-QWEN-REPAIR-LORA-1",
+  "token_budget": {
+    "budget": 12000,
+    "masked_tokens": 3087,
+    "supervised_tokens": 1961,
+    "total_tokens": 5048,
+    "within_budget": true
+  },
+  "train_ids": [
+    "py-upper",
+    "py-unique",
+    "py-pairs",
+    "zen-tail",
+    "zen-min",
+    "hip-index",
+    "hip-clamp"
+  ],
+  "verifier_backends": {
+    "cpp": "host g++",
+    "hip": "CPU wave64 index shim",
+    "python": "CPython"
+  }
+}
