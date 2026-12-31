@@ -1,0 +1,151 @@
+{
+  "schema": "tinyasr_vs_whisper_offline/v2",
+  "status": "mock",
+  "reason": "Synthetic WAV and transcript fixtures for all three arms. Native TinyASR artifacts and a matching frozen :9000 receipt were unavailable.",
+  "baseline_sha256": "ef3d1476916ca1f299a65f5a1f2dfc81904ac08fda66c1318408aa6a6a862444",
+  "tinyasr_pin": null,
+  "hotword_config": {
+    "phrases": [
+      "Qwen4",
+      "MI210",
+      "DFlash2",
+      "GateSight",
+      "MOBIUS",
+      "llama-server",
+      "AutoPilot",
+      "epyc-orchestrator",
+      "epyc-inference-research",
+      "llama.cpp",
+      "TinyASR",
+      "ROCm",
+      "NextPlaid",
+      "Qwen Coder"
+    ],
+    "boost": 1.3,
+    "beam": 4,
+    "max_phrases": 2000
+  },
+  "tinyasr_peak_ram_scope": "process_lifetime_high_water_mark",
+  "anchors": [
+    {
+      "id": "clip-0.wav",
+      "corpus": "CS-4 fixture",
+      "wav_sha256": "e7531525a8818a3b06dc5c4e09269c351688352352117dc6caa3bba02d876112",
+      "audio_duration_s": 0.01,
+      "reference": "Open the notes",
+      "arms": {
+        "tinyasr_plain": {
+          "transcript": "Open notes",
+          "cpu_latency_ms": 0.02415000000000056,
+          "elapsed_ms": 0.02827984280884266,
+          "peak_ram_mb": 87.01171875,
+          "first_token_latency_ms": 1,
+          "hotwords_applied": false,
+          "fallback_reason": null,
+          "reference_words": 3,
+          "word_errors": 1,
+          "wer": 0.3333333333333333,
+          "reference_technical_terms": 0,
+          "technical_term_errors": 0,
+          "technical_term_wer": null
+        },
+        "tinyasr_hotwords": {
+          "transcript": "Open the notes",
+          "cpu_latency_ms": 0.008829999999848681,
+          "elapsed_ms": 0.009289942681789398,
+          "peak_ram_mb": 87.01171875,
+          "first_token_latency_ms": 1,
+          "hotwords_applied": true,
+          "fallback_reason": null,
+          "reference_words": 3,
+          "word_errors": 0,
+          "wer": 0.0,
+          "reference_technical_terms": 0,
+          "technical_term_errors": 0,
+          "technical_term_wer": null
+        },
+        "whisper_frozen": {
+          "transcript": "Open the notes",
+          "cpu_latency_ms": null,
+          "peak_ram_mb": null,
+          "reference_words": 3,
+          "word_errors": 0,
+          "wer": 0.0,
+          "reference_technical_terms": 0,
+          "technical_term_errors": 0,
+          "technical_term_wer": null
+        }
+      }
+    },
+    {
+      "id": "clip-1.wav",
+      "corpus": "domain fixture",
+      "wav_sha256": "2cc58cff95b8eefdbb83a8c50faed77953438bd0a566c4a93d24e58c15a9702d",
+      "audio_duration_s": 0.01,
+      "reference": "Run llama-server and Qwen Coder twice, Qwen Coder",
+      "arms": {
+        "tinyasr_plain": {
+          "transcript": "Run llama server and Qwen code twice MI210",
+          "cpu_latency_ms": 0.009999999999843467,
+          "elapsed_ms": 0.01056981272995472,
+          "peak_ram_mb": 87.01171875,
+          "first_token_latency_ms": 2,
+          "hotwords_applied": false,
+          "fallback_reason": null,
+          "reference_words": 9,
+          "word_errors": 3,
+          "wer": 0.3333333333333333,
+          "reference_technical_terms": 3,
+          "technical_term_errors": 2,
+          "technical_term_wer": 0.6666666666666666
+        },
+        "tinyasr_hotwords": {
+          "transcript": "Run llama server and Qwen Coder twice Qwen Coder",
+          "cpu_latency_ms": 0.00822999999994245,
+          "elapsed_ms": 0.00866013579070568,
+          "peak_ram_mb": 87.01171875,
+          "first_token_latency_ms": 2,
+          "hotwords_applied": true,
+          "fallback_reason": null,
+          "reference_words": 9,
+          "word_errors": 0,
+          "wer": 0.0,
+          "reference_technical_terms": 3,
+          "technical_term_errors": 0,
+          "technical_term_wer": 0.0
+        },
+        "whisper_frozen": {
+          "transcript": "Run llama server and Qwen Coder twice",
+          "cpu_latency_ms": null,
+          "peak_ram_mb": null,
+          "reference_words": 9,
+          "word_errors": 2,
+          "wer": 0.2222222222222222,
+          "reference_technical_terms": 3,
+          "technical_term_errors": 1,
+          "technical_term_wer": 0.3333333333333333
+        }
+      }
+    }
+  ],
+  "summary": {
+    "tinyasr_plain": {
+      "wer": 0.3333333333333333,
+      "technical_term_wer": 0.6666666666666666,
+      "mean_cpu_latency_ms": 0.017074999999922014,
+      "peak_ram_mb": 87.01171875
+    },
+    "tinyasr_hotwords": {
+      "wer": 0.0,
+      "technical_term_wer": 0.0,
+      "mean_cpu_latency_ms": 0.008529999999895566,
+      "peak_ram_mb": 87.01171875
+    },
+    "whisper_frozen": {
+      "wer": 0.16666666666666666,
+      "technical_term_wer": 0.3333333333333333,
+      "mean_cpu_latency_ms": null,
+      "peak_ram_mb": null
+    }
+  }
+}
