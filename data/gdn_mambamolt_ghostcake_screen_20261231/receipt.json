@@ -1,0 +1,77 @@
+{
+  "task": "GDN-MAMBAMOLT-AND-GHOSTCAKE-SCREEN-1",
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "rank": 8,
+  "baseline": {
+    "42": {
+      "mean_drift": 0.004790412548972124,
+      "max_drift": 0.007171353639086515,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.009724385853801245
+    },
+    "137": {
+      "mean_drift": 0.004952470133114304,
+      "max_drift": 0.006333780823439066,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.00967049743813267
+    },
+    "2026": {
+      "mean_drift": 0.004851683299993836,
+      "max_drift": 0.0059189420726753275,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.009443756779529857
+    }
+  },
+  "rank_warming": {
+    "42": {
+      "mean_drift": 0.003922673383044697,
+      "max_drift": 0.004581074739037088,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.7432288097081771
+    },
+    "137": {
+      "mean_drift": 0.003944350503819771,
+      "max_drift": 0.004888675236716504,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.5548551046477099
+    },
+    "2026": {
+      "mean_drift": 0.003815019823729805,
+      "max_drift": 0.004508515733240825,
+      "unstable_frac": 0.0,
+      "max_ortho": 0.8848779526997597
+    }
+  },
+  "rank_warming_gate": {
+    "unstable_frac": 0.0,
+    "limit": 0.01,
+    "decision": "ACCEPT"
+  },
+  "transfer": {
+    "dense_state_MB_per_seq": 37.748736,
+    "factor_state_MB_per_seq": 2.377728,
+    "compression_x": 15.875968992248062,
+    "dram_vs_pcie_uni_speedup": 19.44,
+    "t_us_per_tok_per_seq": {
+      "pcie_uni_dense": 3019.89888,
+      "pcie_uni_factor": 190.21823999999998,
+      "dram_dense": 155.3445925925926,
+      "dram_factor": 9.78488888888889,
+      "hbm_dense": 52.684907187718075,
+      "hbm_factor": 3.3185317515701325
+    },
+    "break_even_context_tokens_vs_kv": 1536.0,
+    "max_batch_hbm_resident_dense": 2543,
+    "max_batch_hbm_resident_factor": 40374,
+    "max_batch_dram_dense_25ms": 160,
+    "max_batch_dram_factor_25ms": 2554,
+    "max_batch_pcie_dense_25ms": 8,
+    "max_batch_pcie_factor_25ms": 131
+  },
+  "verdict": "HOLD",
+  "reason": "numerics screen passes (host-side only); transfer model shows host-resident update is bandwidth-bound; needs real-weight/HRC quality pilot before GO"
+}
