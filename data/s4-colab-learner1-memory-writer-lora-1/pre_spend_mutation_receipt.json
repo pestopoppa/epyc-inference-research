@@ -1,0 +1,43 @@
+{
+  "schema": "learner1-mutation-v1",
+  "cu_spent": 0.0,
+  "eligible_episodes": 30,
+  "input_episodes": 30,
+  "suite_sha256": "e32b87ef620d6a8b6615af48f5dc614c07416ef7d3f2ffc360a06cbb8acadee2",
+  "verifier_sha256": "4dfad5503e76bba9dd17adefdcced27f39f5f6fd1f6e21ae30b8b6f6b2808fe0",
+  "classes": {
+    "drop": {
+      "wins": 30,
+      "losses": 0,
+      "ties": 0,
+      "mean_delta": -0.5,
+      "win_rate": 1.0,
+      "p_value": 9.313225746154785e-10
+    },
+    "invent": {
+      "wins": 30,
+      "losses": 0,
+      "ties": 0,
+      "mean_delta": -0.16666666666666663,
+      "win_rate": 1.0,
+      "p_value": 9.313225746154785e-10
+    },
+    "swap_people": {
+      "wins": 30,
+      "losses": 0,
+      "ties": 0,
+      "mean_delta": -1.0,
+      "win_rate": 1.0,
+      "p_value": 9.313225746154785e-10
+    },
+    "hedge": {
+      "wins": 30,
+      "losses": 0,
+      "ties": 0,
+      "mean_delta": -0.6625,
+      "win_rate": 1.0,
+      "p_value": 9.313225746154785e-10
+    }
+  },
+  "gate_pass": true
+}

@@ -1,0 +1,6 @@
+{
+  "gate_pass": true,
+  "uninterrupted_steps": 20,
+  "resume_step": 10,
+  "assistant_tokens": 894
+}

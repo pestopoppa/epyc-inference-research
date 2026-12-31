@@ -1,0 +1,4 @@
+eac874becf65584153a05121d180521b2b44b7cf43a353da17cc2f45d12c9ab1  ./eval_receipt.json
+0e7fdbd469ca05a8d2eeea0a1b534c58aebed9635986116445092c762b1259d3  ./learner1_memory_writer.gguf
+0ac1a949796227221e40b783c5e5fc3bbfc70deb65cd48cb67e61ed5470b47d6  ./pre_spend_mutation_receipt.json
+1885dec63233e4e45ea753964f34d0b5b52efbeaa843e7fb12dba1cccc631131  ./smoke_receipt.json
