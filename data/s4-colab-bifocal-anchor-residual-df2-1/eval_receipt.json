@@ -1,0 +1,108 @@
+{
+ "task": "COLAB-BIFOCAL-ANCHOR-RESIDUAL-DF2-1",
+ "mode": "real",
+ "dtype": "bfloat16",
+ "smoke": false,
+ "steps": 100,
+ "eval_steps": 10,
+ "seed": 42,
+ "near_window": 2048,
+ "far_slots": 496,
+ "refresh_stride": 4,
+ "pre": {
+  "short": {
+   "kld": 0.0,
+   "teacher_kld": 3.449492597579956,
+   "base_AL_B8": 6.4,
+   "base_rate_B8": 0.8264285683631897,
+   "AL_B8": 6.4,
+   "rate_B8": 0.8264285683631897,
+   "base_AL_B16": 6.3,
+   "base_rate_B16": 0.8262698411941528,
+   "AL_B16": 6.3,
+   "rate_B16": 0.8262698411941528,
+   "T": 1536,
+   "identity": true
+  },
+  "long": {
+   "kld": 0.0,
+   "teacher_kld": 7.570633792877198,
+   "base_AL_B8": 2.0,
+   "base_rate_B8": 0.46666666865348816,
+   "AL_B8": 2.0,
+   "rate_B8": 0.46666666865348816,
+   "base_AL_B16": 1.8,
+   "base_rate_B16": 0.4,
+   "AL_B16": 1.8,
+   "rate_B16": 0.4,
+   "T": 3072,
+   "identity": true
+  }
+ },
+ "post": {
+  "short": {
+   "kld": 0.0,
+   "teacher_kld": 3.449492597579956,
+   "base_AL_B8": 6.4,
+   "base_rate_B8": 0.8264285683631897,
+   "AL_B8": 6.4,
+   "rate_B8": 0.8264285683631897,
+   "base_AL_B16": 6.3,
+   "base_rate_B16": 0.8262698411941528,
+   "AL_B16": 6.3,
+   "rate_B16": 0.8262698411941528,
+   "T": 1536,
+   "identity": true
+  },
+  "long": {
+   "kld": 4.852421545982361,
+   "teacher_kld": 3.963392210006714,
+   "base_AL_B8": 2.0,
+   "base_rate_B8": 0.46666666865348816,
+   "AL_B8": 2.8,
+   "rate_B8": 0.6250000119209289,
+   "base_AL_B16": 1.8,
+   "base_rate_B16": 0.4,
+   "AL_B16": 1.9,
+   "rate_B16": 0.38333333730697633,
+   "T": 3072,
+   "identity": false
+  }
+ },
+ "step0_identity": true,
+ "start_step": 0,
+ "assistant_tokens_total": 3200,
+ "wall_s": 407.845,
+ "cu_est": 0.11329,
+ "cu_per_hour_assumed": 1.0,
+ "target_weights_frozen": true,
+ "format": "bifocal-qsa-v1",
+ "target_model": "Qwen/Qwen4-35B-A3B",
+ "target_layer": 39,
+ "attention": "qsa",
+ "geometry": [
+  2,
+  8,
+  256,
+  0.0625
+ ],
+ "stride": 4,
+ "t_short": 1536,
+ "t_long": 3072,
+ "taps": [
+  19,
+  23,
+  27,
+  31,
+  35
+ ],
+ "drafter_model": "RadixArk/Qwen4-35B-A3B-Dflash2",
+ "acceptance": "greedy verifier prefix on held-out assistant tokens",
+ "gguf_header": {
+  "magic": "GGUF",
+  "version": 3,
+  "n_tensors": 2,
+  "n_kv": 11
+ },
+ "gguf_reader": "gguf.GGUFReader"
+}
