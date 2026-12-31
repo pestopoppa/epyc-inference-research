@@ -1,0 +1,145 @@
+{
+  "task_id": "SPEC-TUNDRA-ADAPTIVE-WIDTH-AND-ANS-1",
+  "tier": 1,
+  "gpu": false,
+  "data_source": "fallback_synthetic_generator_calibrated_to_summaries",
+  "raw_624_trace_found": false,
+  "trace_count": 624,
+  "steps_per_trace": 48,
+  "calibration_sources": [
+    "data/dec8-intake/SPEC-WIDTH-468-MI210-db4588bf2.json",
+    "data/c26-campaign-20261204/INF50-QWEN4-DFLASH2-AND-SPECFIT-CONTROLLER-1.json"
+  ],
+  "params": {
+    "transition_ms": 6.0,
+    "verify_base_ms": 26.52,
+    "verify_row_ms": 2.8,
+    "long_ctx_drop": 0.402,
+    "long_ctx_threshold": 2048,
+    "ans_menu": [
+      4,
+      7
+    ]
+  },
+  "n_long_ctx_traces": 315,
+  "policies": {
+    "fixed7": {
+      "mean_tps": 43.197458891879016,
+      "mean_regret_tps": 11.513847852244114,
+      "mean_transitions": 0.0,
+      "long_ctx_mean_tps": 32.9050719882487
+    },
+    "cafe3": {
+      "mean_tps": 47.69694204299469,
+      "mean_regret_tps": 7.0143647011284385,
+      "mean_transitions": 8.532051282051283,
+      "long_ctx_mean_tps": 39.763876631491634
+    },
+    "tundra": {
+      "mean_tps": 52.155464439533375,
+      "mean_regret_tps": 2.5558423045897527,
+      "mean_transitions": 0.07692307692307693,
+      "long_ctx_mean_tps": 42.163842446380784
+    },
+    "ans": {
+      "mean_tps": 50.63458874953873,
+      "mean_regret_tps": 4.076717994584399,
+      "mean_transitions": 0.0,
+      "long_ctx_mean_tps": 39.701084072625015
+    },
+    "picker": {
+      "mean_tps": 52.07762638395962,
+      "mean_regret_tps": 2.633680360163507,
+      "mean_transitions": 0.011217948717948718,
+      "long_ctx_mean_tps": 43.05237674071215
+    }
+  },
+  "paired": {
+    "fixed7_vs_cafe3": {
+      "delta_tps_mean": -4.499483151115675,
+      "delta_tps_ci95": 0.41368497947393257,
+      "delta_pct": -9.433483486341279,
+      "long_ctx_delta_pct": -17.248832921413392,
+      "regret_reduction_tps": -4.499483151115675
+    },
+    "cafe3_vs_fixed7": {
+      "delta_tps_mean": 4.499483151115675,
+      "delta_tps_ci95": 0.41368497947393257,
+      "delta_pct": 10.416082951494083,
+      "long_ctx_delta_pct": 20.844217103346264,
+      "regret_reduction_tps": 4.499483151115675
+    },
+    "tundra_vs_fixed7": {
+      "delta_tps_mean": 8.958005547654361,
+      "delta_tps_ci95": 0.2409420779104923,
+      "delta_pct": 20.737343763844493,
+      "long_ctx_delta_pct": 28.137821614365855,
+      "regret_reduction_tps": 8.958005547654361
+    },
+    "tundra_vs_cafe3": {
+      "delta_tps_mean": 4.458522396538686,
+      "delta_tps_ci95": 0.37367421022145736,
+      "delta_pct": 9.347606378035119,
+      "long_ctx_delta_pct": 6.035542854965152,
+      "regret_reduction_tps": 4.458522396538686
+    },
+    "ans_vs_fixed7": {
+      "delta_tps_mean": 7.437129857659715,
+      "delta_tps_ci95": 0.1703664724491137,
+      "delta_pct": 17.216591087624998,
+      "long_ctx_delta_pct": 20.653387680790846,
+      "regret_reduction_tps": 7.4371298576597145
+    },
+    "ans_vs_cafe3": {
+      "delta_tps_mean": 2.9376467065440393,
+      "delta_tps_ci95": 0.41921481048409265,
+      "delta_pct": 6.158983324121708,
+      "long_ctx_delta_pct": -0.1579135742939367,
+      "regret_reduction_tps": 2.9376467065440393
+    },
+    "picker_vs_fixed7": {
+      "delta_tps_mean": 8.880167492080606,
+      "delta_tps_ci95": 0.3032220142627343,
+      "delta_pct": 20.55715248044382,
+      "long_ctx_delta_pct": 30.838117467384155,
+      "regret_reduction_tps": 8.880167492080606
+    },
+    "picker_vs_cafe3": {
+      "delta_tps_mean": 4.380684340964931,
+      "delta_tps_ci95": 0.3663354326520633,
+      "delta_pct": 9.184413409597875,
+      "long_ctx_delta_pct": 8.270069187912469,
+      "regret_reduction_tps": 4.380684340964931
+    }
+  },
+  "transition_penalty_sweep_delta_pct_vs_fixed7": {
+    "0.0": {
+      "tundra": 19.772733342022686,
+      "ans": 17.093847358541197,
+      "picker": 22.28778020312493
+    },
+    "3.0": {
+      "tundra": 20.119780480993295,
+      "ans": 17.216591087624998,
+      "picker": 21.356011475386577
+    },
+    "6.0": {
+      "tundra": 20.737343763844493,
+      "ans": 17.216591087624998,
+      "picker": 20.55715248044382
+    },
+    "12.0": {
+      "tundra": 20.823805174800214,
+      "ans": 17.216591087624998,
+      "picker": 20.55501887581738
+    }
+  },
+  "gate": {
+    "verdict": "GO",
+    "best_policy": "tundra",
+    "delta_pct_vs_fixed7": 20.737343763844493,
+    "delta_pct_vs_cafe3": 9.347606378035119,
+    "long_ctx_delta_pct_vs_fixed7": 28.137821614365855,
+    "criteria": ">= 3.0% vs fixed7 (CI>0), > cafe3, no >2048 degradation, <24 transitions/trace"
+  }
+}
