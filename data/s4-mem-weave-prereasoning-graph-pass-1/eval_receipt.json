@@ -1,0 +1,1688 @@
+{
+ "batch_size": 10,
+ "bootstrap_resamples": 2000,
+ "dataset_sha256": "e51db69d90577c2800e0f93ef21ddcf2ff79229d5a4f982841184f754b54a894",
+ "decision": {
+  "qualifying_tiers": [],
+  "rule": "GO requires positive EM CI lower bounds and exact McNemar p <= 0.0125 against both baselines on at least one tier in a live run.",
+  "verdict": "DROP"
+ },
+ "dry_run": false,
+ "license_governance": {
+  "cleared_by": "operator 2026-12-30",
+  "license": "CC-BY-NC-4.0",
+  "model": "eltokh7/weave-8b-v0.1",
+  "use": "non-commercial personal research lab only"
+ },
+ "max_new_tokens": 768,
+ "models": {
+  "frontdoor": "Qwen/Qwen3-4B",
+  "worker_fast": "Qwen/Qwen3-1.7B"
+ },
+ "n_tasks": 20,
+ "provenance": {
+  "files": {
+   ".gitattributes": "03593d24bc00d574c6e98eb501abd851d8eb67a7",
+   "LICENSE": "5a3ec9f5fc7b2361e4a44bcba8289b94c84788c6",
+   "README.md": "6bdc975232b55fede75e91cde71e6b44088163a3",
+   "backbone/chat_template.jinja": "28028c056af412405debd878cdda0171e35fa5d1",
+   "backbone/config.json": "aa5a2414453fc5bab5656013fb48126a3f5499f8",
+   "backbone/model-00001-of-00004.safetensors": "0bca7a64cc8cf9e86ada30568fbf973dbc0172ed5d20cdfa954dbeb056e323a5",
+   "backbone/model-00002-of-00004.safetensors": "28607d875cd3041d9076eadf35d4c80ff83e4455c195fd3c7e5c887eaf23f58c",
+   "backbone/model-00003-of-00004.safetensors": "31b80c1bbcc8e360ca28293dd87cb25f054d24ff71380124fb8f94266181a1f3",
+   "backbone/model-00004-of-00004.safetensors": "f03a4ba3131e8e2f9b3a612dd909fd006940cf35ef5967020fc43fa4a510e78d",
+   "backbone/model.safetensors": "216051586fc09a75c52155e7568736729adaed51b2af90fac88bb8b24ad09065",
+   "backbone/model.safetensors.index.json": "e58dd475b90a0bc82d9f7bd8ac8e54beaaba2d25",
+   "backbone/tokenizer.json": "31f82e8f8c173bff1b34626d065393d33938f6d27a7448cfb706bbf9d3c0e651",
+   "backbone/tokenizer_config.json": "e3be6945f7499ecf647bfe96d2e9eea0df519ee1",
+   "docs/assets/cost-scaling.png": "62a0f2130d0b4426597f2d1f6f8ec3fc7e016a6da46a677b0cd6967809c78cc6",
+   "docs/assets/eval-table.png": "5a6592c55e1f41507c3da768d52b3e1ac1ee9e16fca4803ded4d974f6f3ce522",
+   "docs/assets/score-vs-cost.png": "6057991505a772cd779940877edf7773a35dd0c81c61ed0c7f4e349071b2f0d6",
+   "docs/assets/weave-cover.png": "f4febaf7c063d041ce579fefc351198c9a3e00055fce0f2933069a984efde9a6",
+   "meta.json": "7b3bbc82d58ce233c9a108fde66fca5542d1d8f2",
+   "signed_calibration.json": "a7a3fa89155f529af50d9398e31a0f88ccd28121",
+   "weave_head.safetensors": "d11545eaa2c84522e2da2714b434e213185fcffdad8936073cb505484f372481"
+  },
+  "hf_commit_sha": "9130527e6712e0f2d9f20e837f8f86e7a146d73c"
+ },
+ "seed": 42,
+ "snippet_counts": {
+  "heldout-001": 64,
+  "heldout-002": 64,
+  "heldout-003": 64,
+  "heldout-004": 64,
+  "heldout-005": 64,
+  "heldout-006": 64,
+  "heldout-007": 64,
+  "heldout-008": 64,
+  "heldout-009": 64,
+  "heldout-010": 64,
+  "heldout-011": 64,
+  "heldout-012": 64,
+  "heldout-013": 64,
+  "heldout-014": 64,
+  "heldout-015": 64,
+  "heldout-016": 64,
+  "heldout-017": 64,
+  "heldout-018": 64,
+  "heldout-019": 64,
+  "heldout-020": 64
+ },
+ "task": "MEM-WEAVE-PREREASONING-GRAPH-PASS-1",
+ "tiers": {
+  "frontdoor": {
+   "arms": {
+    "lexical_heuristic": {
+     "amortized_inference_seconds": 4.569550508799995,
+     "e2e_seconds": 45.738655790399946,
+     "exact_match": 0,
+     "inference_seconds": 45.69550508799995,
+     "preprocessing_seconds": 0.04315070239999841,
+     "reasoning_tokens": 737.25,
+     "token_f1": 0.026666666666666665,
+     "total_output_tokens": 744
+    },
+    "raw": {
+     "amortized_inference_seconds": 4.531873861550002,
+     "e2e_seconds": 45.318791984550025,
+     "exact_match": 0.05,
+     "inference_seconds": 45.318738615500024,
+     "preprocessing_seconds": 5.336905000206116e-05,
+     "reasoning_tokens": 714,
+     "token_f1": 0.17666666666666667,
+     "total_output_tokens": 718.35
+    },
+    "weave_graph": {
+     "amortized_inference_seconds": 4.573655864799997,
+     "e2e_seconds": 48.55854630789997,
+     "exact_match": 0.05,
+     "inference_seconds": 45.73655864799997,
+     "preprocessing_seconds": 2.8219876598999947,
+     "reasoning_tokens": 719.85,
+     "token_f1": 0.11,
+     "total_output_tokens": 725
+    }
+   },
+   "comparisons_weave_vs": {
+    "lexical_heuristic": {
+     "exact_match": {
+      "delta": 0.05,
+      "paired_bootstrap_ci95": [
+       0.0,
+       0.15
+      ]
+     },
+     "mcnemar_exact": {
+      "baseline_only_correct": 0,
+      "p_value": 1.0,
+      "weave_only_correct": 1
+     },
+     "token_f1": {
+      "delta": 0.08333333333333334,
+      "paired_bootstrap_ci95": [
+       -0.02,
+       0.22
+      ]
+     }
+    },
+    "raw": {
+     "exact_match": {
+      "delta": 0.0,
+      "paired_bootstrap_ci95": [
+       -0.15,
+       0.15
+      ]
+     },
+     "mcnemar_exact": {
+      "baseline_only_correct": 1,
+      "p_value": 1.0,
+      "weave_only_correct": 1
+     },
+     "token_f1": {
+      "delta": -0.06666666666666667,
+      "paired_bootstrap_ci95": [
+       -0.17691666666666667,
+       0.019999999999999997
+      ]
+     }
+    }
+   },
+   "paired_rows": {
+    "lexical_heuristic": [
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.694933897,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.02550249400002258,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-001",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "The current signed production release for Dune-2 requires build 303 and channel indigo.",
+      "e2e_seconds": 45.712902876999976,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.0434714740000004,
+      "reasoning_tokens": 650,
+      "task_id": "heldout-002",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 674
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.712432330999945,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04300092799996946,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.71274484099996,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04331343799998422,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-004",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "The current signed production release for Cedar-5 requires build 722 and channel cobalt.",
+      "e2e_seconds": 45.71320906,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04377765700002101,
+      "reasoning_tokens": 643,
+      "task_id": "heldout-005",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 666
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.71245521099996,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04302380799998673,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-006",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.712707181999974,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04327577899999824,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.71262850499994,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04319710199996507,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.71215208799998,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.04272068500000614,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-009",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.566943140299998,
+      "answer": "",
+      "e2e_seconds": 45.712232975999996,
+      "exact_match": 0,
+      "inference_seconds": 45.669431402999976,
+      "preprocessing_seconds": 0.042801573000019744,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-010",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.764535494999905,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04295672199998535,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.7641942219999,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04261544899998171,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-012",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "The current signed production release for Beryl-13 requires build 813 and channel amber.",
+      "e2e_seconds": 45.76503393299993,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04345516000000771,
+      "reasoning_tokens": 604,
+      "task_id": "heldout-013",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 628
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.78295951799993,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.06138074500000812,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-014",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.76486581799992,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04328704499999958,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.7647847959999,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.043206022999982,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-016",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.76494952799993,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.043370755000012196,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-017",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "The current signed production release for Beryl-18 requires build 682, channel cobalt.",
+      "e2e_seconds": 45.76419905699993,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.042620284000008724,
+      "reasoning_tokens": 670,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 695
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "",
+      "e2e_seconds": 45.76452692499993,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04294815200000812,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-019",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.572157877299992,
+      "answer": "The current signed production release for Aster-20 requires build 764 and channel cobalt.",
+      "e2e_seconds": 45.76466754799992,
+      "exact_match": 0,
+      "inference_seconds": 45.72157877299992,
+      "preprocessing_seconds": 0.04308877500000108,
+      "reasoning_tokens": 673,
+      "task_id": "heldout-020",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 697
+     }
+    ],
+    "raw": [
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "The current signed production release for Aster-1 requires build 489 and channel silver.",
+      "e2e_seconds": 45.434227694000015,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 4.819100001896004e-05,
+      "reasoning_tokens": 629,
+      "task_id": "heldout-001",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 651
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.43423569599997,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.619299997761118e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-002",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.43423245299999,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.2949999997053965e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "build 643 indigo",
+      "e2e_seconds": 45.43423141400001,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.1911000014115416e-05,
+      "reasoning_tokens": 523,
+      "task_id": "heldout-004",
+      "token_f1": 0.8,
+      "total_output_tokens": 533
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.434233844999994,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.4341999998541723e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-005",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.43422770199999,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 4.819899999120025e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-006",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.434230308,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.0805000000764267e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.43423430399997,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.480099997612342e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "",
+      "e2e_seconds": 45.434236293000026,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 5.6790000030559895e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-009",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.543417950299999,
+      "answer": "build 114 silver",
+      "e2e_seconds": 45.43423971200002,
+      "exact_match": 0,
+      "inference_seconds": 45.434179502999996,
+      "preprocessing_seconds": 6.0209000025679416e-05,
+      "reasoning_tokens": 543,
+      "task_id": "heldout-010",
+      "token_f1": 0.8,
+      "total_output_tokens": 552
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.20334866400003,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.093599997962883e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.20334884000005,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.111199999419114e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-012",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "813 amber",
+      "e2e_seconds": 45.20335298100008,
+      "exact_match": 1,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.5253000027732924e-05,
+      "reasoning_tokens": 469,
+      "task_id": "heldout-013",
+      "token_f1": 1.0,
+      "total_output_tokens": 476
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.203346139000075,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 4.8411000022952067e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-014",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.20335308500006,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.535700000791621e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "The current signed production release for Aster-16 requires build",
+      "e2e_seconds": 45.20335106800002,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.333999996537386e-05,
+      "reasoning_tokens": 753,
+      "task_id": "heldout-016",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.20335446000007,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.6732000018655526e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-017",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.20334682300006,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 4.909500000849221e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "build 882 indigo",
+      "e2e_seconds": 45.203353108000044,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.537999999205567e-05,
+      "reasoning_tokens": 625,
+      "task_id": "heldout-019",
+      "token_f1": 0.8,
+      "total_output_tokens": 635
+     },
+     {
+      "amortized_inference_seconds": 4.520329772800006,
+      "answer": "",
+      "e2e_seconds": 45.203355102000046,
+      "exact_match": 0,
+      "inference_seconds": 45.20329772800005,
+      "preprocessing_seconds": 5.7373999993615143e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-020",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     }
+    ],
+    "weave_graph": [
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "The current signed production release for Aster-1 requires build 489 and channel silver.",
+      "e2e_seconds": 71.32901727200004,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 25.680343721000042,
+      "reasoning_tokens": 660,
+      "task_id": "heldout-001",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 682
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.26687610800002,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.6182025570000178,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-002",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.244020945000045,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.5953473940000436,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "643 indigo",
+      "e2e_seconds": 47.26463482599996,
+      "exact_match": 1,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.615961274999961,
+      "reasoning_tokens": 758,
+      "task_id": "heldout-004",
+      "token_f1": 1.0,
+      "total_output_tokens": 766
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.26406291500001,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.6153893640000092,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-005",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.268324785999994,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.619651234999992,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-006",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.26682178699997,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.6181482359999677,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.24235147799999,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.5936779269999874,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "",
+      "e2e_seconds": 47.242313475,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.5936399240000014,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-009",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.5648673551000005,
+      "answer": "build 114 silver",
+      "e2e_seconds": 47.265577156999996,
+      "exact_match": 0,
+      "inference_seconds": 45.648673551,
+      "preprocessing_seconds": 1.616903605999994,
+      "reasoning_tokens": 303,
+      "task_id": "heldout-010",
+      "token_f1": 0.8,
+      "total_output_tokens": 312
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.443011166999895,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6185674219999555,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.43973577199989,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6152920269999527,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-012",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "The current signed production release for Beryl-13 requires build 813 and channel amber.",
+      "e2e_seconds": 47.48378617799989,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6593424329999493,
+      "reasoning_tokens": 516,
+      "task_id": "heldout-013",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 540
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.45583208199997,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6313883370000326,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-014",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.44082237799995,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6163786330000107,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.45001231799989,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6255685729999527,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-016",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.42212120399995,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.5976774590000105,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-017",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.45042906499992,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6259853199999839,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "The current signed production release for Beryl-19 requires build 882 and channel indigo.",
+      "e2e_seconds": 47.46418688399996,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.639743139000018,
+      "reasoning_tokens": 655,
+      "task_id": "heldout-019",
+      "token_f1": 0.13333333333333333,
+      "total_output_tokens": 680
+     },
+     {
+      "amortized_inference_seconds": 4.582444374499994,
+      "answer": "",
+      "e2e_seconds": 47.46698836099995,
+      "exact_match": 0,
+      "inference_seconds": 45.82444374499994,
+      "preprocessing_seconds": 1.6425446160000092,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-020",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     }
+    ]
+   }
+  },
+  "worker_fast": {
+   "arms": {
+    "lexical_heuristic": {
+     "amortized_inference_seconds": 3.478209548100003,
+     "e2e_seconds": 34.825246183400026,
+     "exact_match": 0.2,
+     "inference_seconds": 34.78209548100003,
+     "preprocessing_seconds": 0.04315070239999841,
+     "reasoning_tokens": 675.55,
+     "token_f1": 0.24769230769230768,
+     "total_output_tokens": 680.1
+    },
+    "raw": {
+     "amortized_inference_seconds": 3.4693196631000007,
+     "e2e_seconds": 34.69325000005001,
+     "exact_match": 0.3,
+     "inference_seconds": 34.693196631000006,
+     "preprocessing_seconds": 5.336905000206116e-05,
+     "reasoning_tokens": 691.4,
+     "token_f1": 0.325,
+     "total_output_tokens": 695.1
+    },
+    "weave_graph": {
+     "amortized_inference_seconds": 3.480142904199999,
+     "e2e_seconds": 37.62341670189999,
+     "exact_match": 0.25,
+     "inference_seconds": 34.801429041999995,
+     "preprocessing_seconds": 2.8219876598999947,
+     "reasoning_tokens": 649.45,
+     "token_f1": 0.27,
+     "total_output_tokens": 653.35
+    }
+   },
+   "comparisons_weave_vs": {
+    "lexical_heuristic": {
+     "exact_match": {
+      "delta": 0.04999999999999999,
+      "paired_bootstrap_ci95": [
+       -0.2,
+       0.3
+      ]
+     },
+     "mcnemar_exact": {
+      "baseline_only_correct": 3,
+      "p_value": 1.0,
+      "weave_only_correct": 4
+     },
+     "token_f1": {
+      "delta": 0.022307692307692334,
+      "paired_bootstrap_ci95": [
+       -0.22001923076923077,
+       0.25236538461538427
+      ]
+     }
+    },
+    "raw": {
+     "exact_match": {
+      "delta": -0.04999999999999999,
+      "paired_bootstrap_ci95": [
+       -0.25,
+       0.15
+      ]
+     },
+     "mcnemar_exact": {
+      "baseline_only_correct": 3,
+      "p_value": 1.0,
+      "weave_only_correct": 2
+     },
+     "token_f1": {
+      "delta": -0.05499999999999999,
+      "paired_bootstrap_ci95": [
+       -0.28,
+       0.17
+      ]
+     }
+    }
+   },
+   "paired_rows": {
+    "lexical_heuristic": [
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.912617038000064,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.02550249400002258,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-001",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.93058601800004,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.0434714740000004,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-002",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "build=114, channel=teal",
+      "e2e_seconds": 34.93011547200001,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04300092799996946,
+      "reasoning_tokens": 457,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 470
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.930427982000026,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04331343799998422,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-004",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "722 cobalt",
+      "e2e_seconds": 34.93089220100006,
+      "exact_match": 1,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04377765700002101,
+      "reasoning_tokens": 541,
+      "task_id": "heldout-005",
+      "token_f1": 1.0,
+      "total_output_tokens": 549
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.93013835200003,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04302380799998673,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-006",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.93039032300004,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04327577899999824,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "",
+      "e2e_seconds": 34.93031164600001,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04319710199996507,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "805 silver",
+      "e2e_seconds": 34.92983522900005,
+      "exact_match": 1,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.04272068500000614,
+      "reasoning_tokens": 661,
+      "task_id": "heldout-009",
+      "token_f1": 1.0,
+      "total_output_tokens": 668
+     },
+     {
+      "amortized_inference_seconds": 3.488711454400004,
+      "answer": "114,indigo",
+      "e2e_seconds": 34.92991611700006,
+      "exact_match": 0,
+      "inference_seconds": 34.88711454400004,
+      "preprocessing_seconds": 0.042801573000019744,
+      "reasoning_tokens": 486,
+      "task_id": "heldout-010",
+      "token_f1": 0.0,
+      "total_output_tokens": 495
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.72003314,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04295672199998535,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.719691866999995,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04261544899998171,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-012",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "813 amber",
+      "e2e_seconds": 34.72053157800002,
+      "exact_match": 1,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04345516000000771,
+      "reasoning_tokens": 532,
+      "task_id": "heldout-013",
+      "token_f1": 1.0,
+      "total_output_tokens": 539
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "496 amber",
+      "e2e_seconds": 34.73845716300002,
+      "exact_match": 1,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.06138074500000812,
+      "reasoning_tokens": 537,
+      "task_id": "heldout-014",
+      "token_f1": 1.0,
+      "total_output_tokens": 544
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.72036346300001,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04328704499999958,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "build 437 cobalt",
+      "e2e_seconds": 34.720282440999995,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.043206022999982,
+      "reasoning_tokens": 646,
+      "task_id": "heldout-016",
+      "token_f1": 0.8,
+      "total_output_tokens": 656
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "The current signed production release requires build 264 with channel teal.",
+      "e2e_seconds": 34.720447173000025,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.043370755000012196,
+      "reasoning_tokens": 447,
+      "task_id": "heldout-017",
+      "token_f1": 0.15384615384615385,
+      "total_output_tokens": 465
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.71969670200002,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.042620284000008724,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.72002457000002,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04294815200000812,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-019",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4677076418000015,
+      "answer": "",
+      "e2e_seconds": 34.720165193000014,
+      "exact_match": 0,
+      "inference_seconds": 34.67707641800001,
+      "preprocessing_seconds": 0.04308877500000108,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-020",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     }
+    ],
+    "raw": [
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "489 silver",
+      "e2e_seconds": 35.03892659000002,
+      "exact_match": 1,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 4.819100001896004e-05,
+      "reasoning_tokens": 534,
+      "task_id": "heldout-001",
+      "token_f1": 1.0,
+      "total_output_tokens": 541
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.038934591999976,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.619299997761118e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-002",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.038931348999995,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.2949999997053965e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "643 indigo",
+      "e2e_seconds": 35.03893031000001,
+      "exact_match": 1,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.1911000014115416e-05,
+      "reasoning_tokens": 756,
+      "task_id": "heldout-004",
+      "token_f1": 1.0,
+      "total_output_tokens": 764
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.038932740999996,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.4341999998541723e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-005",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.03892659799999,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 4.819899999120025e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-006",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "195, indigo",
+      "e2e_seconds": 35.038929204,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.0805000000764267e-05,
+      "reasoning_tokens": 609,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 618
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.038933199999974,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.480099997612342e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.03893518900003,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 5.6790000030559895e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-009",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.5038878399,
+      "answer": "",
+      "e2e_seconds": 35.038938608000024,
+      "exact_match": 0,
+      "inference_seconds": 35.038878399,
+      "preprocessing_seconds": 6.0209000025679416e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-010",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "",
+      "e2e_seconds": 34.347565798999995,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.093599997962883e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "507 indigo",
+      "e2e_seconds": 34.34756597500001,
+      "exact_match": 1,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.111199999419114e-05,
+      "reasoning_tokens": 584,
+      "task_id": "heldout-012",
+      "token_f1": 1.0,
+      "total_output_tokens": 592
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "",
+      "e2e_seconds": 34.34757011600004,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.5253000027732924e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-013",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "496 amber",
+      "e2e_seconds": 34.34756327400004,
+      "exact_match": 1,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 4.8411000022952067e-05,
+      "reasoning_tokens": 489,
+      "task_id": "heldout-014",
+      "token_f1": 1.0,
+      "total_output_tokens": 496
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "",
+      "e2e_seconds": 34.34757022000002,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.535700000791621e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "437 cobalt",
+      "e2e_seconds": 34.34756820299998,
+      "exact_match": 1,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.333999996537386e-05,
+      "reasoning_tokens": 462,
+      "task_id": "heldout-016",
+      "token_f1": 1.0,
+      "total_output_tokens": 470
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "264 amber",
+      "e2e_seconds": 34.34757159500003,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.6732000018655526e-05,
+      "reasoning_tokens": 544,
+      "task_id": "heldout-017",
+      "token_f1": 0.5,
+      "total_output_tokens": 551
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "",
+      "e2e_seconds": 34.34756395800002,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 4.909500000849221e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "882 indigo",
+      "e2e_seconds": 34.34757024300001,
+      "exact_match": 1,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.537999999205567e-05,
+      "reasoning_tokens": 646,
+      "task_id": "heldout-019",
+      "token_f1": 1.0,
+      "total_output_tokens": 654
+     },
+     {
+      "amortized_inference_seconds": 3.4347514863000015,
+      "answer": "",
+      "e2e_seconds": 34.34757223700001,
+      "exact_match": 0,
+      "inference_seconds": 34.347514863000015,
+      "preprocessing_seconds": 5.7373999993615143e-05,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-020",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     }
+    ],
+    "weave_graph": [
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "489 silver",
+      "e2e_seconds": 60.30843360100005,
+      "exact_match": 1,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 25.680343721000042,
+      "reasoning_tokens": 513,
+      "task_id": "heldout-001",
+      "token_f1": 1.0,
+      "total_output_tokens": 520
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "303 indigo",
+      "e2e_seconds": 36.24629243700002,
+      "exact_match": 1,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.6182025570000178,
+      "reasoning_tokens": 384,
+      "task_id": "heldout-002",
+      "token_f1": 1.0,
+      "total_output_tokens": 392
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "114,teal",
+      "e2e_seconds": 36.22343727400005,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.5953473940000436,
+      "reasoning_tokens": 503,
+      "task_id": "heldout-003",
+      "token_f1": 0.0,
+      "total_output_tokens": 512
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "",
+      "e2e_seconds": 36.244051154999966,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.615961274999961,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-004",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "722 cobalt",
+      "e2e_seconds": 36.243479244000014,
+      "exact_match": 1,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.6153893640000092,
+      "reasoning_tokens": 394,
+      "task_id": "heldout-005",
+      "token_f1": 1.0,
+      "total_output_tokens": 402
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "build 188 teal",
+      "e2e_seconds": 36.247741115,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.619651234999992,
+      "reasoning_tokens": 536,
+      "task_id": "heldout-006",
+      "token_f1": 0.4,
+      "total_output_tokens": 545
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "",
+      "e2e_seconds": 36.24623811599997,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.6181482359999677,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-007",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "",
+      "e2e_seconds": 36.22176780699999,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.5936779269999874,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-008",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "",
+      "e2e_seconds": 36.221729804000006,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.5936399240000014,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-009",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4628089880000004,
+      "answer": "",
+      "e2e_seconds": 36.244993486,
+      "exact_match": 0,
+      "inference_seconds": 34.628089880000005,
+      "preprocessing_seconds": 1.616903605999994,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-010",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.59333562599994,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6185674219999555,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-011",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.59006023099994,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6152920269999527,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-012",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.634110636999935,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6593424329999493,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-013",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.60615654100002,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6313883370000326,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-014",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.591146837,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6163786330000107,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-015",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "437 cobalt",
+      "e2e_seconds": 36.60033677699994,
+      "exact_match": 1,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6255685729999527,
+      "reasoning_tokens": 582,
+      "task_id": "heldout-016",
+      "token_f1": 1.0,
+      "total_output_tokens": 590
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "264,teal",
+      "e2e_seconds": 36.572445662999996,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.5976774590000105,
+      "reasoning_tokens": 414,
+      "task_id": "heldout-017",
+      "token_f1": 0.0,
+      "total_output_tokens": 423
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.60075352399997,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6259853199999839,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-018",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "882 indigo",
+      "e2e_seconds": 36.614511343000004,
+      "exact_match": 1,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.639743139000018,
+      "reasoning_tokens": 459,
+      "task_id": "heldout-019",
+      "token_f1": 1.0,
+      "total_output_tokens": 467
+     },
+     {
+      "amortized_inference_seconds": 3.4974768203999984,
+      "answer": "",
+      "e2e_seconds": 36.617312819999995,
+      "exact_match": 0,
+      "inference_seconds": 34.974768203999986,
+      "preprocessing_seconds": 1.6425446160000092,
+      "reasoning_tokens": 767,
+      "task_id": "heldout-020",
+      "token_f1": 0.0,
+      "total_output_tokens": 768
+     }
+    ]
+   }
+  }
+ },
+ "timing": "Per-request inference is elapsed time for its whole batch. E2E adds per-task preprocessing. Shared preprocessing is charged independently to both tiers. Model loading is excluded.",
+ "token_accounting": "Output excludes stop and batch padding tokens. Reasoning excludes think markers."
+}
