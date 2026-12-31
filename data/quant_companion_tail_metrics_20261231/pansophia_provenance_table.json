@@ -1,0 +1,369 @@
+{
+  "dataset": "kernovantresearch/pansophia",
+  "card_url": "https://huggingface.co/datasets/kernovantresearch/pansophia/raw/main/README.md",
+  "card_sha256": "12cb158ac308ab5c1aaa3d8ec583c3afa64b99f5a68c7df56b196907b495041f",
+  "card_license": "other",
+  "purpose": "local personal non-commercial lab evaluation",
+  "redistribution": false,
+  "permission_note": "Card labels are provenance only. Verify each selected source's terms and retain applicable attribution before local use. Filtered exports are Pansophia-derived subsets.",
+  "calibration_blends": {
+    "balanced": {
+      "math": 15,
+      "reasoning": 15,
+      "chat": 13,
+      "code": 15,
+      "agent": 20,
+      "exam": 4,
+      "multilingual": 12,
+      "prose": 6
+    },
+    "multilingual": {
+      "math": 6,
+      "reasoning": 8,
+      "chat": 12,
+      "code": 6,
+      "agent": 8,
+      "exam": 5,
+      "multilingual": 45,
+      "prose": 10
+    }
+  },
+  "blend_share_unit": "percent of bytes",
+  "sources": [
+    {
+      "source": "CohereLabs/Global-MMLU",
+      "url": "https://huggingface.co/datasets/CohereLabs/Global-MMLU",
+      "domains": [
+        "multilingual"
+      ],
+      "role": "bench",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "HuggingFaceH4/MATH-500",
+      "url": "https://huggingface.co/datasets/HuggingFaceH4/MATH-500",
+      "domains": [
+        "math"
+      ],
+      "role": "bench",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "IFM/Code-Reasoning",
+      "url": "https://huggingface.co/datasets/IFM/Code-Reasoning",
+      "domains": [
+        "code"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "IFM/Math-Reasoning",
+      "url": "https://huggingface.co/datasets/IFM/Math-Reasoning",
+      "domains": [
+        "math"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "IFM/SFT-Reasoning",
+      "url": "https://huggingface.co/datasets/IFM/SFT-Reasoning",
+      "domains": [
+        "chat",
+        "reasoning"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "IlyaGusev/ficbook",
+      "url": "https://huggingface.co/datasets/IlyaGusev/ficbook",
+      "domains": [
+        "prose"
+      ],
+      "role": "corpus",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "Lite-Coder/LiteCoder-Terminal-RL-preview",
+      "url": "https://huggingface.co/datasets/Lite-Coder/LiteCoder-Terminal-RL-preview",
+      "domains": [
+        "agent"
+      ],
+      "role": "corpus",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "SWE-bench/SWE-bench_Multilingual",
+      "url": "https://huggingface.co/datasets/SWE-bench/SWE-bench_Multilingual",
+      "domains": [
+        "code"
+      ],
+      "role": "bench",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "ScaleAI/MCP-Atlas",
+      "url": "https://huggingface.co/datasets/ScaleAI/MCP-Atlas",
+      "domains": [
+        "agent"
+      ],
+      "role": "bench",
+      "card_license": "cc-by-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "adyen/DABstep",
+      "url": "https://huggingface.co/datasets/adyen/DABstep",
+      "domains": [
+        "agent"
+      ],
+      "role": "bench",
+      "card_license": "cc-by-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "cais/mmlu",
+      "url": "https://huggingface.co/datasets/cais/mmlu",
+      "domains": [
+        "exam"
+      ],
+      "role": "bench",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "eaddario/imatrix-calibration",
+      "url": "https://huggingface.co/datasets/eaddario/imatrix-calibration",
+      "domains": [
+        "prose"
+      ],
+      "role": "corpus",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "euclaise/writingprompts",
+      "url": "https://huggingface.co/datasets/euclaise/writingprompts",
+      "domains": [
+        "prose"
+      ],
+      "role": "corpus",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "facebook/natural_reasoning",
+      "url": "https://huggingface.co/datasets/facebook/natural_reasoning",
+      "domains": [
+        "reasoning"
+      ],
+      "role": "corpus",
+      "card_license": "cc-by-nc-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "fla-hub/pg19",
+      "url": "https://huggingface.co/datasets/fla-hub/pg19",
+      "domains": [
+        "prose"
+      ],
+      "role": "corpus",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "gyung/LFM2-Terminal-SFT-Processed",
+      "url": "https://huggingface.co/datasets/gyung/LFM2-Terminal-SFT-Processed",
+      "domains": [
+        "agent"
+      ],
+      "role": "corpus",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "harborframework/terminal-bench",
+      "url": "https://huggingface.co/datasets/harborframework/terminal-bench",
+      "domains": [
+        "agent"
+      ],
+      "role": "bench",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "harborframework/terminal-bench-2.1",
+      "url": "https://huggingface.co/datasets/harborframework/terminal-bench-2.1",
+      "domains": [
+        "agent"
+      ],
+      "role": "bench",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "lockon/xlam-function-calling-60k",
+      "url": "https://huggingface.co/datasets/lockon/xlam-function-calling-60k",
+      "domains": [
+        "agent"
+      ],
+      "role": "corpus",
+      "card_license": "cc-by-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "multimodal-reasoning-lab/Maze",
+      "url": "https://huggingface.co/datasets/multimodal-reasoning-lab/Maze",
+      "domains": [
+        "reasoning"
+      ],
+      "role": "corpus",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "nvidia/Nemotron-Cascade-2-SFT-Data",
+      "url": "https://huggingface.co/datasets/nvidia/Nemotron-Cascade-2-SFT-Data",
+      "domains": [
+        "agent",
+        "chat",
+        "code",
+        "math",
+        "reasoning"
+      ],
+      "role": "corpus",
+      "card_license": "other",
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v3",
+      "url": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Instruction-Following-Chat-v3",
+      "domains": [
+        "chat"
+      ],
+      "role": "corpus",
+      "card_license": "mixed",
+      "terms_status": "unresolved",
+      "redistribution": false
+    },
+    {
+      "source": "nvidia/OpenMathInstruct-2",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathInstruct-2",
+      "domains": [
+        "math"
+      ],
+      "role": "corpus",
+      "card_license": "cc-by-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "nvidia/OpenMathReasoning",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "domains": [
+        "math"
+      ],
+      "role": "corpus",
+      "card_license": "cc-by-4.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "obaydata/mcp-agent-trajectory-benchmark",
+      "url": "https://huggingface.co/datasets/obaydata/mcp-agent-trajectory-benchmark",
+      "domains": [
+        "agent"
+      ],
+      "role": "bench",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "open-r1/OpenR1-Math-220k",
+      "url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-220k",
+      "domains": [
+        "math"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "open-thoughts/OpenThoughts-114k",
+      "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts-114k",
+      "domains": [
+        "reasoning"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "openai/gsm8k",
+      "url": "https://huggingface.co/datasets/openai/gsm8k",
+      "domains": [
+        "math"
+      ],
+      "role": "bench",
+      "card_license": "mit",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "openbmb/UltraData-Code",
+      "url": "https://huggingface.co/datasets/openbmb/UltraData-Code",
+      "domains": [
+        "code"
+      ],
+      "role": "corpus",
+      "card_license": "apache-2.0",
+      "terms_status": "check_source_terms",
+      "redistribution": false
+    },
+    {
+      "source": "togethercomputer/CoderForge-Preview",
+      "url": "https://huggingface.co/datasets/togethercomputer/CoderForge-Preview",
+      "domains": [
+        "agent"
+      ],
+      "role": "corpus",
+      "card_license": null,
+      "terms_status": "unresolved",
+      "redistribution": false
+    }
+  ]
+}

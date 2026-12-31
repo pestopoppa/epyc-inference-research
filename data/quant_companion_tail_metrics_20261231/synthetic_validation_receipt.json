@@ -1,0 +1,22 @@
+{
+  "positions": 1000,
+  "mean_tv": 0.005,
+  "cvar_90": 0.05,
+  "cvar_99": 0.5,
+  "cvar_90_positions": 100,
+  "cvar_99_positions": 10,
+  "argmax_flips": 10,
+  "argmax_flip_rate": 0.01,
+  "margin_threshold": 0.5,
+  "high_margin_positions": 1000,
+  "high_margin_flips": 10,
+  "high_margin_flip_rate": 0.01,
+  "high_margin_conditional_flip_rate": 0.01,
+  "fixture": "synthetic_1000_positions",
+  "planted_flips": 10,
+  "truncated_kl_on_flipped_position": {
+    "kl_nats": 0.5493061443340548,
+    "lower_bound": true,
+    "top_k": 1
+  }
+}
