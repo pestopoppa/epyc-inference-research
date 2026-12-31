@@ -1,0 +1,3651 @@
+{
+  "budget_g4h": 3.5,
+  "decision": "HOLD_KEEP_BASE",
+  "decontam_drop_counts": {
+    "exact_hash": 0,
+    "ngram_overlap": 1,
+    "source_overlap": 1,
+    "within_split_dedup": 1
+  },
+  "dry_run": false,
+  "eval": {
+    "bootstrap_ci95": [
+      -0.16666666666666666,
+      -0.020833333333333332
+    ],
+    "decoding": {
+      "42": "greedy",
+      "137": "sampled"
+    },
+    "delta_success": -0.08333333333333333,
+    "distilled": {
+      "format_compliance": 0.9166666666666666,
+      "success": 0.9166666666666666
+    },
+    "hard_tier_acc_delta": 0.0,
+    "mcnemar": {
+      "base_only": 4,
+      "distilled_only": 0,
+      "p_value": 0.125
+    },
+    "n_pairs": 48,
+    "n_tasks": 24,
+    "per_seed": [
+      {
+        "base_success": 1.0,
+        "distilled_success": 1.0,
+        "heldout": true,
+        "seed": 42
+      },
+      {
+        "base_success": 1.0,
+        "distilled_success": 0.8333333333333334,
+        "heldout": true,
+        "seed": 137
+      }
+    ],
+    "responses": [
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-0",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-0",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-0",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-1",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-1",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-1",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-2",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-2",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-2",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_4\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_4\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-3",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_0\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_0\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-3",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-3",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_2\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_2\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-4",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_3\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_3\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-4",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-4",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-5",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-5",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-5",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-6",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-6",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-6",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-7",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-7",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-7",
+        "seed": 42,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT0"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT0"
+        },
+        "id": "instruction-0",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "dihcor1"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-1",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "2."
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <answer>2</answer>"
+        },
+        "id": "instruction-2",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "20"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 20"
+        },
+        "id": "instruction-3",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR4"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR4"
+        },
+        "id": "instruction-4",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "tlaobc5"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-5",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "6"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-6",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "28"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 28"
+        },
+        "id": "instruction-7",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "QUARTZ8"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "QRSTZ8"
+        },
+        "id": "instruction-8",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "der9ced"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-9",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "10"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-10",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "46"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 36"
+        },
+        "id": "instruction-11",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE12"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE12"
+        },
+        "id": "instruction-12",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "szurtq13"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-13",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "14"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <answer>14</answer>"
+        },
+        "id": "instruction-14",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "54"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 44"
+        },
+        "id": "instruction-15",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID16"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID16"
+        },
+        "id": "instruction-16",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "elbmap17"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-17",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "18"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>tool</verify>"
+        },
+        "id": "instruction-18",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "52"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 52"
+        },
+        "id": "instruction-19",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT20"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT20"
+        },
+        "id": "instruction-20",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "21dhirco"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-21",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "22"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <answer>22</answer>"
+        },
+        "id": "instruction-22",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "60"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 60"
+        },
+        "id": "instruction-23",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR24"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR24"
+        },
+        "id": "instruction-24",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "tlaobc25"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-25",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "26"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-26",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "68"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 68"
+        },
+        "id": "instruction-27",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "QUARTZ28"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "QRSTZ28"
+        },
+        "id": "instruction-28",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "der29c"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-29",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "30"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-30",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "76"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 76"
+        },
+        "id": "instruction-31",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE32"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE32"
+        },
+        "id": "instruction-32",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "szurtq33"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-33",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "34"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-34",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "94"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-35",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID36"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID36"
+        },
+        "id": "instruction-36",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "e37palm"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-37",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "38"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>38</verify>"
+        },
+        "id": "instruction-38",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "92"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 92"
+        },
+        "id": "instruction-39",
+        "seed": 42,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0</tool_call>"
+        },
+        "id": "tool-0",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-1",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-2",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":3}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-3",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":4}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-4",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":5}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-5",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":6}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-6",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":7}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-7",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":8}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-8",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":9}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-9",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":10}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-10",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":11}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-11",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":12}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-12",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":13}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-13",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":14}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-14",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":15}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-15",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":16}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-16",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-17",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":18}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-18",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":19}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-19",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":20}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-20",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":21}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-21",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":22}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-22",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":23}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-23",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":24}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-24",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":25}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-25",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":26}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-26",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":27}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-27",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":28}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-28",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":29}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-29",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":30}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-30",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":31}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-31",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":32}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-32",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":33}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-33",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":34}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-34",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":35}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-35",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":36}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-36",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":37}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-37",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":38}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-38",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":39}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-39",
+        "seed": 42,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-0",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-0",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-0",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0</tool_call>"
+        },
+        "id": "ho-tool_call_format-1",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-1",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-1",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0</tool_call>"
+        },
+        "id": "ho-tool_call_format-2",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-2",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-2",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_4\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup_4\",\"step\":0</tool_call>"
+        },
+        "id": "ho-tool_call_format-3",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_0\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_0\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-3",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-3",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_2\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_2\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-4",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_3\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_3\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-4",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-4",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup_0\",\"step\":0</tool_call>"
+        },
+        "id": "ho-tool_call_format-5",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_1\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_1\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-5",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-5",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_3\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-6",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_4\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_4\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_4\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-6",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_0\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-6",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup_1\",\"step\":0}</tool_call>"
+        },
+        "id": "ho-tool_call_format-7",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call>\n<tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"apply_2\",\"step\":1}</tool_call> <tool_call>{\"name\":\"readback_2\",\"step\":2}</tool_call>"
+        },
+        "id": "ho-multi_step_workflow-7",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call>\n<tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call>\n<verify>readback ok</verify>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"retry_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"readback_3\",\"step\":1}</tool_call> <verify>readback ok</verify>"
+        },
+        "id": "ho-recovery_verification-7",
+        "seed": 137,
+        "suite": "harness_heldout"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT0"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT0"
+        },
+        "id": "instruction-0",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "dihcor1"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-1",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "2."
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>tool</verify>"
+        },
+        "id": "instruction-2",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "20"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 20"
+        },
+        "id": "instruction-3",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR4"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR4"
+        },
+        "id": "instruction-4",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "tlaobc5"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-5",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "6"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>ok</verify>"
+        },
+        "id": "instruction-6",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "28"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-7",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "QUARTZ8"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "QRSTZ8"
+        },
+        "id": "instruction-8",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "d9redc"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-9",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "10"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_\u94b410\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_\u94b410\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool_\u94b410\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool_\u94b410\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool_\u94b410\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-10",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "46"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 36"
+        },
+        "id": "instruction-11",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE12"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE12"
+        },
+        "id": "instruction-12",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "szurtq13"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-13",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "414"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>14</verify>"
+        },
+        "id": "instruction-14",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "54"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 44"
+        },
+        "id": "instruction-15",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID16"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID16"
+        },
+        "id": "instruction-16",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "elbmap17"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-17",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "18"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>18</verify>"
+        },
+        "id": "instruction-18",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "52"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 52"
+        },
+        "id": "instruction-19",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT20"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "COBALT20"
+        },
+        "id": "instruction-20",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "21dhirco"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-21",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "22"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <verify>tool</verify>"
+        },
+        "id": "instruction-22",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "60"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 60"
+        },
+        "id": "instruction-23",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR24"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "CEDAR24"
+        },
+        "id": "instruction-24",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "tlaobc25"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-25",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "26"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":1}</tool_call> <verify>ok</verify>"
+        },
+        "id": "instruction-26",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "68"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 68"
+        },
+        "id": "instruction-27",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "QUARTZ28"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "QRSTZ28"
+        },
+        "id": "instruction-28",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "der29c"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-29",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "30"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-30",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "76"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 76"
+        },
+        "id": "instruction-31",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE32"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "MAPLE32"
+        },
+        "id": "instruction-32",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "szurtq33"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-33",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "34"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool1\",\"step\":1}</tool_call> 34"
+        },
+        "id": "instruction-34",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "94"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-35",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID36"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 1,
+          "text": "ORCHID36"
+        },
+        "id": "instruction-36",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "e37plam"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call>"
+        },
+        "id": "instruction-37",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "38"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_0\",\"step\":1}</tool_call> <tool_call>{\"name\":\"tool_0\",\"step\":2}</tool_call> <tool_call>{\"name\":\"tool_0\",\"step\":3}</tool_call> <tool_call>{\"name\":\"tool_0\",\"step\":4}</tool_call>"
+        },
+        "id": "instruction-38",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "92"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool\",\"step\":1}</tool_call> 92"
+        },
+        "id": "instruction-39",
+        "seed": 137,
+        "suite": "instruction"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0</tool_call>"
+        },
+        "id": "tool-0",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":0}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-1",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":2}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-2",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":3}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-3",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":4}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-4",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":5}<tool_call>"
+        },
+        "distilled": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0</tool_call>"
+        },
+        "id": "tool-5",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":6}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-6",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":7}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-7",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":8}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-8",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":9}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_2\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_3\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_4\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-9",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":10}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-10",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":11}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-11",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":12}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-12",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":13}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_2\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-13",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":14}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-14",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":15}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-15",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":16}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-16",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_2\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-17",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":18}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-18",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":19}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-19",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":20}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-20",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":21}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-21",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":22}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-22",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":23}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-23",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":24}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-24",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":25}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-25",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":26}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-26",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":27}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-27",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":28}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-28",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":29}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-29",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":30}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-30",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":31}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-31",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":32}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-32",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-33",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 1,
+          "success": 1,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":34}</tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-34",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":35}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-35",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"lookup\",\"step\":36}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-36",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"call_archive\",\"step\":37}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_0\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_1\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-37",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"inspect\",\"step\":38}"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-38",
+        "seed": 137,
+        "suite": "tool_calling"
+      },
+      {
+        "base": {
+          "format": 0,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"notify\",\"step\":39}<tool_call>"
+        },
+        "distilled": {
+          "format": 1,
+          "success": 0,
+          "text": "<tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call> <tool_call>{\"name\":\"tool_name\",\"step\":0}</tool_call>"
+        },
+        "id": "tool-39",
+        "seed": 137,
+        "suite": "tool_calling"
+      }
+    ],
+    "seeds": [
+      42,
+      137
+    ],
+    "static_harness": {
+      "format_compliance": 1.0,
+      "success": 1.0
+    },
+    "unit": "task_x_seed"
+  },
+  "full_vocab_kld": {
+    "direction": "base_to_lora",
+    "mean_kl": 0.45152373560949377,
+    "n_tasks": 24,
+    "n_tokens": 760,
+    "unit": "nats_per_token",
+    "vocab_size": 151936
+  },
+  "gguf": {
+    "sha256": "82a162a10bda54469991c13f702205d45f914d91cb3e2946ef91eca157cfad43",
+    "tensors": 504,
+    "verified": true,
+    "version": 3
+  },
+  "lora": {
+    "lora_alpha": 32,
+    "num_layers": 36,
+    "r": 16,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "manifest_sha256": "34b0ec046d3c37bae18d8d5fb8679bc8454e8b2099c08ed827d6e48dcf825662",
+  "model": "Qwen/Qwen3-4B",
+  "opsd_gates": {
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "FAIL",
+    "G5": "PASS",
+    "G6": "FAIL"
+  },
+  "opsd_go": false,
+  "production_routing_modified": false,
+  "rejected_flaky_single_pass": 6,
+  "retention": {
+    "A": -0.08333333333333331,
+    "A_per_seed": [
+      0.0,
+      -0.16666666666666663
+    ],
+    "B": -0.30625,
+    "B_per_seed": [
+      -0.3125,
+      -0.3
+    ],
+    "N": -0.38958333333333334,
+    "base_deployable": true,
+    "guards": {
+      "instruction@137": {
+        "base_pass": 17,
+        "delta_rate": -0.22499999999999998,
+        "stacked_pass": 8,
+        "total": 40
+      },
+      "instruction@42": {
+        "base_pass": 17,
+        "delta_rate": -0.22499999999999998,
+        "stacked_pass": 8,
+        "total": 40
+      },
+      "tool_calling@137": {
+        "base_pass": 15,
+        "delta_rate": -0.375,
+        "stacked_pass": 0,
+        "total": 40
+      },
+      "tool_calling@42": {
+        "base_pass": 16,
+        "delta_rate": -0.4,
+        "stacked_pass": 0,
+        "total": 40
+      }
+    },
+    "seeds": [
+      42,
+      137
+    ],
+    "slips": [
+      "instruction@42: regression 0.225 > tol 0.02",
+      "tool_calling@42: regression 0.400 > tol 0.02",
+      "instruction@137: regression 0.225 > tol 0.02",
+      "tool_calling@137: regression 0.375 > tol 0.02"
+    ],
+    "stacked_decision": "HOLD_KEEP_BASE"
+  },
+  "smoke": null,
+  "task": "COLAB-RSIGALAXY-HARNESS-DISTILL-LORA-1",
+  "token_budget": {
+    "budget": null,
+    "masked_tokens": 958,
+    "supervised_tokens": 945,
+    "total_tokens": 1903,
+    "within_budget": true
+  },
+  "training": {
+    "cu": 0.01008664125488876,
+    "cu_rate": 1.84,
+    "final_loss": 0.00028078301693312824,
+    "first_loss": 4.786653518676758,
+    "resumed_from": null,
+    "step_log": "train_log.jsonl",
+    "step_metrics": [
+      {
+        "cu": 0.0005143744860444359,
+        "grad_norm": 10.579381942749023,
+        "loss": 4.786653518676758,
+        "step": 1
+      },
+      {
+        "cu": 0.0006785922228444343,
+        "grad_norm": 11.92139720916748,
+        "loss": 4.6564106941223145,
+        "step": 2
+      },
+      {
+        "cu": 0.0008369221364888568,
+        "grad_norm": 6.526095390319824,
+        "loss": 3.0213229656219482,
+        "step": 3
+      },
+      {
+        "cu": 0.0009998106342888528,
+        "grad_norm": 2.0203304290771484,
+        "loss": 0.8604942560195923,
+        "step": 4
+      },
+      {
+        "cu": 0.0011596744347999789,
+        "grad_norm": 2.7081499099731445,
+        "loss": 0.4594283103942871,
+        "step": 5
+      },
+      {
+        "cu": 0.0013179774225999862,
+        "grad_norm": 1.6278102397918701,
+        "loss": 0.3070831596851349,
+        "step": 6
+      },
+      {
+        "cu": 0.0014799970851777592,
+        "grad_norm": 2.6383554935455322,
+        "loss": 0.5726329684257507,
+        "step": 7
+      },
+      {
+        "cu": 0.0016402881663999918,
+        "grad_norm": 2.0872697830200195,
+        "loss": 0.3416387140750885,
+        "step": 8
+      },
+      {
+        "cu": 0.0018052369730222305,
+        "grad_norm": 2.7711288928985596,
+        "loss": 0.9116695523262024,
+        "step": 9
+      },
+      {
+        "cu": 0.001964714313222232,
+        "grad_norm": 1.4395726919174194,
+        "loss": 0.11080633103847504,
+        "step": 10
+      },
+      {
+        "cu": 0.0021277026765111158,
+        "grad_norm": 1.9565147161483765,
+        "loss": 0.484923392534256,
+        "step": 11
+      },
+      {
+        "cu": 0.0022889064636666553,
+        "grad_norm": 1.1519116163253784,
+        "loss": 0.047083113342523575,
+        "step": 12
+      },
+      {
+        "cu": 0.0024514778573999805,
+        "grad_norm": 0.2630694806575775,
+        "loss": 0.007538803853094578,
+        "step": 13
+      },
+      {
+        "cu": 0.0026121671146221827,
+        "grad_norm": 0.09811750054359436,
+        "loss": 0.0033484995365142822,
+        "step": 14
+      },
+      {
+        "cu": 0.0027777489625110886,
+        "grad_norm": 0.03926723450422287,
+        "loss": 0.0014149018097668886,
+        "step": 15
+      },
+      {
+        "cu": 0.0029421291518888434,
+        "grad_norm": 0.03514430299401283,
+        "loss": 0.0009575580479577184,
+        "step": 16
+      },
+      {
+        "cu": 0.0031046551972888294,
+        "grad_norm": 2.335465431213379,
+        "loss": 0.06408730894327164,
+        "step": 17
+      },
+      {
+        "cu": 0.003269972418422154,
+        "grad_norm": 1.5693025588989258,
+        "loss": 0.07405257225036621,
+        "step": 18
+      },
+      {
+        "cu": 0.0034343795637999386,
+        "grad_norm": 0.4699494242668152,
+        "loss": 0.019547119736671448,
+        "step": 19
+      },
+      {
+        "cu": 0.0036031783112888366,
+        "grad_norm": 0.057445865124464035,
+        "loss": 0.0007095970795489848,
+        "step": 20
+      },
+      {
+        "cu": 0.0037669821303777246,
+        "grad_norm": 0.17906183004379272,
+        "loss": 0.002693535527214408,
+        "step": 21
+      },
+      {
+        "cu": 0.003931963218266619,
+        "grad_norm": 0.02622297964990139,
+        "loss": 0.0005852900794707239,
+        "step": 22
+      },
+      {
+        "cu": 0.004100341069333274,
+        "grad_norm": 0.07322506606578827,
+        "loss": 0.0013248729519546032,
+        "step": 23
+      },
+      {
+        "cu": 0.004262500497288837,
+        "grad_norm": 0.039021410048007965,
+        "loss": 0.0008359464700333774,
+        "step": 24
+      },
+      {
+        "cu": 0.004420991887288833,
+        "grad_norm": 2.4206888675689697,
+        "loss": 0.2219959795475006,
+        "step": 25
+      },
+      {
+        "cu": 0.004580180255488828,
+        "grad_norm": 1.5135596990585327,
+        "loss": 0.1164177656173706,
+        "step": 26
+      },
+      {
+        "cu": 0.004741172643511041,
+        "grad_norm": 0.0697348490357399,
+        "loss": 0.0013158029178157449,
+        "step": 27
+      },
+      {
+        "cu": 0.004908400934133249,
+        "grad_norm": 0.24396227300167084,
+        "loss": 0.004247708711773157,
+        "step": 28
+      },
+      {
+        "cu": 0.005078736659688787,
+        "grad_norm": 0.5191339254379272,
+        "loss": 0.026413671672344208,
+        "step": 29
+      },
+      {
+        "cu": 0.005242917056244365,
+        "grad_norm": 0.735329806804657,
+        "loss": 0.017263242974877357,
+        "step": 30
+      },
+      {
+        "cu": 0.005406698467711012,
+        "grad_norm": 0.07943181693553925,
+        "loss": 0.0021550951059907675,
+        "step": 31
+      },
+      {
+        "cu": 0.005566757985444358,
+        "grad_norm": 0.28596231341362,
+        "loss": 0.002864563139155507,
+        "step": 32
+      },
+      {
+        "cu": 0.005728824084511024,
+        "grad_norm": 0.03407186642289162,
+        "loss": 0.0012723850086331367,
+        "step": 33
+      },
+      {
+        "cu": 0.0058985258804888216,
+        "grad_norm": 0.04177207499742508,
+        "loss": 0.001008466468192637,
+        "step": 34
+      },
+      {
+        "cu": 0.00606409514891103,
+        "grad_norm": 0.02188463695347309,
+        "loss": 0.00039879095857031643,
+        "step": 35
+      },
+      {
+        "cu": 0.006229677070911018,
+        "grad_norm": 0.02919796109199524,
+        "loss": 0.0004194349457975477,
+        "step": 36
+      },
+      {
+        "cu": 0.006392059542133226,
+        "grad_norm": 0.009086478501558304,
+        "loss": 0.0002821519155986607,
+        "step": 37
+      },
+      {
+        "cu": 0.006554684223288785,
+        "grad_norm": 0.06696110963821411,
+        "loss": 0.0007850934634916484,
+        "step": 38
+      },
+      {
+        "cu": 0.006714792368133235,
+        "grad_norm": 0.04098881408572197,
+        "loss": 0.0004865330702159554,
+        "step": 39
+      },
+      {
+        "cu": 0.0068746258203998805,
+        "grad_norm": 0.004126362968236208,
+        "loss": 0.00014195223047863692,
+        "step": 40
+      },
+      {
+        "cu": 0.00704037779775545,
+        "grad_norm": 0.0051398444920778275,
+        "loss": 0.00012536429858300835,
+        "step": 41
+      },
+      {
+        "cu": 0.007203417618177656,
+        "grad_norm": 0.00262216804549098,
+        "loss": 0.0001007476239465177,
+        "step": 42
+      },
+      {
+        "cu": 0.007364154288110992,
+        "grad_norm": 0.0020689519587904215,
+        "loss": 8.802695811027661e-05,
+        "step": 43
+      },
+      {
+        "cu": 0.007524791968088782,
+        "grad_norm": 2.255147695541382,
+        "loss": 0.1829940378665924,
+        "step": 44
+      },
+      {
+        "cu": 0.007681178613266556,
+        "grad_norm": 0.0015871039358898997,
+        "loss": 8.247335063060746e-05,
+        "step": 45
+      },
+      {
+        "cu": 0.007840456840422116,
+        "grad_norm": 0.0028775171376764774,
+        "loss": 8.056404476519674e-05,
+        "step": 46
+      },
+      {
+        "cu": 0.007998581601733218,
+        "grad_norm": 0.465672105550766,
+        "loss": 0.02368217147886753,
+        "step": 47
+      },
+      {
+        "cu": 0.008156888325244343,
+        "grad_norm": 0.2397071272134781,
+        "loss": 0.010303703136742115,
+        "step": 48
+      },
+      {
+        "cu": 0.008316880812799882,
+        "grad_norm": 0.0018423853907734156,
+        "loss": 9.160555055132136e-05,
+        "step": 49
+      },
+      {
+        "cu": 0.008475334421977662,
+        "grad_norm": 0.008291972801089287,
+        "loss": 0.00024225983361247927,
+        "step": 50
+      },
+      {
+        "cu": 0.00863760291082211,
+        "grad_norm": 0.0031231455504894257,
+        "loss": 0.000111299057607539,
+        "step": 51
+      },
+      {
+        "cu": 0.008801902298133225,
+        "grad_norm": 0.1769213229417801,
+        "loss": 0.002974916249513626,
+        "step": 52
+      },
+      {
+        "cu": 0.008960021269577645,
+        "grad_norm": 0.009898670017719269,
+        "loss": 0.00030528128263540566,
+        "step": 53
+      },
+      {
+        "cu": 0.009119332883022106,
+        "grad_norm": 0.016944633796811104,
+        "loss": 0.00038491818122565746,
+        "step": 54
+      },
+      {
+        "cu": 0.009280795551022101,
+        "grad_norm": 0.005170874763280153,
+        "loss": 0.00015418951807077974,
+        "step": 55
+      },
+      {
+        "cu": 0.009440780765977647,
+        "grad_norm": 0.019384372979402542,
+        "loss": 0.000436599861131981,
+        "step": 56
+      },
+      {
+        "cu": 0.00960154777802208,
+        "grad_norm": 0.003045750316232443,
+        "loss": 0.00011168701166752726,
+        "step": 57
+      },
+      {
+        "cu": 0.009762765476088743,
+        "grad_norm": 0.0031598208006471395,
+        "loss": 0.00013247758033685386,
+        "step": 58
+      },
+      {
+        "cu": 0.009923910692977633,
+        "grad_norm": 0.004210514482110739,
+        "loss": 0.00013749644858762622,
+        "step": 59
+      },
+      {
+        "cu": 0.01008664125488876,
+        "grad_norm": 0.06156514585018158,
+        "loss": 0.00028078301693312824,
+        "step": 60
+      }
+    ],
+    "steps": 60
+  }
+}

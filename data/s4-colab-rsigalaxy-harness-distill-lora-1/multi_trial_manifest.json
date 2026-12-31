@@ -1,0 +1,471 @@
+{
+  "decontam": {
+    "char_ngrams": false,
+    "drop_counts": {
+      "exact_hash": 0,
+      "ngram_overlap": 1,
+      "source_overlap": 1,
+      "within_split_dedup": 1
+    },
+    "input_rows": 24,
+    "k": 5,
+    "overlap_threshold": 0.5,
+    "retained_ids": [
+      "tr-tool_call_format-0",
+      "tr-tool_call_format-1",
+      "tr-tool_call_format-2",
+      "tr-tool_call_format-3",
+      "tr-tool_call_format-4",
+      "tr-tool_call_format-5",
+      "tr-tool_call_format-6",
+      "tr-multi_step_workflow-0",
+      "tr-multi_step_workflow-1",
+      "tr-multi_step_workflow-2",
+      "tr-multi_step_workflow-3",
+      "tr-multi_step_workflow-4",
+      "tr-multi_step_workflow-5",
+      "tr-multi_step_workflow-6",
+      "tr-recovery_verification-0",
+      "tr-recovery_verification-1",
+      "tr-recovery_verification-2",
+      "tr-recovery_verification-3",
+      "tr-recovery_verification-4",
+      "tr-recovery_verification-5",
+      "tr-recovery_verification-6"
+    ],
+    "retained_rows": 21,
+    "stages": [
+      "source_overlap",
+      "exact_hash",
+      "ngram_overlap",
+      "within_split_dedup"
+    ],
+    "within_threshold": 0.9
+  },
+  "entries": [
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-0",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-1",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-2",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-3",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-4",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-5",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "tr-tool_call_format-6",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "tool_call_format",
+      "group": "unstable",
+      "id": "tr-tool_call_format-7",
+      "p_jeffreys": 0.7,
+      "passes": 3,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "tool_call_format",
+      "group": "stable_fail",
+      "id": "tr-tool_call_format-8",
+      "p_jeffreys": 0.1,
+      "passes": 0,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "tool_call_format",
+      "group": "unstable",
+      "id": "tr-tool_call_format-9",
+      "p_jeffreys": 0.3,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "tool_call_format",
+      "group": "unstable",
+      "id": "tr-tool_call_format-10",
+      "p_jeffreys": 0.75,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 1
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-0",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-1",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-2",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-3",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-4",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-5",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "tr-multi_step_workflow-6",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "multi_step_workflow",
+      "group": "unstable",
+      "id": "tr-multi_step_workflow-7",
+      "p_jeffreys": 0.7,
+      "passes": 3,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "multi_step_workflow",
+      "group": "stable_fail",
+      "id": "tr-multi_step_workflow-8",
+      "p_jeffreys": 0.1,
+      "passes": 0,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "multi_step_workflow",
+      "group": "unstable",
+      "id": "tr-multi_step_workflow-9",
+      "p_jeffreys": 0.3,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "multi_step_workflow",
+      "group": "unstable",
+      "id": "tr-multi_step_workflow-10",
+      "p_jeffreys": 0.75,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 1
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-0",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-1",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-2",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-3",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-4",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-5",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "recovery_verification",
+      "group": "stable_pass",
+      "id": "tr-recovery_verification-6",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "recovery_verification",
+      "group": "unstable",
+      "id": "tr-recovery_verification-7",
+      "p_jeffreys": 0.7,
+      "passes": 3,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "recovery_verification",
+      "group": "stable_fail",
+      "id": "tr-recovery_verification-8",
+      "p_jeffreys": 0.1,
+      "passes": 0,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "recovery_verification",
+      "group": "unstable",
+      "id": "tr-recovery_verification-9",
+      "p_jeffreys": 0.3,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 4
+    },
+    {
+      "accepted": false,
+      "category": "recovery_verification",
+      "group": "unstable",
+      "id": "tr-recovery_verification-10",
+      "p_jeffreys": 0.75,
+      "passes": 1,
+      "rejected_flaky_single_pass": true,
+      "trials": 1
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "contam-source",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "multi_step_workflow",
+      "group": "stable_pass",
+      "id": "contam-ngram",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    },
+    {
+      "accepted": true,
+      "category": "tool_call_format",
+      "group": "stable_pass",
+      "id": "dup-of-first",
+      "p_jeffreys": 0.9,
+      "passes": 4,
+      "rejected_flaky_single_pass": false,
+      "trials": 4
+    }
+  ],
+  "groups": {
+    "stable_fail": 3,
+    "stable_pass": 24,
+    "unstable": 9
+  },
+  "heldout_ids": [
+    "ho-multi_step_workflow-0",
+    "ho-multi_step_workflow-1",
+    "ho-multi_step_workflow-2",
+    "ho-multi_step_workflow-3",
+    "ho-multi_step_workflow-4",
+    "ho-multi_step_workflow-5",
+    "ho-multi_step_workflow-6",
+    "ho-multi_step_workflow-7",
+    "ho-recovery_verification-0",
+    "ho-recovery_verification-1",
+    "ho-recovery_verification-2",
+    "ho-recovery_verification-3",
+    "ho-recovery_verification-4",
+    "ho-recovery_verification-5",
+    "ho-recovery_verification-6",
+    "ho-recovery_verification-7",
+    "ho-tool_call_format-0",
+    "ho-tool_call_format-1",
+    "ho-tool_call_format-2",
+    "ho-tool_call_format-3",
+    "ho-tool_call_format-4",
+    "ho-tool_call_format-5",
+    "ho-tool_call_format-6",
+    "ho-tool_call_format-7"
+  ],
+  "manifest_sha256": "34b0ec046d3c37bae18d8d5fb8679bc8454e8b2099c08ed827d6e48dcf825662",
+  "min_trials": 2,
+  "pass_threshold": 0.8,
+  "rejected_flaky_single_pass": 6,
+  "selected_by_category": {
+    "multi_step_workflow": 7,
+    "recovery_verification": 7,
+    "tool_call_format": 7
+  },
+  "selected_ids": [
+    "tr-tool_call_format-0",
+    "tr-tool_call_format-1",
+    "tr-tool_call_format-2",
+    "tr-tool_call_format-3",
+    "tr-tool_call_format-4",
+    "tr-tool_call_format-5",
+    "tr-tool_call_format-6",
+    "tr-multi_step_workflow-0",
+    "tr-multi_step_workflow-1",
+    "tr-multi_step_workflow-2",
+    "tr-multi_step_workflow-3",
+    "tr-multi_step_workflow-4",
+    "tr-multi_step_workflow-5",
+    "tr-multi_step_workflow-6",
+    "tr-recovery_verification-0",
+    "tr-recovery_verification-1",
+    "tr-recovery_verification-2",
+    "tr-recovery_verification-3",
+    "tr-recovery_verification-4",
+    "tr-recovery_verification-5",
+    "tr-recovery_verification-6"
+  ],
+  "task": "COLAB-RSIGALAXY-HARNESS-DISTILL-LORA-1"
+}
