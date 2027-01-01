@@ -1,0 +1,402 @@
+{
+  "campaign": "S2_V14_2_4_PHASE1_COOL48T_ASSAY",
+  "timestamp_utc": "2027-01-01T17:10:00Z",
+  "session": "s2-cpu-v12",
+  "hardware": {
+    "host": "AMD EPYC 9655 96C NPS4 (1,134 GiB DDR5-5600)",
+    "cpu_partition": "Cool-48T Nodes 2+3 (taskset -c 48-95, numactl --cpunodebind=2,3 --interleave=2,3)",
+    "gpu_isolation": "HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=",
+    "k10temp_tctl_c": {
+      "start": 60.25,
+      "peak": 68.0,
+      "end": 60.75
+    }
+  },
+  "raw_logs_dir": "/mnt/raid0/llm/tmp/s2_v1424_assay_20270101",
+  "raw_logs_sha256": {
+    "01_cpu_nps4_reduce.log": "952a664f29cd94df89dc231cd9437e9420efc0f0f262e83489178a67a5a9ae9f",
+    "02_mmid_inactive_skip.log": "511a046a24b53a5d4d2bc568a836142b3a619a9095d0e3b17d5f38ce6e260998",
+    "03_mmid_csr_vnni4.log": "a814bf85914b04181e3ae3fcdfeff8d1a7bc504924962d83a8b383ba47a7f903",
+    "04_frost_zen5.log": "3b25bbb18b655ace01467ecaa02a6113556befd58684add39313d74fb391e4ff",
+    "05_cpu_moe_group_reuse.log": "c6d01b7b9afc23b96dec48cb074fc9b8bb961b15db783c8384399d155f50e8cd",
+    "06_cpu_leannative.log": "97d1fcc72fed88aecbb61e7b87f5d145a5d59a151106876b12c45940a7861500",
+    "07_gguflash_tapefold.log": "b5a58c6a258934ad1102a6ab036187dde09c944795b8565e67d23b7590f1c615",
+    "08_kv_host_layermajor.log": "f9bbd0c1ed6b8db17fda8012589a9cff9779a5557cc76261af0741e0b7e90748",
+    "09_lofar_and_spaced_ckpt.log": "7f307def9ba8287c79ddb33fe81e4a886a57d3d124d30d59b905c10b1000a226",
+    "10_live_v1424_consolidated_and_gdn_wy2_abba.log": "db3052ce686e2308513b40cfc9a13434bb08f3642c31c0002a937898bed54356",
+    "11_live_mmid_csr_vnni4_q8_abba.log": "0ebd53847ee04c0cb0cc8cd8ecd467ca48413033f68c1fb0dd3a08bed67ea9c0"
+  },
+  "candidates": [
+    {
+      "id": "v14.2.4-consolidated",
+      "branch": "fork/experimental/v14.2.4-consolidated",
+      "sha": "906330b238",
+      "model": "Qwen4-35B-A3B-Q4_K_M",
+      "baseline_prod_sha": "05e7969ab",
+      "abba": {
+        "prod_pp512_tps": [
+          1030.57,
+          1025.45
+        ],
+        "cand_pp512_tps": [
+          1016.26,
+          973.11
+        ],
+        "cand_pp512_a3_tps": [
+          1024.28,
+          1024.88
+        ],
+        "prod_tg128_tps": [
+          46.63,
+          46.42
+        ],
+        "cand_tg128_tps": [
+          47.11,
+          46.7
+        ],
+        "tg128_delta_pct": 0.82
+      },
+      "optin_checks": {
+        "GGML_CPU_GDN_WY2": {
+          "wy0_pp512": [
+            1022.58,
+            986.94
+          ],
+          "wy1_pp512": [
+            990.4,
+            999.78
+          ],
+          "wy0_pp2048": [
+            993.54,
+            992.31
+          ],
+          "wy1_pp2048": [
+            948.25,
+            993.97
+          ],
+          "wy0_tg128": [
+            46.55,
+            46.48
+          ],
+          "wy1_tg128": [
+            46.51,
+            46.63
+          ],
+          "verdict": "KEEP_DEFAULT_OFF"
+        },
+        "GGML_CPU_RMS_FIXED_ORDER": {
+          "rms0_pp512": [
+            1024.28,
+            1024.88
+          ],
+          "rms1_pp512": [
+            1020.45,
+            1022.99
+          ],
+          "rms0_tg128": [
+            47.1,
+            47.01
+          ],
+          "rms1_tg128": [
+            46.95,
+            46.22
+          ],
+          "greedy_sha256_match": true,
+          "greedy_sha256": "fac40407735937826bcec28a4e790c7fd77847ffbd817575793167185e690438",
+          "verdict": "GO_OPT_IN"
+        },
+        "kv_exact_tail_128_q8_0": {
+          "greedy_sha256_match_vs_f16": true,
+          "greedy_sha256": "fac40407735937826bcec28a4e790c7fd77847ffbd817575793167185e690438",
+          "verdict": "GO_OPT_IN"
+        }
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "CPU-NPS4-FUSED-REDUCE-AND-TUNDRA-LANE-1",
+      "branch": "fork/experimental/v14.2.4-cpu-nps4-reduce",
+      "sha": "3369e61dd",
+      "checks_passed": 2781,
+      "ulp_diff": 0,
+      "bench_48t": {
+        "world2_speedup": {
+          "4KiB": 1.86,
+          "256KiB": 1.81,
+          "1MiB": 1.57,
+          "4MiB": 1.24
+        },
+        "world3_speedup": {
+          "4KiB": 2.97,
+          "256KiB": 1.31,
+          "1MiB": 0.66,
+          "4MiB": 0.4
+        },
+        "world4_speedup": {
+          "4KiB": 3.73,
+          "256KiB": 1.39,
+          "1MiB": 0.69,
+          "4MiB": 0.48
+        },
+        "tundra_q4k_192rows_speedup": {
+          "K2048": 1.78,
+          "K5120": 2.4,
+          "K7168": 2.57
+        }
+      },
+      "verdict": "GO_CONDITIONAL_CUTOFF_256K_W34"
+    },
+    {
+      "id": "CPU-MMID-INACTIVE-SKIP-PR35105",
+      "branch": "fork/experimental/v14.2.4-mmid-inactive-skip",
+      "sha": "50fcbe15a5",
+      "parity": "180/180",
+      "poison_nan_checks": "102/102",
+      "masked_scratch_untouched": "36/36",
+      "masked_48t_iqk_on_speedup_pct": {
+        "q4_K_16x8": 4.4,
+        "q4_K_64x8": 3.6,
+        "q8_0_16x8": 4.6,
+        "mxfp4_64x2": 4.0
+      },
+      "live_unmasked_qwen4_q8_tg128": {
+        "skip0": [
+          42.03,
+          42.04
+        ],
+        "skip1": [
+          41.87,
+          41.89
+        ]
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "CPU-MMID-COMPACT-WORKSTEAL-AND-VNNI4-1",
+      "branch": "fork/experimental/v14.2.4-cpu-mmid-csr-vnni4",
+      "sha": "070b635577",
+      "sub_verdicts": {
+        "COMPACT_CSR_PR36437": {
+          "parity": "111/111",
+          "workspace_saved_bytes": 9412600,
+          "microbench_48t_us": {
+            "off_warm": 224.94,
+            "on": [
+              221.94,
+              219.84
+            ]
+          },
+          "live_qwen4_q8_tg128": {
+            "csr0": [
+              41.86,
+              42.28
+            ],
+            "csr1": [
+              41.87,
+              41.68
+            ]
+          },
+          "verdict": "GO_DEFAULT_ON"
+        },
+        "WORKSTEAL_PR25048": {
+          "parity": "222/222",
+          "microbench_48t_us": {
+            "off": [
+              220.28,
+              224.46
+            ],
+            "on": [
+              841.96,
+              836.88
+            ]
+          },
+          "slowdown_x": 3.77,
+          "verdict": "NO_GO_KEEP_OFF"
+        },
+        "Q8_0_VNNI4_PR36471": {
+          "parity": "816/816",
+          "int8_min_rejections": 255,
+          "microbench_48t_us_warm": {
+            "off": 28.96,
+            "on": 27.48
+          },
+          "live_qwen4_q8_tg128": {
+            "vnni0": [
+              41.81,
+              41.56
+            ],
+            "vnni1": [
+              41.46,
+              42.13
+            ]
+          },
+          "verdict": "GO_OPT_IN_OFF"
+        }
+      },
+      "verdict": "PARTIAL_GO"
+    },
+    {
+      "id": "KRN-FROST-GFX90A-ZEN5-PORT-AND-OVERFLOW-1-CPU",
+      "branch": "fork/experimental/v14.2.4-frost-zen5",
+      "sha": "fae9602ad8",
+      "license": "MIT",
+      "max_abs": 0.0,
+      "exact_q8_sums": 1015680,
+      "bench_48t_m16_gweights_s": {
+        "FROST3": 404.57,
+        "FROST4": 448.17
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "KRN-AMD-MOE-OFFLOAD-AND-FP16-CLAMP-1-CPU",
+      "branch": "fork/experimental/v14.2.4-cpu-moe-group-reuse",
+      "sha": "0b357fb2e5",
+      "license_firewall": "CODEX_ONLY_CLEAN_ROOM_ZERO_CLAUDE_ZERO_LLM_ASM",
+      "max_abs": {
+        "iq4_xs": 0.0,
+        "q4_K": 0.0
+      },
+      "fp16_clamp_checks": {
+        "values": 63520,
+        "nonfinite": 0,
+        "mismatches": 0
+      },
+      "bench_48t_k7168_fused_rows_s": {
+        "iq4_xs": 1898913,
+        "q4_K": 3438615
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "KV-LOFAR-ROPE-BANDDROP-VS-YARN-1-CPU",
+      "branch": "fork/experimental/v14.2.4-kv-lofar-rope",
+      "sha": "e5b6c2a31c",
+      "license": "Apache-2.0",
+      "near_window_max_abs": 0.0,
+      "yarn_short_ctx_distortion": 4.154694,
+      "algebraic_cal_max_abs": 8.57e-07,
+      "kv_128k_fp16_savings_pct": {
+        "full_rope": 25.61,
+        "partial_rope_qwen4": 13.17
+      },
+      "verdict": "GO_DEFAULT_OFF"
+    },
+    {
+      "id": "CPU-LEANNATIVE-NARROW-ACC-SCREEN-1",
+      "branch": "fork/experimental/v14.2.4-cpu-leannative-narrow-acc",
+      "sha": "daae872e5e",
+      "certified_d_max": {
+        "Q4_K": 8,
+        "IQ4_XS": 1,
+        "Q8_0": 0
+      },
+      "bench_48t_abba_ns_per_dot": {
+        "Q4_K": {
+          "K256": [
+            8.6,
+            7.76
+          ],
+          "K2048": [
+            7.65,
+            8.64
+          ],
+          "K5120": [
+            8.58,
+            11.64
+          ],
+          "K7168": [
+            9.66,
+            14.07
+          ]
+        },
+        "IQ4_XS": {
+          "K256": [
+            7.63,
+            7.67
+          ],
+          "K2048": [
+            7.75,
+            9.01
+          ],
+          "K5120": [
+            8.8,
+            12.61
+          ],
+          "K7168": [
+            9.34,
+            11.93
+          ]
+        },
+        "Q8_0": {
+          "K256": [
+            7.87,
+            7.55
+          ],
+          "K2048": [
+            7.44,
+            8.26
+          ],
+          "K5120": [
+            10.06,
+            12.24
+          ],
+          "K7168": [
+            10.9,
+            14.65
+          ]
+        }
+      },
+      "raw_incumbent_sign_overflow_findings": {
+        "IQ4_XS_mismatches": 7,
+        "IQ4_XS_raw_max_abs": 7112.0,
+        "Q8_0_mismatches": 7,
+        "Q8_0_raw_max_abs": 224.0
+      },
+      "verdict": "NO_GO_SPEEDUP_STOP_CLEANLY_FILE_OVERFLOW_SAFETY_NOTE"
+    },
+    {
+      "id": "SPEC-GGUFLASH-TAPEFOLD-AND-INVARIANCE-1-CPU",
+      "branch": "fork/experimental/v14.2.4-spec-gguflash-tapefold",
+      "sha": "4555849303",
+      "license": "Apache-2.0",
+      "width_1_to_16_ulp": 0,
+      "tapefold_parity": "204/204",
+      "rng_parity": "240/240",
+      "qwen4_w16_mib": {
+        "snapshot_16slots": 1027.5,
+        "anchor_plus_tape": 101.8,
+        "saved_mib": 925.7
+      },
+      "bench_48t_ms": {
+        "snapshot": 289.1,
+        "tapefold": 26.4,
+        "speedup_x": 10.95
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "KV-HOST-LAYERMAJOR-COALESCE-AND-ARCHIVE-1-CPU",
+      "branch": "fork/experimental/v14.2.4-kv-host-layermajor",
+      "sha": "99f10a022a",
+      "checks": "171/171",
+      "pin_violations": 0,
+      "memcmp_parity": "120/120",
+      "ticket_splitter_64mib": "8/8",
+      "bench_48t_best_ms": {
+        "r36_n8192": 13.966,
+        "r48_n8192": 18.776,
+        "r64_n8192": 24.932
+      },
+      "verdict": "GO"
+    },
+    {
+      "id": "KV-SPACED-CHECKPOINTS-HYBRID-PRUNE-1-CPU-VERIFY",
+      "branch": "fork/experimental/v14.2.4-spaced-checkpoints",
+      "sha": "6dbc39aede",
+      "ctest_pass": "2/2",
+      "thinning_checks": "23320/23320",
+      "verdict": "GO"
+    }
+  ]
+}
