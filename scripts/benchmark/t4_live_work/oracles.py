@@ -472,26 +472,58 @@ def oracle_codebase_audit(oracle: dict, candidate) -> Result:
 
 
 # ------------------------------------------------------------ tool_compaction
+_PROTECTED_COMPACTION_OBJ_RE = re.compile(
+    r"(?:https?|file)://[^\s,;'\"\)\]>]+"
+    r"|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    r"|(?<![A-Za-z0-9_])/(?:[^\s,;'\"\)\]>]+)"
+    r"|(?<![A-Za-z0-9_])(?:[A-Za-z0-9._-]+/){2,}[A-Za-z0-9._~+@:%-]+"
+    r"|\b[0-9a-fA-F]{8,64}\b"
+)
+
+
 def estimate_tokens(text: str) -> int:
     return max(len(text.split()), (len(text) + 3) // 4)
 
 
+def estimate_compaction_tokens(
+    text: str,
+    required_substrings: list[str] | tuple[str, ...] = (),
+    *,
+    case_insensitive: bool = False,
+) -> int:
+    """Estimate compaction tokens while counting verbatim protected objects as 1 unit each.
+
+    Protected objects include required_substrings matches, URLs/file URIs,
+    filesystem paths, UUIDs, and >=8-char hex SHAs. Each match is replaced by a
+    single 1-char placeholder token before applying estimate_tokens(), so long
+    verbatim identifiers do not burn ceil(len/4) prose char budget while
+    genuinely verbose prose still fails max_tokens.
+    """
+    normalized = text
+    flags = re.IGNORECASE if case_insensitive else 0
+    for sub in sorted((s for s in required_substrings if s), key=len, reverse=True):
+        normalized = re.sub(re.escape(sub), " X ", normalized, flags=flags)
+    normalized = _PROTECTED_COMPACTION_OBJ_RE.sub(" X ", normalized)
+    normalized = " ".join(normalized.split())
+    return estimate_tokens(normalized)
+
+
 def oracle_tool_compaction(oracle: dict, candidate) -> Result:
     text = _text(candidate)
-    toks = estimate_tokens(text)
     ci = bool(oracle.get("case_insensitive", False))
+    required = list(oracle.get("required_substrings", []))
     hay = text.lower() if ci else text
-    missing = [s for s in oracle.get("required_substrings", [])
-               if (s.lower() if ci else s) not in hay]
+    missing = [s for s in required if (s.lower() if ci else s) not in hay]
+    toks = estimate_compaction_tokens(text, required, case_insensitive=ci)
     within = toks <= oracle["max_tokens"]
     ok = within and not missing
-    req = len(oracle.get("required_substrings", []))
+    req = len(required)
     score = 1.0 if req == 0 else (req - len(missing)) / req
     if not within:
         score = min(score, 0.5)
     return _res(ok, score if ok else min(score, 0.99),
                 "ok" if ok else f"tokens={toks}/{oracle['max_tokens']} missing={missing}",
-                tokens=toks, missing=missing)
+                tokens=toks, raw_tokens=estimate_tokens(text), missing=missing)
 
 
 _ORACLES = {

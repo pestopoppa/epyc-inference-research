@@ -185,6 +185,56 @@ def test_tool_compaction():
     assert evaluate_task(t, "commit DEADBEEF failed: Exit Code 2")["passed"]
 
 
+def test_tool_compaction_counts_protected_objects_as_single_units():
+    # Mirrors Jan-1 t4_tool_compaction_17233905 (20 words, ~946 chars of verbatim paths/UUIDs/SHAs,
+    # miss=0/4, max_tokens=220) plus URL/UUID/SHA protection and verbose prose rejection.
+    paths = [
+        "/workspace/progress/2026-09/2026-09-15-research-intake-agk.md",
+        "/workspace/progress/2026-09/2026-09-07-research-intake-wave.md",
+        "/workspace/progress/2026-09/2026-09-14-research-intake.md",
+        "/mnt/raid0/llm/views/epyc-root-main/research/deep-dives/intake-20260915/very_long_extra_path_artifact_summary_report.json",
+        "/mnt/raid0/llm/views/epyc-root-main/research/deep-dives/intake-20260914/another_very_long_verbatim_path_artifact_report_20260914.json",
+        "/mnt/raid0/llm/views/epyc-root-main/research/deep-dives/intake-20260907/third_very_long_verbatim_path_artifact_report_20260907.json",
+        "https://github.com/pestopoppa/epyc-inference-research/blob/main/scripts/benchmark/t4_live_work/oracles.py",
+        "file:///mnt/raid0/llm/epyc-root/progress/2026-09/2026-09-15-research-intake-agk.md",
+        "123e4567-e89b-12d3-a456-426614174000",
+        "c5a6242c3dc629621775047dd844ef0b2d8029fb0ef9e99479f0f44986d510b9",
+    ]
+    concise_answer = "Command exited with code 1 across files: " + " ".join(paths)
+    assert len(concise_answer) > 900
+    assert len(concise_answer.split()) <= 25
+
+    task = mk(
+        "tool_compaction",
+        {
+            "max_tokens": 220,
+            "required_substrings": [
+                "exited with code 1",
+                "/workspace/progress/2026-09/2026-09-15-research-intake-agk.md",
+                "/workspace/progress/2026-09/2026-09-07-research-intake-wave.md",
+                "/workspace/progress/2026-09/2026-09-14-research-intake.md",
+            ],
+        },
+        concise_answer,
+    )
+    res = evaluate_task(task, concise_answer)
+    assert res["passed"] is True, res
+    assert res["details"]["tokens"] <= 25
+    assert res["details"]["raw_tokens"] > 220
+
+    # Exact required_substrings matching must still run on unmodified original text
+    missing_path_answer = concise_answer.replace("2026-09-14-research-intake.md", "other.md")
+    res_miss = evaluate_task(task, missing_path_answer)
+    assert res_miss["passed"] is False
+    assert "/workspace/progress/2026-09/2026-09-14-research-intake.md" in res_miss["details"]["missing"]
+
+    # Genuinely verbose prose (> max_tokens) must STILL fail
+    verbose_answer = concise_answer + " " + " ".join(f"explanation{i}" for i in range(250))
+    res_verbose = evaluate_task(task, verbose_answer)
+    assert res_verbose["passed"] is False
+    assert res_verbose["details"]["tokens"] > 220
+
+
 # ---- schema / PII
 def test_pii():
     bad = [
