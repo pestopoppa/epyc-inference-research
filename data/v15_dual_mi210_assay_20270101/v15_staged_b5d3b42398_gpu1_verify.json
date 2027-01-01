@@ -1,0 +1,202 @@
+{
+  "sha": "b5d3b42398",
+  "shadow_identical_to_off": true,
+  "enforce_tau1e3_triggered": true,
+  "enforce_a005_triggered": true,
+  "arms": {
+    "off": {
+      "predicted_n": 256,
+      "tg_ts": 158.6,
+      "n_prob_events": 0,
+      "prob_events": [],
+      "has_close_suffix": false,
+      "sha256": "4068078a58b5fa5620b75fb548a883b66a81cff67460dbe53289cb51acc16660",
+      "tail": " 10:\n\n376 \u00d7 10 = 3,760\n\nSo, 47 \u00d7 80 = 3,760\n\nStep 3: Compute 47 \u00d7 3\n\n47 \u00d7 3 = (40 \u00d7 3) + (7 \u00d7 3) = 120 + 21 = 141\n\nStep 4: Add the two results\n\n3,760 + 141 = 3,901\n\nFinal answer: 3"
+    },
+    "shadow": {
+      "predicted_n": 256,
+      "tg_ts": 158.75,
+      "n_prob_events": 14,
+      "prob_events": [
+        {
+          "tok_idx": 11,
+          "stop_harm_prob": 0.2243163138628006,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 23,
+          "stop_harm_prob": 0.9884991645812988,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 50,
+          "stop_harm_prob": 0.12196676433086395,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 63,
+          "stop_harm_prob": 0.049329351633787155,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 94,
+          "stop_harm_prob": 0.0017761167837306857,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 104,
+          "stop_harm_prob": 0.0004991588066332042,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 139,
+          "stop_harm_prob": 0.001220941194333136,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 146,
+          "stop_harm_prob": 0.00025358516722917557,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 161,
+          "stop_harm_prob": 0.9646966457366943,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 178,
+          "stop_harm_prob": 0.7230108976364136,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 190,
+          "stop_harm_prob": 3.094744016607365e-08,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 225,
+          "stop_harm_prob": 0.02158777043223381,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 234,
+          "stop_harm_prob": 0.007074656430631876,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 252,
+          "stop_harm_prob": 3.343721133308719e-12,
+          "stop_harm_triggered": true
+        }
+      ],
+      "has_close_suffix": false,
+      "sha256": "4068078a58b5fa5620b75fb548a883b66a81cff67460dbe53289cb51acc16660",
+      "tail": " 10:\n\n376 \u00d7 10 = 3,760\n\nSo, 47 \u00d7 80 = 3,760\n\nStep 3: Compute 47 \u00d7 3\n\n47 \u00d7 3 = (40 \u00d7 3) + (7 \u00d7 3) = 120 + 21 = 141\n\nStep 4: Add the two results\n\n3,760 + 141 = 3,901\n\nFinal answer: 3"
+    },
+    "enforce_a005": {
+      "predicted_n": 233,
+      "tg_ts": 150.7,
+      "n_prob_events": 11,
+      "prob_events": [
+        {
+          "tok_idx": 11,
+          "stop_harm_prob": 0.2243163138628006,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 23,
+          "stop_harm_prob": 0.9884991645812988,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 50,
+          "stop_harm_prob": 0.12196676433086395,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 63,
+          "stop_harm_prob": 0.049329351633787155,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 94,
+          "stop_harm_prob": 0.0017761167837306857,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 104,
+          "stop_harm_prob": 0.0004991588066332042,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 139,
+          "stop_harm_prob": 0.001220941194333136,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 146,
+          "stop_harm_prob": 0.00025358516722917557,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 161,
+          "stop_harm_prob": 0.9646966457366943,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 178,
+          "stop_harm_prob": 0.7230108976364136,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 190,
+          "stop_harm_prob": 3.094744016607365e-08,
+          "stop_harm_triggered": true
+        }
+      ],
+      "has_close_suffix": true,
+      "sha256": "515e2fe6284052bf668773d8511f281f3ad2c9c9982c49a9c5b62f13e1995663",
+      "tail": ") = 320 + 56 = 376\n\nThen multiply by 10:\n\n376 \u00d7 10 = 3,760\n\nSo, 47 \u00d7 80 = 3,760\n\nStep 3: Compute 47 \u00d7 3\n\n\n</think>\n\nFinal Answer: 3,760 + 141 = 3,901\n\n\u2705 Therefore, 47 \u00d7 83 = 3,901."
+    },
+    "enforce_tau1e3": {
+      "predicted_n": 205,
+      "tg_ts": 158.97,
+      "n_prob_events": 6,
+      "prob_events": [
+        {
+          "tok_idx": 11,
+          "stop_harm_prob": 0.2243163138628006,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 23,
+          "stop_harm_prob": 0.9884991645812988,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 50,
+          "stop_harm_prob": 0.12196676433086395,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 63,
+          "stop_harm_prob": 0.049329351633787155,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 94,
+          "stop_harm_prob": 0.0017761167837306857,
+          "stop_harm_triggered": false
+        },
+        {
+          "tok_idx": 104,
+          "stop_harm_prob": 0.0004991588066332042,
+          "stop_harm_triggered": true
+        }
+      ],
+      "has_close_suffix": true,
+      "sha256": "029a11af2cfa0afee076d11564b69120859e04746f80b1efffa64ed0925367f9",
+      "tail": "fy:\n\n47 \u00d7 83:\n\nWe can also do it directly:\n\n   47\n\u00d7 83\n-----\n  141   (47 \u00d7 3)\n+3760   (47 \u00d7 80, shifted one position left)\n-----\n 3901\n\nYes, the sum is 3901.\n\n\u2705 Final Answer: 3901\n"
+    }
+  }
+}

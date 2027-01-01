@@ -1,0 +1,66 @@
+{
+  "sha": "b5d3b42398",
+  "unit_tests": "12/12 PASS",
+  "27b_long3k": {
+    "bit_exact_3way": true,
+    "arms": {
+      "v14_2_3_prod": {
+        "prompt_n": 5486,
+        "predicted_n": 128,
+        "pp_ts": 758.11,
+        "tg_ts": 38.46,
+        "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+        "has_zebra": true,
+        "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+        "boot_s": 8.58
+      },
+      "v15_0_staged_default_ip1": {
+        "prompt_n": 5486,
+        "predicted_n": 128,
+        "pp_ts": 725.41,
+        "tg_ts": 39.05,
+        "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+        "has_zebra": true,
+        "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+        "boot_s": 4.64
+      },
+      "v15_0_staged_ip0": {
+        "prompt_n": 5486,
+        "predicted_n": 128,
+        "pp_ts": 788.02,
+        "tg_ts": 37.26,
+        "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+        "has_zebra": true,
+        "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+        "boot_s": 4.75
+      }
+    }
+  },
+  "35b_dflash2": {
+    "decode_tps": 233.54,
+    "predicted_n": 200,
+    "draft_n": 317,
+    "draft_n_accepted": 177,
+    "has_zebra": true,
+    "llguidance_json_ok": true,
+    "llguidance_parsed": {
+      "cluster": "BEELZEBUB",
+      "code": "ZEBRA-7491",
+      "drives": 12
+    },
+    "boot_s": 10.57,
+    "compute_bufs_mib": [],
+    "arena_stats_lines": []
+  },
+  "35b_oarskv": {
+    "prompt_n": 5486,
+    "predicted_n": 61,
+    "pp_ts": 2500.07,
+    "tg_ts": 94.06,
+    "has_zebra": true,
+    "has_beelzebub": true,
+    "preview": " cluster=BEELZEBUB, target_code=ZEBRA-7491, primary_storage=12xNVMe-RAID0. Record 0100: node-4 latency=18ms status=NOMINAL checksum=A0065.\n",
+    "boot_s": 3.72,
+    "oars_log_lines": []
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "branch": "fork/production-consolidated-v15.0",
+  "commit": "b5d3b42398",
+  "full_commit": "b5d3b4239841e86912b089e89cb2f920c8025b62",
+  "base_commit": "63c1480801",
+  "rollback_target": "/mnt/raid0/llm/kernels/builds/gpu-20261229-380a549f0-v14.2.3/bin",
+  "substrate": "2x-AMD-Instinct-MI210-gfx90a",
+  "compiler": "ROCm Clang 18.0.0 (HIP) + GCC 15.2.0 + Ninja 1.11.1",
+  "rust_toolchain": "rust-1.99.1 (offline)",
+  "llguidance": "llguidance-v1.0.1-d795912 (offline)",
+  "llama_llguidance": true,
+  "llama_build_mtmd": true,
+  "llama_build_ui": true,
+  "ggml_hip_rocwmma_fattn": true,
+  "ggml_hip_ck_fmha_hd256": true,
+  "ggml_hip_fa_asm_gfx90a": true,
+  "ggml_hip_topk_asm_gfx90a": true,
+  "ggml_hip_i8gemm_asm_gfx90a": true,
+  "ggml_hip_mmq_mfma": true,
+  "ggml_hip_no_vmm": true,
+  "ggml_hip_graphs": true,
+  "staged_binaries": [
+    "llama-server",
+    "llama-cli",
+    "llama-bench",
+    "llama-batched-bench",
+    "llama-completion",
+    "llama-fit-params",
+    "llama-gdn-dump",
+    "llama-lookup",
+    "llama-mtmd-cli",
+    "llama-perplexity",
+    "llama-quantize",
+    "llama-speculative",
+    "mobius-eval",
+    "test-backend-ops",
+    "llama-imatrix",
+    "llama-tokenize",
+    "llama-gguf-split",
+    "llama-embedding",
+    "test-grammar-llguidance"
+  ],
+  "folded_v15_commits_atop_63c1480801": [
+    "c145db277a (V15-Q8IP-MMQ-ADV-FIX-1: mmq_adv_x negative stride fix + check_q8_inplace_packed_advance regression)",
+    "a4f1d9ee86 (V15-STOPHARM-IN-SERVER-PROBE-HOOK-1: default-OFF in-server StopHarm HIP/CPU probe hook)",
+    "9c9671399b (V15-OARSKV-PACKED-2P5BIT-KV-1: default-OFF --kv-oars-mask packed 2.5-bit KV codec)",
+    "23684fb275 (V15-DFLASH2-DUAL-ARENA-REUSE-1: 8-slot shared-pool DFlash2 graph reuse arena + hardened allow_reuse)",
+    "b5d3b42398 (fix(alloc): prevent duplicate-buft double-free in ggml_gallocr_pool_free_buffers and grow-failure aliasing + test-shared-compute-buf [6])"
+  ],
+  "excluded_drops": [
+    "GGML_HIP_ROCWMMA_FATTN=OFF (NO-GO: regressed p4096/p16384 -4.5%..-7.7% & failed 1/1585 D=256 FA TBO; kept ON)",
+    "fork/experimental/v15-bifocal-farslot-m1@8c6f859517 (V15-BIFOCAL-FARSLOT-CROSSATTN-M1-1 NO-GO / held for v15.1)"
+  ],
+  "defaults_verified": {
+    "GGML_HIP_ROCWMMA_FATTN": "ON",
+    "GGML_HIP_Q8_MF_INPLACE": "1 (ON; bit-exact verified vs v14.2.3 and =0)",
+    "LLAMA_DFLASH_DUAL_ARENA": "8 (ON for LLM_ARCH_DFLASH; =0 disables)",
+    "stopharm_mode": "off (opt-in via --stopharm-probe)",
+    "kv_oars_mask": "off (opt-in via --kv-oars-mask)"
+  },
+  "unit_tests_verified": "12/12 PASS (empty LD_LIBRARY_PATH): test-grammar-llguidance, test-krn-hip-int64-oob-fa-f16-safety, test-v15-stopharm-probe-hook, test-kv-oarskv-2p5bit, test-spec-dflash2-buffer-slice-arenas, test-shared-compute-buf (incl [6]), test-kv-spaced-checkpoints-hybrid-prune, test-gv-swa-parity, test-kv-lofar-rope-hip, test-dflash-fc-norm, test-dflash-hc-last-layer, test-qwen4-dflash-tap-source",
+  "ldd_runpath_verified": "19/19 staged binaries PASS (empty LD_LIBRARY_PATH, 0 missing libs, RUNPATH=$ORIGIN:/opt/rocm/lib)",
+  "mi210_smoke": {
+    "gpu0_27b_long3k_3way_parity": {
+      "bit_exact_3way": true,
+      "arms": {
+        "v14_2_3_prod": {
+          "prompt_n": 5486,
+          "predicted_n": 128,
+          "pp_ts": 758.11,
+          "tg_ts": 38.46,
+          "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+          "has_zebra": true,
+          "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+          "boot_s": 8.58
+        },
+        "v15_0_staged_default_ip1": {
+          "prompt_n": 5486,
+          "predicted_n": 128,
+          "pp_ts": 725.41,
+          "tg_ts": 39.05,
+          "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+          "has_zebra": true,
+          "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+          "boot_s": 4.64
+        },
+        "v15_0_staged_ip0": {
+          "prompt_n": 5486,
+          "predicted_n": 128,
+          "pp_ts": 788.02,
+          "tg_ts": 37.26,
+          "sha256": "83784b3684c1283e5e6939e83c3f6e94eb876f9f21e413fe83c3c2762d82543b",
+          "has_zebra": true,
+          "preview": "\n\n<think>\nThe user wants me to:\n1. Summarize the system specification (cluster, target_code, primary_storage)\n2. Explain briefly what Record 0100 reports\n\nLet me extract the relevant information:\n\nSys",
+          "boot_s": 4.75
+        }
+      }
+    },
+    "gpu0_35b_dflash2_llguidance": {
+      "decode_tps": 233.54,
+      "predicted_n": 200,
+      "draft_n": 317,
+      "draft_n_accepted": 177,
+      "has_zebra": true,
+      "llguidance_json_ok": true,
+      "llguidance_parsed": {
+        "cluster": "BEELZEBUB",
+        "code": "ZEBRA-7491",
+        "drives": 12
+      },
+      "boot_s": 10.57,
+      "compute_bufs_mib": [],
+      "arena_stats_lines": []
+    },
+    "gpu0_35b_oarskv_2p5bit": {
+      "prompt_n": 5486,
+      "predicted_n": 61,
+      "pp_ts": 2500.07,
+      "tg_ts": 94.06,
+      "has_zebra": true,
+      "has_beelzebub": true,
+      "preview": " cluster=BEELZEBUB, target_code=ZEBRA-7491, primary_storage=12xNVMe-RAID0. Record 0100: node-4 latency=18ms status=NOMINAL checksum=A0065.\n",
+      "boot_s": 3.72,
+      "oars_log_lines": []
+    },
+    "gpu1_4b_stopharm_3mode": {
+      "shadow_identical_to_off": true,
+      "enforce_a005_triggered": true,
+      "enforce_tau1e3_triggered": true,
+      "off_tg_ts": 158.6,
+      "shadow_tg_ts": 158.75,
+      "shadow_prob_events": 14,
+      "enforce_a005_predicted_n": 233,
+      "enforce_tau1e3_predicted_n": 205
+    }
+  },
+  "sha256": {
+    "llama-server": "55c321edf7edb88f9d57d88f9925c0c6436683a4f5c6764dc21fb9220618ffd2",
+    "libggml-base.so.0.16.0": "17d2d4ecbd3fe0faf3b913a141e9afe2fdf2f7f8b49478e803cc2dbbc8d3e684",
+    "libggml-hip.so.0.16.0": "c363151995dd3d6997d561118da5a90dd2f57c5f8c3376d2ff5157eb1ee3df2f",
+    "libggml-cpu.so.0.16.0": "5da7bc6600ba6381c6376011faa2c2765460c49d47472ea47d6802e476d87021",
+    "libllama.so.0.0.11618": "47b7a506e4db171d72b80c26a62635f6fb0c3909c568a426ce7349f7dede4635",
+    "libmtmd.so.0.0.11618": "d6d2ea71ce01f24093195c5c3581051ad2534481d000a724de2aceb033be3149"
+  },
+  "runpath": "$ORIGIN:/opt/rocm/lib",
+  "assay_receipts": "EIR@b39459963..24b15f6c9",
+  "built_utc": "2027-01-01T19:57:18Z"
+}
