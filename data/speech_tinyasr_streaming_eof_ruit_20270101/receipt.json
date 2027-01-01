@@ -1,0 +1,43 @@
+{
+  "schema": "speech_tinyasr_streaming_eof_ruit_receipt.v1",
+  "offline": true,
+  "live_calls": 0,
+  "eou_cache": {
+    "cold": {
+      "transcript": "transcript:a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+      "cache_hit": false,
+      "redundant_encode_skipped": false,
+      "audio_digest": "a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+      "latency_ms": 2.0976890809834003
+    },
+    "warm": {
+      "transcript": "transcript:a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+      "cache_hit": true,
+      "redundant_encode_skipped": true,
+      "audio_digest": "a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+      "latency_ms": 0.00909995287656784
+    },
+    "transcript_parity": true,
+    "latency_delta_ms": 2.0885891281068325
+  },
+  "streaming": {
+    "frames": 3,
+    "ndjson_bytes": 198,
+    "admission": [
+      "active",
+      "queued",
+      "queued",
+      503
+    ]
+  },
+  "ruit_arm": {
+    "arm_id": "tinyasr-ru-it-int4-qat",
+    "language_pack": "ru-it",
+    "quantization": "int4",
+    "qat": true,
+    "model_sha256": null,
+    "pinned": false,
+    "framing": "interax-voice-turn",
+    "live_endpoints": []
+  }
+}
