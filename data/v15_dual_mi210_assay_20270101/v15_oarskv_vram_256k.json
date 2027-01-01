@@ -1,0 +1,50 @@
+[
+  {
+    "label": "f16_256k",
+    "gpu0_vram_mib": 31622.4,
+    "kv_lines": [
+      "0.03.340.924 I llama_kv_cache:      ROCm0 KV buffer size =  5120.00 MiB",
+      "0.03.345.706 I llama_kv_cache: size = 5120.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (f16): 2560.00 MiB, V (f16): 2560.00 MiB",
+      "0.03.347.811 I llama_kv_cache:      ROCm0 KV buffer size =   640.00 MiB",
+      "0.03.348.381 I llama_kv_cache: size =  640.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (f16):  640.00 MiB, V (f16):    0.00 MiB",
+      "0.03.410.230 I sched_reserve:      ROCm0 compute buffer size =  3128.00 MiB",
+      "0.03.410.238 I sched_reserve:  ROCm_Host compute buffer size =   395.05 MiB"
+    ]
+  },
+  {
+    "label": "q8q4_256k",
+    "gpu0_vram_mib": 28283.0,
+    "kv_lines": [
+      "0.03.322.125 I llama_kv_cache:      ROCm0 KV buffer size =  2080.00 MiB",
+      "0.03.324.034 I llama_kv_cache: size = 2080.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (q8_0): 1360.00 MiB, V (q4_0):  720.00 MiB",
+      "0.03.325.860 I llama_kv_cache:      ROCm0 KV buffer size =   340.00 MiB",
+      "0.03.326.157 I llama_kv_cache: size =  340.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (q8_0):  340.00 MiB, V (q4_0):    0.00 MiB",
+      "0.03.387.614 I sched_reserve:      ROCm0 compute buffer size =  3120.00 MiB",
+      "0.03.387.620 I sched_reserve:  ROCm_Host compute buffer size =   395.32 MiB"
+    ]
+  },
+  {
+    "label": "q4q4_256k",
+    "gpu0_vram_mib": 27494.3,
+    "kv_lines": [
+      "0.03.437.173 I llama_kv_cache:      ROCm0 KV buffer size =  1440.00 MiB",
+      "0.03.438.503 I llama_kv_cache: size = 1440.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (q4_0):  720.00 MiB, V (q4_0):  720.00 MiB",
+      "0.03.440.137 I llama_kv_cache:      ROCm0 KV buffer size =   180.00 MiB",
+      "0.03.440.301 I llama_kv_cache: size =  180.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (q4_0):  180.00 MiB, V (q4_0):    0.00 MiB",
+      "0.03.502.161 I sched_reserve:      ROCm0 compute buffer size =  3120.00 MiB",
+      "0.03.502.169 I sched_reserve:  ROCm_Host compute buffer size =   395.32 MiB"
+    ]
+  },
+  {
+    "label": "oars_256k",
+    "gpu0_vram_mib": 26738.0,
+    "kv_lines": [
+      "0.03.375.279 I llama_kv_cache: OARSKV packed K/V on 10 layer(s) from /mnt/raid0/llm/artifacts/oarskv_static_mask_qwen4_v1/oarskv_static_masks.safetensors [post_rope.uniform.2.50], exact tail 128, ring 672 rows, 1053.12 MiB",
+      "0.03.375.283 I llama_kv_cache: size = 1053.12 MiB (262144 cells,  10 layers,  1/1 seqs), K (f16):  566.56 MiB, V (f16):  486.56 MiB",
+      "0.03.378.206 I llama_kv_cache:      ROCm0 KV buffer size =   640.00 MiB",
+      "0.03.378.774 I llama_kv_cache: size =  640.00 MiB (262144 cells,  10 layers,  1/1 seqs), K (f16):  640.00 MiB, V (f16):    0.00 MiB",
+      "0.03.440.875 I sched_reserve:      ROCm0 compute buffer size =  2300.00 MiB",
+      "0.03.440.881 I sched_reserve:  ROCm_Host compute buffer size =   395.06 MiB"
+    ]
+  }
+]

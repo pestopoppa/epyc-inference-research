@@ -1,0 +1,28 @@
+{
+  "id": "V15-OARSKV-PACKED-2P5BIT-KV-1",
+  "branch": "fork/experimental/v15-oarskv-2p5bit",
+  "sha": "468c74ef5",
+  "model": "Qwen4-35B-A3B-Q4_K_M (+ --ple Q8_0)",
+  "mask_artifact": "/mnt/raid0/llm/artifacts/oarskv_static_mask_qwen4_v1/oarskv_static_masks.safetensors",
+  "profile": "post_rope.uniform.2.50",
+  "tail_tokens": 128,
+  "corpus": "/mnt/raid0/llm/data/wiki.test.raw (5 chunks x 4096 = 20480 tokens)",
+  "gpu": "MI210 GPU[0] (HIP_VISIBLE_DEVICES=1)",
+  "unit_test": "test-kv-oarskv-2p5bit: OK (416 B/tok/layer vs 2048 FP16 / 1088 Q8_0 / 576 Q4_0 = 4.92x / 2.62x / 1.38x smaller)",
+  "arms": {
+    "f16_f16":   {"bytes_per_tok_layer": 2048, "mean_ppl": 5.989198, "final_ppl": 6.0028, "mean_kld": 0.0,      "same_top1_pct": 100.0,  "ear_full_pct": 100.0},
+    "q8_0_q4_0": {"bytes_per_tok_layer": 1088, "mean_ppl": 6.016147, "delta_ppl_pct": 0.45, "mean_kld": 0.022390, "same_top1_pct": 94.187, "ear_full_pct": 94.883},
+    "q4_0_q4_0": {"bytes_per_tok_layer": 576,  "mean_ppl": 6.013760, "delta_ppl_pct": 0.41, "mean_kld": 0.025426, "same_top1_pct": 93.786, "ear_full_pct": 94.428},
+    "oarskv_2p5":{"bytes_per_tok_layer": 416,  "mean_ppl": 6.062911, "delta_ppl_pct": 1.23, "mean_kld": 0.073787, "same_top1_pct": 88.969, "ear_full_pct": 90.450, "ear_pinsker": "pass"}
+  },
+  "live_256k_total_vram_mib": {
+    "f16_f16": 31622.4,
+    "q8_0_q4_0": 28283.0,
+    "q4_0_q4_0": 27494.3,
+    "oarskv_2p5": 26738.0,
+    "savings_vs_f16_mib": 4884.4,
+    "savings_vs_q8q4_mib": 1545.0,
+    "savings_vs_q4q4_mib": 756.3
+  },
+  "verdict": "GO FOR v15.0 (default-OFF --kv-oars-mask)"
+}

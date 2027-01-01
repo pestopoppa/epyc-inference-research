@@ -1,0 +1,188 @@
+[
+  {
+    "label": "oars_c32k",
+    "ctx": 32768,
+    "extra_args": [
+      "--kv-oars-mask",
+      "/mnt/raid0/llm/artifacts/oarskv_static_mask_qwen4_v1/oarskv_static_masks.safetensors",
+      "--kv-oars-tail",
+      "128",
+      "--kv-oars-profile",
+      "post_rope.uniform.2.50"
+    ],
+    "cases": {
+      "d1k": {
+        "prompt_n": 965,
+        "predicted_n": 128,
+        "pp_ts": 2169.71,
+        "tg_ts": 103.5,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, and heartbeat 150 ms.\n\nQuestion: From the record list, what is the status o"
+      },
+      "d4k": {
+        "prompt_n": 3865,
+        "predicted_n": 128,
+        "pp_ts": 2863.5,
+        "tg_ts": 91.23,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, and heartbeat 150 ms.\n\nQuestion: Which record number is the first record wh"
+      },
+      "d16k": {
+        "prompt_n": 15175,
+        "predicted_n": 128,
+        "pp_ts": 2819.25,
+        "tg_ts": 78.42,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, heartbeat 150 ms.\n\nThe specification header is followed by a sequence of re"
+      },
+      "d30k": {
+        "prompt_n": 29095,
+        "predicted_n": 128,
+        "pp_ts": 2771.01,
+        "tg_ts": 86.92,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, heartbeat 150 ms.\n\nQuestion: From the records, how many records have status"
+      }
+    },
+    "gpu1_vram_used_mib": 21822.3,
+    "kv_log_lines": []
+  },
+  {
+    "label": "q8q4_c32k",
+    "ctx": 32768,
+    "extra_args": [
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q4_0"
+    ],
+    "cases": {
+      "d1k": {
+        "prompt_n": 965,
+        "predicted_n": 128,
+        "pp_ts": 1884.8,
+        "tg_ts": 136.6,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, and heartbeat 150 ms.\n\nQuestion: From the same specification, what are the "
+      },
+      "d4k": {
+        "prompt_n": 3865,
+        "predicted_n": 128,
+        "pp_ts": 2882.31,
+        "tg_ts": 116.55,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      },
+      "d16k": {
+        "prompt_n": 15175,
+        "predicted_n": 128,
+        "pp_ts": 2872.26,
+        "tg_ts": 104.84,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      },
+      "d30k": {
+        "prompt_n": 29095,
+        "predicted_n": 128,
+        "pp_ts": 2871.77,
+        "tg_ts": 99.63,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      }
+    },
+    "gpu1_vram_used_mib": 21837.3,
+    "kv_log_lines": []
+  },
+  {
+    "label": "q4q4_c32k",
+    "ctx": 32768,
+    "extra_args": [
+      "-ctk",
+      "q4_0",
+      "-ctv",
+      "q4_0"
+    ],
+    "cases": {
+      "d1k": {
+        "prompt_n": 965,
+        "predicted_n": 128,
+        "pp_ts": 2139.54,
+        "tg_ts": 120.62,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, and heartbeat 150 ms.\n\nQuestion: From the same specification, what are the "
+      },
+      "d4k": {
+        "prompt_n": 3865,
+        "predicted_n": 128,
+        "pp_ts": 2957.42,
+        "tg_ts": 92.32,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      },
+      "d16k": {
+        "prompt_n": 15175,
+        "predicted_n": 128,
+        "pp_ts": 2902.55,
+        "tg_ts": 92.94,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, heartbeat 150 ms.\n\nThen, from the log records, list the first five sector n"
+      },
+      "d30k": {
+        "prompt_n": 29095,
+        "predicted_n": 128,
+        "pp_ts": 2734.21,
+        "tg_ts": 89.15,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, heartbeat 150 ms.\n\nQuestion: From the 1000 records, how many have status=OK"
+      }
+    },
+    "gpu1_vram_used_mib": 21794.3,
+    "kv_log_lines": []
+  },
+  {
+    "label": "f16_c32k",
+    "ctx": 32768,
+    "extra_args": [
+      "-ctk",
+      "f16",
+      "-ctv",
+      "f16"
+    ],
+    "cases": {
+      "d1k": {
+        "prompt_n": 965,
+        "predicted_n": 128,
+        "pp_ts": 2199.99,
+        "tg_ts": 133.17,
+        "recall_4": 4,
+        "content_preview": " 12 NVMe drives, 64 KiB stripe blocks, Zstd level-5 compression, and heartbeat 150 ms.\n\nQuestion: What is the status of Record 0030?\nAnswer:"
+      },
+      "d4k": {
+        "prompt_n": 3865,
+        "predicted_n": 128,
+        "pp_ts": 2795.82,
+        "tg_ts": 107.52,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      },
+      "d16k": {
+        "prompt_n": 15175,
+        "predicted_n": 128,
+        "pp_ts": 2877.64,
+        "tg_ts": 112.32,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      },
+      "d30k": {
+        "prompt_n": 29095,
+        "predicted_n": 128,
+        "pp_ts": 2861.25,
+        "tg_ts": 123.39,
+        "recall_4": 4,
+        "content_preview": " The drive count is 12 NVMe drives, the stripe block size is 64 KiB, the compression level is Zstd level-5, and the heartbeat interval is 15"
+      }
+    },
+    "gpu1_vram_used_mib": 22253.4,
+    "kv_log_lines": []
+  }
+]
