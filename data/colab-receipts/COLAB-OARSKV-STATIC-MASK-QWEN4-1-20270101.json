@@ -1,0 +1,819 @@
+{
+  "archive_dir": "/mnt/raid0/llm/artifacts/oarskv_static_mask_qwen4_v1",
+  "calibration_protocol": {
+    "allocation": "layer mean of 2-bit channel scale times mean absolute grouped query",
+    "ers": "projected softmax Jacobian response to individual 2-to-4-bit channel upgrades",
+    "eval_minimum_native_tail_tokens": 128,
+    "key_group_tokens": 32
+  },
+  "comparison_table": [
+    {
+      "actual_bits": 2.0,
+      "attention_output_cosine": 0.9528384350240231,
+      "attention_output_mse": 0.0027484669428304185,
+      "counts": {
+        "11": 0,
+        "15": 0,
+        "19": 0,
+        "23": 0,
+        "27": 0,
+        "3": 0,
+        "31": 0,
+        "35": 0,
+        "39": 0,
+        "7": 0
+      },
+      "domain": "pre_rope",
+      "id": "pre_rope.pure_2bit.2.00",
+      "method": "pure_2bit",
+      "next_token_logit_kld": 0.0742930113337934,
+      "per_layer": {
+        "11": {
+          "cosine": 0.98605976998806,
+          "mse": 0.00043395403554313816
+        },
+        "15": {
+          "cosine": 0.9690006971359253,
+          "mse": 0.0006566224692505784
+        },
+        "19": {
+          "cosine": 0.9631602764129639,
+          "mse": 0.000631684959444101
+        },
+        "23": {
+          "cosine": 0.9385242462158203,
+          "mse": 0.004847433330724016
+        },
+        "27": {
+          "cosine": 0.953323557972908,
+          "mse": 0.0011330141533107962
+        },
+        "3": {
+          "cosine": 0.971479132771492,
+          "mse": 0.0009418768313480541
+        },
+        "31": {
+          "cosine": 0.9188618287444115,
+          "mse": 0.004347165784565732
+        },
+        "35": {
+          "cosine": 0.938695602118969,
+          "mse": 0.006096937868278474
+        },
+        "39": {
+          "cosine": 0.9474440664052963,
+          "mse": 0.0064904171449597925
+        },
+        "7": {
+          "cosine": 0.9418351724743843,
+          "mse": 0.0019055628508795053
+        }
+      },
+      "target_bits": 2.0
+    },
+    {
+      "actual_bits": 2.25,
+      "attention_output_cosine": 0.9573994345963002,
+      "attention_output_mse": 0.00249020707760792,
+      "counts": {
+        "11": 64,
+        "15": 64,
+        "19": 64,
+        "23": 64,
+        "27": 64,
+        "3": 64,
+        "31": 64,
+        "35": 64,
+        "39": 64,
+        "7": 64
+      },
+      "domain": "pre_rope",
+      "id": "pre_rope.uniform.2.25",
+      "method": "uniform",
+      "next_token_logit_kld": 0.09056302206590772,
+      "per_layer": {
+        "11": {
+          "cosine": 0.987730547785759,
+          "mse": 0.0003883132685587043
+        },
+        "15": {
+          "cosine": 0.9732551872730255,
+          "mse": 0.0005681019247276708
+        },
+        "19": {
+          "cosine": 0.9647891372442245,
+          "mse": 0.0006042960667400621
+        },
+        "23": {
+          "cosine": 0.942287988960743,
+          "mse": 0.004577179875923321
+        },
+        "27": {
+          "cosine": 0.9575979933142662,
+          "mse": 0.0009643577541282866
+        },
+        "3": {
+          "cosine": 0.9730284437537193,
+          "mse": 0.0009019763820106164
+        },
+        "31": {
+          "cosine": 0.9359002932906151,
+          "mse": 0.0032559709070483223
+        },
+        "35": {
+          "cosine": 0.9515214487910271,
+          "mse": 0.0050854363944381475
+        },
+        "39": {
+          "cosine": 0.9473315998911858,
+          "mse": 0.00660128187155351
+        },
+        "7": {
+          "cosine": 0.9405517056584358,
+          "mse": 0.001955156330950558
+        }
+      },
+      "target_bits": 2.25
+    },
+    {
+      "actual_bits": 2.25,
+      "attention_output_cosine": 0.9562267705798149,
+      "attention_output_mse": 0.0025415332567717995,
+      "counts": {
+        "11": 61,
+        "15": 63,
+        "19": 64,
+        "23": 66,
+        "27": 69,
+        "3": 53,
+        "31": 72,
+        "35": 62,
+        "39": 68,
+        "7": 62
+      },
+      "domain": "pre_rope",
+      "id": "pre_rope.cross_layer.2.25",
+      "method": "cross_layer",
+      "next_token_logit_kld": 0.05825254542287439,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9877183809876442,
+          "mse": 0.00038761148243793286
+        },
+        "15": {
+          "cosine": 0.9722894132137299,
+          "mse": 0.0005844461484230123
+        },
+        "19": {
+          "cosine": 0.9635064080357552,
+          "mse": 0.0006256401829887182
+        },
+        "23": {
+          "cosine": 0.9418620318174362,
+          "mse": 0.004504048993112519
+        },
+        "27": {
+          "cosine": 0.9542358815670013,
+          "mse": 0.0011611112768150633
+        },
+        "3": {
+          "cosine": 0.9723280966281891,
+          "mse": 0.000925700573134236
+        },
+        "31": {
+          "cosine": 0.9317534193396568,
+          "mse": 0.0037912032421445474
+        },
+        "35": {
+          "cosine": 0.9467211961746216,
+          "mse": 0.005380411836085841
+        },
+        "39": {
+          "cosine": 0.9517408981919289,
+          "mse": 0.006087573041440919
+        },
+        "7": {
+          "cosine": 0.940111979842186,
+          "mse": 0.001967585791135207
+        }
+      },
+      "target_bits": 2.25
+    },
+    {
+      "actual_bits": 2.5,
+      "attention_output_cosine": 0.9567749321460723,
+      "attention_output_mse": 0.002535903275747842,
+      "counts": {
+        "11": 128,
+        "15": 128,
+        "19": 128,
+        "23": 128,
+        "27": 128,
+        "3": 128,
+        "31": 128,
+        "35": 128,
+        "39": 128,
+        "7": 128
+      },
+      "domain": "pre_rope",
+      "id": "pre_rope.uniform.2.50",
+      "method": "uniform",
+      "next_token_logit_kld": 0.07691020669881254,
+      "per_layer": {
+        "11": {
+          "cosine": 0.987583726644516,
+          "mse": 0.00038983221747912467
+        },
+        "15": {
+          "cosine": 0.9747085720300674,
+          "mse": 0.0005316706301528029
+        },
+        "19": {
+          "cosine": 0.9651773497462273,
+          "mse": 0.0005983245264360448
+        },
+        "23": {
+          "cosine": 0.9384175762534142,
+          "mse": 0.004786508274264634
+        },
+        "27": {
+          "cosine": 0.9571514129638672,
+          "mse": 0.000978612279141089
+        },
+        "3": {
+          "cosine": 0.9739691615104675,
+          "mse": 0.0008659740487928502
+        },
+        "31": {
+          "cosine": 0.9310977384448051,
+          "mse": 0.003557392723450903
+        },
+        "35": {
+          "cosine": 0.949992410838604,
+          "mse": 0.00516583037097007
+        },
+        "39": {
+          "cosine": 0.9472916722297668,
+          "mse": 0.006593480036826804
+        },
+        "7": {
+          "cosine": 0.9423597007989883,
+          "mse": 0.0018914076499640942
+        }
+      },
+      "target_bits": 2.5
+    },
+    {
+      "actual_bits": 2.5,
+      "attention_output_cosine": 0.9572020091116429,
+      "attention_output_mse": 0.0025311988883913727,
+      "counts": {
+        "11": 122,
+        "15": 127,
+        "19": 128,
+        "23": 132,
+        "27": 138,
+        "3": 105,
+        "31": 143,
+        "35": 124,
+        "39": 137,
+        "7": 124
+      },
+      "domain": "pre_rope",
+      "id": "pre_rope.cross_layer.2.50",
+      "method": "cross_layer",
+      "next_token_logit_kld": 0.054372382117435336,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9881102442741394,
+          "mse": 0.0003755355173780117
+        },
+        "15": {
+          "cosine": 0.9750738441944122,
+          "mse": 0.0005256212552922079
+        },
+        "19": {
+          "cosine": 0.9664571955800056,
+          "mse": 0.0005886491453566123
+        },
+        "23": {
+          "cosine": 0.941957637667656,
+          "mse": 0.004570646764477715
+        },
+        "27": {
+          "cosine": 0.956880196928978,
+          "mse": 0.0010899340359173948
+        },
+        "3": {
+          "cosine": 0.9737535268068314,
+          "mse": 0.0008760982091189362
+        },
+        "31": {
+          "cosine": 0.9305337592959404,
+          "mse": 0.0036738228664034978
+        },
+        "35": {
+          "cosine": 0.946148470044136,
+          "mse": 0.005506576533662155
+        },
+        "39": {
+          "cosine": 0.9512414336204529,
+          "mse": 0.006196535512572154
+        },
+        "7": {
+          "cosine": 0.9418637827038765,
+          "mse": 0.0019085690437350422
+        }
+      },
+      "target_bits": 2.5
+    },
+    {
+      "actual_bits": 2.0,
+      "attention_output_cosine": 0.9526469089090824,
+      "attention_output_mse": 0.00280323742517794,
+      "counts": {
+        "11": 0,
+        "15": 0,
+        "19": 0,
+        "23": 0,
+        "27": 0,
+        "3": 0,
+        "31": 0,
+        "35": 0,
+        "39": 0,
+        "7": 0
+      },
+      "domain": "post_rope",
+      "id": "post_rope.pure_2bit.2.00",
+      "method": "pure_2bit",
+      "next_token_logit_kld": 0.07840986491646618,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9871257171034813,
+          "mse": 0.00040306505252374336
+        },
+        "15": {
+          "cosine": 0.9689425304532051,
+          "mse": 0.000654021783702774
+        },
+        "19": {
+          "cosine": 0.963109701871872,
+          "mse": 0.0006414292911358643
+        },
+        "23": {
+          "cosine": 0.94554453343153,
+          "mse": 0.004214505170239136
+        },
+        "27": {
+          "cosine": 0.9525306522846222,
+          "mse": 0.0012389646108204033
+        },
+        "3": {
+          "cosine": 0.9711368754506111,
+          "mse": 0.0009546749643050134
+        },
+        "31": {
+          "cosine": 0.9163975864648819,
+          "mse": 0.004567854484776035
+        },
+        "35": {
+          "cosine": 0.935343511402607,
+          "mse": 0.00657325002248399
+        },
+        "39": {
+          "cosine": 0.9456694349646568,
+          "mse": 0.00683571002446115
+        },
+        "7": {
+          "cosine": 0.9406685456633568,
+          "mse": 0.001948898847331293
+        }
+      },
+      "target_bits": 2.0
+    },
+    {
+      "actual_bits": 2.25,
+      "attention_output_cosine": 0.956270106881857,
+      "attention_output_mse": 0.0026158241622397326,
+      "counts": {
+        "11": 64,
+        "15": 64,
+        "19": 64,
+        "23": 64,
+        "27": 64,
+        "3": 64,
+        "31": 64,
+        "35": 64,
+        "39": 64,
+        "7": 64
+      },
+      "domain": "post_rope",
+      "id": "post_rope.uniform.2.25",
+      "method": "uniform",
+      "next_token_logit_kld": 0.0555647942237556,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9882869273424149,
+          "mse": 0.00037331577004806604
+        },
+        "15": {
+          "cosine": 0.9721453338861465,
+          "mse": 0.0005859337707079249
+        },
+        "19": {
+          "cosine": 0.9676226153969765,
+          "mse": 0.0005554456147365272
+        },
+        "23": {
+          "cosine": 0.9443865492939949,
+          "mse": 0.004297064762795344
+        },
+        "27": {
+          "cosine": 0.9569304138422012,
+          "mse": 0.0010494510879652807
+        },
+        "3": {
+          "cosine": 0.9724817201495171,
+          "mse": 0.0009239579740096815
+        },
+        "31": {
+          "cosine": 0.9251533821225166,
+          "mse": 0.004089426001883112
+        },
+        "35": {
+          "cosine": 0.9466222748160362,
+          "mse": 0.0056174096098402515
+        },
+        "39": {
+          "cosine": 0.9456771984696388,
+          "mse": 0.006796465488150716
+        },
+        "7": {
+          "cosine": 0.9433946534991264,
+          "mse": 0.0018697715422604233
+        }
+      },
+      "target_bits": 2.25
+    },
+    {
+      "actual_bits": 2.25,
+      "attention_output_cosine": 0.9567803710699081,
+      "attention_output_mse": 0.0025493622100839276,
+      "counts": {
+        "11": 62,
+        "15": 64,
+        "19": 64,
+        "23": 66,
+        "27": 68,
+        "3": 54,
+        "31": 71,
+        "35": 61,
+        "39": 68,
+        "7": 62
+      },
+      "domain": "post_rope",
+      "id": "post_rope.cross_layer.2.25",
+      "method": "cross_layer",
+      "next_token_logit_kld": 0.0795192439109087,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9881314262747765,
+          "mse": 0.00037730975600425154
+        },
+        "15": {
+          "cosine": 0.9719609692692757,
+          "mse": 0.0005883811118110316
+        },
+        "19": {
+          "cosine": 0.9661352336406708,
+          "mse": 0.000565056183404522
+        },
+        "23": {
+          "cosine": 0.9438674822449684,
+          "mse": 0.004281523986719549
+        },
+        "27": {
+          "cosine": 0.9564540460705757,
+          "mse": 0.0011219034422538243
+        },
+        "3": {
+          "cosine": 0.9724638983607292,
+          "mse": 0.0009217792758136056
+        },
+        "31": {
+          "cosine": 0.9299522712826729,
+          "mse": 0.003784304855798837
+        },
+        "35": {
+          "cosine": 0.9475040137767792,
+          "mse": 0.00543276165262796
+        },
+        "39": {
+          "cosine": 0.948158785700798,
+          "mse": 0.006543786847032607
+        },
+        "7": {
+          "cosine": 0.9431755840778351,
+          "mse": 0.0018768149893730879
+        }
+      },
+      "target_bits": 2.25
+    },
+    {
+      "actual_bits": 2.5,
+      "attention_output_cosine": 0.9582357652485372,
+      "attention_output_mse": 0.002401173459657002,
+      "counts": {
+        "11": 128,
+        "15": 128,
+        "19": 128,
+        "23": 128,
+        "27": 128,
+        "3": 128,
+        "31": 128,
+        "35": 128,
+        "39": 128,
+        "7": 128
+      },
+      "domain": "post_rope",
+      "id": "post_rope.uniform.2.50",
+      "method": "uniform",
+      "next_token_logit_kld": 0.05186351004522294,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9888099133968353,
+          "mse": 0.0003540085017448291
+        },
+        "15": {
+          "cosine": 0.9755366370081902,
+          "mse": 0.0005127288113726536
+        },
+        "19": {
+          "cosine": 0.9663375467061996,
+          "mse": 0.0005739179214288015
+        },
+        "23": {
+          "cosine": 0.9444733038544655,
+          "mse": 0.004260443180100992
+        },
+        "27": {
+          "cosine": 0.9580547288060188,
+          "mse": 0.0010753716287581483
+        },
+        "3": {
+          "cosine": 0.9739192426204681,
+          "mse": 0.0008723071223357692
+        },
+        "31": {
+          "cosine": 0.9306936785578728,
+          "mse": 0.003690233927045483
+        },
+        "35": {
+          "cosine": 0.9491856545209885,
+          "mse": 0.004796965542482212
+        },
+        "39": {
+          "cosine": 0.9526693373918533,
+          "mse": 0.005980766523862258
+        },
+        "7": {
+          "cosine": 0.9426776096224785,
+          "mse": 0.0018949914374388754
+        }
+      },
+      "target_bits": 2.5
+    },
+    {
+      "actual_bits": 2.5,
+      "attention_output_cosine": 0.9579746745526792,
+      "attention_output_mse": 0.0024681485878318195,
+      "counts": {
+        "11": 124,
+        "15": 127,
+        "19": 127,
+        "23": 131,
+        "27": 137,
+        "3": 108,
+        "31": 142,
+        "35": 123,
+        "39": 136,
+        "7": 125
+      },
+      "domain": "post_rope",
+      "id": "post_rope.cross_layer.2.50",
+      "method": "cross_layer",
+      "next_token_logit_kld": 0.08261514268815517,
+      "per_layer": {
+        "11": {
+          "cosine": 0.9890141561627388,
+          "mse": 0.0003479128827166278
+        },
+        "15": {
+          "cosine": 0.9749148413538933,
+          "mse": 0.0005273514543659985
+        },
+        "19": {
+          "cosine": 0.9644069522619247,
+          "mse": 0.0006196117064973805
+        },
+        "23": {
+          "cosine": 0.9457056894898415,
+          "mse": 0.004244952811859548
+        },
+        "27": {
+          "cosine": 0.958742156624794,
+          "mse": 0.0010191924393438967
+        },
+        "3": {
+          "cosine": 0.9738651737570763,
+          "mse": 0.0008735940355109051
+        },
+        "31": {
+          "cosine": 0.9329609572887421,
+          "mse": 0.0035049408907070756
+        },
+        "35": {
+          "cosine": 0.9500572085380554,
+          "mse": 0.00491083218366839
+        },
+        "39": {
+          "cosine": 0.9472147673368454,
+          "mse": 0.006743062695022672
+        },
+        "7": {
+          "cosine": 0.9428648427128792,
+          "mse": 0.0018900347786257043
+        }
+      },
+      "target_bits": 2.5
+    }
+  ],
+  "cpu_ple_modules": [
+    "model.layers.1.ple.ple_embedding.ngram_embedding"
+  ],
+  "ers_tokens": 128,
+  "eval_samples": 8,
+  "evaluation_protocol": "one held-out next-token decode per sequence from a shared native prefix cache",
+  "full_attention_layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "kl_direction": "KL(native logits || quantized logits)",
+  "layer_types": [
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "indexed_attention"
+  ],
+  "layer_types_breakdown": {
+    "indexed_attention": 10,
+    "linear_attention": 30
+  },
+  "mask_artifact": "oarskv_static_masks.safetensors",
+  "mask_sha256": "0a7d9da74ade07ad0a1a3e70504ce84418a0f6bf16247e0bde287fd00a908775",
+  "metrics": {
+    "cu_after": 1954.28,
+    "cu_before": 1956.1,
+    "cu_per_hour": null,
+    "cu_used_estimated": null,
+    "cu_used_reported": 1.82,
+    "cuda_forward_event_seconds": 81.72053677368167,
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "gpu_peak_allocated_bytes": 70697345024,
+    "gpu_session_seconds": 716.278579505,
+    "wall_seconds": 716.278579505
+  },
+  "mode": "real",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "num_calib_samples": 24,
+  "pre_vs_post_rope": [
+    {
+      "method": "pure_2bit",
+      "post_rope_kld": 0.07840986491646618,
+      "pre_rope_kld": 0.0742930113337934,
+      "target_bits": 2.0,
+      "winner": "pre_rope"
+    },
+    {
+      "method": "uniform",
+      "post_rope_kld": 0.0555647942237556,
+      "pre_rope_kld": 0.09056302206590772,
+      "target_bits": 2.25,
+      "winner": "post_rope"
+    },
+    {
+      "method": "cross_layer",
+      "post_rope_kld": 0.0795192439109087,
+      "pre_rope_kld": 0.05825254542287439,
+      "target_bits": 2.25,
+      "winner": "pre_rope"
+    },
+    {
+      "method": "uniform",
+      "post_rope_kld": 0.05186351004522294,
+      "pre_rope_kld": 0.07691020669881254,
+      "target_bits": 2.5,
+      "winner": "post_rope"
+    },
+    {
+      "method": "cross_layer",
+      "post_rope_kld": 0.08261514268815517,
+      "pre_rope_kld": 0.054372382117435336,
+      "target_bits": 2.5,
+      "winner": "pre_rope"
+    }
+  ],
+  "prompt_categories": [
+    "math",
+    "code",
+    "long_context",
+    "reasoning"
+  ],
+  "recommendation": "GO",
+  "recommendation_reason": "Selected mask beat 2-bit and equal-bit uniform allocation; proceed to hardware validation",
+  "resolved_commit_sha": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "resume_smoke": {
+    "masks_match": true,
+    "pass": true,
+    "samples": 20,
+    "split_at": 10,
+    "statistics_match": true
+  },
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "schema": "oarskv-static-mask-receipt-v1",
+  "seed": 20270101,
+  "seq_len": 2048,
+  "target_weights_frozen": true,
+  "uniform_vs_cross_layer": [
+    {
+      "cross_layer_kld": 0.05825254542287439,
+      "domain": "pre_rope",
+      "target_bits": 2.25,
+      "uniform_kld": 0.09056302206590772
+    },
+    {
+      "cross_layer_kld": 0.0795192439109087,
+      "domain": "post_rope",
+      "target_bits": 2.25,
+      "uniform_kld": 0.0555647942237556
+    },
+    {
+      "cross_layer_kld": 0.054372382117435336,
+      "domain": "pre_rope",
+      "target_bits": 2.5,
+      "uniform_kld": 0.07691020669881254
+    },
+    {
+      "cross_layer_kld": 0.08261514268815517,
+      "domain": "post_rope",
+      "target_bits": 2.5,
+      "uniform_kld": 0.05186351004522294
+    }
+  ],
+  "weight_dtype": "bfloat16",
+  "winner": "pre_rope.cross_layer.2.50"
+}
