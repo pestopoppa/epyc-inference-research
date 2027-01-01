@@ -1,0 +1,15 @@
+{
+  "trials": 1000,
+  "passed": 1000,
+  "failed": [],
+  "pass_rate": 1.0,
+  "by_kind": {
+    "voice_stop": 139,
+    "single_completion": 168,
+    "redirect": 173,
+    "cancel": 178,
+    "early_close": 172,
+    "stream_drop": 170
+  },
+  "seed": 20270101
+}
