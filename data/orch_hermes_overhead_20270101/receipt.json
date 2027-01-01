@@ -1,0 +1,22 @@
+{
+  "iterations": 50,
+  "loopback_port": 42985,
+  "startup_ms": 1.5680838841944933,
+  "routing": {
+    "mean_ms": 0.0005373917520046234,
+    "max_ms": 0.001069856807589531
+  },
+  "tool_dispatch": {
+    "mean_ms": 0.002311444841325283,
+    "max_ms": 0.019609928131103516
+  },
+  "json_serialization": {
+    "mean_ms": 0.005176248960196972,
+    "max_ms": 0.021059997379779816
+  },
+  "mock_roundtrip": {
+    "mean_ms": 0.2788903098553419,
+    "max_ms": 1.0821199975907803
+  },
+  "receipt": "ORCH-HERMES-OVERHEAD-PARITY-AND-REDACT-1"
+}
