@@ -1,0 +1,214 @@
+[
+  {
+    "label": "A1_OFF",
+    "bifocal": false,
+    "cases": {
+      "T1536_short": {
+        "prompt_n": 1820,
+        "predicted_n": 200,
+        "prompt_per_second": 2001.71,
+        "predicted_per_second": 224.11,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.4038,
+        "draft_accepted": 170,
+        "draft_generated": 421,
+        "mean_acc_len": 6.86
+      },
+      "T3072_long": {
+        "prompt_n": 3920,
+        "predicted_n": 200,
+        "prompt_per_second": 2550.83,
+        "predicted_per_second": 133.5,
+        "content_preview": "Based on the SYSTEM SPECIFICATION (Document ID: ALPHA-7749-ZEPHYR), the Zephyr distributed storage engine consists of th",
+        "draft_acc_rate": 0.20552,
+        "draft_accepted": 149,
+        "draft_generated": 725,
+        "mean_acc_len": 3.98
+      },
+      "T4096_long": {
+        "prompt_n": 5320,
+        "predicted_n": 200,
+        "prompt_per_second": 2474.32,
+        "predicted_per_second": 110.35,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.15576,
+        "draft_accepted": 138,
+        "draft_generated": 886,
+        "mean_acc_len": 3.26
+      },
+      "T8192_long": {
+        "prompt_n": 10395,
+        "predicted_n": 200,
+        "prompt_per_second": 2501.59,
+        "predicted_per_second": 109.8,
+        "content_preview": "SYSTEM SPECIFICATION (Document ID: ALPHA-7749-ZEPHYR):\nThe Zephyr distributed storage engine uses three core subsystems:",
+        "draft_acc_rate": 0.15917,
+        "draft_accepted": 138,
+        "draft_generated": 867,
+        "mean_acc_len": 3.3
+      }
+    },
+    "gpu0_vram_used_mib": 24372.5,
+    "bifocal_log_lines": []
+  },
+  {
+    "label": "B1_ON",
+    "bifocal": true,
+    "cases": {
+      "T1536_short": {
+        "prompt_n": 1820,
+        "predicted_n": 200,
+        "prompt_per_second": 1936.1,
+        "predicted_per_second": 244.86,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.4038,
+        "draft_accepted": 170,
+        "draft_generated": 421,
+        "mean_acc_len": 6.86
+      },
+      "T3072_long": {
+        "prompt_n": 3920,
+        "predicted_n": 200,
+        "prompt_per_second": 2540.19,
+        "predicted_per_second": 23.1,
+        "content_preview": "Based on the SYSTEM SPECIFICATION (Document ID: ALPHA-7749-ZEPHYR), the Zephyr distributed storage engine consists of th",
+        "draft_acc_rate": 0.01384,
+        "draft_accepted": 33,
+        "draft_generated": 2384,
+        "mean_acc_len": 1.2
+      },
+      "T4096_long": {
+        "prompt_n": 5320,
+        "predicted_n": 200,
+        "prompt_per_second": 2521.34,
+        "predicted_per_second": 20.11,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.00767,
+        "draft_accepted": 20,
+        "draft_generated": 2607,
+        "mean_acc_len": 1.11
+      },
+      "T8192_long": {
+        "prompt_n": 10395,
+        "predicted_n": 200,
+        "prompt_per_second": 2486.46,
+        "predicted_per_second": 17.48,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.01169,
+        "draft_accepted": 29,
+        "draft_generated": 2481,
+        "mean_acc_len": 1.17
+      }
+    },
+    "gpu0_vram_used_mib": 24372.6,
+    "bifocal_log_lines": [
+      "0.04.164.748 I common_speculative_impl_draft_dflash: dflash2-bifocal-anchor kv=2 group=8 head_dim=256 hidden=2048 layer=39 weights=32.50 MiB"
+    ]
+  },
+  {
+    "label": "B2_ON",
+    "bifocal": true,
+    "cases": {
+      "T1536_short": {
+        "prompt_n": 1820,
+        "predicted_n": 200,
+        "prompt_per_second": 2014.54,
+        "predicted_per_second": 242.36,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.4038,
+        "draft_accepted": 170,
+        "draft_generated": 421,
+        "mean_acc_len": 6.86
+      },
+      "T3072_long": {
+        "prompt_n": 3920,
+        "predicted_n": 200,
+        "prompt_per_second": 2536.69,
+        "predicted_per_second": 22.36,
+        "content_preview": "Based on the SYSTEM SPECIFICATION (Document ID: ALPHA-7749-ZEPHYR), the Zephyr distributed storage engine consists of th",
+        "draft_acc_rate": 0.01342,
+        "draft_accepted": 32,
+        "draft_generated": 2385,
+        "mean_acc_len": 1.19
+      },
+      "T4096_long": {
+        "prompt_n": 5320,
+        "predicted_n": 200,
+        "prompt_per_second": 2451.02,
+        "predicted_per_second": 19.78,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.00561,
+        "draft_accepted": 15,
+        "draft_generated": 2676,
+        "mean_acc_len": 1.08
+      },
+      "T8192_long": {
+        "prompt_n": 10395,
+        "predicted_n": 200,
+        "prompt_per_second": 2530.68,
+        "predicted_per_second": 17.04,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.01217,
+        "draft_accepted": 30,
+        "draft_generated": 2466,
+        "mean_acc_len": 1.18
+      }
+    },
+    "gpu0_vram_used_mib": 24372.6,
+    "bifocal_log_lines": [
+      "0.04.220.926 I common_speculative_impl_draft_dflash: dflash2-bifocal-anchor kv=2 group=8 head_dim=256 hidden=2048 layer=39 weights=32.50 MiB"
+    ]
+  },
+  {
+    "label": "A2_OFF",
+    "bifocal": false,
+    "cases": {
+      "T1536_short": {
+        "prompt_n": 1820,
+        "predicted_n": 200,
+        "prompt_per_second": 2058.62,
+        "predicted_per_second": 242.69,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.4038,
+        "draft_accepted": 170,
+        "draft_generated": 421,
+        "mean_acc_len": 6.86
+      },
+      "T3072_long": {
+        "prompt_n": 3920,
+        "predicted_n": 200,
+        "prompt_per_second": 2447.99,
+        "predicted_per_second": 138.23,
+        "content_preview": "Based on the SYSTEM SPECIFICATION (Document ID: ALPHA-7749-ZEPHYR) provided at the beginning of the document, here is th",
+        "draft_acc_rate": 0.22857,
+        "draft_accepted": 152,
+        "draft_generated": 665,
+        "mean_acc_len": 4.23
+      },
+      "T4096_long": {
+        "prompt_n": 5320,
+        "predicted_n": 200,
+        "prompt_per_second": 2545.14,
+        "predicted_per_second": 93.91,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.14286,
+        "draft_accepted": 135,
+        "draft_generated": 945,
+        "mean_acc_len": 3.11
+      },
+      "T8192_long": {
+        "prompt_n": 10395,
+        "predicted_n": 200,
+        "prompt_per_second": 2532.63,
+        "predicted_per_second": 118.38,
+        "content_preview": "The Zephyr distributed storage engine uses three core subsystems:\n1. Meridian Consensus Ring: 7 Raft voter replicas usin",
+        "draft_acc_rate": 0.19733,
+        "draft_accepted": 148,
+        "draft_generated": 750,
+        "mean_acc_len": 3.96
+      }
+    },
+    "gpu0_vram_used_mib": 24372.5,
+    "bifocal_log_lines": []
+  }
+]

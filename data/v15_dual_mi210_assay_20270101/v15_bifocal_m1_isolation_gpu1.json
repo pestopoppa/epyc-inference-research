@@ -1,0 +1,20 @@
+{
+  "id": "V15-BIFOCAL-FARSLOT-CROSSATTN-M1-1",
+  "branch": "fork/experimental/v15-bifocal-farslot-m1@8c6f859517",
+  "artifact": "/mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/bifocal_drafter.gguf",
+  "gpu": "MI210 GPU[0] (HIP_VISIBLE_DEVICES=1)",
+  "prompt_tokens": 3891,
+  "draft_max": 7,
+  "isolation_matrix": [
+    {"arm": "ft1_f16_OFF_b7",   "drafter": "df2-ft1-w4-scaleup-H-Q8_0.gguf",     "kv": "f16/f16",   "bifocal": false, "tg_ts": 132.73, "AL": 2.65, "accepted": 99,  "generated": 413},
+    {"arm": "ft1_f16_BIF_b7",   "drafter": "df2-ft1-w4-scaleup-H-Q8_0.gguf",     "kv": "f16/f16",   "bifocal": true,  "tg_ts": 27.94,  "AL": 1.15, "accepted": 21,  "generated": 943},
+    {"arm": "base_q8q4_OFF_b7", "drafter": "Qwen4-35B-A3B-DFlash2-BF16.gguf",    "kv": "q8_0/q4_0", "bifocal": false, "tg_ts": 122.78, "AL": 2.74, "accepted": 101, "generated": 395},
+    {"arm": "base_q8q4_BIF_b7", "drafter": "Qwen4-35B-A3B-DFlash2-BF16.gguf",    "kv": "q8_0/q4_0", "bifocal": true,  "tg_ts": 24.18,  "AL": 1.04, "accepted": 6,   "generated": 1043},
+    {"arm": "base_f16_BIF_b7",  "drafter": "Qwen4-35B-A3B-DFlash2-BF16.gguf",    "kv": "f16/f16",   "bifocal": true,  "tg_ts": 26.69,  "AL": 1.10, "accepted": 14,  "generated": 1004}
+  ],
+  "verdict": "NO-GO / HOLD FOR v15.0",
+  "causes": [
+    "AL collapses at T>2048 across both base RadixArk BF16 and ft1 Q8_0 drafters and both f16/f16 and q8_0/q4_0 KV (2.74 -> 1.10 at B8; 4.10 -> 1.20 at B16).",
+    "Decode throughput collapses -79%..-85% (136 -> 22.7 t/s) due to per-step synchronous GPU->CPU KV/Q copy + uncached single-threaded CPU far_k @ k_adapter (65M FMAs/step) + CPU select_slots (170M FMAs every 4 steps) + CPU res_out matmul (8.4M FMAs/step)."
+  ]
+}
