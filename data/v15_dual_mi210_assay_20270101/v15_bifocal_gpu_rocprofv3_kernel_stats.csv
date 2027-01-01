@@ -1,0 +1,15 @@
+"Name","Calls","TotalDurationNs","AverageNs","Percentage","MinNs","MaxNs","StdDev"
+"bf_topk_kernel(float const*, int, int, int const*, int*, int*)",26,1781281,68510.807692,25.89,50240,95200,9878.045402
+"bf_attend_far_kernel(float const*, int, float const*, int const*, int, float const*, double const*, int, bf_kv_dev, int, int, int, int, float, float*)",34,856640,25195.294118,12.45,10880,184960,29331.479442
+"bf_attend_near_split_kernel(float const*, int, int const*, int, int, int, bf_kv_dev, int, int, int, int, int, float, float*, double*)",34,854720,25138.823529,12.42,11040,80320,15591.127968
+"bf_far_k_project_kernel(int const*, int const*, int const*, int const*, int, float const*, float*, bf_kv_dev, float const*, int, int)",26,815840,31378.461538,11.86,28000,56160,5368.819380
+"void bf_select_score_kernel<4, 1>(float const*, int const*, int const*, bf_kv_dev, float*, long, int, int, int, int, int, int, int, int, float)",15,764320,50954.666667,11.11,31680,65120,11904.053251
+"void bf_select_score_kernel<4, 2>(float const*, int const*, int const*, bf_kv_dev, float*, long, int, int, int, int, int, int, int, int, float)",6,342240,57040.000000,4.97,41920,70720,10071.996823
+"void bf_res_out_gemv_kernel<true>(float const*, void const*, int, int, int, float*)",34,269440,7924.705882,3.92,6400,22560,3724.991955
+"bf_select_mass_kernel(float const*, long, float const*, double const*, int, int, int, int, int, float*)",26,247360,9513.846154,3.59,7040,19040,2880.082050
+"void bf_select_score_kernel<4, 0>(float const*, int const*, int const*, bf_kv_dev, float*, long, int, int, int, int, int, int, int, int, float)",2,245120,122560.000000,3.56,111360,133760,15839.191899
+"bf_capture_q_kernel(float const*, int const*, float*, int, int)",26,187041,7193.884615,2.72,5600,20480,3609.468374
+"bf_select_stats_kernel(float const*, long, int, int, int, float*, double*)",26,170240,6547.692308,2.47,4480,13280,2409.973125
+"void bf_select_score_kernel<4, 8>(float const*, int const*, int const*, bf_kv_dev, float*, long, int, int, int, int, int, int, int, int, float)",3,161920,53973.333333,2.35,48960,61760,6835.827187
+"bf_scatter_kernel(float const*, int, int, float, float const*, float const*, int, float*, long, int)",34,151200,4447.058824,2.20,3520,8960,1277.439507
+"__amd_rocclr_fillBufferAligned",8,33440,4180.000000,0.4860,3520,4640,456.070170
