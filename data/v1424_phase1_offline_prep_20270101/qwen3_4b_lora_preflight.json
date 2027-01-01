@@ -1,0 +1,99 @@
+{
+  "base": {
+    "path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+    "sha256": {
+      "sha256": "391c1e410fd9f4cf2de2b510273b56a84c19ce18f4fa3bfb3774031dac4ef068",
+      "sums_file": null,
+      "match": null
+    },
+    "n_tensors": 398
+  },
+  "loras": {
+    "/mnt/raid0/llm/artifacts/stablereinforce_tam_vs_sdpo_v1/sdpo_lam1.gguf": {
+      "validation": {
+        "ok": true,
+        "errors": [],
+        "n_pairs": 144,
+        "n_tensors": 288,
+        "orphans": [],
+        "ranks": [
+          16
+        ],
+        "alpha": 32.0
+      },
+      "checksum": {
+        "sha256": "496e691b878a9c53971dee8d0647a2bb66e0fc29d94b43b22e8cce0cdc71574e",
+        "sums_file": "/mnt/raid0/llm/artifacts/stablereinforce_tam_vs_sdpo_v1/SHA256SUMS",
+        "match": true
+      },
+      "security": {
+        "rc": 0,
+        "clean": true,
+        "tail": "[CLEAN] /mnt/raid0/llm/artifacts/stablereinforce_tam_vs_sdpo_v1/sdpo_lam1.gguf (1 file(s))\n  [CLEAN] /mnt/raid0/llm/artifacts/stablereinforce_tam_vs_sdpo_v1/sdpo_lam1.gguf overlay=0B slack=0B dead_payloads=0 tmpl_risk=0 (0.001s)\n"
+      },
+      "ok": true
+    },
+    "/mnt/raid0/llm/artifacts/autoclimb_sdpo_rubric_rl_v1/autoclimb_sdpo_lora.gguf": {
+      "validation": {
+        "ok": true,
+        "errors": [],
+        "n_pairs": 144,
+        "n_tensors": 288,
+        "orphans": [],
+        "ranks": [
+          16
+        ],
+        "alpha": 32.0
+      },
+      "checksum": {
+        "sha256": "1f68a861bf7510d9396222434ad7d244df3cb81103b548ccd920198df0b48161",
+        "sums_file": "/mnt/raid0/llm/artifacts/autoclimb_sdpo_rubric_rl_v1/SHA256SUMS",
+        "match": true
+      },
+      "security": {
+        "rc": 0,
+        "clean": true,
+        "tail": "[CLEAN] /mnt/raid0/llm/artifacts/autoclimb_sdpo_rubric_rl_v1/autoclimb_sdpo_lora.gguf (1 file(s))\n  [CLEAN] /mnt/raid0/llm/artifacts/autoclimb_sdpo_rubric_rl_v1/autoclimb_sdpo_lora.gguf overlay=0B slack=0B dead_payloads=0 tmpl_risk=0 (0.002s)\n"
+      },
+      "ok": true
+    },
+    "/mnt/raid0/llm/artifacts/learner1_memory_writer_v1/learner1_memory_writer.gguf": {
+      "validation": {
+        "ok": true,
+        "errors": [],
+        "n_pairs": 144,
+        "n_tensors": 288,
+        "orphans": [],
+        "ranks": [
+          16
+        ],
+        "alpha": 32.0
+      },
+      "checksum": {
+        "sha256": "0e7fdbd469ca05a8d2eeea0a1b534c58aebed9635986116445092c762b1259d3",
+        "sums_file": "/mnt/raid0/llm/artifacts/learner1_memory_writer_v1/SHA256SUMS",
+        "match": true
+      },
+      "security": {
+        "rc": 0,
+        "clean": true,
+        "tail": "[CLEAN] /mnt/raid0/llm/artifacts/learner1_memory_writer_v1/learner1_memory_writer.gguf (1 file(s))\n  [CLEAN] /mnt/raid0/llm/artifacts/learner1_memory_writer_v1/learner1_memory_writer.gguf overlay=0B slack=0B dead_payloads=0 tmpl_risk=0 (0.001s)\n"
+      },
+      "ok": true
+    }
+  },
+  "bifocal": {
+    "path": "/mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/bifocal_drafter.gguf",
+    "checksum": {
+      "sha256": "319dd690d625e904749622c112ae1a37bc4855951322329322274415aef77447",
+      "sums_file": "/mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/SHA256SUMS",
+      "match": true
+    },
+    "security": {
+      "rc": 0,
+      "clean": true,
+      "tail": "[CLEAN] /mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/bifocal_drafter.gguf (1 file(s))\n  [CLEAN] /mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/bifocal_drafter.gguf overlay=0B slack=0B dead_payloads=0 tmpl_risk=0 (0.0s)\n"
+    }
+  },
+  "ok": true
+}

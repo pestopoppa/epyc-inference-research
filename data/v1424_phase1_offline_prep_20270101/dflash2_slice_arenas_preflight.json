@@ -1,0 +1,25 @@
+{
+  "audit": {
+    "checks": {
+      "is_reserve_in_graph_h": true,
+      "is_draft_block": true,
+      "inp_out_ids_slicing": true,
+      "single_block_sched_reserve": true,
+      "llama_model_has_encoder_dflash": true,
+      "graph_type_encoder_dflash": true,
+      "full_block_default_off": true,
+      "adaptive_default_off": true,
+      "bifocal_default_empty": true,
+      "prefill_budget_pb_decode_ms": true,
+      "arena_telemetry_hooks": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "tundra_parity": {
+    "parity": true,
+    "mismatches": []
+  },
+  "gpu_used": false,
+  "ok": true
+}
