@@ -1,0 +1,47 @@
+{
+  "date": "2027-01-01",
+  "base_sha": "63c1480801",
+  "build_flags": "GGML_HIP_ROCWMMA_FATTN=ON, GGML_HIP_CK_FMHA_HD256=ON, GGML_HIP_MMQ_MFMA=ON, GGML_HIP_GRAPHS=ON, GGML_HIP_NO_VMM=ON, LLAMA_LLGUIDANCE=ON, LLAMA_BUILD_MTMD=ON",
+  "gates": [
+    {
+      "id": "V15-ROCWMMA-FULLCTX-ABBA",
+      "verdict": "NO-GO (KEEP GGML_HIP_ROCWMMA_FATTN=ON)",
+      "evidence": "OFF regresses 35B p4096 -4.51%, p16384 -7.72%, 27B p4096 -4.99%, p16384 -2.43%, and fails 1/1585 D=256 FLASH_ATTN_EXT TBO case (0.000551 > 0.000500)."
+    },
+    {
+      "id": "V15-Q8IP-MMQ-ADV-FIX-1",
+      "branch": "fork/experimental/v15-q8ip-mmq-fix",
+      "sha": "e16698efad",
+      "verdict": "GO (REQUIRED P0 FIX)",
+      "evidence": "Fixes 0de611ce0b negative stride_row_x (-nblk) backwards advance in mmq_adv_x<Q8_0> under GGML_HIP_Q8_MF_INPLACE=1. 27B long3k (3867 tok) bit-exact identical across v14.2.3 / ON / OFF; cold-card ABBA p2048 +0.08%, tg128 +4.7%; also fixes Qwen4-35B-A3B n=512 prefill NaN; permanent unit test PASS."
+    },
+    {
+      "id": "V15-STOPHARM-IN-SERVER-PROBE-HOOK-1",
+      "branch": "fork/experimental/v15-stopharm-probe-hook",
+      "sha": "71dacb5cdb",
+      "verdict": "GO (default-OFF)",
+      "evidence": "Live MI210 Qwen3-4B-Instruct-2507-Q8_0 + S4 stopharm_predictor.safetensors (HIP layer 24 hidden tap): off 161.48/160.61 t/s (0 events), shadow 149.78 t/s (2 checkpoints, 100% char-identical), enforce alpha=0.05 triggers cleanly at tok=44 (-39.4% tokens, 97 vs 160)."
+    },
+    {
+      "id": "V15-OARSKV-PACKED-2P5BIT-KV-1",
+      "branch": "fork/experimental/v15-oarskv-2p5bit",
+      "sha": "468c74ef5",
+      "verdict": "GO (default-OFF --kv-oars-mask)",
+      "evidence": "Live MI210 Qwen4-35B-A3B + S4 oarskv_static_masks.safetensors (post_rope.uniform.2.50, tail=128): 256K total VRAM 26738 MiB (-4884 MiB vs FP16, -1545 MiB vs q8_0/q4_0, -756 MiB vs q4_0/q4_0); 20k WikiText-2 PPL 6.0629 (+1.23%), KLD 0.07379, Same top-1 88.97%, EAR 90.45% Pinsker PASS; 4/4 exact recall through d30k (29095 tok, 86.92 t/s tg, 2771 t/s pp); CPU+HIP bit-identical unit test PASS."
+    },
+    {
+      "id": "V15-DFLASH2-DUAL-ARENA-REUSE-1",
+      "branch": "fork/experimental/v15-dflash2-dual-arena",
+      "sha": "d9841a4100",
+      "verdict": "GO (default-ON for LLM_ARCH_DFLASH, LLAMA_DFLASH_DUAL_ARENA=0 disables)",
+      "evidence": "8-slot shared-pool arena (eliminates 3-phase encode/inject/draft Belady thrashing). 35B ABBA: inject reuse 0%->91.5-93.0%, draft reuse 0%->97.3-97.4%, draft step time -13.4% (4.34->3.76 ms/step), d1k decode +3.38% (127.79->132.10 t/s), VRAM +4.0 MiB. 27B ABBA: inject reuse 0%->91.6%, draft reuse 0%->97.2%, draft time -2.68% (-3.48% d1k), VRAM +0.0 MiB, 100% bit-exact acceptance & text. 80/80 unit + test-shared-compute-buf PASS."
+    },
+    {
+      "id": "V15-BIFOCAL-FARSLOT-CROSSATTN-M1-1",
+      "branch": "fork/experimental/v15-bifocal-farslot-m1",
+      "sha": "8c6f859517",
+      "verdict": "NO-GO / HOLD FOR v15.1",
+      "evidence": "T<=2048 identity PASS (AL=6.86), but T>2048 collapses AL (4.10->1.20 at B16; 2.74->1.10 at B8 across both base BF16 & ft1 Q8_0 drafters and both f16/f16 & q8_0/q4_0 KV) due to 100-step synthetic needle checkpoint unbounded residual (confirmed with S4), plus -79%..-85% decode drop from per-step GPU->CPU KV copy & uncached single-threaded CPU far_k @ k_adapter."
+    }
+  ]
+}

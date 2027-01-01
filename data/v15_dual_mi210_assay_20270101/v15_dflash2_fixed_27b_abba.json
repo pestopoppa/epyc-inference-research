@@ -1,0 +1,116 @@
+[
+  {
+    "label": "A1_OFF",
+    "dual": 0,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 200,
+        "predicted_per_second": 89.66,
+        "draft_n": 393,
+        "draft_n_accepted": 142,
+        "content_prefix": "- Start with the base case\n- choose a pivot\nPivot selection "
+      },
+      "d4k": {
+        "prompt_n": 3902,
+        "predicted_n": 200,
+        "predicted_per_second": 101.09,
+        "draft_n": 352,
+        "draft_n_accepted": 148,
+        "content_prefix": "Now write a mergesort implementation in Python\n\n<think>\nThe "
+      }
+    },
+    "gpu0_vram_used_mib": 33400.9,
+    "stats_lines": [
+      "0.06.880.651 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     57     57, #gen drafts =     57, #acc drafts =    43, #gen tokens =    393, #acc tokens =   142, #mean acc len = 3.49, #acc rate/pos = (0.754, 0.544, 0.404, 0.281, 0.175, 0.175, 0.158), dur(b,g,a) = 0.002, 288.659, 0.007 ms",
+      "0.14.401.535 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    108    108, #gen drafts =    108, #acc drafts =    86, #gen tokens =    745, #acc tokens =   290, #mean acc len = 3.69, #acc rate/pos = (0.796, 0.593, 0.407, 0.315, 0.231, 0.185, 0.157), dur(b,g,a) = 0.003, 564.535, 0.014 ms",
+      "0.17.083.532 I dflash: inject_calls=119 inject_reuses=0 inject_rebuilds=119 draft_calls=109 draft_reuses=0 draft_rebuilds=109 draft_reserve_mib=110.00"
+    ]
+  },
+  {
+    "label": "B1_ON",
+    "dual": 1,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 200,
+        "predicted_per_second": 90.89,
+        "draft_n": 393,
+        "draft_n_accepted": 142,
+        "content_prefix": "- Start with the base case\n- choose a pivot\nPivot selection "
+      },
+      "d4k": {
+        "prompt_n": 3902,
+        "predicted_n": 200,
+        "predicted_per_second": 98.74,
+        "draft_n": 352,
+        "draft_n_accepted": 148,
+        "content_prefix": "Now write a mergesort implementation in Python\n\n<think>\nThe "
+      }
+    },
+    "gpu0_vram_used_mib": 33400.7,
+    "stats_lines": [
+      "0.04.043.469 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.06.873.759 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     57     57, #gen drafts =     57, #acc drafts =    43, #gen tokens =    393, #acc tokens =   142, #mean acc len = 3.49, #acc rate/pos = (0.754, 0.544, 0.404, 0.281, 0.175, 0.175, 0.158), dur(b,g,a) = 0.003, 284.754, 0.007 ms",
+      "0.14.429.526 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    108    108, #gen drafts =    108, #acc drafts =    86, #gen tokens =    745, #acc tokens =   290, #mean acc len = 3.69, #acc rate/pos = (0.796, 0.593, 0.407, 0.315, 0.231, 0.185, 0.157), dur(b,g,a) = 0.004, 555.681, 0.011 ms",
+      "0.16.666.358 I dflash: inject_calls=119 inject_reuses=109 inject_rebuilds=10 draft_calls=109 draft_reuses=106 draft_rebuilds=3 draft_reserve_mib=110.00"
+    ]
+  },
+  {
+    "label": "B2_ON",
+    "dual": 1,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 200,
+        "predicted_per_second": 89.51,
+        "draft_n": 393,
+        "draft_n_accepted": 142,
+        "content_prefix": "- Start with the base case\n- choose a pivot\nPivot selection "
+      },
+      "d4k": {
+        "prompt_n": 3902,
+        "predicted_n": 200,
+        "predicted_per_second": 101.17,
+        "draft_n": 352,
+        "draft_n_accepted": 148,
+        "content_prefix": "Now write a mergesort implementation in Python\n\n<think>\nThe "
+      }
+    },
+    "gpu0_vram_used_mib": 33400.7,
+    "stats_lines": [
+      "0.04.019.555 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.06.936.704 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     57     57, #gen drafts =     57, #acc drafts =    43, #gen tokens =    393, #acc tokens =   142, #mean acc len = 3.49, #acc rate/pos = (0.754, 0.544, 0.404, 0.281, 0.175, 0.175, 0.158), dur(b,g,a) = 0.003, 282.368, 0.005 ms",
+      "0.14.448.936 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    108    108, #gen drafts =    108, #acc drafts =    86, #gen tokens =    745, #acc tokens =   290, #mean acc len = 3.69, #acc rate/pos = (0.796, 0.593, 0.407, 0.315, 0.231, 0.185, 0.157), dur(b,g,a) = 0.004, 553.112, 0.011 ms",
+      "0.16.667.314 I dflash: inject_calls=119 inject_reuses=109 inject_rebuilds=10 draft_calls=109 draft_reuses=106 draft_rebuilds=3 draft_reserve_mib=110.00"
+    ]
+  },
+  {
+    "label": "A2_OFF",
+    "dual": 0,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 200,
+        "predicted_per_second": 90.37,
+        "draft_n": 393,
+        "draft_n_accepted": 142,
+        "content_prefix": "- Start with the base case\n- choose a pivot\nPivot selection "
+      },
+      "d4k": {
+        "prompt_n": 3902,
+        "predicted_n": 200,
+        "predicted_per_second": 97.25,
+        "draft_n": 352,
+        "draft_n_accepted": 148,
+        "content_prefix": "Now write a mergesort implementation in Python\n\n<think>\nThe "
+      }
+    },
+    "gpu0_vram_used_mib": 33400.7,
+    "stats_lines": [
+      "0.06.831.467 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     57     57, #gen drafts =     57, #acc drafts =    43, #gen tokens =    393, #acc tokens =   142, #mean acc len = 3.49, #acc rate/pos = (0.754, 0.544, 0.404, 0.281, 0.175, 0.175, 0.158), dur(b,g,a) = 0.002, 298.772, 0.004 ms",
+      "0.14.426.290 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    108    108, #gen drafts =    108, #acc drafts =    86, #gen tokens =    745, #acc tokens =   290, #mean acc len = 3.69, #acc rate/pos = (0.796, 0.593, 0.407, 0.315, 0.231, 0.185, 0.157), dur(b,g,a) = 0.002, 574.795, 0.005 ms",
+      "0.16.592.696 I dflash: inject_calls=119 inject_reuses=0 inject_rebuilds=119 draft_calls=109 draft_reuses=0 draft_rebuilds=109 draft_reserve_mib=110.00"
+    ]
+  }
+]

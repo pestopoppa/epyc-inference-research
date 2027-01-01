@@ -1,0 +1,118 @@
+[
+  {
+    "label": "A1_OFF",
+    "dual": 0,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 256,
+        "predicted_per_second": 125.25,
+        "draft_n": 1052,
+        "draft_n_accepted": 184,
+        "content_prefix": "QuickSort is a highly efficient, comparison-based sorting al"
+      },
+      "d8k": {
+        "prompt_n": 7802,
+        "predicted_n": 256,
+        "predicted_per_second": 118.61,
+        "draft_n": 1042,
+        "draft_n_accepted": 183,
+        "content_prefix": "The user wants a detailed, step-by-step explanation of how m"
+      }
+    },
+    "gpu1_vram_used_mib": 22913.9,
+    "stats_lines": [
+      "0.06.401.756 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     71     71, #gen drafts =     71, #acc drafts =    61, #gen tokens =   1052, #acc tokens =   184, #mean acc len = 3.59, #acc rate/pos = (0.859, 0.634, 0.423, 0.282, 0.155, 0.099, 0.070, 0.028, 0.028, 0.014), dur(b,g,a) = 0.003, 326.857, 0.009 ms",
+      "0.11.837.080 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    142    142, #gen drafts =    142, #acc drafts =   118, #gen tokens =   2094, #acc tokens =   367, #mean acc len = 3.58, #acc rate/pos = (0.831, 0.606, 0.387, 0.275, 0.183, 0.092, 0.070, 0.035, 0.035, 0.028, 0.021, 0.007, 0.007, 0.007), dur(b,g,a) = 0.004, 600.376, 0.018 ms",
+      "0.13.363.844 I dflash: inject_calls=162 inject_reuses=0 inject_rebuilds=162 draft_calls=143 draft_reuses=0 draft_rebuilds=143 draft_reserve_mib=44.00"
+    ]
+  },
+  {
+    "label": "B1_ON",
+    "dual": 1,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 256,
+        "predicted_per_second": 131.51,
+        "draft_n": 1052,
+        "draft_n_accepted": 184,
+        "content_prefix": "QuickSort is a highly efficient, comparison-based sorting al"
+      },
+      "d8k": {
+        "prompt_n": 7802,
+        "predicted_n": 256,
+        "predicted_per_second": 107.82,
+        "draft_n": 1175,
+        "draft_n_accepted": 173,
+        "content_prefix": "The user wants a detailed, step-by-step explanation of how m"
+      }
+    },
+    "gpu1_vram_used_mib": 22917.9,
+    "stats_lines": [
+      "0.03.919.358 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.03.945.025 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.06.233.663 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     71     71, #gen drafts =     71, #acc drafts =    61, #gen tokens =   1052, #acc tokens =   184, #mean acc len = 3.59, #acc rate/pos = (0.859, 0.634, 0.423, 0.282, 0.155, 0.099, 0.070, 0.028, 0.028, 0.014), dur(b,g,a) = 0.002, 266.861, 0.004 ms",
+      "0.11.947.088 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    152    152, #gen drafts =    152, #acc drafts =   120, #gen tokens =   2227, #acc tokens =   357, #mean acc len = 3.35, #acc rate/pos = (0.789, 0.526, 0.355, 0.243, 0.164, 0.105, 0.072, 0.033, 0.026, 0.020, 0.013), dur(b,g,a) = 0.003, 551.940, 0.012 ms",
+      "0.14.555.017 I dflash: inject_calls=172 inject_reuses=160 inject_rebuilds=12 draft_calls=153 draft_reuses=149 draft_rebuilds=4 draft_reserve_mib=44.00"
+    ]
+  },
+  {
+    "label": "B2_ON",
+    "dual": 1,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 256,
+        "predicted_per_second": 132.69,
+        "draft_n": 1052,
+        "draft_n_accepted": 184,
+        "content_prefix": "QuickSort is a highly efficient, comparison-based sorting al"
+      },
+      "d8k": {
+        "prompt_n": 7802,
+        "predicted_n": 256,
+        "predicted_per_second": 118.82,
+        "draft_n": 1060,
+        "draft_n_accepted": 180,
+        "content_prefix": "The user wants a detailed, step-by-step explanation of how m"
+      }
+    },
+    "gpu1_vram_used_mib": 22917.9,
+    "stats_lines": [
+      "0.03.907.487 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.03.932.652 I sched_reserve: DFlash dual arena (inject/draft) slots = 8, shared compute buffers [V15-DFLASH2-DUAL-ARENA-REUSE-1]",
+      "0.06.221.322 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     71     71, #gen drafts =     71, #acc drafts =    61, #gen tokens =   1052, #acc tokens =   184, #mean acc len = 3.59, #acc rate/pos = (0.859, 0.634, 0.423, 0.282, 0.155, 0.099, 0.070, 0.028, 0.028, 0.014), dur(b,g,a) = 0.003, 267.408, 0.017 ms",
+      "0.11.807.499 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    145    145, #gen drafts =    145, #acc drafts =   124, #gen tokens =   2112, #acc tokens =   364, #mean acc len = 3.51, #acc rate/pos = (0.855, 0.593, 0.400, 0.276, 0.166, 0.090, 0.055, 0.034, 0.021, 0.014, 0.007), dur(b,g,a) = 0.004, 528.500, 0.023 ms",
+      "0.14.554.305 I dflash: inject_calls=165 inject_reuses=151 inject_rebuilds=14 draft_calls=146 draft_reuses=142 draft_rebuilds=4 draft_reserve_mib=44.00"
+    ]
+  },
+  {
+    "label": "A2_OFF",
+    "dual": 0,
+    "cases": {
+      "d1k": {
+        "prompt_n": 36,
+        "predicted_n": 256,
+        "predicted_per_second": 130.32,
+        "draft_n": 1052,
+        "draft_n_accepted": 184,
+        "content_prefix": "QuickSort is a highly efficient, comparison-based sorting al"
+      },
+      "d8k": {
+        "prompt_n": 7802,
+        "predicted_n": 256,
+        "predicted_per_second": 118.9,
+        "draft_n": 1075,
+        "draft_n_accepted": 181,
+        "content_prefix": "The user wants a detailed, step-by-step explanation of how m"
+      }
+    },
+    "gpu1_vram_used_mib": 22913.9,
+    "stats_lines": [
+      "0.06.247.586 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    1     71     71, #gen drafts =     71, #acc drafts =    61, #gen tokens =   1052, #acc tokens =   184, #mean acc len = 3.59, #acc rate/pos = (0.859, 0.634, 0.423, 0.282, 0.155, 0.099, 0.070, 0.028, 0.028, 0.014), dur(b,g,a) = 0.004, 289.839, 0.011 ms",
+      "0.11.753.020 I spec common_specu: statistics     draft-dflash: #calls(b,g,a) =    2    145    145, #gen drafts =    145, #acc drafts =   124, #gen tokens =   2127, #acc tokens =   365, #mean acc len = 3.52, #acc rate/pos = (0.855, 0.634, 0.393, 0.269, 0.159, 0.076, 0.048, 0.028, 0.028, 0.021, 0.007), dur(b,g,a) = 0.004, 586.502, 0.020 ms",
+      "0.14.490.427 I dflash: inject_calls=164 inject_reuses=0 inject_rebuilds=164 draft_calls=146 draft_reuses=0 draft_rebuilds=146 draft_reserve_mib=44.00"
+    ]
+  }
+]
