@@ -1,0 +1,761 @@
+{
+  "schema": "quant_bp211_derpk_eq_offline_screen.v1",
+  "inputs": {
+    "quality": "synthetic held-out full-vocab logits with disjoint synthetic calibration",
+    "seed": 211,
+    "vocab": 16,
+    "width": 256,
+    "positions": 128,
+    "target_model_evidence": false
+  },
+  "bp211_derpk": {
+    "alignment_bytes": {
+      "page": 65536,
+      "cache_line": 128
+    },
+    "regions_offset_and_payload_bytes": {
+      "hi2": [
+        0,
+        1024
+      ],
+      "mid1": [
+        65536,
+        512
+      ],
+      "fine1": [
+        131072,
+        512
+      ],
+      "scales": [
+        196608,
+        128
+      ]
+    },
+    "allocated_plane_bytes": 262144,
+    "exact_nibble_recovery": true,
+    "monotone_mean_kl": true,
+    "precision": {
+      "2": {
+        "positions": 128,
+        "mean_tv": 0.3126452104408643,
+        "cvar_90": 0.8794484794609277,
+        "cvar_99": 0.9807176926977397,
+        "cvar_90_positions": 13,
+        "cvar_99_positions": 2,
+        "argmax_flips": 35,
+        "argmax_flip_rate": 0.2734375,
+        "margin_threshold": 0.05,
+        "high_margin_positions": 123,
+        "high_margin_flips": 32,
+        "high_margin_flip_rate": 0.25,
+        "high_margin_conditional_flip_rate": 0.2601626016260163,
+        "mean_full_vocab_kl_nats": 0.9062899567877554,
+        "calibration_alpha": 0.9939205931377322
+      },
+      "3": {
+        "positions": 128,
+        "mean_tv": 0.15259842253101827,
+        "cvar_90": 0.5717896529665351,
+        "cvar_99": 0.8101861959826426,
+        "cvar_90_positions": 13,
+        "cvar_99_positions": 2,
+        "argmax_flips": 18,
+        "argmax_flip_rate": 0.140625,
+        "margin_threshold": 0.05,
+        "high_margin_positions": 123,
+        "high_margin_flips": 15,
+        "high_margin_flip_rate": 0.1171875,
+        "high_margin_conditional_flip_rate": 0.12195121951219512,
+        "mean_full_vocab_kl_nats": 0.23393159177723682,
+        "calibration_alpha": 0.8434534007636408
+      },
+      "4": {
+        "positions": 128,
+        "mean_tv": 0.0,
+        "cvar_90": 0.0,
+        "cvar_99": 0.0,
+        "cvar_90_positions": 13,
+        "cvar_99_positions": 2,
+        "argmax_flips": 0,
+        "argmax_flip_rate": 0.0,
+        "margin_threshold": 0.05,
+        "high_margin_positions": 123,
+        "high_margin_flips": 0,
+        "high_margin_flip_rate": 0.0,
+        "high_margin_conditional_flip_rate": 0.0,
+        "mean_full_vocab_kl_nats": 0.0,
+        "calibration_alpha": 1.0
+      }
+    },
+    "residency": {
+      "initial": [
+        "hi2",
+        "scales"
+      ],
+      "cold_fast": {
+        "fetched": [],
+        "h2d_bytes": 0,
+        "resident_after": [
+          "hi2",
+          "scales"
+        ],
+        "effective_bits": 2
+      },
+      "promotion": {
+        "fetched": [
+          "mid1",
+          "fine1"
+        ],
+        "h2d_bytes": 1024,
+        "resident_after": [
+          "fine1",
+          "hi2",
+          "mid1",
+          "scales"
+        ],
+        "effective_bits": 4
+      },
+      "warm": {
+        "fetched": [],
+        "h2d_bytes": 0,
+        "resident_after": [
+          "fine1",
+          "hi2",
+          "mid1",
+          "scales"
+        ],
+        "effective_bits": 4
+      }
+    }
+  },
+  "pcie_gen4_roofline": {
+    "kind": "analytical",
+    "effective_h2d_gbps": 24.0,
+    "incremental_c1_launch_us": 8.0,
+    "exposed_fraction": 1.0,
+    "default_expert_weights": 33554432,
+    "small_expert_weights": 65536,
+    "cases": {
+      "fast": {
+        "effective_bits": 2,
+        "full_bytes": 17825792,
+        "progressive_bytes": 9437184,
+        "saved_bytes": 8388608,
+        "full_h2d_us": 742.7413333333334,
+        "progressive_h2d_us": 393.216,
+        "exposed_saved_us_per_expert": 349.5253333333333,
+        "extra_launch_us": 8.0,
+        "net_saved_us_one_expert": 341.5253333333333,
+        "break_even_saved_bytes": 192000.0,
+        "min_cold_experts_for_strict_win": 1
+      },
+      "balanced": {
+        "effective_bits": 3,
+        "full_bytes": 17825792,
+        "progressive_bytes": 13631488,
+        "saved_bytes": 4194304,
+        "full_h2d_us": 742.7413333333334,
+        "progressive_h2d_us": 567.9786666666666,
+        "exposed_saved_us_per_expert": 174.76266666666666,
+        "extra_launch_us": 8.0,
+        "net_saved_us_one_expert": 166.76266666666666,
+        "break_even_saved_bytes": 192000.0,
+        "min_cold_experts_for_strict_win": 1
+      },
+      "mixed_wave64": {
+        "effective_bits": 4,
+        "full_bytes": 17825792,
+        "progressive_bytes": 17825792,
+        "saved_bytes": 0,
+        "full_h2d_us": 742.7413333333334,
+        "progressive_h2d_us": 742.7413333333334,
+        "exposed_saved_us_per_expert": 0.0,
+        "extra_launch_us": 0.0,
+        "net_saved_us_one_expert": 0.0,
+        "break_even_saved_bytes": 0.0,
+        "min_cold_experts_for_strict_win": null
+      },
+      "high": {
+        "effective_bits": 4,
+        "full_bytes": 17825792,
+        "progressive_bytes": 17825792,
+        "saved_bytes": 0,
+        "full_h2d_us": 742.7413333333334,
+        "progressive_h2d_us": 742.7413333333334,
+        "exposed_saved_us_per_expert": 0.0,
+        "extra_launch_us": 0.0,
+        "net_saved_us_one_expert": 0.0,
+        "break_even_saved_bytes": 0.0,
+        "min_cold_experts_for_strict_win": null
+      },
+      "small_fast": {
+        "effective_bits": 2,
+        "full_bytes": 34816,
+        "progressive_bytes": 18432,
+        "saved_bytes": 16384,
+        "full_h2d_us": 1.4506666666666668,
+        "progressive_h2d_us": 0.768,
+        "exposed_saved_us_per_expert": 0.6826666666666666,
+        "extra_launch_us": 8.0,
+        "net_saved_us_one_expert": -7.317333333333333,
+        "break_even_saved_bytes": 192000.0,
+        "min_cold_experts_for_strict_win": 12
+      }
+    },
+    "limits": "Serial H2D estimate excludes unpack, copy setup, HBM and speculative yield."
+  },
+  "magnitude_eq": {
+    "kind": "matched synthetic quality with analytical bytes and decode work",
+    "window_bits": 14,
+    "step_bits": 4,
+    "lds_entries": 1024,
+    "lds_bytes": 4096,
+    "decode_cost_units": "Operation counts; decode latency and occupancy are unmeasured.",
+    "storage_scope": "Open-window streams, modeled scale bytes and FROST FP16 centers; EQ fixed LDS table counted separately.",
+    "limitations": [
+      "EQ uses shared synthetic bank windows and masks decoded binary planes; nominal tier bytes model plane slicing.",
+      "EXL3 uses the INF-80 mul1 value oracle with synthetic open-window encoding.",
+      "FROST is a calibrated scalar learned-index proxy; published checkpoint quality is outside this cohort."
+    ],
+    "frontier": [
+      {
+        "codec": "Magnitude EQ",
+        "tier": 1,
+        "modeled_tensor_bytes": 576,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.01564284984367919,
+        "table_lookups_per_output": 64,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 1,
+        "modeled_tensor_bytes": 576,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.007889646052588288,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 1,
+        "modeled_tensor_bytes": 516,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.009850255308478996,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 2,
+        "modeled_tensor_bytes": 1088,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.015942632257112597,
+        "table_lookups_per_output": 64,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": false
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 2,
+        "modeled_tensor_bytes": 1088,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.0021825756007416205,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 2,
+        "modeled_tensor_bytes": 1032,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.003084852680938558,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 3,
+        "modeled_tensor_bytes": 1600,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.01749712647628634,
+        "table_lookups_per_output": 64,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": false
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 3,
+        "modeled_tensor_bytes": 1600,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.0005925740863259221,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 3,
+        "modeled_tensor_bytes": 1552,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.0009230579069230656,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 4,
+        "modeled_tensor_bytes": 2112,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.01871232537826879,
+        "table_lookups_per_output": 64,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": false
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 4,
+        "modeled_tensor_bytes": 2112,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.00019882293326027516,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 4,
+        "modeled_tensor_bytes": 2080,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.0003054198808725852,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 5,
+        "modeled_tensor_bytes": 2672,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.010542695813255058,
+        "table_lookups_per_output": 128,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 5,
+        "modeled_tensor_bytes": 2624,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 6.568111490180625e-05,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 5,
+        "modeled_tensor_bytes": 2624,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 0.00010666066778739476,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 6,
+        "modeled_tensor_bytes": 3184,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.009460390502605862,
+        "table_lookups_per_output": 128,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 6,
+        "modeled_tensor_bytes": 3136,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 2.704128792483846e-05,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 6,
+        "modeled_tensor_bytes": 3200,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 4.5247827325444476e-05,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 7,
+        "modeled_tensor_bytes": 3696,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.009409618539549577,
+        "table_lookups_per_output": 128,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 7,
+        "modeled_tensor_bytes": 3648,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 1.2421992631268921e-05,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 7,
+        "modeled_tensor_bytes": 3840,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 1.891882759274537e-05,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "Magnitude EQ",
+        "tier": 8,
+        "modeled_tensor_bytes": 4208,
+        "lds_bytes_per_workgroup": 4096,
+        "mean_full_vocab_kl_nats": 0.009503338012928145,
+        "table_lookups_per_output": 128,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 1024,
+        "positions": 128,
+        "pareto_frontier": false
+      },
+      {
+        "codec": "INF-80 EXL3 mul1",
+        "tier": 8,
+        "modeled_tensor_bytes": 4160,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 7.166979407155834e-06,
+        "table_lookups_per_output": 0,
+        "arithmetic_decodes_per_output": 256,
+        "hadamard_butterflies_per_position": 896,
+        "positions": 128,
+        "pareto_frontier": true
+      },
+      {
+        "codec": "FROST learned-index proxy",
+        "tier": 8,
+        "modeled_tensor_bytes": 4608,
+        "lds_bytes_per_workgroup": 0,
+        "mean_full_vocab_kl_nats": 6.7142532481138455e-06,
+        "table_lookups_per_output": 256,
+        "arithmetic_decodes_per_output": 0,
+        "hadamard_butterflies_per_position": 0,
+        "positions": 128,
+        "pareto_frontier": true
+      }
+    ],
+    "matched_tensor_budgets": [
+      {
+        "eq_tier": 1,
+        "tensor_budget_bytes": 576,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 1,
+            "modeled_tensor_bytes": 576,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.007889646052588288,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 1,
+            "modeled_tensor_bytes": 516,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.009850255308478996,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 2,
+        "tensor_budget_bytes": 1088,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 2,
+            "modeled_tensor_bytes": 1088,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.0021825756007416205,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 2,
+            "modeled_tensor_bytes": 1032,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.003084852680938558,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 3,
+        "tensor_budget_bytes": 1600,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 3,
+            "modeled_tensor_bytes": 1600,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.0005925740863259221,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 3,
+            "modeled_tensor_bytes": 1552,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.0009230579069230656,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 4,
+        "tensor_budget_bytes": 2112,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 4,
+            "modeled_tensor_bytes": 2112,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.00019882293326027516,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 4,
+            "modeled_tensor_bytes": 2080,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.0003054198808725852,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 5,
+        "tensor_budget_bytes": 2672,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 5,
+            "modeled_tensor_bytes": 2624,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 6.568111490180625e-05,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 5,
+            "modeled_tensor_bytes": 2624,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.00010666066778739476,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 6,
+        "tensor_budget_bytes": 3184,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 6,
+            "modeled_tensor_bytes": 3136,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 2.704128792483846e-05,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 5,
+            "modeled_tensor_bytes": 2624,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 0.00010666066778739476,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 7,
+        "tensor_budget_bytes": 3696,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 7,
+            "modeled_tensor_bytes": 3648,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 1.2421992631268921e-05,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 6,
+            "modeled_tensor_bytes": 3200,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 4.5247827325444476e-05,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      },
+      {
+        "eq_tier": 8,
+        "tensor_budget_bytes": 4208,
+        "lowest_kl_baselines_under_budget": {
+          "INF-80 EXL3 mul1": {
+            "codec": "INF-80 EXL3 mul1",
+            "tier": 8,
+            "modeled_tensor_bytes": 4160,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 7.166979407155834e-06,
+            "table_lookups_per_output": 0,
+            "arithmetic_decodes_per_output": 256,
+            "hadamard_butterflies_per_position": 896,
+            "positions": 128,
+            "pareto_frontier": true
+          },
+          "FROST learned-index proxy": {
+            "codec": "FROST learned-index proxy",
+            "tier": 7,
+            "modeled_tensor_bytes": 3840,
+            "lds_bytes_per_workgroup": 0,
+            "mean_full_vocab_kl_nats": 1.891882759274537e-05,
+            "table_lookups_per_output": 256,
+            "arithmetic_decodes_per_output": 0,
+            "hadamard_butterflies_per_position": 0,
+            "positions": 128,
+            "pareto_frontier": true
+          }
+        }
+      }
+    ]
+  },
+  "m2_verdicts": {
+    "bp211_derpk": "HOLD",
+    "magnitude_eq": "HOLD"
+  },
+  "m2_verdict_basis": {
+    "bp211_derpk": "Synthetic recovery and quality plus analytical movement; matched target cold-route evidence pending.",
+    "magnitude_eq": "Matched target checkpoints and measured decode costs pending."
+  }
+}
