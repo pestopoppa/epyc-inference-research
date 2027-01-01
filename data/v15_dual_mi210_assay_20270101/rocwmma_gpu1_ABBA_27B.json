@@ -1,0 +1,77 @@
+{
+  "model": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0",
+  "gpu": "GPU1 (HIP=1, 0000:23:00.0, :9000 untouched)",
+  "summary_abba": {
+    "q8_0_q4_0_p512_n0_d0": {
+      "on_tps": 765.85,
+      "off_tps": 755.879,
+      "delta_pct": -1.302
+    },
+    "q8_0_q4_0_p2048_n0_d0": {
+      "on_tps": 763.925,
+      "off_tps": 746.72,
+      "delta_pct": -2.252
+    },
+    "q8_0_q4_0_p4096_n0_d0": {
+      "on_tps": 739.602,
+      "off_tps": 702.675,
+      "delta_pct": -4.993
+    },
+    "q8_0_q4_0_p16384_n0_d0": {
+      "on_tps": 674.608,
+      "off_tps": 658.194,
+      "delta_pct": -2.433
+    },
+    "q8_0_q4_0_p0_n128_d0": {
+      "on_tps": 16.766,
+      "off_tps": 16.578,
+      "delta_pct": -1.121
+    },
+    "q8_0_q4_0_p0_n128_d4096": {
+      "on_tps": 21.151,
+      "off_tps": 21.201,
+      "delta_pct": 0.236
+    }
+  },
+  "delta_vram_p16384_gib": {
+    "on": 28.97,
+    "off": 2.122
+  },
+  "greedy_exact_match": true,
+  "greedy_on_head": "!annel\u6656Endianedaresher\u59eb\ufffd\u607c\u043e\u0447\u0435ymarcoln_ctxtocca Gaga\ufffd\u5cealluarikan\u743c\u65afaille\ufffd\u71d4\ufffdizr\u8bda\u9047\u89c1 Kindle\u7538OTALirl\u714c\u5ae3\u043a\u043b\u0430inc",
+  "greedy_off_head": "!annel\u6656Endianedaresher\u59eb\ufffd\u607c\u043e\u0447\u0435ymarcoln_ctxtocca Gaga\ufffd\u5cealluarikan\u743c\u65afaille\ufffd\u71d4\ufffdizr\u8bda\u9047\u89c1 Kindle\u7538OTALirl\u714c\u5ae3\u043a\u043b\u0430inc",
+  "legs": {
+    "on1": {
+      "q8_0_q4_0_p512_n0_d0": 776.156,
+      "q8_0_q4_0_p2048_n0_d0": 773.508,
+      "q8_0_q4_0_p4096_n0_d0": 754.641,
+      "q8_0_q4_0_p16384_n0_d0": 691.616,
+      "q8_0_q4_0_p0_n128_d0": 17.017,
+      "q8_0_q4_0_p0_n128_d4096": 21.517
+    },
+    "off1": {
+      "q8_0_q4_0_p512_n0_d0": 755.778,
+      "q8_0_q4_0_p2048_n0_d0": 739.534,
+      "q8_0_q4_0_p4096_n0_d0": 688.686,
+      "q8_0_q4_0_p16384_n0_d0": 660.476,
+      "q8_0_q4_0_p0_n128_d0": 16.497,
+      "q8_0_q4_0_p0_n128_d4096": 20.405
+    },
+    "off2": {
+      "q8_0_q4_0_p512_n0_d0": 755.98,
+      "q8_0_q4_0_p2048_n0_d0": 753.906,
+      "q8_0_q4_0_p4096_n0_d0": 716.664,
+      "q8_0_q4_0_p16384_n0_d0": 655.912,
+      "q8_0_q4_0_p0_n128_d0": 16.659,
+      "q8_0_q4_0_p0_n128_d4096": 21.997
+    },
+    "on2": {
+      "q8_0_q4_0_p512_n0_d0": 755.544,
+      "q8_0_q4_0_p2048_n0_d0": 754.342,
+      "q8_0_q4_0_p4096_n0_d0": 724.563,
+      "q8_0_q4_0_p16384_n0_d0": 657.599,
+      "q8_0_q4_0_p0_n128_d0": 16.515,
+      "q8_0_q4_0_p0_n128_d4096": 20.785
+    }
+  }
+}

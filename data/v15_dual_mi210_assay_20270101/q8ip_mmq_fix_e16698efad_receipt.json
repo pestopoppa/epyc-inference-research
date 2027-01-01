@@ -1,0 +1,51 @@
+{
+  "id": "V15-Q8IP-MMQ-ADV-FIX-1",
+  "date": "2027-01-01",
+  "fix_branch": "fork/experimental/v15-q8ip-mmq-fix",
+  "fix_sha": "e16698efad",
+  "offending_commit": "0de611ce0b",
+  "scope": "GPU-only (GGML_HIP_Q8_MF_INPLACE=1); S2 CPU unaffected",
+  "root_cause": "0de611ce0b hoisted x = mmq_adv_x<type>(x, offset_x) into mul_mat_q_process_tile (mmq.cuh:884). Under DTREE-0-Q8MF-PACKED-CONSUMERS (GGML_HIP_Q8_MF_INPLACE=1, default ON for 2D Q8_0 dense weights), mmq.cu:1794 passes stride_row_x = -nblk < 0 so offset_x = -(it*I)*nblk <= 0. mmq_adv_x<GGML_TYPE_Q8_0> walked backwards before the weight tensor on every tile it >= 1.",
+  "bisect_matrix": {
+    "v14.2.3_prod_380a549f0": "CLEAN (27B long3k)",
+    "v14.2.4_base_906330b238": "CLEAN (27B long3k)",
+    "v14.2.4_assay_all_9ee3011f": "CLEAN (27B long3k)",
+    "v14.2.4_unified_63c1480801_default": "CORRUPT (garbled at >=89 tok, both FA on/off and f16/f16)",
+    "v14.2.4_unified_63c1480801_Q8_MF_INPLACE_0": "CLEAN (27B long3k)"
+  },
+  "post_fix_verification": {
+    "unit_test": "test-krn-hip-int64-oob-fa-f16-safety PASS (added permanent check_q8_inplace_packed_advance covering I in {32,64,128}, nblk in {32,160,256}, it in 0..15)",
+    "live_27b_long3k_greedy_parity": {
+      "prompt_tokens": 3867,
+      "v14.2.3_prod_q8ip_ON": "\n\n<think>\nThe user is asking me to read the numbered records carefully and then answer a question at the end. The question is: \"In one short sentence",
+      "e16698efad_q8ip_ON_default": "\n\n<think>\nThe user is asking me to read the numbered records carefully and then answer a question at the end. The question is: \"In one short sentence",
+      "e16698efad_q8ip_OFF_control": "\n\n<think>\nThe user is asking me to read the numbered records carefully and then answer a question at the end. The question is: \"In one short sentence",
+      "exact_match_all_3": true
+    },
+    "live_27b_abba_gpu0_HIP1": {
+      "A1_v1423": {
+        "p512": 775.77,
+        "p2048": 768.87,
+        "tg128": 38.28
+      },
+      "B1_e16698": {
+        "p512": 765.0,
+        "p2048": 763.5,
+        "tg128": 36.0
+      },
+      "B2_e16698": {
+        "p512": 764.24,
+        "p2048": 761.88,
+        "tg128": 30.27
+      },
+      "A2_v1423": {
+        "p512": 774.32,
+        "p2048": 755.35,
+        "tg128": 24.99
+      },
+      "abba_mean_p2048_pct": "+0.08%",
+      "abba_mean_tg128_pct": "+4.74% (monotone thermal ramp across 4 arms; zero kernel dispatch diff)"
+    }
+  },
+  "verdict": "GO (REQUIRED FOR v15.0)"
+}

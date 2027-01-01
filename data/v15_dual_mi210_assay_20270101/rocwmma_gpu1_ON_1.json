@@ -1,0 +1,16 @@
+{
+  "leg": "ON_1",
+  "model": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0",
+  "gpu": "GPU1 (HIP=1, 0000:23:00.0, :9000 untouched)",
+  "bench": {
+    "q8_0_q4_0_p512_n0_d0": 776.156,
+    "q8_0_q4_0_p2048_n0_d0": 773.508,
+    "q8_0_q4_0_p4096_n0_d0": 754.641,
+    "q8_0_q4_0_p16384_n0_d0": 691.616,
+    "q8_0_q4_0_p0_n128_d0": 17.017,
+    "q8_0_q4_0_p0_n128_d4096": 21.517
+  },
+  "delta_vram_p16384_gib": 28.97,
+  "greedy_text": "!annel\u6656Endianedaresher\u59eb\ufffd\u607c\u043e\u0447\u0435ymarcoln_ctxtocca Gaga\ufffd\u5cealluarikan\u743c\u65afaille\ufffd\u71d4\ufffdizr\u8bda\u9047\u89c1 Kindle\u7538OTALirl\u714c\u5ae3\u043a\u043b\u0430incyje\u0161nhofupyaser\u6781efeld1mentianeliddy Lambert\n> EOF by user",
+  "greedy_sha256": "93d55fa05a9bf427a2c0ac717fdb7ef0d8ceddf4104170c7c57325e306952d69"
+}
