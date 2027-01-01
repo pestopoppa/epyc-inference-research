@@ -1,0 +1,104 @@
+[
+  {
+    "label": "A1_off",
+    "extra_args": [],
+    "n_chunks": 161,
+    "predicted_n": 160,
+    "predicted_per_second": 161.48,
+    "wall_s": 1.029,
+    "n_prob_events": 0,
+    "prob_events": [],
+    "has_close_suffix": false,
+    "text_preview": "47 * 83 can be broken down using the distributive property: 47 * (80 + 3) = 47 * 80 + 47 * 3.\n\nStep 2: First, calculate 47 * 80. Since 80 is 8 * 10, we can compute 47 * 8 and then multiply by 10. 47 * 8 = 376. Then, 376 * 10 = 3,760.\n\nStep 3: Next, calculate 4"
+  },
+  {
+    "label": "B_shadow",
+    "extra_args": [
+      "--stopharm-probe",
+      "/mnt/raid0/llm/artifacts/stopharm_predictor_qwen_v1/stopharm_predictor.safetensors",
+      "--stopharm-mode",
+      "shadow"
+    ],
+    "n_chunks": 161,
+    "predicted_n": 160,
+    "predicted_per_second": 149.78,
+    "wall_s": 1.106,
+    "n_prob_events": 2,
+    "prob_events": [
+      {
+        "tok_idx": 44,
+        "stop_harm_prob": 3.9032019572005083e-07,
+        "stop_harm_triggered": false
+      },
+      {
+        "tok_idx": 118,
+        "stop_harm_prob": 8.271197060594204e-08,
+        "stop_harm_triggered": false
+      }
+    ],
+    "has_close_suffix": false,
+    "text_preview": "47 * 83 can be broken down using the distributive property: 47 * (80 + 3) = 47 * 80 + 47 * 3.\n\nStep 2: First, calculate 47 * 80. Since 80 is 8 * 10, we can compute 47 * 8 and then multiply by 10. 47 * 8 = 376. Then, 376 * 10 = 3,760.\n\nStep 3: Next, calculate 4"
+  },
+  {
+    "label": "C_enforce_tau0999",
+    "extra_args": [
+      "--stopharm-probe",
+      "/mnt/raid0/llm/artifacts/stopharm_predictor_qwen_v1/stopharm_predictor.safetensors",
+      "--stopharm-mode",
+      "enforce",
+      "--stopharm-tau",
+      "0.999999"
+    ],
+    "n_chunks": 98,
+    "predicted_n": 97,
+    "predicted_per_second": 155.87,
+    "wall_s": 0.659,
+    "n_prob_events": 1,
+    "prob_events": [
+      {
+        "tok_idx": 44,
+        "stop_harm_prob": 3.9032019572005083e-07,
+        "stop_harm_triggered": true
+      }
+    ],
+    "has_close_suffix": true,
+    "text_preview": "47 * 83 can be broken down using the distributive property: 47 * (80 + 3) = 47 * 80 + 47 * 3.\n\n\n</think>\n\nFinal Answer: 47 * 80 = 3760 and 47 * 3 = 141. Adding these together: 3760 + 141 = 3901."
+  },
+  {
+    "label": "D_enforce_alpha005",
+    "extra_args": [
+      "--stopharm-probe",
+      "/mnt/raid0/llm/artifacts/stopharm_predictor_qwen_v1/stopharm_predictor.safetensors",
+      "--stopharm-mode",
+      "enforce",
+      "--stopharm-alpha",
+      "0.05"
+    ],
+    "n_chunks": 98,
+    "predicted_n": 97,
+    "predicted_per_second": 141.98,
+    "wall_s": 0.72,
+    "n_prob_events": 1,
+    "prob_events": [
+      {
+        "tok_idx": 44,
+        "stop_harm_prob": 3.9032019572005083e-07,
+        "stop_harm_triggered": true
+      }
+    ],
+    "has_close_suffix": true,
+    "text_preview": "47 * 83 can be broken down using the distributive property: 47 * (80 + 3) = 47 * 80 + 47 * 3.\n\n\n</think>\n\nFinal Answer: 47 * 80 = 3760 and 47 * 3 = 141. Adding these together: 3760 + 141 = 3901."
+  },
+  {
+    "label": "A2_off",
+    "extra_args": [],
+    "n_chunks": 161,
+    "predicted_n": 160,
+    "predicted_per_second": 160.61,
+    "wall_s": 1.034,
+    "n_prob_events": 0,
+    "prob_events": [],
+    "has_close_suffix": false,
+    "text_preview": "47 * 83 can be broken down using the distributive property: 47 * (80 + 3) = 47 * 80 + 47 * 3.\n\nStep 2: First, calculate 47 * 80. Since 80 is 8 * 10, we can compute 47 * 8 and then multiply by 10. 47 * 8 = 376. Then, 376 * 10 = 3,760.\n\nStep 3: Next, calculate 4"
+  }
+]
