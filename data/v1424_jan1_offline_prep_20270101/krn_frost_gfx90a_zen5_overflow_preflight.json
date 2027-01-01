@@ -1,0 +1,76 @@
+{
+  "codebook": {
+    "ok": true,
+    "sign_bank_selects": true,
+    "codebooks": {
+      "160.0": {
+        "shape": [
+          8,
+          8
+        ],
+        "int8_range": true,
+        "monotonic": true,
+        "nonlinear": true
+      },
+      "160.1": {
+        "shape": [
+          8,
+          8
+        ],
+        "int8_range": true,
+        "monotonic": true,
+        "nonlinear": true
+      },
+      "161.0": {
+        "shape": [
+          16,
+          8
+        ],
+        "int8_range": true,
+        "monotonic": true,
+        "nonlinear": true
+      },
+      "161.1": {
+        "shape": [
+          16,
+          8
+        ],
+        "int8_range": true,
+        "monotonic": true,
+        "nonlinear": true
+      }
+    }
+  },
+  "overflow": {
+    "order_independent": true,
+    "collision_free": true,
+    "forced_collisions": 6,
+    "n_resident": 4,
+    "parity": true,
+    "ok": true
+  },
+  "tail": {
+    "tail_mass": 0.041195784927972795,
+    "top_k_mass": 0.9588042150720273,
+    "tail_entropy_nats": 0.16568182235212614,
+    "margin_count": 2,
+    "margin_matches_probability_domain": true
+  },
+  "gpu_used": false,
+  "audit": {
+    "checks": {
+      "headers_present": true,
+      "format_160_161": true,
+      "lds_64kib": true,
+      "vgpr_le_64": true,
+      "sign_bit_bank": true,
+      "atomicmin_reservation": true,
+      "overflow_path": true,
+      "routed_lora_scales": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "pass": true,
+  "ok": true
+}

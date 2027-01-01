@@ -1,0 +1,106 @@
+{
+  "audit": {
+    "checks": {
+      "forward_walk_selector": true,
+      "forward_walk_loop": true,
+      "spacing_param": true,
+      "policy_header_present": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "sim_spaced": {
+    "policy": "spaced",
+    "reused_tokens": 8000,
+    "prompt_tokens": 8200,
+    "reuse_ratio": 0.975609756097561,
+    "chain_reaction_events": 0,
+    "retained": [
+      [
+        "B",
+        1500
+      ],
+      [
+        "B",
+        2500
+      ],
+      [
+        "B",
+        3500
+      ],
+      [
+        "B",
+        4500
+      ],
+      [
+        "B",
+        5500
+      ],
+      [
+        "B",
+        6500
+      ],
+      [
+        "B",
+        7500
+      ],
+      [
+        "B",
+        8000
+      ],
+      [
+        "P",
+        1000
+      ],
+      [
+        "P",
+        2000
+      ],
+      [
+        "P",
+        3000
+      ],
+      [
+        "P",
+        4000
+      ],
+      [
+        "P",
+        5000
+      ],
+      [
+        "P",
+        6000
+      ],
+      [
+        "P",
+        7000
+      ],
+      [
+        "P",
+        8000
+      ]
+    ],
+    "pass": true
+  },
+  "sim_naive": {
+    "policy": "naive",
+    "reused_tokens": 1000,
+    "prompt_tokens": 8200,
+    "reuse_ratio": 0.12195121951219512,
+    "chain_reaction_events": 2,
+    "retained": [
+      [
+        "P",
+        500
+      ],
+      [
+        "P",
+        1000
+      ]
+    ],
+    "pass": false
+  },
+  "gpu_used": false,
+  "ok": true
+}

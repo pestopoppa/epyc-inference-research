@@ -1,0 +1,23 @@
+{
+  "audit": {
+    "checks": {
+      "lds_8kib_2048_bins": true,
+      "passes_11_11_10": true,
+      "float4_loads": true,
+      "wave64_suffix_scan": true,
+      "exact_bin_early_exit": true,
+      "lowest_column_tiebreak": true,
+      "fused_default_off": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "radix_verify": {
+    "rows": 2,
+    "k": 5,
+    "mismatches": [],
+    "pass": true
+  },
+  "gpu_used": false,
+  "ok": true
+}

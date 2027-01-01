@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "p_max_binary_search": true,
+    "wave_budgets": true,
+    "min_cta_tiebreak": true,
+    "env_default_off": true,
+    "inplace_atomic_merge": true
+  },
+  "pass": true,
+  "failed": []
+}

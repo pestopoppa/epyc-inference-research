@@ -1,0 +1,120 @@
+{
+  "audit": {
+    "checks": {
+      "int64_widening_mmvq.cu": true,
+      "int64_widening_mmq.cuh": true,
+      "int64_widening_mmf.cuh": true,
+      "int64_widening_mmvf.cu": true,
+      "src1_q8_1_padding": true,
+      "lt8_row_guard": true,
+      "FATTN_KQ_SUM_LIMIT": true,
+      "fattn_limit_KQ_sum": true,
+      "VKQ_batch": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "int64_offset": {
+    "exact": 4278190080,
+    "int32": -16777216,
+    "int32_overflows": true,
+    "int64_ok": true,
+    "int32_corrupt": true,
+    "safe_with_int64": true
+  },
+  "lt8_padding": {
+    "ne11": 3,
+    "need_rows": 8,
+    "buf_rows": 8,
+    "oob_rows": 0,
+    "ok": true
+  },
+  "fp16_rescale": {
+    "rows": [
+      {
+        "rescaled": {
+          "T": 4096,
+          "sum_est": 4096.0,
+          "rel_err": 0.0,
+          "halvings": 2,
+          "stable": true
+        },
+        "naive": {
+          "T": 4096,
+          "sum_est": 2048.0,
+          "rel_err": 0.5,
+          "halvings": 0,
+          "stable": false
+        }
+      },
+      {
+        "rescaled": {
+          "T": 8192,
+          "sum_est": 8192.0,
+          "rel_err": 0.0,
+          "halvings": 3,
+          "stable": true
+        },
+        "naive": {
+          "T": 8192,
+          "sum_est": 2048.0,
+          "rel_err": 0.75,
+          "halvings": 0,
+          "stable": false
+        }
+      },
+      {
+        "rescaled": {
+          "T": 16384,
+          "sum_est": 16384.0,
+          "rel_err": 0.0,
+          "halvings": 4,
+          "stable": true
+        },
+        "naive": {
+          "T": 16384,
+          "sum_est": 2048.0,
+          "rel_err": 0.875,
+          "halvings": 0,
+          "stable": false
+        }
+      },
+      {
+        "rescaled": {
+          "T": 32768,
+          "sum_est": 32768.0,
+          "rel_err": 0.0,
+          "halvings": 5,
+          "stable": true
+        },
+        "naive": {
+          "T": 32768,
+          "sum_est": 2048.0,
+          "rel_err": 0.9375,
+          "halvings": 0,
+          "stable": false
+        }
+      },
+      {
+        "rescaled": {
+          "T": 65536,
+          "sum_est": 65536.0,
+          "rel_err": 0.0,
+          "halvings": 6,
+          "stable": true
+        },
+        "naive": {
+          "T": 65536,
+          "sum_est": 2048.0,
+          "rel_err": 0.96875,
+          "halvings": 0,
+          "stable": false
+        }
+      }
+    ],
+    "rescaled_all_stable": true,
+    "naive_fails_long": true
+  },
+  "gpu_used": false,
+  "ok": true
+}

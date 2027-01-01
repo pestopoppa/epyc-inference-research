@@ -1,0 +1,109 @@
+{
+  "checks": {
+    "n8192_aliased_unpadded": true,
+    "padding_fixes_or_minimizes": true,
+    "grid_orders_exact_cover": true,
+    "stage_sweep_has_accepted": true,
+    "dispatch_shape_only": true,
+    "m0_early_return": true
+  },
+  "pass": true,
+  "padding": {
+    "pad_bytes": 16,
+    "n": 8192,
+    "pitch_bytes": 16400,
+    "pow2_n": true,
+    "conflict_degree": 8,
+    "aliased": true,
+    "vec16_aligned": true,
+    "minimized": true
+  },
+  "stages": {
+    "results": [
+      {
+        "stages": 1,
+        "lds_bytes": 16384,
+        "fits_lds": true,
+        "invariant_exact": true
+      },
+      {
+        "stages": 2,
+        "lds_bytes": 32768,
+        "fits_lds": true,
+        "invariant_exact": true
+      },
+      {
+        "stages": 3,
+        "lds_bytes": 49152,
+        "fits_lds": true,
+        "invariant_exact": true
+      }
+    ],
+    "accepted": [
+      1,
+      2,
+      3
+    ],
+    "best_stages": 3
+  },
+  "skew": [
+    {
+      "tokens": 1,
+      "mean_rows": 0.03125,
+      "m_tile": 16,
+      "inactive": 248,
+      "max_rows": 1,
+      "active_mean": 1.0
+    },
+    {
+      "tokens": 2,
+      "mean_rows": 0.0625,
+      "m_tile": 16,
+      "inactive": 242,
+      "max_rows": 2,
+      "active_mean": 1.1428571428571428
+    },
+    {
+      "tokens": 4,
+      "mean_rows": 0.125,
+      "m_tile": 16,
+      "inactive": 231,
+      "max_rows": 4,
+      "active_mean": 1.28
+    },
+    {
+      "tokens": 8,
+      "mean_rows": 0.25,
+      "m_tile": 16,
+      "inactive": 214,
+      "max_rows": 8,
+      "active_mean": 1.5238095238095237
+    },
+    {
+      "tokens": 16,
+      "mean_rows": 0.5,
+      "m_tile": 16,
+      "inactive": 187,
+      "max_rows": 16,
+      "active_mean": 1.855072463768116
+    },
+    {
+      "tokens": 32,
+      "mean_rows": 1.0,
+      "m_tile": 16,
+      "inactive": 141,
+      "max_rows": 32,
+      "active_mean": 2.226086956521739
+    },
+    {
+      "tokens": 64,
+      "mean_rows": 2.0,
+      "m_tile": 16,
+      "inactive": 71,
+      "max_rows": 64,
+      "active_mean": 2.7675675675675677
+    }
+  ],
+  "gpu_used": false,
+  "ok": true
+}

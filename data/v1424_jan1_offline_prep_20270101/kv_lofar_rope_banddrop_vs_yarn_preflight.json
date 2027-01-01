@@ -1,0 +1,33 @@
+{
+  "math": {
+    "n_dropped": 18,
+    "n_kept": 46,
+    "sink_drift": 0.0,
+    "near_drift": 0.0,
+    "far_selective_exact": true,
+    "far_changed": true,
+    "yarn_near_drift": 6.722471177584773,
+    "ok": true
+  },
+  "sink_calibration": {
+    "offset": 0.9999999999999994,
+    "target_mass": 0.6404384744897007,
+    "calibrated_mass": 0.6404384744897007,
+    "ok": true
+  },
+  "gpu_used": false,
+  "audit": {
+    "checks": {
+      "headers_present": true,
+      "env_knob_present": true,
+      "default_off": true,
+      "sink_preservation": true,
+      "near_window_identity": true,
+      "far_field_band_drop": true
+    },
+    "pass": true,
+    "failed": []
+  },
+  "pass": true,
+  "ok": true
+}

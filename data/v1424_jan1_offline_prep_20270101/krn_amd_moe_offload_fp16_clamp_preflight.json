@@ -1,0 +1,8 @@
+{
+  "headers": {
+    "fp16-clamp.h": "387b036c712692924a622c3d6e6a34d34e86268f5864dd92f96ffcdb5d2ae4c3",
+    "amd-fp16-soa-mfma.cuh": "c86231dab0a88a945e17930d92f8972760d39a6a4aafa51d6ab754170e61d9b6",
+    "amd-moe-group-offload.h": "44fb53928f5d2b81d1ac7d8b4d41b405ee1bd0b6c96ce786919e4839035ece7b"
+  },
+  "offline_preflight": "passed"
+}
