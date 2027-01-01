@@ -1,0 +1,46 @@
+{
+  "checkpoint_layout": "Per expert: width float64 LE alpha values, then width migrated diagonal values",
+  "cu_used": 0.0,
+  "dry_run_scope": "synthetic decoded fields, n-gram gather, layer checkpoint and resume",
+  "exact_integer_oracle_parity_checks": {
+    "frost_4_04_bpw": true,
+    "frost_exact_dot": true,
+    "frost_sign_bank": true,
+    "mf_4_27_bpw": true,
+    "mf_final_ties_even_fixture": true,
+    "mf_integer_carry": true,
+    "mf_lattice": true,
+    "swiglu_migration": true
+  },
+  "measured_dry_run_rss_mib": 20.9921875,
+  "measured_dry_run_tracemalloc_mib": 1.0461530685424805,
+  "pilot_commands": {
+    "calibrate": "calibrate captures.json checkpoint_dir",
+    "gather": "gather gather.json gathered.bin"
+  },
+  "pilot_config_keys": {
+    "calibrate": [
+      "experts",
+      "width",
+      "mode",
+      "layers"
+    ],
+    "gather": [
+      "shards",
+      "row_bytes",
+      "indices"
+    ],
+    "layer": [
+      "records",
+      "context (optional)"
+    ]
+  },
+  "pilot_gpu_count": 1,
+  "pilot_inputs": "Local raw n-gram shards, sorted uint64 LE row indices, per-layer routed JSONL captures and optional context files",
+  "provenance": "Independent Python from supplied deep-dives and MIT Tundra concepts. MF fixtures for personal non-commercial lab evaluation. Zero AGPL source bundled.",
+  "ram_cap_gib": 16.0,
+  "ready_for_s4_colab": true,
+  "schema": "quant.frost-mf.colab-prep.v1",
+  "script": "scripts/colab_prep/frost_calib_stream_and_mf_oracle.py",
+  "script_sha256": "f149092d715a0d5760cf9b14f51d9c99c7c333e20dc8ecfcce6188b9cfd805c5"
+}
