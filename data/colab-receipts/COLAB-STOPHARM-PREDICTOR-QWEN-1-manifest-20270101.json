@@ -1,0 +1,62 @@
+{
+  "causal_invariant": {
+    "attested": true,
+    "leak_test": null,
+    "statement": "features at t depend only on tokens <= t"
+  },
+  "certifier": "P11 exact-binomial Clopper-Pearson, cumulative envelope over ascending tau",
+  "close_suffix": "\n</think>\n\nFinal Answer:",
+  "feature_spec": {
+    "checkpoint": "paragraph boundary (\\n\\n) inside thinking",
+    "hidden": "last-token intermediate-layer hidden at checkpoint",
+    "normalize": "feat_mean/feat_std in weights file",
+    "scalars": [
+      "pos",
+      "log1p_pos",
+      "dist_prev_ckpt",
+      "mean_top20_entropy_last8",
+      "norm_delta_hidden",
+      "cos_hidden_delta"
+    ]
+  },
+  "hidden_size": 2560,
+  "layer_index": 24,
+  "model_commit": "768f209d9ea81521153ed38c47d515654e938aea",
+  "model_id": "Qwen/Qwen3-4B-Thinking-2507",
+  "probe": {
+    "output": "sigmoid P(stop_harm)",
+    "params": 332737,
+    "widths": [
+      128,
+      32
+    ]
+  },
+  "schema": "epyc.colab_stopharm_predictor_qwen.v1",
+  "sse_early_stop_hook": {
+    "compatible": "llama-server ChunkObserver StopIteration",
+    "needs": "layer hidden + top-20 entropy history per slot"
+  },
+  "stop_rule": "stop at first checkpoint t with score(h_<=t) <= tau",
+  "thresholds": {
+    "0.01": {
+      "calib_ucb": 0.009231835432524082,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 1.5176944151457179e-09
+    },
+    "0.02": {
+      "calib_ucb": 0.019362409092046347,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 4.155241995264523e-09
+    },
+    "0.05": {
+      "calib_ucb": 0.048118579625634025,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 7.727132539350267e-05
+    }
+  },
+  "weights_file": "stopharm_predictor.safetensors",
+  "weights_sha256": "7ed700da548e03ea3e8564f62759eaccc8c4e1598fdd999187fa69b952cebc61"
+}
