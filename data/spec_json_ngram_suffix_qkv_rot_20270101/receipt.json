@@ -1,0 +1,119 @@
+{
+  "composition_headroom": {
+    "base_al": 3.2,
+    "est_al": 3.7265,
+    "est_extra_tokens_per_round": 0.5265,
+    "note": "analytic estimate, not measured"
+  },
+  "gates": {
+    "M3_ngram_mod_tagged_16MiB": "GO",
+    "M3_qkv_rotation_consistency": "HOLD",
+    "M3_suffix_drafting": "GO",
+    "suffix_winner": "shadow_A",
+    "tag_accept_gain": 0.0472
+  },
+  "id": "SPEC-JSON-NGRAM-SUFFIX-AND-QKV-ROT-1",
+  "n_traces": 24,
+  "rotation_audit": {
+    "aligned_parity_ok": true,
+    "cases": [
+      {
+        "consistent": true,
+        "draft_inverts_hadamard": true,
+        "draft_pos_offset": 0,
+        "fmt": "q8_0",
+        "rel_err": 0.003727
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": true,
+        "draft_pos_offset": 1,
+        "fmt": "q8_0",
+        "rel_err": 0.291537
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": false,
+        "draft_pos_offset": 0,
+        "fmt": "q8_0",
+        "rel_err": 1.588102
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": false,
+        "draft_pos_offset": 1,
+        "fmt": "q8_0",
+        "rel_err": 1.610504
+      },
+      {
+        "consistent": true,
+        "draft_inverts_hadamard": true,
+        "draft_pos_offset": 0,
+        "fmt": "q4_0",
+        "rel_err": 0.075624
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": true,
+        "draft_pos_offset": 1,
+        "fmt": "q4_0",
+        "rel_err": 0.315842
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": false,
+        "draft_pos_offset": 0,
+        "fmt": "q4_0",
+        "rel_err": 1.600304
+      },
+      {
+        "consistent": false,
+        "draft_inverts_hadamard": false,
+        "draft_pos_offset": 1,
+        "fmt": "q4_0",
+        "rel_err": 1.625165
+      }
+    ],
+    "mismatch_detected": true,
+    "static": {
+      "available": false,
+      "finding": "llama.cpp checkout absent; static inspection of self_k_rot_swa / llama_dfly_inputs not possible; rely on intake notes (#36345 rotates Q/K pre-store and inverse-rotates on draft get_rows)",
+      "repo": "/workspace/repos/llama.cpp"
+    }
+  },
+  "schema": "epyc.receipt.spec_json_ngram_suffix_qkv_rot.v1",
+  "simulation": {
+    "cap_ok": true,
+    "multi_slot_cap_bytes": {
+      "1": 16777216,
+      "4": 67108864,
+      "8": 134217728
+    },
+    "per_slot_cap_bytes": 16777216,
+    "policies": {
+      "ngram_tagged": {
+        "accept_rate": 0.8339000125928724,
+        "accepted": 13244,
+        "drafted": 15882
+      },
+      "ngram_untagged": {
+        "accept_rate": 0.7867416772996172,
+        "accepted": 13565,
+        "drafted": 17242
+      },
+      "suffix_shadow_A": {
+        "accept_rate": 0.6581049562682215,
+        "accepted": 22573,
+        "drafted": 34300
+      },
+      "suffix_text_B": {
+        "accept_rate": 0.39015725101921955,
+        "accepted": 13398,
+        "drafted": 34340
+      }
+    },
+    "resident_bytes_max": 389120
+  },
+  "trace_provenance": "synthetic_deterministic",
+  "zero_gpu": true
+}
