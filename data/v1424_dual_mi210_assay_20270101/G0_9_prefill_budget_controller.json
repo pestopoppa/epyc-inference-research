@@ -1,0 +1,38 @@
+{
+  "task_id": "V1424-PREFILL-BUDGET-CONTROLLER-FIX-1",
+  "branch": "experimental/v14.2.4-consolidated@906330b238",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "v1423": {
+    "label": "v14.2.3_baseline",
+    "n_mixed_iters": 43,
+    "n_clamped_64": 0,
+    "clamp_64_pct": 0.0,
+    "mean_mixed_budget": 221.8,
+    "min_max_budget": [
+      0,
+      488
+    ],
+    "long_prompt_wall_s": 7.411,
+    "long_prompt_tps": 1553.84,
+    "dec_tps": 35.74,
+    "decode_ms_logged_samples": 0,
+    "last_decode_ms": null
+  },
+  "v1424": {
+    "label": "v14.2.4_pb_decode_fix",
+    "n_mixed_iters": 42,
+    "n_clamped_64": 0,
+    "clamp_64_pct": 0.0,
+    "mean_mixed_budget": 230.4,
+    "min_max_budget": [
+      0,
+      481
+    ],
+    "long_prompt_wall_s": 7.419,
+    "long_prompt_tps": 1615.69,
+    "dec_tps": 35.85,
+    "decode_ms_logged_samples": 45,
+    "last_decode_ms": 15.0
+  },
+  "verdict": "GO"
+}

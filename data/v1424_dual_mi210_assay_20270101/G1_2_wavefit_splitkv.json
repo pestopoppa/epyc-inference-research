@@ -1,0 +1,120 @@
+{
+  "task_id": "KV-WAVEFIT-PROPORTIONAL-SPLITKV-1",
+  "branch": "experimental/v14.2.4-wavefit-splitkv@88f0cf58a5",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=1 (GPU[0], :9000 untouched)",
+  "tbo_wavefit_ok": false,
+  "tbo_inplace_ok": false,
+  "mixed_lens": [
+    512,
+    1024,
+    8192,
+    24576
+  ],
+  "off_mean_ms": 2626.362,
+  "wf_mean_ms": 2714.573,
+  "wf_latency_gain_pct": -3.359,
+  "wf_greedy_exact": true,
+  "wf_inplace_mean_ms": null,
+  "wf_inplace_latency_gain_pct": null,
+  "wf_inplace_greedy_exact": false,
+  "arms": {
+    "off": [
+      {
+        "wall_s": 72.749,
+        "pred_ms_per_tok": [
+          3239.168,
+          3237.588,
+          3166.122,
+          35.115
+        ],
+        "mean_pred_ms": 2419.498,
+        "pred_tps": [
+          0.309,
+          0.309,
+          0.316,
+          28.478
+        ],
+        "agg_tps": 29.412,
+        "contents": [
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91."
+        ]
+      },
+      {
+        "wall_s": 85.133,
+        "pred_ms_per_tok": [
+          3728.448,
+          3808.772,
+          3726.903,
+          68.779
+        ],
+        "mean_pred_ms": 2833.226,
+        "pred_tps": [
+          0.268,
+          0.263,
+          0.268,
+          14.539
+        ],
+        "agg_tps": 15.338,
+        "contents": [
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91."
+        ]
+      }
+    ],
+    "wf": [
+      {
+        "wall_s": 79.144,
+        "pred_ms_per_tok": [
+          3549.558,
+          3547.962,
+          3435.687,
+          67.742
+        ],
+        "mean_pred_ms": 2650.237,
+        "pred_tps": [
+          0.282,
+          0.282,
+          0.291,
+          14.762
+        ],
+        "agg_tps": 15.617,
+        "contents": [
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91."
+        ]
+      },
+      {
+        "wall_s": 83.784,
+        "pred_ms_per_tok": [
+          3657.583,
+          3735.227,
+          3656.008,
+          66.819
+        ],
+        "mean_pred_ms": 2778.909,
+        "pred_tps": [
+          0.273,
+          0.268,
+          0.274,
+          14.966
+        ],
+        "agg_tps": 15.781,
+        "contents": [
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91.",
+          "\n\nThe anchor number is 91."
+        ]
+      }
+    ],
+    "wf_inplace": []
+  },
+  "verdict": "DROP"
+}

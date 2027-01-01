@@ -1,0 +1,110 @@
+{
+  "task_id": "SPEC-BIFOCAL-FARSLOT-AND-KV-BUDGET-1",
+  "branch": "experimental/v14.2.4-consolidated@906330b238",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "gguf": "/mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v1/bifocal_drafter.gguf",
+  "runs": {
+    "ctx32k_base": {
+      "ctx": 32768,
+      "use_bifocal": false,
+      "boot_s": 10.49,
+      "kv_buffer_mibs": [],
+      "draft_kv_mib": null,
+      "bifocal_gguf_loaded": false,
+      "probes": [
+        {
+          "tag": "short_lag_512",
+          "prompt_n": 1660,
+          "predicted_per_second": 331.6,
+          "draft_n": 41,
+          "draft_n_accepted": 41,
+          "accept_rate": 1.0,
+          "content": " def verify_bifocal_anchor(x, y): return (x * 1337 + y * 42) % 65521\nBackground telemetry log line alpha beta gamma delta epsilon zeta eta theta."
+        },
+        {
+          "tag": "long_lag_8192",
+          "prompt_n": 13885,
+          "predicted_per_second": 157.87,
+          "draft_n": 96,
+          "draft_n_accepted": 33,
+          "accept_rate": 0.3438,
+          "content": " def verify_bifocal_anchor(x, y): return (x * 1337 + y * 42) % 65521\nRepeat CODE-BLOCK-9941 verbatim: def verify"
+        }
+      ]
+    },
+    "ctx32k_bifocal": {
+      "ctx": 32768,
+      "use_bifocal": true,
+      "boot_s": 11.44,
+      "kv_buffer_mibs": [],
+      "draft_kv_mib": null,
+      "bifocal_gguf_loaded": true,
+      "probes": [
+        {
+          "tag": "short_lag_512",
+          "prompt_n": 1660,
+          "predicted_per_second": 332.8,
+          "draft_n": 41,
+          "draft_n_accepted": 41,
+          "accept_rate": 1.0,
+          "content": " def verify_bifocal_anchor(x, y): return (x * 1337 + y * 42) % 65521\nBackground telemetry log line alpha beta gamma delta epsilon zeta eta theta."
+        },
+        {
+          "tag": "long_lag_8192",
+          "prompt_n": 13885,
+          "predicted_per_second": 145.22,
+          "draft_n": 102,
+          "draft_n_accepted": 32,
+          "accept_rate": 0.3137,
+          "content": " def verify_bifocal_anchor(x, y): return (x * 1337 + y * 42) % 65521\nCODE-BLOCK-9941: def verify_bifocal"
+        }
+      ]
+    },
+    "ctx64k_budget": {
+      "ctx": 65536,
+      "use_bifocal": true,
+      "boot_s": 7.18,
+      "kv_buffer_mibs": [],
+      "draft_kv_mib": null,
+      "bifocal_gguf_loaded": true,
+      "probes": []
+    },
+    "ctx128k_budget": {
+      "ctx": 131072,
+      "use_bifocal": true,
+      "boot_s": 7.2,
+      "kv_buffer_mibs": [],
+      "draft_kv_mib": null,
+      "bifocal_gguf_loaded": true,
+      "probes": []
+    }
+  },
+  "summary": {
+    "bifocal_gguf_loaded": true,
+    "draft_kv_mib_32k_64k_128k": [
+      null,
+      null,
+      null
+    ],
+    "boot_s_32k_64k_128k": [
+      11.44,
+      7.18,
+      7.2
+    ],
+    "short_lag_greedy_exact": true,
+    "long_lag_greedy_exact": false,
+    "short_lag_tps_base_vs_bi": [
+      331.6,
+      332.8
+    ],
+    "long_lag_tps_base_vs_bi": [
+      157.87,
+      145.22
+    ],
+    "long_lag_accept_base_vs_bi": [
+      0.3438,
+      0.3137
+    ],
+    "verdict": "HOLD"
+  }
+}

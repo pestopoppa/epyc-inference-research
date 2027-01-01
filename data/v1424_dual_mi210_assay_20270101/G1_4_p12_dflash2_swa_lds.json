@@ -1,0 +1,682 @@
+{
+  "binary": "/mnt/raid0/llm/builds/s1-dflash2-swa-lds-hip/bin/test-gv-swa-parity",
+  "arms": {
+    "0": [
+      {
+        "prefix": 8,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 76.4973
+      },
+      {
+        "prefix": 8,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 51.7608
+      },
+      {
+        "prefix": 8,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000149816275,
+        "latency_us": 76.5673
+      },
+      {
+        "prefix": 8,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000283658504,
+        "latency_us": 42.8667
+      },
+      {
+        "prefix": 8,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000148408115,
+        "latency_us": 77.1453
+      },
+      {
+        "prefix": 8,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000223249197,
+        "latency_us": 52.2089
+      },
+      {
+        "prefix": 8,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 76.2053
+      },
+      {
+        "prefix": 8,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 42.7848
+      },
+      {
+        "prefix": 8,
+        "window": 64,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 74.4673
+      },
+      {
+        "prefix": 8,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 44.6568
+      },
+      {
+        "prefix": 8,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 75.8952
+      },
+      {
+        "prefix": 8,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 42.9067
+      },
+      {
+        "prefix": 64,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 74.9562
+      },
+      {
+        "prefix": 64,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 38.4396
+      },
+      {
+        "prefix": 64,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000143676996,
+        "latency_us": 75.5542
+      },
+      {
+        "prefix": 64,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000285327435,
+        "latency_us": 36.6436
+      },
+      {
+        "prefix": 64,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000139683485,
+        "latency_us": 73.9823
+      },
+      {
+        "prefix": 64,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000211700797,
+        "latency_us": 35.3166
+      },
+      {
+        "prefix": 64,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000105340034,
+        "latency_us": 73.3562
+      },
+      {
+        "prefix": 64,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000146515667,
+        "latency_us": 35.3356
+      },
+      {
+        "prefix": 64,
+        "window": 64,
+        "type": "f16",
+        "max_err": 5.93848526e-05,
+        "latency_us": 75.0823
+      },
+      {
+        "prefix": 64,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 7.53626227e-05,
+        "latency_us": 35.8236
+      },
+      {
+        "prefix": 64,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 5.95189631e-05,
+        "latency_us": 74.9063
+      },
+      {
+        "prefix": 64,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 7.65193254e-05,
+        "latency_us": 34.9796
+      },
+      {
+        "prefix": 2048,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 72.0362
+      },
+      {
+        "prefix": 2048,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 36.7596
+      },
+      {
+        "prefix": 2048,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000157132745,
+        "latency_us": 72.7143
+      },
+      {
+        "prefix": 2048,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000269591808,
+        "latency_us": 36.3087
+      },
+      {
+        "prefix": 2048,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000126153231,
+        "latency_us": 73.3673
+      },
+      {
+        "prefix": 2048,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000247009099,
+        "latency_us": 36.5416
+      },
+      {
+        "prefix": 2048,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000109195709,
+        "latency_us": 72.6393
+      },
+      {
+        "prefix": 2048,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000159651041,
+        "latency_us": 36.2246
+      },
+      {
+        "prefix": 2048,
+        "window": 64,
+        "type": "f16",
+        "max_err": 5.67138195e-05,
+        "latency_us": 74.4393
+      },
+      {
+        "prefix": 2048,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 8.05743039e-05,
+        "latency_us": 36.3326
+      },
+      {
+        "prefix": 2048,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 1.05043873e-05,
+        "latency_us": 87.8625
+      },
+      {
+        "prefix": 2048,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 1.33346766e-05,
+        "latency_us": 36.9317
+      },
+      {
+        "prefix": 8192,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 81.9344
+      },
+      {
+        "prefix": 8192,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 38.3957
+      },
+      {
+        "prefix": 8192,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000152766705,
+        "latency_us": 83.2894
+      },
+      {
+        "prefix": 8192,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000292494893,
+        "latency_us": 43.2527
+      },
+      {
+        "prefix": 8192,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000147551298,
+        "latency_us": 83.4724
+      },
+      {
+        "prefix": 8192,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000261235982,
+        "latency_us": 43.7118
+      },
+      {
+        "prefix": 8192,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000120803714,
+        "latency_us": 84.1514
+      },
+      {
+        "prefix": 8192,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.00014449656,
+        "latency_us": 43.5168
+      },
+      {
+        "prefix": 8192,
+        "window": 64,
+        "type": "f16",
+        "max_err": 5.19785099e-05,
+        "latency_us": 84.7144
+      },
+      {
+        "prefix": 8192,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 7.63926655e-05,
+        "latency_us": 46.9198
+      },
+      {
+        "prefix": 8192,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 1.05812214e-05,
+        "latency_us": 95.3116
+      },
+      {
+        "prefix": 8192,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 1.72611326e-05,
+        "latency_us": 45.6958
+      }
+    ],
+    "1": [
+      {
+        "prefix": 8,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 48.5458
+      },
+      {
+        "prefix": 8,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 45.6227
+      },
+      {
+        "prefix": 8,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000149816275,
+        "latency_us": 48.4568
+      },
+      {
+        "prefix": 8,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000283658504,
+        "latency_us": 36.8366
+      },
+      {
+        "prefix": 8,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000148408115,
+        "latency_us": 43.7608
+      },
+      {
+        "prefix": 8,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000223249197,
+        "latency_us": 38.0036
+      },
+      {
+        "prefix": 8,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 48.0778
+      },
+      {
+        "prefix": 8,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 37.9817
+      },
+      {
+        "prefix": 8,
+        "window": 64,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 44.3918
+      },
+      {
+        "prefix": 8,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 29.1355
+      },
+      {
+        "prefix": 8,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 0.000133067369,
+        "latency_us": 47.9368
+      },
+      {
+        "prefix": 8,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 0.000191271305,
+        "latency_us": 28.5475
+      },
+      {
+        "prefix": 64,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 42.5987
+      },
+      {
+        "prefix": 64,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 29.0095
+      },
+      {
+        "prefix": 64,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000143676996,
+        "latency_us": 48.0648
+      },
+      {
+        "prefix": 64,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000285327435,
+        "latency_us": 29.0225
+      },
+      {
+        "prefix": 64,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000139683485,
+        "latency_us": 48.1028
+      },
+      {
+        "prefix": 64,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000211700797,
+        "latency_us": 28.8944
+      },
+      {
+        "prefix": 64,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000105340034,
+        "latency_us": 48.1968
+      },
+      {
+        "prefix": 64,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000146515667,
+        "latency_us": 28.8235
+      },
+      {
+        "prefix": 64,
+        "window": 64,
+        "type": "f16",
+        "max_err": 5.93848526e-05,
+        "latency_us": 53.6299
+      },
+      {
+        "prefix": 64,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 7.53626227e-05,
+        "latency_us": 31.1735
+      },
+      {
+        "prefix": 64,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 5.95189631e-05,
+        "latency_us": 53.5109
+      },
+      {
+        "prefix": 64,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 7.65193254e-05,
+        "latency_us": 30.8685
+      },
+      {
+        "prefix": 2048,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 41.9127
+      },
+      {
+        "prefix": 2048,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 28.8165
+      },
+      {
+        "prefix": 2048,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000157132745,
+        "latency_us": 47.7558
+      },
+      {
+        "prefix": 2048,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000269591808,
+        "latency_us": 28.7505
+      },
+      {
+        "prefix": 2048,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000149667263,
+        "latency_us": 47.7589
+      },
+      {
+        "prefix": 2048,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000247009099,
+        "latency_us": 29.5755
+      },
+      {
+        "prefix": 2048,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000116094947,
+        "latency_us": 47.0058
+      },
+      {
+        "prefix": 2048,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.000159651041,
+        "latency_us": 29.5325
+      },
+      {
+        "prefix": 2048,
+        "window": 64,
+        "type": "f16",
+        "max_err": 6.082654e-05,
+        "latency_us": 52.5389
+      },
+      {
+        "prefix": 2048,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 8.16991087e-05,
+        "latency_us": 31.5955
+      },
+      {
+        "prefix": 2048,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 1.11265108e-05,
+        "latency_us": 91.8286
+      },
+      {
+        "prefix": 2048,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 1.55363232e-05,
+        "latency_us": 36.7676
+      },
+      {
+        "prefix": 8192,
+        "window": 1,
+        "type": "f16",
+        "max_err": 0,
+        "latency_us": 42.4687
+      },
+      {
+        "prefix": 8192,
+        "window": 1,
+        "type": "q8_0",
+        "max_err": 0.000244140625,
+        "latency_us": 28.5065
+      },
+      {
+        "prefix": 8192,
+        "window": 4,
+        "type": "f16",
+        "max_err": 0.000155691057,
+        "latency_us": 57.321
+      },
+      {
+        "prefix": 8192,
+        "window": 4,
+        "type": "q8_0",
+        "max_err": 0.000292494893,
+        "latency_us": 54.7209
+      },
+      {
+        "prefix": 8192,
+        "window": 7,
+        "type": "f16",
+        "max_err": 0.000150799751,
+        "latency_us": 57.1529
+      },
+      {
+        "prefix": 8192,
+        "window": 7,
+        "type": "q8_0",
+        "max_err": 0.000261235982,
+        "latency_us": 52.3618
+      },
+      {
+        "prefix": 8192,
+        "window": 16,
+        "type": "f16",
+        "max_err": 0.000120431185,
+        "latency_us": 57.701
+      },
+      {
+        "prefix": 8192,
+        "window": 16,
+        "type": "q8_0",
+        "max_err": 0.00014449656,
+        "latency_us": 54.3929
+      },
+      {
+        "prefix": 8192,
+        "window": 64,
+        "type": "f16",
+        "max_err": 5.73350117e-05,
+        "latency_us": 62.0961
+      },
+      {
+        "prefix": 8192,
+        "window": 64,
+        "type": "q8_0",
+        "max_err": 7.82385468e-05,
+        "latency_us": 56.7289
+      },
+      {
+        "prefix": 8192,
+        "window": 2048,
+        "type": "f16",
+        "max_err": 1.05183572e-05,
+        "latency_us": 96.2317
+      },
+      {
+        "prefix": 8192,
+        "window": 2048,
+        "type": "q8_0",
+        "max_err": 1.45621598e-05,
+        "latency_us": 48.5929
+      }
+    ]
+  },
+  "self_hash": "eee0b1f71dda5f057745eb6534a4dd1fe05b82b5335b5236ca4284c6a5e12cc0"
+}

@@ -1,0 +1,79 @@
+{
+  "task_id": "KRN-HIP-INT64-OOB-AND-FA-F16-SAFETY-1",
+  "branch": "experimental/v14.2.4-int64-oob-fa-f16-safety@2a51b0a87a",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "unit_safety_ok": true,
+  "tbo_mul_mat_ok": true,
+  "tbo_flash_attn_ext_note": "Strictly improved pre-existing C6 hsk=192,hsv=192,prec=f32 tile-FA fails from 8 -> 6 (4538/4544 vs 4536/4544 on 906330b238); 0 regressions",
+  "summary": {
+    "f16_f16_p512_n0": {
+      "baseline_tps": 756.625,
+      "candidate_tps": 685.481,
+      "delta_pct": -9.403
+    },
+    "f16_f16_p2048_n0": {
+      "baseline_tps": 748.186,
+      "candidate_tps": 671.532,
+      "delta_pct": -10.245
+    },
+    "f16_f16_p0_n128": {
+      "baseline_tps": 30.265,
+      "candidate_tps": 25.018,
+      "delta_pct": -17.335
+    },
+    "q8_0_q4_0_p512_n0": {
+      "baseline_tps": 758.784,
+      "candidate_tps": 680.411,
+      "delta_pct": -10.329
+    },
+    "q8_0_q4_0_p2048_n0": {
+      "baseline_tps": 748.812,
+      "candidate_tps": 659.159,
+      "delta_pct": -11.973
+    },
+    "q8_0_q4_0_p0_n128": {
+      "baseline_tps": 28.676,
+      "candidate_tps": 22.317,
+      "delta_pct": -22.177
+    }
+  },
+  "arms": {
+    "base": [
+      {
+        "f16_f16_p512_n0": 771.427,
+        "f16_f16_p2048_n0": 757.718,
+        "f16_f16_p0_n128": 39.13,
+        "q8_0_q4_0_p512_n0": 770.281,
+        "q8_0_q4_0_p2048_n0": 761.293,
+        "q8_0_q4_0_p0_n128": 36.047
+      },
+      {
+        "f16_f16_p512_n0": 741.824,
+        "f16_f16_p2048_n0": 738.653,
+        "f16_f16_p0_n128": 21.399,
+        "q8_0_q4_0_p512_n0": 747.287,
+        "q8_0_q4_0_p2048_n0": 736.33,
+        "q8_0_q4_0_p0_n128": 21.306
+      }
+    ],
+    "cand": [
+      {
+        "f16_f16_p512_n0": 697.962,
+        "f16_f16_p2048_n0": 681.367,
+        "f16_f16_p0_n128": 27.88,
+        "q8_0_q4_0_p512_n0": 685.006,
+        "q8_0_q4_0_p2048_n0": 658.928,
+        "q8_0_q4_0_p0_n128": 22.94
+      },
+      {
+        "f16_f16_p512_n0": 672.999,
+        "f16_f16_p2048_n0": 661.697,
+        "f16_f16_p0_n128": 22.156,
+        "q8_0_q4_0_p512_n0": 675.816,
+        "q8_0_q4_0_p2048_n0": 659.389,
+        "q8_0_q4_0_p0_n128": 21.694
+      }
+    ]
+  },
+  "verdict": "HOLD"
+}

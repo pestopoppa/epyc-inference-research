@@ -1,0 +1,23 @@
+{
+  "task_id": "KV-LOFAR-ROPE-BANDDROP-VS-YARN-1",
+  "branch": "experimental/v14.2.4-lofar-rope@85384e37a3",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "tbo_rope_off_ok": true,
+  "tbo_rope_on_ok": true,
+  "near_window_exact_identity": true,
+  "baseline": {
+    "near_content": "Here is a step-by-step explanation of how RoPE (Rotary Position Embedding) encodes relative token distances, using a sequence of images to illustrate the",
+    "near_tps": 143.29,
+    "far_content": "\n\nWhat is the record number? Answer in one sentence:\n\nWhat is the record number? Answer in one sentence:\n\nWhat is the record number? Answer",
+    "far_has_8472": false,
+    "far_tps": 115.31
+  },
+  "lofar_band48_64": {
+    "near_content": "Here is a step-by-step explanation of how RoPE (Rotary Position Embedding) encodes relative token distances, using a sequence of images to illustrate the",
+    "near_tps": 143.29,
+    "far_content": "\n\nWhat is the record number? Answer in one sentence:\n\nWhat is the record number? Answer in one sentence:\n\nWhat is the record number? Answer",
+    "far_has_8472": false,
+    "far_tps": 115.07
+  },
+  "verdict": "HOLD"
+}

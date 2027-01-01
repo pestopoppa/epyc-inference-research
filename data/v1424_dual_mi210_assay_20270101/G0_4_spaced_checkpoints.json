@@ -1,0 +1,29 @@
+{
+  "task_id": "KV-SPACED-CHECKPOINTS-HYBRID-PRUNE-1",
+  "branch": "experimental/v14.2.4-spaced-checkpoints@6dbc39aede",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "baseline": {
+    "label": "v14.2.4_pre_36375",
+    "gt_prompt_n": 7454,
+    "return_eval_prompt_n": 4,
+    "tokens_cached": 7477,
+    "reused_tokens": 7450,
+    "reuse_pct": 99.95,
+    "return_prompt_ms": 36.18,
+    "greedy_exact_vs_uncached": true,
+    "content_head": " summarize MAIN-4 record number in one sentence: summarize MAIN-4 record number in one sentence: summarize MAIN-4"
+  },
+  "candidate": {
+    "label": "v14.2.4_pr36375_spaced",
+    "gt_prompt_n": 7454,
+    "return_eval_prompt_n": 4,
+    "tokens_cached": 7477,
+    "reused_tokens": 7450,
+    "reuse_pct": 99.95,
+    "return_prompt_ms": 39.64,
+    "greedy_exact_vs_uncached": false,
+    "content_head": "\n[END]\n\n[Turn 1] assistant:\nThe MAIN-4 checkpoint contains 71 entries,"
+  },
+  "delta_reuse_pct": 0.0,
+  "verdict": "DROP"
+}

@@ -1,0 +1,344 @@
+{
+  "task_id": "SPEC-DFLASH2-BUFFER-SLICE-AND-ARENAS-1",
+  "branch": "experimental/v14.2.4-consolidated@906330b238",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "fa192_rootcause_probe": {
+    "v1424_base_906330b238": {
+      "rc": 1,
+      "n_fail_lines": 10,
+      "tail": [
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup reset"
+      ]
+    },
+    "assay_all_with_36325": {
+      "rc": 1,
+      "n_fail_lines": 8,
+      "tail": [
+        "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=1, MF=6)",
+        "operator(): GGML_HIP_MMID_COMPACT_FUSE mode=1 (ggml-cuda: WAVE5-DEFAULT-GATING-TUNE GGML_HIP_MMID_COMPACT_FUSE auto>=4 / 0=off / 1=all)",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+        "ggml_backend_cuda_graph_compute: CUDA graph warmup reset"
+      ]
+    }
+  },
+  "runs": {
+    "d16k_v1423": {
+      "prompt_n": 10968,
+      "predicted_n": 64,
+      "prompt_tps": 3943.74,
+      "decode_tps": 118.72,
+      "draft_n": 133,
+      "draft_n_accepted": 43,
+      "accept_pct": 32.33,
+      "compute_buf_mibs": [
+        1200.24,
+        1972.05,
+        1972.05,
+        1200.24
+      ],
+      "draft_compute_buf_mib": 1200.24,
+      "kv_buf_mibs": [
+        255.0,
+        31.88,
+        20.0
+      ],
+      "arena": null,
+      "content": "\nAnswer:\nTARGET_CODE is ZEBRA-7491. Binary search finds a target in a sorted array by repeatedly halving the search interval. It compares the target to the middle element, discards the half that cannot contain the target, and repeats until the target is found or the interval is empty",
+      "aa_exact_repeat": false
+    },
+    "d16k_v1424_default": {
+      "prompt_n": 10968,
+      "predicted_n": 64,
+      "prompt_tps": 3964.85,
+      "decode_tps": 151.12,
+      "draft_n": 111,
+      "draft_n_accepted": 46,
+      "accept_pct": 41.44,
+      "compute_buf_mibs": [
+        1200.24,
+        96.0,
+        96.0,
+        1200.24
+      ],
+      "draft_compute_buf_mib": 1200.24,
+      "kv_buf_mibs": [
+        255.0,
+        31.88,
+        20.0
+      ],
+      "arena": {
+        "inject_calls": 47,
+        "inject_reuses": 0,
+        "inject_rebuilds": 47,
+        "draft_calls": 34,
+        "draft_reuses": 0,
+        "draft_rebuilds": 34,
+        "draft_reserve_mib": 176.0
+      },
+      "content": "\nAnswer: ZEBRA-7491. Binary search finds a target in a sorted array by repeatedly halving the search interval. It compares the target to the middle element, discards the half that cannot contain the target, and continues until the target is found or the interval is empty. This gives O",
+      "aa_exact_repeat": false
+    },
+    "d16k_v1424_fullblock": {
+      "prompt_n": 10968,
+      "predicted_n": 64,
+      "prompt_tps": 3948.89,
+      "decode_tps": 146.85,
+      "draft_n": 111,
+      "draft_n_accepted": 46,
+      "accept_pct": 41.44,
+      "compute_buf_mibs": [
+        1200.24,
+        96.0,
+        96.0,
+        1200.24
+      ],
+      "draft_compute_buf_mib": 1200.24,
+      "kv_buf_mibs": [
+        255.0,
+        31.88,
+        20.0
+      ],
+      "arena": {
+        "inject_calls": 24,
+        "inject_reuses": 0,
+        "inject_rebuilds": 24,
+        "draft_calls": 18,
+        "draft_reuses": 0,
+        "draft_rebuilds": 18,
+        "draft_reserve_mib": 176.0
+      },
+      "content": "\nAnswer: ZEBRA-7491. Binary search finds a target in a sorted array by repeatedly halving the search interval. It compares the target to the middle element, discards the half that cannot contain the target, and repeats until the target is found or the interval is empty. This gives O"
+    },
+    "d64k_v1423": {
+      "prompt_n": 41735,
+      "predicted_n": 64,
+      "prompt_tps": 3911.64,
+      "decode_tps": 161.5,
+      "draft_n": 125,
+      "draft_n_accepted": 45,
+      "accept_pct": 36.0,
+      "compute_buf_mibs": [
+        1574.01,
+        1972.05,
+        1972.05,
+        1602.04
+      ],
+      "draft_compute_buf_mib": 1602.04,
+      "kv_buf_mibs": [
+        765.0,
+        95.63,
+        20.0
+      ],
+      "arena": null,
+      "content": "\nAnswer: ZEBRA-7491. Binary search is an efficient algorithm for finding a target value within a sorted array. It works by repeatedly dividing the search interval in half, comparing the target to the middle element. If the target is smaller, the search continues in the left half; if larger,"
+    },
+    "d64k_v1424_default": {
+      "prompt_n": 41735,
+      "predicted_n": 64,
+      "prompt_tps": 3932.35,
+      "decode_tps": 145.31,
+      "draft_n": 133,
+      "draft_n_accepted": 43,
+      "accept_pct": 32.33,
+      "compute_buf_mibs": [
+        1574.01,
+        96.0,
+        96.0,
+        1602.04
+      ],
+      "draft_compute_buf_mib": 1602.04,
+      "kv_buf_mibs": [
+        765.0,
+        95.63,
+        20.0
+      ],
+      "arena": {
+        "inject_calls": 42,
+        "inject_reuses": 0,
+        "inject_rebuilds": 42,
+        "draft_calls": 21,
+        "draft_reuses": 0,
+        "draft_rebuilds": 21,
+        "draft_reserve_mib": 176.0
+      },
+      "content": "\nAnswer:\nTARGET_CODE is ZEBRA-7491. Binary search finds a target in a sorted array by repeatedly halving the search interval. It compares the target to the middle element, discards the half that cannot contain the target, and continues until the target is found or the interval is empty"
+    },
+    "d8k_v1424_fixed7": {
+      "prompt_n": 5462,
+      "predicted_n": 64,
+      "prompt_tps": 3552.91,
+      "decode_tps": 167.51,
+      "draft_n": 125,
+      "draft_n_accepted": 45,
+      "accept_pct": 36.0,
+      "compute_buf_mibs": [
+        896.24,
+        96.0,
+        96.0,
+        896.24
+      ],
+      "draft_compute_buf_mib": 896.24,
+      "kv_buf_mibs": [
+        170.0,
+        21.25,
+        20.0
+      ],
+      "arena": {
+        "inject_calls": 22,
+        "inject_reuses": 0,
+        "inject_rebuilds": 22,
+        "draft_calls": 19,
+        "draft_reuses": 0,
+        "draft_rebuilds": 19,
+        "draft_reserve_mib": 176.0
+      },
+      "content": "\nAnswer: ZEBRA-7491. Binary search is an efficient algorithm for finding a target value within a sorted array. It works by repeatedly dividing the search interval in half, comparing the target to the middle element. If the target is smaller, the search continues in the left half; if larger,"
+    },
+    "d8k_v1424_tundra": {
+      "prompt_n": 5462,
+      "predicted_n": 64,
+      "prompt_tps": 3712.48,
+      "decode_tps": 155.71,
+      "draft_n": 63,
+      "draft_n_accepted": 40,
+      "accept_pct": 63.49,
+      "compute_buf_mibs": [
+        896.24,
+        96.0,
+        96.0,
+        896.24
+      ],
+      "draft_compute_buf_mib": 896.24,
+      "kv_buf_mibs": [
+        170.0,
+        21.25,
+        20.0
+      ],
+      "arena": {
+        "inject_calls": 27,
+        "inject_reuses": 0,
+        "inject_rebuilds": 27,
+        "draft_calls": 23,
+        "draft_reuses": 0,
+        "draft_rebuilds": 23,
+        "draft_reserve_mib": 176.0
+      },
+      "content": "\nAnswer: ZEBRA-7491. Binary search finds a target in a sorted array by repeatedly halving the search interval. It compares the target to the middle element, discards the half that cannot contain the target, and continues until the target is found or the interval is empty.\nFollow-up"
+    }
+  },
+  "bifocal_kv_budget": {
+    "32768": {
+      "kv_buf_mibs": [
+        340.0,
+        42.5,
+        20.0
+      ],
+      "compute_buf_mibs": [
+        1472.24,
+        96.0,
+        96.0,
+        1472.24
+      ],
+      "arena": {
+        "inject_calls": 34,
+        "inject_reuses": 0,
+        "inject_rebuilds": 34,
+        "draft_calls": 34,
+        "draft_reuses": 0,
+        "draft_rebuilds": 34,
+        "draft_reserve_mib": 176.0
+      }
+    },
+    "65536": {
+      "kv_buf_mibs": [
+        680.0,
+        85.0,
+        20.0
+      ],
+      "compute_buf_mibs": [
+        1440.01,
+        96.0,
+        96.0,
+        1456.01
+      ],
+      "arena": {
+        "inject_calls": 34,
+        "inject_reuses": 0,
+        "inject_rebuilds": 34,
+        "draft_calls": 34,
+        "draft_reuses": 0,
+        "draft_rebuilds": 34,
+        "draft_reserve_mib": 176.0
+      }
+    },
+    "131072": {
+      "kv_buf_mibs": [
+        1360.0,
+        170.0,
+        20.0
+      ],
+      "compute_buf_mibs": [
+        2518.04,
+        96.0,
+        96.0,
+        2560.01
+      ],
+      "arena": {
+        "inject_calls": 34,
+        "inject_reuses": 0,
+        "inject_rebuilds": 34,
+        "draft_calls": 34,
+        "draft_reuses": 0,
+        "draft_rebuilds": 34,
+        "draft_reserve_mib": 176.0
+      }
+    }
+  },
+  "summary": {
+    "draft_buf_v1423_mib": 1200.24,
+    "draft_buf_v1424_mib": 1200.24,
+    "draft_buf_saved_mib": 0.0,
+    "d16k_exact_v1423_vs_v1424": false,
+    "d16k_exact_v1423_vs_fullblock": false,
+    "d64k_exact_v1423_vs_v1424": false,
+    "d16k_v1423_aa_exact": false,
+    "d16k_v1424_aa_exact": false,
+    "d16k_tps_v1423_vs_v1424": [
+      118.72,
+      151.12
+    ],
+    "d64k_tps_v1423_vs_v1424": [
+      161.5,
+      145.31
+    ],
+    "d8k_tps_fixed7_vs_tundra": [
+      167.51,
+      155.71
+    ],
+    "d16k_arena": {
+      "inject_calls": 47,
+      "inject_reuses": 0,
+      "inject_rebuilds": 47,
+      "draft_calls": 34,
+      "draft_reuses": 0,
+      "draft_rebuilds": 34,
+      "draft_reserve_mib": 176.0
+    },
+    "d64k_arena": {
+      "inject_calls": 42,
+      "inject_reuses": 0,
+      "inject_rebuilds": 42,
+      "draft_calls": 21,
+      "draft_reuses": 0,
+      "draft_rebuilds": 21,
+      "draft_reserve_mib": 176.0
+    }
+  }
+}

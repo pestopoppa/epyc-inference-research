@@ -1,0 +1,36 @@
+{
+  "/mnt/raid0/llm/artifacts/stablereinforce_tam_vs_sdpo_v1/sdpo_lam1.gguf": {
+    "n_prompts": 16,
+    "ADAPTER_SHIFT": 13.608483431696783,
+    "scale0_drift": 0.0,
+    "shift_ok": true,
+    "noninterference_ok": true,
+    "tps_base": 103.86045678788315,
+    "tps_lora": 85.37998479140518,
+    "tps_ratio": 0.8220644067239073,
+    "ok": true
+  },
+  "/mnt/raid0/llm/artifacts/autoclimb_sdpo_rubric_rl_v1/autoclimb_sdpo_lora.gguf": {
+    "n_prompts": 16,
+    "ADAPTER_SHIFT": 23.482024612907026,
+    "scale0_drift": 0.0,
+    "shift_ok": true,
+    "noninterference_ok": true,
+    "tps_base": 121.57738267585162,
+    "tps_lora": 92.88357169708073,
+    "tps_ratio": 0.7639872618801636,
+    "ok": true
+  },
+  "/mnt/raid0/llm/artifacts/learner1_memory_writer_v1/learner1_memory_writer.gguf": {
+    "n_prompts": 16,
+    "ADAPTER_SHIFT": 30.78957447491976,
+    "scale0_drift": 0.0,
+    "shift_ok": true,
+    "noninterference_ok": true,
+    "tps_base": 122.31686785554606,
+    "tps_lora": 88.01662195069272,
+    "tps_ratio": 0.7195787751419429,
+    "ok": true
+  },
+  "ok": true
+}

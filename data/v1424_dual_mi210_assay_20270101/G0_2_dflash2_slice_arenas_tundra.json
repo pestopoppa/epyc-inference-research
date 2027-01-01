@@ -1,0 +1,205 @@
+{
+  "task_id": "SPEC-DFLASH2-BUFFER-SLICE-AND-ARENAS-1",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "runs": {
+    "d16k_v1423_base": {
+      "ctx": 20480,
+      "prompt_toks_req": 15800,
+      "prompt_n": 17248,
+      "predicted_n": 64,
+      "prompt_per_second": 4110.36,
+      "predicted_per_second": 106.76,
+      "draft_n": 186,
+      "draft_n_accepted": 34,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then confirm it.\n\nThe verification anchor number is 42. I confirm that the verification anchor number is 42.\n\nAction:\nI called the memory tool with action add, target memory, and content: \"Verification anchor number is 42. Confirmed.\" The tool"
+    },
+    "d16k_v1424_default": {
+      "ctx": 20480,
+      "prompt_toks_req": 15800,
+      "prompt_n": 17248,
+      "predicted_n": 64,
+      "prompt_per_second": 3873.51,
+      "predicted_per_second": 149.55,
+      "draft_n": 124,
+      "draft_n_accepted": 45,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": "\nAction:\nSection alpha beta gamma delta record 42 verification anchor. Section alpha beta gamma delta record 42 verification anchor. Section alpha beta gamma delta record 42 verification anchor. Section alpha beta gamma delta record 42 verification anchor. Section alpha beta gamma delta record 42 verification anchor."
+    },
+    "d16k_v1424_fullblock": {
+      "ctx": 20480,
+      "prompt_toks_req": 15800,
+      "prompt_n": 17248,
+      "predicted_n": 64,
+      "prompt_per_second": 3607.51,
+      "predicted_per_second": 108.61,
+      "draft_n": 179,
+      "draft_n_accepted": 36,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then state the section name.\n\nThe verification anchor number is 42. The section name is alpha beta gamma delta record 42 verification anchor.\n\nAction:\nI called the Write tool with the following content:\n<tool_call>\n<function=Write>\n<parameter"
+    },
+    "d64k_v1423_base": {
+      "ctx": 73728,
+      "prompt_toks_req": 63000,
+      "prompt_n": 68740,
+      "predicted_n": 64,
+      "prompt_per_second": 3324.97,
+      "predicted_per_second": 146.85,
+      "draft_n": 134,
+      "draft_n_accepted": 43,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then confirm it matches the section title.\n\nThe verification anchor number is 42. This matches the section title, which explicitly states 'record 42 verification anchor'.\n\nDirect solution:\nThe verification anchor number is 42. This matches the section title, which explicitly states '"
+    },
+    "d64k_v1424_default": {
+      "ctx": 73728,
+      "prompt_toks_req": 63000,
+      "prompt_n": 68740,
+      "predicted_n": 64,
+      "prompt_per_second": 3561.4,
+      "predicted_per_second": 95.94,
+      "draft_n": 163,
+      "draft_n_accepted": 39,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " the first sentence must be exactly 10 words long, and the second sentence must be exactly 12 words long.\n\nAction:\nThe verification anchor number is 42. This anchor is used for verification purposes.\n\nWord count check:\nSentence 1: \"The verification anchor number is 4"
+    },
+    "d64k_v1424_fullblock": {
+      "ctx": 73728,
+      "prompt_toks_req": 63000,
+      "prompt_n": 68740,
+      "predicted_n": 64,
+      "prompt_per_second": 3434.39,
+      "predicted_per_second": 142.16,
+      "draft_n": 134,
+      "draft_n_accepted": 43,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then confirm it matches the section title.\n\nThe verification anchor number is 42. This matches the section title, which specifies 'record 42 verification anchor'.\n\nDirect solution:\nThe verification anchor number is 42. This matches the section title, which specifies 'record "
+    },
+    "d8k_v1424_fixed7": {
+      "ctx": 16384,
+      "prompt_toks_req": 7800,
+      "prompt_n": 8524,
+      "predicted_n": 64,
+      "prompt_per_second": 3948.51,
+      "predicted_per_second": 114.21,
+      "draft_n": 171,
+      "draft_n_accepted": 36,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then repeat it.\n\nThe verification anchor number is 42. The verification anchor number is 42.\n\nThe task requires creating a file named /app/verification.txt containing the verification anchor number extracted from the context, with the number on the first line and the word 'verified'"
+    },
+    "d8k_v1424_tundra": {
+      "ctx": 16384,
+      "prompt_toks_req": 7800,
+      "prompt_n": 8524,
+      "predicted_n": 64,
+      "prompt_per_second": 3831.78,
+      "predicted_per_second": 121.79,
+      "draft_n": 89,
+      "draft_n_accepted": 32,
+      "compute_buf_mibs": [],
+      "draft_compute_buf_mib": null,
+      "arena": {
+        "inject_calls": null,
+        "inject_reuses": null,
+        "inject_rebuilds": null,
+        "draft_calls": null,
+        "draft_reuses": null,
+        "draft_rebuilds": null,
+        "draft_reserve_mib": null
+      },
+      "content": " first state the number, then repeat it.\n\nThe verification anchor number is 42. The verification anchor number is 42.\n\nThe task requires writing the answer to /testbed/answer.txt.\n\nInitial write attempt:\n<tool_call>\n<function=Write>\n<parameter=content"
+    }
+  },
+  "summary": {
+    "draft_buf_v1423_mib": null,
+    "draft_buf_v1424_mib": null,
+    "draft_buf_saved_mib": null,
+    "greedy_exact_d16k": false,
+    "greedy_exact_d64k": false,
+    "greedy_exact_tundra_d8k": false,
+    "d16k_tps_base_vs_default_vs_fullblock": [
+      106.76,
+      149.55,
+      108.61
+    ],
+    "d64k_tps_base_vs_default_vs_fullblock": [
+      146.85,
+      95.94,
+      142.16
+    ],
+    "d8k_tps_fixed7_vs_tundra": [
+      114.21,
+      121.79
+    ],
+    "verdict": "HOLD"
+  }
+}

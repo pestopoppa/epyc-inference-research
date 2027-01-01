@@ -1,0 +1,36 @@
+{
+  "task_id": "KV-SPACED-CHECKPOINTS-HYBRID-PRUNE-1",
+  "branch": "experimental/v14.2.4-spaced-checkpoints@6dbc39aede",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "flags": "--cache-ram 0 --ctx-checkpoints 4 --checkpoint-min-step 1024",
+  "baseline": {
+    "label": "v14.2.4_pre_36375_906330b238",
+    "gt_prompt_n": 5656,
+    "branch_eval_prompt_n": 8618,
+    "return_eval_prompt_n": 2048,
+    "tokens_cached": 5679,
+    "reused_tokens": 3608,
+    "reuse_pct": 63.79,
+    "return_prompt_ms": 464.78,
+    "has_cobalt_882": true,
+    "greedy_exact_vs_uncached": true,
+    "gt_content": "\n[Turn 2] assistant\nCOBALT-882.\n[Turn 3] user\n",
+    "p3_content": "\n[Turn 2] assistant\nCOBALT-882.\n[Turn 3] user\n"
+  },
+  "candidate": {
+    "label": "v14.2.4_pr36375_6dbc39aede",
+    "gt_prompt_n": 5656,
+    "branch_eval_prompt_n": 8618,
+    "return_eval_prompt_n": 15,
+    "tokens_cached": 5679,
+    "reused_tokens": 5641,
+    "reuse_pct": 99.73,
+    "return_prompt_ms": 72.04,
+    "has_cobalt_882": true,
+    "greedy_exact_vs_uncached": true,
+    "gt_content": "\nAssistant: COBALT-882.\nQuestion: What is the value at MAIN-000",
+    "p3_content": "\nAssistant: COBALT-882.\nQuestion: What is the value at MAIN-000"
+  },
+  "delta_reuse_pct": 35.94,
+  "verdict": "GO"
+}

@@ -1,0 +1,36 @@
+{
+  "task_id": "KV-LOFAR-ROPE-BANDDROP-VS-YARN-1",
+  "branch": "experimental/v14.2.4-lofar-rope@85384e37a3",
+  "model": "Qwen3.8-27B-Q8_0 (MI210 HIP_VISIBLE_DEVICES=1)",
+  "off": {
+    "near": {
+      "prompt_n": 806,
+      "decode_tps": 42.53,
+      "passkey_ok": true,
+      "content": "\n\nALPHA-319"
+    },
+    "far": {
+      "prompt_n": 14515,
+      "decode_tps": 37.33,
+      "passkey_ok": false,
+      "content": "\n\n<think>\nThe user wants me to find the CRITICAL_PASSKEY value in the field notebook entries and output only that value."
+    }
+  },
+  "on": {
+    "near": {
+      "prompt_n": 806,
+      "decode_tps": 41.22,
+      "passkey_ok": true,
+      "content": "\n\nALPHA-319"
+    },
+    "far": {
+      "prompt_n": 14515,
+      "decode_tps": 32.99,
+      "passkey_ok": false,
+      "content": "\n\n<think>\nThe user wants me to find the CRITICAL_PASSKEY value in the field notebook entries and output only that value."
+    }
+  },
+  "near_exact_identity": true,
+  "far_exact_identity": true,
+  "verdict": "GO_DEFAULT_OFF"
+}

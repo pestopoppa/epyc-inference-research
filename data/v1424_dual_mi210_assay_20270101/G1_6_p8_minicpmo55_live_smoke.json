@@ -1,0 +1,109 @@
+{
+  "task_id": "MM-MINICPMO55-LLAMACPP-OMNI-MI210-SMOKE-1",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=1 (0000:23:00.0, :9000 untouched)",
+  "boot_s": 1.01,
+  "delta_vram_gib": 25.433,
+  "all_scenarios_ok": true,
+  "gates_pass": true,
+  "verdict": "GO_FOR_M3_DUPLEX_AB",
+  "results": {
+    "fc_duplex": {
+      "scenario": "fc_duplex",
+      "fc_enabled": true,
+      "omni_vision": false,
+      "created": true,
+      "n_committed": 3,
+      "committed_latencies_s": [
+        0.175,
+        0.116,
+        0.116
+      ],
+      "p95_s": 0.116,
+      "event_types": [
+        "response.non_spoken.end",
+        "response.spoken.end",
+        "response.unit.committed",
+        "response.unit.metrics",
+        "response.unit.started",
+        "session.created"
+      ],
+      "ok": true
+    },
+    "plain_duplex": {
+      "scenario": "plain_duplex",
+      "fc_enabled": false,
+      "omni_vision": false,
+      "created": true,
+      "n_committed": 3,
+      "committed_latencies_s": [
+        0.113,
+        0.116,
+        0.116
+      ],
+      "p95_s": 0.116,
+      "event_types": [
+        "response.non_spoken.end",
+        "response.spoken.end",
+        "response.unit.committed",
+        "response.unit.metrics",
+        "response.unit.started",
+        "session.created"
+      ],
+      "ok": true
+    },
+    "vision_ocr": {
+      "scenario": "vision_ocr",
+      "fc_enabled": true,
+      "omni_vision": true,
+      "created": true,
+      "n_committed": 3,
+      "committed_latencies_s": [
+        0.164,
+        0.169,
+        0.173
+      ],
+      "p95_s": 0.169,
+      "event_types": [
+        "response.non_spoken.end",
+        "response.spoken.end",
+        "response.unit.committed",
+        "response.unit.metrics",
+        "response.unit.started",
+        "session.created"
+      ],
+      "ok": true
+    }
+  },
+  "log_tail": [
+    "17:40:16.902 [prof] llm decode (fc non-spoken) n_past=63->66 tokens=3 ms=32.4 steps=1",
+    "vision_set_max_slice_nums: max_slice_nums_override set to 1",
+    "audition_get_mel_filters: Retrieved mel filters from model: 80 mel bins x 201 fft bins",
+    "build_whisper: Whisper encoder graph built (projector output, pre-pooling)",
+    "audition_audio_batch_encode: Audio input data - n_step=104, n_mel=80, total_elements=8320",
+    "",
+    "encode_image_with_vision_chunks: packed image encoded in    29.50 ms by vision (1 chunks, 64 total tokens, grid: 0x0)",
+    "omni_image_embed_make_chunks_ex: created 1 vision chunks from /tmp/omni_ws_3236994/image_.3.jpg",
+    "audition_audio_batch_encode: Before incrementing iter: input_frames=104, n_tokens=50, current_iter=2, current_total=100, new_total=150, max_tokens=1500",
+    "audition_audio_batch_encode: KV cache iter incremented to 3 (total_tokens=150, max_tokens=1500)",
+    "audition_audio_batch_encode: Final output shape: [2048, 10]",
+    "audition_audio_batch_encode: Final output: 10 tokens x 2048 dims",
+    "17:40:16.933 [prof] encoder index=3 VPM=29.5ms APM=29.6ms wall=29.7ms parallel_savings=29.4ms",
+    "0.06.331.650 W find_slot: non-consecutive token position 90 after 65 for sequence 0 with 82 new tokens",
+    "0.06.331.679 W find_slot: non-consecutive token position 90 after 65 for sequence 0 with 82 new tokens",
+    "[prof2-canvas] fused_ntok=82 has_vision=1 thumb=64 audio=10 n_pos_used=25 cursor=91 deferred=0",
+    "17:40:16.956 [prof] llm prefill (fused) n_past=66->91 pos=+25 tokens=82 ms=23.0 (decode=23.0 slide=0.0 calls=1 rest=0.0)",
+    "17:40:16.956 Duplex decode: start, n_past=91, n_keep=4, n_ctx=8192",
+    "17:40:17.042 [prof] llm decode (fc spoken) n_past=91->94 tokens=3 ms=86.6",
+    "17:40:17.052 [prof] t2w tok_in=0 audio=0.000s t2w_ms=10.0 rtf=0.00 flush=1 final=0",
+    "17:40:17.075 [prof] llm decode (fc non-spoken) n_past=94->97 tokens=3 ms=32.5 steps=1",
+    "0.06.473.842 I WS /backend: session 27c9dbdcc9a876ef7e7f6747be950d1c received session.close",
+    "0.06.473.843 I WS /backend: session 27c9dbdcc9a876ef7e7f6747be950d1c disconnected",
+    "17:40:17.075 Duplex: llm_thread stopped",
+    "17:40:17.075 Duplex: encoder_thread stopped",
+    "17:40:17.075 Duplex: threads stopped & pipeline destroyed",
+    "17:40:17.080 TTS thread (O5 duplex) stopped",
+    "17:40:17.086 omni_prepare_for_reuse: inference threads stopped and queues cleared",
+    "audition_whisper_free_kv_cache: KV cache freed",
+    "Token2Wav (C++): session released"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "KRN-HIP-MOE-COUNTING-SORT-1",
+  "branch": "experimental/v14.2.4-moe-counting-sort@c08807ad14",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "tbo_mul_mat_id_ok": true,
+  "tbo_mul_mat_id_cases": "1087/1087",
+  "greedy_exact_match": true,
+  "summary": {
+    "p512_n0": {
+      "baseline_tps": 3344.403,
+      "candidate_tps": 3344.119,
+      "delta_pct": -0.008
+    },
+    "p2048_n0": {
+      "baseline_tps": 3227.337,
+      "candidate_tps": 3230.564,
+      "delta_pct": 0.1
+    },
+    "p0_n128": {
+      "baseline_tps": 156.534,
+      "candidate_tps": 155.381,
+      "delta_pct": -0.737
+    }
+  },
+  "arms": {
+    "0": [
+      {
+        "p512_n0": 3341.212,
+        "p2048_n0": 3196.68,
+        "p0_n128": 156.67
+      },
+      {
+        "p512_n0": 3347.595,
+        "p2048_n0": 3257.995,
+        "p0_n128": 156.399
+      }
+    ],
+    "1": [
+      {
+        "p512_n0": 3343.8,
+        "p2048_n0": 3278.292,
+        "p0_n128": 154.782
+      },
+      {
+        "p512_n0": 3344.439,
+        "p2048_n0": 3182.837,
+        "p0_n128": 155.979
+      }
+    ]
+  },
+  "verdict": "GO"
+}

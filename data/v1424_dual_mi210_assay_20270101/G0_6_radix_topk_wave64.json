@@ -1,0 +1,52 @@
+{
+  "task_id": "KRN-HIP-FUSED-RADIX-TOPK-WAVE64-1",
+  "branch": "experimental/v14.2.4-radix-topk-wave64@23b1237679",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "tbo_top_k_ok": true,
+  "tbo_tail": "ompute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\n",
+  "greedy_exact_match": false,
+  "arms": {
+    "0": [
+      {
+        "p512_n0": 3274.671,
+        "p2048_n0": 3215.774,
+        "p0_n128": 155.019
+      },
+      {
+        "p512_n0": 3277.06,
+        "p2048_n0": 3204.232,
+        "p0_n128": 149.95
+      }
+    ],
+    "1": [
+      {
+        "p512_n0": 3268.609,
+        "p2048_n0": 3128.433,
+        "p0_n128": 153.79
+      },
+      {
+        "p512_n0": 3272.672,
+        "p2048_n0": 3196.95,
+        "p0_n128": 151.037
+      }
+    ]
+  },
+  "summary": {
+    "p512_n0": {
+      "baseline_tps": 3275.865,
+      "candidate_tps": 3270.64,
+      "delta_pct": -0.159
+    },
+    "p2048_n0": {
+      "baseline_tps": 3210.003,
+      "candidate_tps": 3162.691,
+      "delta_pct": -1.474
+    },
+    "p0_n128": {
+      "baseline_tps": 152.484,
+      "candidate_tps": 152.413,
+      "delta_pct": -0.047
+    }
+  },
+  "verdict": "DROP"
+}

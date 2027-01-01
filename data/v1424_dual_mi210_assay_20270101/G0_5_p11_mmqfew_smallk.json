@@ -1,0 +1,89 @@
+{
+  "task_id": "KRN-HIP-MMQFEW-AND-SMALLK-CDNA2-1",
+  "branch": "experimental/v14.2.3-mmqfew-smallk-cdna2",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "tbo_mul_mat_ok": true,
+  "greedy_exact_match": true,
+  "small_m_mean_delta_pct": 0.023,
+  "tg128_delta_pct": -0.178,
+  "arms": {
+    "base": [
+      {
+        "p1_n0": 128.378,
+        "p2_n0": 184.574,
+        "p4_n0": 343.67,
+        "p8_n0": 585.452,
+        "p16_n0": 791.483,
+        "p512_n0": 3353.914,
+        "p0_n128": 157.478
+      },
+      {
+        "p1_n0": 127.085,
+        "p2_n0": 184.272,
+        "p4_n0": 345.016,
+        "p8_n0": 584.683,
+        "p16_n0": 796.05,
+        "p512_n0": 3339.935,
+        "p0_n128": 153.185
+      }
+    ],
+    "cand": [
+      {
+        "p1_n0": 127.727,
+        "p2_n0": 185.711,
+        "p4_n0": 347.911,
+        "p8_n0": 587.79,
+        "p16_n0": 790.657,
+        "p512_n0": 3344.588,
+        "p0_n128": 152.652
+      },
+      {
+        "p1_n0": 127.432,
+        "p2_n0": 183.465,
+        "p4_n0": 342.872,
+        "p8_n0": 582.377,
+        "p16_n0": 792.072,
+        "p512_n0": 3349.667,
+        "p0_n128": 157.459
+      }
+    ]
+  },
+  "summary": {
+    "p1_n0": {
+      "baseline_tps": 127.731,
+      "candidate_tps": 127.579,
+      "delta_pct": -0.119
+    },
+    "p2_n0": {
+      "baseline_tps": 184.423,
+      "candidate_tps": 184.588,
+      "delta_pct": 0.089
+    },
+    "p4_n0": {
+      "baseline_tps": 344.343,
+      "candidate_tps": 345.392,
+      "delta_pct": 0.304
+    },
+    "p8_n0": {
+      "baseline_tps": 585.067,
+      "candidate_tps": 585.083,
+      "delta_pct": 0.003
+    },
+    "p16_n0": {
+      "baseline_tps": 793.766,
+      "candidate_tps": 791.365,
+      "delta_pct": -0.303
+    },
+    "p512_n0": {
+      "baseline_tps": 3346.925,
+      "candidate_tps": 3347.128,
+      "delta_pct": 0.006
+    },
+    "p0_n128": {
+      "baseline_tps": 155.332,
+      "candidate_tps": 155.055,
+      "delta_pct": -0.178
+    }
+  },
+  "verdict": "GO"
+}

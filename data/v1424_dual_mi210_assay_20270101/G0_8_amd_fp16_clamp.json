@@ -1,0 +1,52 @@
+{
+  "task_id": "KRN-AMD-MOE-OFFLOAD-AND-FP16-CLAMP-1",
+  "branch": "experimental/v14.2.4-amd-fp16-clamp-gpu@854ad9b8d5",
+  "gpu": "MI210 HIP_VISIBLE_DEVICES=0 (GPU[1])",
+  "tbo_cpy_off_ok": true,
+  "tbo_cpy_on_ok": true,
+  "greedy_exact_match": true,
+  "summary": {
+    "p512_n0": {
+      "baseline_tps": 3276.89,
+      "candidate_tps": 3272.187,
+      "delta_pct": -0.144
+    },
+    "p2048_n0": {
+      "baseline_tps": 3212.51,
+      "candidate_tps": 3206.395,
+      "delta_pct": -0.19
+    },
+    "p0_n128": {
+      "baseline_tps": 154.764,
+      "candidate_tps": 155.165,
+      "delta_pct": 0.259
+    }
+  },
+  "arms": {
+    "0": [
+      {
+        "p512_n0": 3277.586,
+        "p2048_n0": 3220.575,
+        "p0_n128": 154.775
+      },
+      {
+        "p512_n0": 3276.195,
+        "p2048_n0": 3204.445,
+        "p0_n128": 154.752
+      }
+    ],
+    "1": [
+      {
+        "p512_n0": 3271.363,
+        "p2048_n0": 3196.388,
+        "p0_n128": 155.238
+      },
+      {
+        "p512_n0": 3273.011,
+        "p2048_n0": 3216.403,
+        "p0_n128": 155.091
+      }
+    ]
+  },
+  "verdict": "GO_DEFAULT_OFF"
+}

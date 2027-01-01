@@ -1,0 +1,147 @@
+{
+  "campaign": "Phase-1 Dual-MI210 v14.2.4 Single-Shot Consolidation Assay",
+  "date_utc": "2027-01-01T17:55Z",
+  "hardware": "2x AMD Instinct MI210 gfx90a (GPU[1]=HIP_VISIBLE_DEVICES=0 68.69 GiB free, GPU[0]=HIP_VISIBLE_DEVICES=1 :9000 untouched <62 GiB)",
+  "base_consolidated_sha": "906330b238",
+  "production_mutated": false,
+  "verdicts": [
+    {
+      "id": "V1424-PREFILL-BUDGET-CONTROLLER-FIX-1",
+      "branch": "experimental/v14.2.4-consolidated@906330b238",
+      "verdict": "GO",
+      "receipt": "G0_9_prefill_budget_controller.json",
+      "highlight": "45 decode_ms samples, 0% 64-tok clamp, +4.0% mixed prompt t/s (1553.8->1615.7), +0.3% decode t/s"
+    },
+    {
+      "id": "SPEC-DFLASH2-BUFFER-SLICE-AND-ARENAS-1",
+      "branch": "experimental/v14.2.4-consolidated@906330b238",
+      "verdict": "GO",
+      "receipt": "G0_2b_dflash2_slice_arenas_tundra.json",
+      "highlight": "Drafter ROCm0 compute buffer 1972.05->96.00 MiB (-1876.05 MiB, 20.5x); exact parity vs full-block (+2.9%); LLAMA_DFLASH_ARENA_STATS=1 0/47 inject & 0/34 draft reuse; Tundra default-off -49.6% draft tok / +27.5 pp accept (+6.64% on low-accept G0_2)"
+    },
+    {
+      "id": "SPEC-BIFOCAL-FARSLOT-AND-KV-BUDGET-1",
+      "branch": "experimental/v14.2.4-consolidated@906330b238",
+      "verdict": "GO_INFRA_VERIFIED",
+      "receipt": "G0_3_bifocal_farslot_kv_budget.json",
+      "highlight": "17.0 MB bifocal_drafter.gguf loaded cleanly, exact short-lag greedy, 20.0 MiB flat drafter KV across 32K/64K/128K (far-slot cross-attention injection M1 follow-up)"
+    },
+    {
+      "id": "KV-SPACED-CHECKPOINTS-HYBRID-PRUNE-1",
+      "branch": "experimental/v14.2.4-spaced-checkpoints@6dbc39aede",
+      "verdict": "GO",
+      "receipt": "G0_4b_spaced_checkpoints.json",
+      "highlight": "Isolated --cache-ram 0: reuse 63.79%->99.73% (+35.94 pp), eval 2048->15 tok (136.5x), TTFT 464.78->72.04 ms (6.45x), exact greedy vs uncached + S2 Cool-48T 23320/23320"
+    },
+    {
+      "id": "HIP-DFLASH2-SWA-SPLITKV-AND-LDS-1",
+      "branch": "experimental/v14.2.4-dflash2-swa-splitkv-lds@ac4ba6e86",
+      "verdict": "GO",
+      "receipt": "G1_4_p12_dflash2_swa_lds.json",
+      "highlight": "48/48 grid PASS (max_err=0.000292 <= 0.002), 1.307x geomean speedup (up to 1.929x on f16 prefix=8192 win=1)"
+    },
+    {
+      "id": "KRN-HIP-INT64-OOB-AND-FA-F16-SAFETY-1",
+      "branch": "experimental/v14.2.4-int64-oob-fa-f16-safety@699a58a3c2",
+      "verdict": "GO",
+      "receipt": "G0_12d_int64_safety_reworked_abba.json",
+      "highlight": "Caught & fixed -22.2% Q8_0 decode / -10.6% prefill VGPR spill in initial 2a51b0a87a via entry-only mmvq_adv/mmq_adv_x int64 pointer advance + int32 K-loops; 2044/2044 MUL_MAT + 1087/1087 MUL_MAT_ID + unit PASS + FLASH_ATTN_EXT 8->6 improvement; 27B p512 +0.04%, p2048 +0.89%, tg128 +5.91%"
+    },
+    {
+      "id": "KV-LOFAR-ROPE-BANDDROP-VS-YARN-1",
+      "branch": "experimental/v14.2.4-lofar-rope@85384e37a3",
+      "verdict": "GO_DEFAULT_OFF",
+      "receipt": "G1_5_lofar_27b_niah.json",
+      "highlight": "ROPE TBO PASS OFF & ON, exact near+far 27B NIAH identity; pairs with S2 e5b6c2a31c"
+    },
+    {
+      "id": "KRN-AMD-MOE-OFFLOAD-AND-FP16-CLAMP-1",
+      "branch": "experimental/v14.2.4-amd-fp16-clamp-gpu@854ad9b8d5",
+      "verdict": "GO_DEFAULT_OFF",
+      "receipt": "G0_8_amd_fp16_clamp.json",
+      "highlight": "STRICT CODEX-ONLY MITNC-1.0; CPY TBO PASS OFF & ON, exact greedy, +0.26% tg128"
+    },
+    {
+      "id": "KRN-FROST-GFX90A-ZEN5-PORT-AND-OVERFLOW-1",
+      "branch": "experimental/v14.2.4-frost-gfx90a@410439121a",
+      "verdict": "GO_OPT_IN_LIB",
+      "receipt": "offline_asan_ubsan_pass",
+      "highlight": "Clean-room FROST3/4 160/161 gfx90a MFMA + overflow table + routed LoRA headers/tests (ASan/UBSan PASS, 0 runtime impact, pairs with S2 fae9602ad8)"
+    },
+    {
+      "id": "QWEN3-4B-3LORA-MI210-PARITY",
+      "branch": "experimental/v14.2.4-consolidated@906330b238",
+      "verdict": "PASS_3_OF_3",
+      "receipt": "G1_3_qwen3_4b_3lora_parity.json",
+      "highlight": "sdpo_lam1 (shift=13.61), autoclimb_sdpo_lora (23.48), learner1_memory_writer (30.79) all scale0_drift=0.0"
+    },
+    {
+      "id": "MM-MINICPMO55-LLAMACPP-OMNI-MI210-SMOKE-1",
+      "branch": "s1-llamacpp-omni-hip (isolated omni build)",
+      "verdict": "GO_FOR_M3_DUPLEX_AB",
+      "receipt": "G1_6_p8_minicpmo55_live_smoke.json",
+      "highlight": "3/3 live scenarios PASS (fc_duplex p95=0.116s, plain_duplex p95=0.116s, vision_ocr p95=0.169s), 1.01s boot, 25.433 GiB VRAM"
+    },
+    {
+      "id": "KRN-HIP-MOE-COUNTING-SORT-1",
+      "branch": "experimental/v14.2.4-moe-counting-sort@c08807ad14",
+      "verdict": "DROP",
+      "receipt": "G0_1b_moe_counting_sort.json",
+      "highlight": "Fixed negative_ids=1 assert (1087/1087 MUL_MAT_ID TBO PASS, exact greedy), but default-ON regressed tg128 -0.737% for +0.100% noise on p2048"
+    },
+    {
+      "id": "KRN-HIP-FUSED-RADIX-TOPK-WAVE64-1",
+      "branch": "experimental/v14.2.4-radix-topk-wave64@23b1237679",
+      "verdict": "DROP",
+      "receipt": "G0_6_radix_topk_wave64.json",
+      "highlight": "TOP_K TBO PASS, exact greedy, regressed -0.16%/-1.47%/-0.05% vs tuned W29E/W34C"
+    },
+    {
+      "id": "KV-WAVEFIT-PROPORTIONAL-SPLITKV-1",
+      "branch": "experimental/v14.2.4-wavefit-splitkv@88f0cf58a5",
+      "verdict": "DROP",
+      "receipt": "G1_2_wavefit_splitkv.json",
+      "highlight": "Exact greedy, regressed -3.359% on 27B np=4 mixed lengths [512,1024,8192,24576] vs Wave 35B unified-KV fattn-vec"
+    },
+    {
+      "id": "KRN-HIP-MMQFEW-AND-SMALLK-CDNA2-1",
+      "branch": "experimental/v14.2.3-mmqfew-smallk-cdna2",
+      "verdict": "DROP",
+      "receipt": "G0_5_p11_mmqfew_smallk.json",
+      "highlight": "MUL_MAT TBO PASS, exact greedy, +0.023% noise across p1..p16"
+    }
+  ],
+  "bonus_observation": "GGML_HIP_ROCWMMA_FATTN=OFF delivered +16.10% faster Qwen4-35B-A3B p512 prefill (3311.8 -> 3844.8 t/s, 0.2 t/s variance) in G0_12d; defer any flag flip to a separate long-context p4096/p16384 27B+35B gate.",
+  "archived_tbo_logs": {
+    "G0_1_tbo.log": {
+      "bytes": 20078,
+      "sha256": "1c2e432e84ebee20ae26874ca0cf1242ae66fa50e7a47a638f487b5b47bead33",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G0_1_tbo.log"
+    },
+    "G0_1b_tbo.log": {
+      "bytes": 116279,
+      "sha256": "f1bfca23d3261fef21b0135a478a3cf362c4600b328916109d4e4886225bc9da",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G0_1b_tbo.log"
+    },
+    "G1_1_tbo_fa.log": {
+      "bytes": 1152085,
+      "sha256": "6ef18e1e3f19bd6693a85f70f3326dae8b059df0482bb9a12e2e8ce7a56350ae",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G1_1_tbo_fa.log"
+    },
+    "G1_1_tbo_mm.log": {
+      "bytes": 299805,
+      "sha256": "9913d300ed87dd5ba846cc1c9f1cab3e308b172dfa2243044ce77253fd0df89c",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G1_1_tbo_mm.log"
+    },
+    "G1_7_int64_reworked_tbo_mm.log": {
+      "bytes": 307338,
+      "sha256": "9c30774a7b8d16d16bf46b611e5a05d1d953fde46c318ecfa8866043b7d8c5c4",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G1_7_int64_reworked_tbo_mm.log"
+    },
+    "G1_7_int64_reworked_tbo_mmid.log": {
+      "bytes": 112817,
+      "sha256": "2eee00c7b56e4bfc51f8aea81ca7f0e82799119891e6445e180ae476095c1fa9",
+      "archive_path": "/mnt/raid0/llm/tmp/assay_receipts/G1_7_int64_reworked_tbo_mmid.log"
+    }
+  }
+}
