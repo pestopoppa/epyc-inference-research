@@ -1,0 +1,34 @@
+{
+  "by_archetype": {
+    "fanout_dispatch_hygiene": 10,
+    "production_cutover_forensics": 10,
+    "research_intake_synthesis": 10
+  },
+  "by_split": {
+    "dev": 24,
+    "held_out": 6
+  },
+  "candidate_manifest_sha256": "0f4fa83569214f5ad2b4f22d8ed6c4877ff092dde3688686fe58938f94aa2828",
+  "leak_count": 0,
+  "leaks_by_pattern": {},
+  "n_tasks": 30,
+  "patterns_checked": [
+    "api_key",
+    "aws_key",
+    "bearer",
+    "email",
+    "github_token",
+    "hf_token",
+    "home_dir",
+    "ipv4",
+    "kv_secret",
+    "private_key",
+    "raid_path",
+    "workspace_path"
+  ],
+  "schema": "t4.live_work.v1.3.redaction_receipt",
+  "v12_id_overlap": 0,
+  "v12_sha256_after": "e46e6e75359f57ec5081ce40a1a165f1e6ad6688d908a902932423d7f3725ceb",
+  "v12_sha256_before": "e46e6e75359f57ec5081ce40a1a165f1e6ad6688d908a902932423d7f3725ceb",
+  "v12_unchanged": true
+}

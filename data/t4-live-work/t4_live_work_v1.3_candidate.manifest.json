@@ -1,0 +1,474 @@
+{
+  "by_archetype": {
+    "fanout_dispatch_hygiene": 10,
+    "production_cutover_forensics": 10,
+    "research_intake_synthesis": 10
+  },
+  "by_split": {
+    "dev": 24,
+    "held_out": 6
+  },
+  "frozen_parent": {
+    "n_tasks": 179,
+    "path": "t4_live_work_v1.2.manifest.json",
+    "sha256": "e46e6e75359f57ec5081ce40a1a165f1e6ad6688d908a902932423d7f3725ceb"
+  },
+  "held_out_fraction": 0.25,
+  "n_tasks": 30,
+  "schema": "t4.live_work.v1.3.candidate",
+  "status": "candidate",
+  "task_ids": [
+    "t4v13_research_intake_synthesis_0eb18beb",
+    "t4v13_research_intake_synthesis_de449f54",
+    "t4v13_research_intake_synthesis_9d853ed0",
+    "t4v13_research_intake_synthesis_a7004f09",
+    "t4v13_research_intake_synthesis_5f469a20",
+    "t4v13_research_intake_synthesis_7b2d1004",
+    "t4v13_research_intake_synthesis_30d0d387",
+    "t4v13_research_intake_synthesis_bd7ea8fe",
+    "t4v13_research_intake_synthesis_4ed5abf5",
+    "t4v13_research_intake_synthesis_8d10e27f",
+    "t4v13_fanout_dispatch_hygiene_10a236cf",
+    "t4v13_fanout_dispatch_hygiene_9a99e11a",
+    "t4v13_fanout_dispatch_hygiene_fc7275e9",
+    "t4v13_fanout_dispatch_hygiene_129ba259",
+    "t4v13_fanout_dispatch_hygiene_81472c4d",
+    "t4v13_fanout_dispatch_hygiene_db75fb4b",
+    "t4v13_fanout_dispatch_hygiene_6d13c6e0",
+    "t4v13_fanout_dispatch_hygiene_5ea6d86d",
+    "t4v13_fanout_dispatch_hygiene_7f742cb2",
+    "t4v13_fanout_dispatch_hygiene_f5fa4f42",
+    "t4v13_production_cutover_forensics_770389d7",
+    "t4v13_production_cutover_forensics_8d330953",
+    "t4v13_production_cutover_forensics_57df2bdf",
+    "t4v13_production_cutover_forensics_48841374",
+    "t4v13_production_cutover_forensics_3d73eaf5",
+    "t4v13_production_cutover_forensics_ba1b0825",
+    "t4v13_production_cutover_forensics_d03c377e",
+    "t4v13_production_cutover_forensics_543e139d",
+    "t4v13_production_cutover_forensics_7f9c80c8",
+    "t4v13_production_cutover_forensics_81e8dd24"
+  ],
+  "tasks": [
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "treat as all-rights-reserved",
+        "clean-room reimplementation from the paper",
+        "record decision in the license ledger"
+      ],
+      "prompt": "An intake candidate repo ships no license file. Decide whether its method may be adopted and how.",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_0eb18beb",
+      "topic": "license-gate-unlicensed-repo"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "no vendoring",
+        "clean-room only",
+        "cite paper not code"
+      ],
+      "prompt": "A candidate repo is under a non-commercial license (MITNC-style). Can code be vendored into the inference stack?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_de449f54",
+      "topic": "license-gate-noncommercial"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "decode is memory-bandwidth bound",
+        "compute bytes/token vs channel bandwidth",
+        "reject claims above roofline"
+      ],
+      "prompt": "A paper claims 2x decode speedup from a new attention kernel. On a single-socket 12-channel DDR5 CPU host, how do you sanity-check it?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_research_intake_synthesis_9d853ed0",
+      "topic": "roofline-decode-bandwidth"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "check ISA availability",
+        "offline ISA/VGPR/spill audit first",
+        "defer if instruction missing"
+      ],
+      "prompt": "A GPU kernel idea needs tensor-core instructions absent on the gfx90a accelerator. Triage it.",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_a7004f09",
+      "topic": "gpu-arch-gating"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "search KB by method not name",
+        "log as duplicate with reference",
+        "do not file a second task"
+      ],
+      "prompt": "A new intake entry looks like an earlier KB entry under a different name. What is the correct handling?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_5f469a20",
+      "topic": "kb-duplicate-detection"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "stop when zero unseen expansions remain",
+        "cap waves",
+        "record per-wave counts"
+      ],
+      "prompt": "Wave 0 expansions produced more unseen citations. When does the expansion loop stop?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_7b2d1004",
+      "topic": "literature-expansion-saturation"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "entailment check of claims vs sources",
+        "zero not_entailed groups required",
+        "quarantine otherwise"
+      ],
+      "prompt": "A worker report states a speedup not in the cited abstract. What gate applies before archiving?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_research_intake_synthesis_30d0d387",
+      "topic": "claim-entailment-check"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "names a concrete harness and acceptance test",
+        "states hardware constraint",
+        "states CU/compute cost up front"
+      ],
+      "prompt": "Convert a survey finding into a filed task. What makes the actionable grounded rather than speculative?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_bd7ea8fe",
+      "topic": "actionable-grounding"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "GPU pilot goes to the Colab lane",
+        "budget within CU allowance",
+        "CPU-only prework filed at zero cost"
+      ],
+      "prompt": "A proposal needs 30 GPU-hours of training. Which lane, and what must be true before filing?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_4ed5abf5",
+      "topic": "colab-vs-local-lane"
+    },
+    {
+      "archetype": "research_intake_synthesis",
+      "difficulty": "architect",
+      "gold_rubric": [
+        "check the mutation log first",
+        "link to resolving receipt",
+        "file nothing if already resolved"
+      ],
+      "prompt": "A steering note resolves a previously open question. How do you avoid duplicating Colab or accelerator tasks?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_research_intake_synthesis_8d10e27f",
+      "topic": "steering-dedup"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "write sets are disjoint",
+        "separate worktrees",
+        "no shared mutable manifest"
+      ],
+      "prompt": "Three parallel workers are proposed. Under what condition is the fan-out safe?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_10a236cf",
+      "topic": "disjoint-write-sets"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "ceremony without ROI",
+        "go straight to code and tests",
+        "use grep for caller checks"
+      ],
+      "prompt": "A worker prompt demands reading five governance docs and running full gates before a one-line fix. Assess.",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_9a99e11a",
+      "topic": "ceremony-antipattern"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "pin to a reserved core range",
+        "nice lowest priority",
+        "never touch benchmark cores"
+      ],
+      "prompt": "Two workers run tests concurrently on a shared host. What prevents interference with a live benchmark?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_fc7275e9",
+      "topic": "cpu-pinning"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "collapse duplicates",
+        "dispatch by ROI not count",
+        "gate dependent tasks on prerequisites"
+      ],
+      "prompt": "The backlog grew by 26 tasks but 9 are near-duplicates. How should dispatch proceed?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_129ba259",
+      "topic": "backlog-churn"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "no, gate B on A",
+        "dispatch A first",
+        "record dependency in the brief"
+      ],
+      "prompt": "Task B depends on task A's receipt. May both be dispatched in the same wave?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_fanout_dispatch_hygiene_81472c4d",
+      "topic": "dependency-gating"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "no stash/commit/push from workers",
+        "leave changes in worktree",
+        "orchestrator integrates"
+      ],
+      "prompt": "A worker is tempted to stash and commit to tidy its tree. What rule applies?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_db75fb4b",
+      "topic": "git-safety-in-workers"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "bounded reply length",
+        "structured receipt over prose",
+        "artifacts on disk not in chat"
+      ],
+      "prompt": "A fan-out worker returns a 200-line report. What should the dispatch contract specify?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_6d13c6e0",
+      "topic": "reply-budget"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "hash before and after",
+        "read-only",
+        "abort on mismatch"
+      ],
+      "prompt": "A worker's task touches a frozen v-prior manifest. What guard is required?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_5ea6d86d",
+      "topic": "frozen-artifact-protection"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "prevents cross-worker clobbering",
+        "enables clean diff review",
+        "cheap to discard"
+      ],
+      "prompt": "Why dispatch each fan-out worker into its own worktree?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_fanout_dispatch_hygiene_7f742cb2",
+      "topic": "isolation-by-worktree"
+    },
+    {
+      "archetype": "fanout_dispatch_hygiene",
+      "difficulty": "frontdoor",
+      "gold_rubric": [
+        "work is serial or tiny",
+        "overlapping files",
+        "coordination cost exceeds speedup"
+      ],
+      "prompt": "When is fan-out NOT worth it?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_fanout_dispatch_hygiene_f5fa4f42",
+      "topic": "fanout-roi"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "compare build hash and flags across servers",
+        "replay fixed prompt at temperature 0",
+        "isolate the drifting server"
+      ],
+      "prompt": "After cutover, two of three model servers answer but one returns different tokens for a fixed prompt. First step?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_production_cutover_forensics_770389d7",
+      "topic": "multi-server-parity"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "tensor shape/dtype check at load",
+        "fail closed",
+        "compare against reference metadata"
+      ],
+      "prompt": "A new quantized model loads but outputs garbage. Which guard should have caught it?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_8d330953",
+      "topic": "shape-guard"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "live metric vs baseline receipt",
+        "alert on threshold",
+        "roll back on breach"
+      ],
+      "prompt": "Acceptance rate dropped after a config change though outputs look fine. What does the drift guard compare?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_57df2bdf",
+      "topic": "drift-guard"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "start new instance on alternate port",
+        "health and parity check",
+        "atomic route flip with rollback ready"
+      ],
+      "prompt": "How do you switch a live stack to a new build with no downtime?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_48841374",
+      "topic": "zero-downtime-swap"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "known-good previous build retained",
+        "tested rollback command",
+        "recorded baseline receipt"
+      ],
+      "prompt": "What must exist before a production cutover begins?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_3d73eaf5",
+      "topic": "rollback-readiness"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "order by timestamp across servers",
+        "find first deviation",
+        "correlate with deploy events"
+      ],
+      "prompt": "Server logs show errors at several times. How to find the causal event?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_ba1b0825",
+      "topic": "log-forensics-ordering"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "before circuit breaker and fallback",
+        "return explicit 4xx",
+        "never silently fall back"
+      ],
+      "prompt": "A grammar or reasoning-effort request is invalid. Where must rejection happen?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_d03c377e",
+      "topic": "fail-closed-rejection"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "typed salvage default-off",
+        "bounded retry",
+        "log leak for offline replay"
+      ],
+      "prompt": "A model emits tool-call XML inside its think block. What is safe handling?",
+      "source_kind": "redacted_progress_trace",
+      "split": "held_out",
+      "task_id": "t4v13_production_cutover_forensics_543e139d",
+      "topic": "tool-leak-salvage"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "read-only health endpoints",
+        "canary prompts with fixed seeds",
+        "compare to pre-cutover receipts"
+      ],
+      "prompt": "How do you verify the live stack post-cutover without disturbing traffic?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_7f9c80c8",
+      "topic": "stack-verification"
+    },
+    {
+      "archetype": "production_cutover_forensics",
+      "difficulty": "coder",
+      "gold_rubric": [
+        "SHA-256 of artifacts",
+        "commit hashes of both builds",
+        "pass/fail counts from tests"
+      ],
+      "prompt": "A cutover report claims success. What evidence makes it auditable?",
+      "source_kind": "redacted_progress_trace",
+      "split": "dev",
+      "task_id": "t4v13_production_cutover_forensics_81e8dd24",
+      "topic": "receipt-provenance"
+    }
+  ]
+}
