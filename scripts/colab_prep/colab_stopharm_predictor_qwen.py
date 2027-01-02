@@ -34,6 +34,8 @@ BETA = 0.5
 RHO = 1.0
 ALPHAS = (0.01, 0.02, 0.05)
 DELTA = 0.05
+HARD_MATH_INSTR = ("\nReason step by step inside <think>...</think>, then finish with "
+                   "'Final Answer: \\boxed{...}' containing only the final answer.")
 CLOSE_SUFFIX = "\n</think>\n\nFinal Answer:"
 SCHEMA = "epyc.colab_stopharm_predictor_qwen.v1"
 
@@ -385,6 +387,176 @@ def gold_answer(ans: str) -> str:
     return ans.split("####")[-1].strip().replace(",", "")
 
 
+# ----------------------------------------------------------------------------- hard_math
+MATH_CONFIGS = ("algebra", "counting_and_probability", "geometry", "intermediate_algebra",
+                "number_theory", "prealgebra", "precalculus")
+HARD_LEVELS = ("Level 4", "Level 5")
+
+
+def last_boxed(text: str) -> str | None:
+    """Content of the LAST \\boxed{...} with balanced braces; an unclosed trailing box returns the rest."""
+    i = text.rfind("\\boxed")
+    while i >= 0:
+        j = text.find("{", i + 6)
+        if j >= 0 and not text[i + 6:j].strip():
+            depth, k = 0, j
+            while k < len(text):
+                depth += (text[k] == "{") - (text[k] == "}")
+                if depth == 0:
+                    return text[j + 1:k]
+                k += 1
+            return text[j + 1:]  # truncated generation: unclosed box
+        i = text.rfind("\\boxed", 0, i)
+    return None
+
+
+def extract_math_answer(text: str) -> str | None:
+    b = last_boxed(text)
+    if b is not None:
+        return b
+    if "Final Answer:" in text:
+        tail = text.split("Final Answer:")[-1].strip().splitlines()
+        if tail and tail[0].strip():
+            return tail[0].strip()
+    toks = re.findall(r"-?\d+(?:\.\d+)?(?:/\d+)?", text)
+    return toks[-1] if toks else None
+
+
+def _strip_text_cmds(s: str) -> str:
+    for cmd in ("text", "mathrm", "textbf", "mbox"):
+        while True:
+            i = s.find("\\" + cmd + "{")
+            if i < 0:
+                break
+            j, depth = i + len(cmd) + 2, 1
+            while j < len(s) and depth:
+                depth += (s[j] == "{") - (s[j] == "}")
+                j += 1
+            s = s[:i] + s[i + len(cmd) + 2:j - 1] + s[j:]
+    return s
+
+
+def normalize_math(s: str | None) -> str:
+    if s is None:
+        return ""
+    s = _strip_text_cmds(s.strip())
+    for a, b in (("\\dfrac", "\\frac"), ("\\tfrac", "\\frac"), ("\\left", ""), ("\\right", ""),
+                 ("\\!", ""), ("\\,", ""), (r"\;", ""), ("\\ ", ""), ("^\\circ", ""), ("^{\\circ}", ""),
+                 ("\\$", ""), ("$", ""), ("\\%", ""), (" ", "")):
+        s = s.replace(a, b)
+    s = re.sub(r"\\frac(\d)(\d)", r"\\frac{\1}{\2}", s)
+    s = re.sub(r"\\sqrt(\d)", r"\\sqrt{\1}", s)
+    return s.rstrip(".")
+
+
+def _to_float(s: str) -> float | None:
+    t = s.replace(",", "") if re.fullmatch(r"-?\d{1,3}(,\d{3})+(\.\d+)?", s) else s
+    m = re.fullmatch(r"(-?)\\frac\{(-?\d+(?:\.\d+)?)\}\{(-?\d+(?:\.\d+)?)\}", t)
+    try:
+        if m:
+            v = float(m.group(2)) / float(m.group(3))
+            return -v if m.group(1) else v
+        m = re.fullmatch(r"(-?\d+(?:\.\d+)?)/(-?\d+(?:\.\d+)?)", t)
+        if m:
+            return float(m.group(1)) / float(m.group(2))
+        return float(t) if re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", t) else None
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def math_equal(pred: str | None, gold: str | None) -> bool:
+    if pred is None or gold is None:
+        return False
+    a, b = normalize_math(pred), normalize_math(gold)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    fa, fb = _to_float(a), _to_float(b)
+    if fa is not None and fb is not None:
+        return abs(fa - fb) < 1e-6
+    try:  # optional sympy fallback; never fatal
+        from sympy.parsing.latex import parse_latex
+        return bool(parse_latex(a).equals(parse_latex(b)))
+    except Exception:
+        return False
+
+
+def grade(dataset: str, text: str, gold: str) -> bool:
+    if dataset == "hard_math":
+        return math_equal(extract_math_answer(text), gold)
+    return numbers_equal(extract_number(text), gold)
+
+
+def prompt_hash(q: str) -> str:
+    return hashlib.sha256(" ".join(q.split()).lower().encode()).hexdigest()
+
+
+def _level_rank(row) -> int:
+    mt = re.search(r"\d", str(row.get("level", "")))
+    return int(mt.group()) if mt else 0
+
+
+def _rows_hendrycks(load_fn):
+    rows = []
+    for cfg in MATH_CONFIGS:
+        rows.extend(dict(r) for r in load_fn("EleutherAI/hendrycks_math", cfg, split="train"))
+    return rows
+
+
+def _rows_flat(name):
+    def f(load_fn):
+        return [dict(r) for r in load_fn(name, split="train")]
+    return f
+
+
+HARD_SOURCES = (("EleutherAI/hendrycks_math", _rows_hendrycks),
+                ("DigitalLearningGmbH/MATH-lighteval", _rows_flat("DigitalLearningGmbH/MATH-lighteval")),
+                ("qwedsacf/competition_math", _rows_flat("qwedsacf/competition_math")))
+
+
+def load_hard_math(n: int, seed: int, load_fn=None, sources=HARD_SOURCES):
+    """-> (problems [(rid, question, gold)], info). Level 4-5 train problems, deduped by prompt SHA-256;
+    falls back across sources, topping up hardest-first from lower levels if needed."""
+    if load_fn is None:
+        from datasets import load_dataset as load_fn
+    errs = {}
+    for name, fetch in sources:
+        try:
+            rows = fetch(load_fn)
+        except Exception as e:  # noqa: BLE001 - probe next source
+            errs[name] = f"{type(e).__name__}: {e}"
+            continue
+        seen, pool = set(), []
+        for r in rows:
+            q, sol = r.get("problem"), r.get("solution")
+            gold = last_boxed(sol or "")
+            h = prompt_hash(q or "")
+            if not q or gold is None or h in seen:
+                continue
+            seen.add(h)
+            pool.append((_level_rank(r), h, q, normalize_math(gold)))
+        hard = [p for p in pool if f"Level {p[0]}" in HARD_LEVELS]
+        rng = np.random.RandomState(seed)
+        hard = [hard[i] for i in rng.permutation(len(hard))]
+        if len(hard) < n:
+            rest = sorted((p for p in pool if p not in hard), key=lambda p: (-p[0], p[1]))
+            hard += rest[:n - len(hard)]
+        if not hard:
+            errs[name] = "no usable rows"
+            continue
+        hard = hard[:n]
+        probs = [(i, q, g) for i, (_l, _h, q, g) in enumerate(hard)]
+        return probs, {"name": name, "split": "train", "levels": sorted({p[0] for p in hard}),
+                       "n_pool": len(pool), "n": len(probs), "errors": errs}
+    raise RuntimeError(f"no hard_math source loadable: {errs}")
+
+
+def split_hashes(splits: dict[str, list], prompts: dict) -> dict[str, str]:
+    return {k: hashlib.sha256("\n".join(sorted(prompt_hash(prompts[i]) for i in v)).encode()).hexdigest()
+            for k, v in splits.items()}
+
+
 def model_commit_sha(model, model_id: str) -> str | None:
     sha = getattr(getattr(model, "config", None), "_commit_hash", None)
     if sha:
@@ -490,8 +662,10 @@ def forward_layer_hidden(model, layers, layer: int, full_ids):
     return box["h"][0], out
 
 
-def chat_ids(tok, q: str) -> list[int]:
-    msg = [{"role": "user", "content": q + "\nPut the final numeric answer after 'Final Answer:'."}]
+def chat_ids(tok, q: str, dataset: str = "gsm8k") -> list[int]:
+    suffix = (HARD_MATH_INSTR if dataset == "hard_math"
+              else "\nPut the final numeric answer after 'Final Answer:'.")
+    msg = [{"role": "user", "content": q + suffix}]
     try:
         out = tok.apply_chat_template(msg, add_generation_prompt=True, enable_thinking=True, tokenize=True)
     except TypeError:
@@ -533,7 +707,7 @@ def plan_problem(tok, rid, gold, pid, g, args, tseq, stop_ids, think_open=None):
     if te < 8:
         return None, "short"
     full_txt = tok.decode(g[te + len(tseq):], skip_special_tokens=True)
-    full_ok = numbers_equal(extract_number(full_txt.split("Final Answer:")[-1]), gold)
+    full_ok = grade(getattr(args, "dataset", "gsm8k"), full_txt.split("Final Answer:")[-1], gold)
     cand = [j for j in range(te) if "\n\n" in tok.decode([g[j]])]
     if len(cand) < 2 and te >= 16:
         stride_n = min(args.max_ckpts, max(2, te // 48))
@@ -586,8 +760,8 @@ def _hidden_entropy(model, layers, layer, prompt_ids, gen_ids):  # pragma: no co
     return h, ent_arr
 
 
-def _trunc_correct(tok, outs, gold):
-    return [int(numbers_equal(extract_number(tok.decode(o, skip_special_tokens=True)), gold)) for o in outs]
+def _trunc_correct(tok, outs, gold, dataset: str = "gsm8k"):
+    return [int(grade(dataset, tok.decode(o, skip_special_tokens=True), gold)) for o in outs]
 
 
 def _vllm_phase1(args, tok, prob, close_ids, tseq, think_open, ckpt_dir):  # pragma: no cover - needs GPU
@@ -601,7 +775,7 @@ def _vllm_phase1(args, tok, prob, close_ids, tseq, think_open, ckpt_dir):  # pra
     llm = LLM(model=args.model_id, dtype="bfloat16", max_model_len=max(3072, args.max_think_tokens + 1024),
               max_num_seqs=128, gpu_memory_utilization=0.88, trust_remote_code=True, enforce_eager=(major >= 10))
     stop_ids = [tok.pad_token_id, tok.eos_token_id]
-    pids = [chat_ids(tok, q) for _, q, _ in prob]
+    pids = [chat_ids(tok, q, args.dataset) for _, q, _ in prob]
     sp = SamplingParams(temperature=0.6, top_p=0.95, top_k=20, max_tokens=args.max_think_tokens)
     outs = llm.generate([{"prompt_token_ids": p} for p in pids], sp)
     plans, dropped = [], {"unfinished": 0, "short": 0}
@@ -618,7 +792,7 @@ def _vllm_phase1(args, tok, prob, close_ids, tseq, think_open, ckpt_dir):  # pra
     cur = 0
     for plan in plans:
         k = len(plan["cand"])
-        plan["tc"] = _trunc_correct(tok, flat[cur:cur + k], plan["gold"])
+        plan["tc"] = _trunc_correct(tok, flat[cur:cur + k], plan["gold"], args.dataset)
         cur += k
     res = {"plans": plans, "dropped": dropped}
     if p1:
@@ -642,9 +816,13 @@ def real_generate_records(args, ckpt_dir: Path | None):  # pragma: no cover - ne
     torch.backends.cuda.matmul.allow_tf32 = True
     cfg = AutoConfig.from_pretrained(mid, trust_remote_code=True)
     layer = args.layer if args.layer >= 0 else default_layer(cfg)
-    ds = load_dataset(DATASET[0], DATASET[1], split="train")
-    n = min(args.n_problems, len(ds))
-    prob = [(i, ds[i]["question"], gold_answer(ds[i]["answer"])) for i in range(n)]
+    if args.dataset == "hard_math":
+        prob, dinfo = load_hard_math(args.n_problems, args.seed)
+    else:
+        ds = load_dataset(DATASET[0], DATASET[1], split="train")
+        n = min(args.n_problems, len(ds))
+        prob = [(i, ds[i]["question"], gold_answer(ds[i]["answer"])) for i in range(n)]
+        dinfo = {"name": DATASET[0], "split": "train", "n": n}
     prompts = {i: q for i, q, _ in prob}
     close_ids = tok(CLOSE_SUFFIX, add_special_tokens=False)["input_ids"]
     tseq = think_end_seq(tok)
@@ -710,7 +888,7 @@ def real_generate_records(args, ckpt_dir: Path | None):  # pragma: no cover - ne
 
         for bi in range(0, len(todo), args.gen_batch):
             batch = todo[bi:bi + args.gen_batch]
-            pids = [chat_ids(tok, q) for _, q, _ in batch]
+            pids = [chat_ids(tok, q, args.dataset) for _, q, _ in batch]
             gens = batched_generate(pids, gcfg)
             jobs = []
             for (rid, _q, gold), pid, g in zip(batch, pids, gens, strict=True):
@@ -728,13 +906,14 @@ def real_generate_records(args, ckpt_dir: Path | None):  # pragma: no cover - ne
             cur = 0
             for plan, feats in jobs:
                 k = len(plan["cand"])
-                recs.append(make_record(plan, feats, _trunc_correct(tok, flat_outs[cur:cur + k], plan["gold"])))
+                recs.append(make_record(plan, feats, _trunc_correct(tok, flat_outs[cur:cur + k], plan["gold"], args.dataset)))
                 cur += k
             save_prog()
             print(f"[stopharm] batch {bi // args.gen_batch + 1}/{(len(todo) + args.gen_batch - 1) // args.gen_batch} "
                   f"recs={len(recs)} drop_unfin={drops['unfinished']} drop_short={drops['short']} "
                   f"elapsed={time.time() - t0:.1f}s", flush=True)
     meta = {"model_commit": sha, "layer": layer, "hidden_size": int(text_config(model.config).hidden_size),
+            "dataset_info": dinfo,
             "gpu": torch.cuda.get_device_name(0), "dropped_unfinished": drops["unfinished"],
             "dropped_short": drops["short"], "gen_backend": backend,
             "cpu_resident_modules": getattr(model, "_stopharm_skip", [])}
@@ -802,7 +981,7 @@ def run(args) -> dict:
             raise AssertionError(f"causal leak: {leak}")
         for r in recs:
             r.pop("_hidden"), r.pop("_ent")
-        meta.update(hidden_size=dim, model_commit="synthetic-dry-run", layer=max(args.layer, 0))
+        meta.update(hidden_size=dim, dataset_info={"name": "synthetic", "split": "synthetic"}, model_commit="synthetic-dry-run", layer=max(args.layer, 0))
         mode = "dry-run"
     else:
         recs, prompts, m = real_generate_records(args, ckpt_dir)
@@ -816,6 +995,10 @@ def run(args) -> dict:
     if min(len(v) for v in sp.values()) == 0:
         raise RuntimeError("empty split; increase --n-problems")
     allf = np.concatenate([r["feats"] for r in sp["train"]])
+    feat_dim = int(allf.shape[1] - N_SCALARS)  # actual hook dim (h.shape[-1]); may differ from text_config.hidden_size
+    dataset_meta = dict(meta.get("dataset_info") or {}, dataset=getattr(args, "dataset", "gsm8k"),
+                        split_hashes=split_hashes(splits, prompts),
+                        mean_ckpts_per_problem=float(np.mean([len(r["ckpts"]) for r in recs])))
     mean = allf.mean(0).astype(np.float32)
     std = (allf.std(0) + 1e-6).astype(np.float32)
 
@@ -868,6 +1051,8 @@ def run(args) -> dict:
     manifest = {
         "schema": SCHEMA, "model_id": args.model_id, "model_commit": meta["model_commit"],
         "layer_index": meta["layer"], "hidden_size": meta["hidden_size"],
+        "text_config_hidden_size": meta["hidden_size"], "feat_dim": feat_dim, "input_dim": feat_dim + N_SCALARS,
+        "dataset": dataset_meta,
         "feature_spec": {"hidden": "last-token intermediate-layer hidden at checkpoint",
                          "scalars": ["pos", "log1p_pos", "dist_prev_ckpt", "mean_top20_entropy_last8",
                                      "norm_delta_hidden", "cos_hidden_delta"],
@@ -887,7 +1072,7 @@ def run(args) -> dict:
     }
     receipt = {
         "schema": SCHEMA, "task": args.task_id, "model_id": args.model_id, "mode": mode,
-        "gen_backend": meta.get("gen_backend"),
+        "gen_backend": meta.get("gen_backend"), "dataset": dataset_meta, "feat_dim": feat_dim,
         "model_commit": meta["model_commit"], "gpu": meta["gpu"],
         "split_counts": {k: len(v) for k, v in sp.items()},
         "split_checkpoint_counts": {k: int(sum(len(r["harm"]) for r in v)) for k, v in sp.items()},
@@ -915,6 +1100,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out-tar", default=None)
     p.add_argument("--checkpoint-dir", default=None)
     p.add_argument("--resume-smoke-only", action="store_true")
+    p.add_argument("--dataset", choices=("gsm8k", "hard_math"), default="gsm8k")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n-problems", type=int, default=1200)
     p.add_argument("--layer", type=int, default=-1, help="-1 => 2/3 depth")

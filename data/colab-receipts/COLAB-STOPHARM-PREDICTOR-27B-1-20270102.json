@@ -1,0 +1,124 @@
+{
+  "dataset": {
+    "dataset": "hard_math",
+    "errors": {},
+    "levels": [
+      4,
+      5
+    ],
+    "mean_ckpts_per_problem": 6.238888888888889,
+    "n": 1100,
+    "n_pool": 7497,
+    "name": "EleutherAI/hendrycks_math",
+    "split": "train",
+    "split_hashes": {
+      "calib": "f7338941165a147627cec4bf5cdd999082c6d409179de40601aa153f3e546ec1",
+      "test": "6dd03b9e5cb82d96e9813587f2fe3e67fd7268007dd5668b4319a37a3dcdd2ba",
+      "train": "9714101175fe7e22453f5c6b594912645dcba12c890cc80d6581801d7ef78cd5"
+    }
+  },
+  "feat_dim": 5120,
+  "gen_backend": "vllm",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "harm_rate_train": 0.27636234961075723,
+  "metrics": {
+    "cu": null,
+    "cu_per_hour": null,
+    "gpu_hours": 1.1088592952489853,
+    "wall_s": 3991.893462896347
+  },
+  "mode": "real",
+  "model_commit": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "model_id": "Qwen/Qwen3.8-27B",
+  "per_alpha": {
+    "0.01": {
+      "calib": {
+        "alpha": 0.01,
+        "calib_lost": 0,
+        "calib_savings": 0.0,
+        "calib_ucb": null,
+        "certified": false,
+        "delta": 0.05,
+        "n_calib": 270,
+        "tau": null
+      },
+      "test": {
+        "early_acc": 0.8722222222222222,
+        "full_acc": 0.8722222222222222,
+        "gain_rate": 0.0,
+        "lost_rate": 0.0,
+        "n": 180,
+        "savings": 0.0,
+        "stop_rate": 0.0,
+        "unchanged_rate": 1.0
+      }
+    },
+    "0.02": {
+      "calib": {
+        "alpha": 0.02,
+        "calib_lost": 1,
+        "calib_savings": 0.08164583425618177,
+        "calib_ucb": 0.0174485242054314,
+        "certified": true,
+        "delta": 0.05,
+        "n_calib": 270,
+        "tau": 1.2144733899281187e-07
+      },
+      "test": {
+        "early_acc": 0.8888888888888888,
+        "full_acc": 0.8722222222222222,
+        "gain_rate": 0.022222222222222223,
+        "lost_rate": 0.005555555555555556,
+        "n": 180,
+        "savings": 0.07041408463482922,
+        "stop_rate": 0.4166666666666667,
+        "unchanged_rate": 0.9722222222222222
+      }
+    },
+    "0.05": {
+      "calib": {
+        "alpha": 0.05,
+        "calib_lost": 7,
+        "calib_savings": 0.25938635899261514,
+        "calib_ucb": 0.048143270739935975,
+        "certified": true,
+        "delta": 0.05,
+        "n_calib": 270,
+        "tau": 8.861674138446625e-05
+      },
+      "test": {
+        "early_acc": 0.8777777777777778,
+        "full_acc": 0.8722222222222222,
+        "gain_rate": 0.03888888888888889,
+        "lost_rate": 0.03333333333333333,
+        "n": 180,
+        "savings": 0.24196952245044226,
+        "stop_rate": 0.85,
+        "unchanged_rate": 0.9277777777777778
+      }
+    }
+  },
+  "predictor_latency_ms_per_step": 0.17032335267848403,
+  "probe_params": 660417,
+  "resume_smoke_20_10": {
+    "final_step": 30,
+    "max_abs_diff": 0.0,
+    "pass": true,
+    "reload_exact": true
+  },
+  "schema": "epyc.colab_stopharm_predictor_qwen.v1",
+  "split_checkpoint_counts": {
+    "calib": 1669,
+    "test": 1120,
+    "train": 2826
+  },
+  "split_counts": {
+    "calib": 270,
+    "test": 180,
+    "train": 450
+  },
+  "task": "COLAB-STOPHARM-PREDICTOR-27B-1",
+  "train_steps": 800,
+  "verdict": "HOLD",
+  "weights_sha256": "eea9b7a48ce475f511ae7ed84151cd674b6650106013b984d0d3ff718e489afc"
+}

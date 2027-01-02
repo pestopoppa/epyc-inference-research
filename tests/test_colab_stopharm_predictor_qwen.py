@@ -282,3 +282,80 @@ def test_choose_backend_explicit_and_qwen4():
     assert m.choose_backend(a, "Qwen/Qwen3-4B-Thinking-2507") == "pytorch"
     a = m.build_parser().parse_args(["--out-dir", "x"])
     assert m.choose_backend(a, "Qwen/Qwen4-35B-A3B") == "pytorch"
+
+
+# ----------------------------------------------------------------------------- hard_math
+def test_last_boxed_balanced_and_unclosed():
+    assert m.last_boxed(r"so \boxed{1} then \boxed{\frac{3}{4}}") == r"\frac{3}{4}"
+    assert m.last_boxed(r"\boxed{2\sqrt{3}}") == r"2\sqrt{3}"
+    assert m.last_boxed(r"Final Answer: \boxed{\frac{1}{2") == r"\frac{1}{2"
+    assert m.last_boxed("no box") is None
+
+
+def test_math_equal_positive_negative():
+    assert m.math_equal("0.5", r"\frac{1}{2}")
+    assert m.math_equal(r"\dfrac{1}{2}", "1/2")
+    assert m.math_equal(r"\left( 2\sqrt{3} \right)", r"(2\sqrt{3})")
+    assert m.math_equal(r"10\text{ cm}", "10cm")
+    assert m.math_equal("3.", "3")
+    assert not m.math_equal(r"\frac{1}{3}", "0.5")
+    assert not m.math_equal(r"2\sqrt{3}", r"3\sqrt{2}")
+    assert not m.math_equal(None, "1") and not m.math_equal("", "")
+
+
+def test_extract_math_answer_fallbacks():
+    assert m.extract_math_answer(r"Final Answer: \boxed{7}") == "7"
+    assert m.extract_math_answer("Final Answer: x=5\nblah") == "x=5"
+    assert m.extract_math_answer("we get 3 then 12") == "12"
+    assert m.grade("hard_math", r" \boxed{\tfrac12}", r"\frac{1}{2}")
+    assert m.grade("gsm8k", r"\boxed{1,200}", "1200")
+
+
+def _fake_loader(n_per=12):
+    def load(name, cfg=None, split=None):
+        assert split == "train"
+        if name != "EleutherAI/hendrycks_math":
+            raise OSError("offline")
+        rows = []
+        for i in range(n_per):
+            lvl = "Level 5" if i % 2 else "Level 2"
+            rows.append({"problem": f"{cfg} problem {i % 9}", "level": lvl, "solution": rf"so \boxed{{{i}}}"})
+        return rows
+    return load
+
+
+def test_load_hard_math_deterministic_dedup_and_levels():
+    a, ia = m.load_hard_math(20, 3, load_fn=_fake_loader())
+    b, _ = m.load_hard_math(20, 3, load_fn=_fake_loader())
+    assert a == b and len(a) == 20 and ia["name"] == "EleutherAI/hendrycks_math"
+    assert len({m.prompt_hash(q) for _, q, _ in a}) == len(a)
+    assert set(ia["levels"]) == {5}
+
+
+def test_load_hard_math_fallback_chain_and_failure():
+    def load(name, cfg=None, split=None):
+        if name == "DigitalLearningGmbH/MATH-lighteval":
+            return [{"problem": f"p{i}", "level": "Level 4", "solution": rf"\boxed{{{i}}}"} for i in range(5)]
+        raise ConnectionError("no net")
+    probs, info = m.load_hard_math(5, 0, load_fn=load)
+    assert info["name"] == "DigitalLearningGmbH/MATH-lighteval" and "EleutherAI/hendrycks_math" in info["errors"]
+    assert len(probs) == 5
+    with pytest.raises(RuntimeError):
+        m.load_hard_math(5, 0, load_fn=lambda *a, **k: (_ for _ in ()).throw(OSError("x")))
+
+
+def test_dataset_flag_default_and_prompt():
+    assert m.build_parser().parse_args(["--out-dir", "x"]).dataset == "gsm8k"
+    assert m.build_parser().parse_args(["--out-dir", "x", "--dataset", "hard_math"]).dataset == "hard_math"
+    assert "boxed" in m.HARD_MATH_INSTR and m.CLOSE_SUFFIX.endswith("Final Answer:")
+
+
+def test_run_manifest_dataset_and_feat_dim(tmp_path):
+    args = m.build_parser().parse_args(["--dry-run", "--out-dir", str(tmp_path), "--n-problems", "120",
+                                        "--steps", "20", "--dataset", "hard_math"])
+    rec = m.run(args)
+    man = json.loads((tmp_path / "stopharm_threshold_manifest.json").read_text())
+    assert man["feat_dim"] == 32 and man["input_dim"] == 32 + m.N_SCALARS
+    assert man["dataset"]["dataset"] == "hard_math" and rec["dataset"]["mean_ckpts_per_problem"] > 0
+    h = man["dataset"]["split_hashes"]
+    assert set(h) == {"train", "calib", "test"} and len(set(h.values())) == 3

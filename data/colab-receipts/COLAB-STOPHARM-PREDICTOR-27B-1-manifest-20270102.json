@@ -1,0 +1,136 @@
+{
+  "causal_invariant": {
+    "attested": true,
+    "leak_test": null,
+    "statement": "features at t depend only on tokens <= t"
+  },
+  "certifier": "P11 exact-binomial Clopper-Pearson, cumulative envelope over ascending tau",
+  "close_suffix": "\n</think>\n\nFinal Answer:",
+  "dataset": {
+    "dataset": "hard_math",
+    "errors": {},
+    "levels": [
+      4,
+      5
+    ],
+    "mean_ckpts_per_problem": 6.238888888888889,
+    "n": 1100,
+    "n_pool": 7497,
+    "name": "EleutherAI/hendrycks_math",
+    "split": "train",
+    "split_hashes": {
+      "calib": "f7338941165a147627cec4bf5cdd999082c6d409179de40601aa153f3e546ec1",
+      "test": "6dd03b9e5cb82d96e9813587f2fe3e67fd7268007dd5668b4319a37a3dcdd2ba",
+      "train": "9714101175fe7e22453f5c6b594912645dcba12c890cc80d6581801d7ef78cd5"
+    }
+  },
+  "feat_dim": 5120,
+  "feature_spec": {
+    "checkpoint": "paragraph boundary (\\n\\n) inside thinking",
+    "hidden": "last-token intermediate-layer hidden at checkpoint",
+    "normalize": "feat_mean/feat_std in weights file",
+    "scalars": [
+      "pos",
+      "log1p_pos",
+      "dist_prev_ckpt",
+      "mean_top20_entropy_last8",
+      "norm_delta_hidden",
+      "cos_hidden_delta"
+    ]
+  },
+  "hidden_size": 5120,
+  "input_dim": 5126,
+  "layer_index": 42,
+  "model_commit": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "model_id": "Qwen/Qwen3.8-27B",
+  "probe": {
+    "output": "sigmoid P(stop_harm)",
+    "params": 660417,
+    "widths": [
+      128,
+      32
+    ]
+  },
+  "schema": "epyc.colab_stopharm_predictor_qwen.v1",
+  "sse_early_stop_hook": {
+    "compatible": "llama-server ChunkObserver StopIteration",
+    "needs": "layer hidden + top-20 entropy history per slot"
+  },
+  "stop_rule": "stop at first checkpoint t with score(h_<=t) <= tau",
+  "tensor_schema": {
+    "feat_mean": {
+      "dtype": "float32",
+      "shape": [
+        5126
+      ]
+    },
+    "feat_std": {
+      "dtype": "float32",
+      "shape": [
+        5126
+      ]
+    },
+    "net.0.bias": {
+      "dtype": "float32",
+      "shape": [
+        128
+      ]
+    },
+    "net.0.weight": {
+      "dtype": "float32",
+      "shape": [
+        128,
+        5126
+      ]
+    },
+    "net.2.bias": {
+      "dtype": "float32",
+      "shape": [
+        32
+      ]
+    },
+    "net.2.weight": {
+      "dtype": "float32",
+      "shape": [
+        32,
+        128
+      ]
+    },
+    "net.4.bias": {
+      "dtype": "float32",
+      "shape": [
+        1
+      ]
+    },
+    "net.4.weight": {
+      "dtype": "float32",
+      "shape": [
+        1,
+        32
+      ]
+    }
+  },
+  "text_config_hidden_size": 5120,
+  "thresholds": {
+    "0.01": {
+      "calib_ucb": null,
+      "certified": false,
+      "delta": 0.05,
+      "tau": null
+    },
+    "0.02": {
+      "calib_ucb": 0.0174485242054314,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 1.2144733899281187e-07
+    },
+    "0.05": {
+      "calib_ucb": 0.048143270739935975,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 8.861674138446625e-05
+    }
+  },
+  "weights_file": "stopharm_predictor.safetensors",
+  "weights_sha256": "eea9b7a48ce475f511ae7ed84151cd674b6650106013b984d0d3ff718e489afc"
+}
