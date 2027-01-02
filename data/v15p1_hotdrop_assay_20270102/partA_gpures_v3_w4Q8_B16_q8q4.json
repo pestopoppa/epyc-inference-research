@@ -1,0 +1,274 @@
+{
+  "args": {
+    "server": "/mnt/raid0/llm/builds/v15p1-stopharm-dflash2-hip/bin/llama-server",
+    "drafter": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/df2-ft1-w4-scaleup-H-Q8_0.gguf",
+    "gguf": "/mnt/raid0/llm/artifacts/bifocal_anchor_residual_df2_v3/bifocal_drafter_v3.gguf",
+    "hip_dev": 0,
+    "base_port": 18318,
+    "n_max": 15,
+    "ctk": "q8_0",
+    "ctv": "q4_0",
+    "out": "/mnt/raid0/llm/tmp/v15_hotdrop_bundle_20270102/partA_gpures_v3_w4Q8_B16_q8q4.json"
+  },
+  "summary": {
+    "short_1k5": {
+      "prompt_n": 1326,
+      "off_tps": 125.08,
+      "on_tps": 123.79,
+      "tps_pct": -1.03,
+      "off_al": 3.39,
+      "on_al": 3.39,
+      "al_pct": 0.0
+    },
+    "code_3k": {
+      "prompt_n": 5693,
+      "off_tps": 188.77,
+      "on_tps": 170.38,
+      "tps_pct": -9.74,
+      "off_al": 5.481,
+      "on_al": 5.131,
+      "al_pct": -6.37
+    },
+    "wiki_4k": {
+      "prompt_n": 3784,
+      "off_tps": 150.53,
+      "on_tps": 149.46,
+      "tps_pct": -0.71,
+      "off_al": 4.313,
+      "on_al": 4.513,
+      "al_pct": 4.63
+    },
+    "spec_4k": {
+      "prompt_n": 4057,
+      "off_tps": 115.38,
+      "on_tps": 113.13,
+      "tps_pct": -1.95,
+      "off_al": 3.306,
+      "on_al": 3.337,
+      "al_pct": 0.94
+    },
+    "wiki_6k": {
+      "prompt_n": 5748,
+      "off_tps": 83.41,
+      "on_tps": 81.18,
+      "tps_pct": -2.67,
+      "off_al": 2.435,
+      "on_al": 2.439,
+      "al_pct": 0.18
+    },
+    "AGG_LONG_GT2K": {
+      "off_al_mean": 3.884,
+      "on_al_mean": 3.855,
+      "al_pct": -0.73,
+      "off_tps_mean": 134.52,
+      "on_tps_mean": 128.54,
+      "tps_pct": -4.45
+    }
+  },
+  "arms": [
+    {
+      "label": "A1_OFF",
+      "vram_mib": 22779.4,
+      "cases": {
+        "short_1k5": {
+          "prompt_n": 1326,
+          "predicted_n": 200,
+          "steps": 59,
+          "tg_ts": 127.86,
+          "ms_step": 26.51,
+          "al": 3.39,
+          "sha": "a201a4a7f64b"
+        },
+        "code_3k": {
+          "prompt_n": 5693,
+          "predicted_n": 200,
+          "steps": 37,
+          "tg_ts": 178.22,
+          "ms_step": 30.33,
+          "al": 5.405,
+          "sha": "d873ecf29af6"
+        },
+        "wiki_4k": {
+          "prompt_n": 3784,
+          "predicted_n": 200,
+          "steps": 31,
+          "tg_ts": 223.63,
+          "ms_step": 28.85,
+          "al": 6.452,
+          "sha": "6b875f32f64a"
+        },
+        "spec_4k": {
+          "prompt_n": 4057,
+          "predicted_n": 200,
+          "steps": 61,
+          "tg_ts": 112.6,
+          "ms_step": 29.12,
+          "al": 3.279,
+          "sha": "4d7546925b3e"
+        },
+        "wiki_6k": {
+          "prompt_n": 5748,
+          "predicted_n": 200,
+          "steps": 88,
+          "tg_ts": 78.16,
+          "ms_step": 29.08,
+          "al": 2.273,
+          "sha": "b2c3978f00d1"
+        }
+      }
+    },
+    {
+      "label": "B1_ON",
+      "vram_mib": 22815.4,
+      "cases": {
+        "short_1k5": {
+          "prompt_n": 1326,
+          "predicted_n": 200,
+          "steps": 59,
+          "tg_ts": 128.77,
+          "ms_step": 26.32,
+          "al": 3.39,
+          "sha": "a201a4a7f64b"
+        },
+        "code_3k": {
+          "prompt_n": 5693,
+          "predicted_n": 200,
+          "steps": 40,
+          "tg_ts": 160.58,
+          "ms_step": 31.14,
+          "al": 5.0,
+          "sha": "0a70ff7c51d6"
+        },
+        "wiki_4k": {
+          "prompt_n": 3784,
+          "predicted_n": 200,
+          "steps": 94,
+          "tg_ts": 73.04,
+          "ms_step": 29.13,
+          "al": 2.128,
+          "sha": "32eb897f44f7"
+        },
+        "spec_4k": {
+          "prompt_n": 4057,
+          "predicted_n": 200,
+          "steps": 58,
+          "tg_ts": 117.41,
+          "ms_step": 29.37,
+          "al": 3.448,
+          "sha": "4d7546925b3e"
+        },
+        "wiki_6k": {
+          "prompt_n": 5748,
+          "predicted_n": 200,
+          "steps": 83,
+          "tg_ts": 78.62,
+          "ms_step": 30.65,
+          "al": 2.41,
+          "sha": "f11c015ab169"
+        }
+      }
+    },
+    {
+      "label": "B2_ON",
+      "vram_mib": 22815.3,
+      "cases": {
+        "short_1k5": {
+          "prompt_n": 1326,
+          "predicted_n": 200,
+          "steps": 59,
+          "tg_ts": 118.81,
+          "ms_step": 28.53,
+          "al": 3.39,
+          "sha": "a201a4a7f64b"
+        },
+        "code_3k": {
+          "prompt_n": 5693,
+          "predicted_n": 200,
+          "steps": 38,
+          "tg_ts": 180.17,
+          "ms_step": 29.21,
+          "al": 5.263,
+          "sha": "59c26d629f73"
+        },
+        "wiki_4k": {
+          "prompt_n": 3784,
+          "predicted_n": 200,
+          "steps": 29,
+          "tg_ts": 225.87,
+          "ms_step": 30.53,
+          "al": 6.897,
+          "sha": "6b875f32f64a"
+        },
+        "spec_4k": {
+          "prompt_n": 4057,
+          "predicted_n": 200,
+          "steps": 62,
+          "tg_ts": 108.86,
+          "ms_step": 29.63,
+          "al": 3.226,
+          "sha": "81276d254910"
+        },
+        "wiki_6k": {
+          "prompt_n": 5748,
+          "predicted_n": 200,
+          "steps": 81,
+          "tg_ts": 83.74,
+          "ms_step": 29.48,
+          "al": 2.469,
+          "sha": "5f81b44552be"
+        }
+      }
+    },
+    {
+      "label": "A2_OFF",
+      "vram_mib": 22779.4,
+      "cases": {
+        "short_1k5": {
+          "prompt_n": 1326,
+          "predicted_n": 200,
+          "steps": 59,
+          "tg_ts": 122.3,
+          "ms_step": 27.72,
+          "al": 3.39,
+          "sha": "a201a4a7f64b"
+        },
+        "code_3k": {
+          "prompt_n": 5693,
+          "predicted_n": 200,
+          "steps": 36,
+          "tg_ts": 199.32,
+          "ms_step": 27.87,
+          "al": 5.556,
+          "sha": "29519de6df51"
+        },
+        "wiki_4k": {
+          "prompt_n": 3784,
+          "predicted_n": 200,
+          "steps": 92,
+          "tg_ts": 77.43,
+          "ms_step": 28.08,
+          "al": 2.174,
+          "sha": "89bde89603d2"
+        },
+        "spec_4k": {
+          "prompt_n": 4057,
+          "predicted_n": 200,
+          "steps": 60,
+          "tg_ts": 118.17,
+          "ms_step": 28.21,
+          "al": 3.333,
+          "sha": "1a0f8b86207e"
+        },
+        "wiki_6k": {
+          "prompt_n": 5748,
+          "predicted_n": 200,
+          "steps": 77,
+          "tg_ts": 88.66,
+          "ms_step": 29.3,
+          "al": 2.597,
+          "sha": "5f81b44552be"
+        }
+      }
+    }
+  ]
+}

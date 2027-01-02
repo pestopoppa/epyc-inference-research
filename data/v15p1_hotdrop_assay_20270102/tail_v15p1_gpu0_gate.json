@@ -1,0 +1,50 @@
+{
+  "sha": "0577a4790b",
+  "gpu_unit_tests": {
+    "test-v15-stopharm-probe-hook": {
+      "pass": true,
+      "s": 0.75
+    },
+    "test-qwen4-dflash-tap-source": {
+      "pass": true,
+      "s": 0.29
+    },
+    "test-shared-compute-buf": {
+      "pass": true,
+      "s": 0.24
+    },
+    "test-spec-replay-livelock": {
+      "pass": true,
+      "s": 0.0
+    },
+    "test-grammar-llguidance": {
+      "pass": true,
+      "s": 1.16
+    }
+  },
+  "qwen4_hc_8192_stopharm_dflash2": {
+    "boot_s": 3.98,
+    "off_1_eq_shadow_sha": true,
+    "off_1_eq_off_2_sha": true,
+    "shadow_events": 8,
+    "shadow_draft_n": 652,
+    "enforce_triggered": true,
+    "enforce_draft_n": 713,
+    "enforce_tok": 512,
+    "off_1_tok": 512,
+    "off_1_tg_ts": 297.34,
+    "shadow_tg_ts": 305.12,
+    "enforce_tg_ts": 254.99,
+    "off_2_tg_ts": 314.37,
+    "off_1_sha": "f9eb04ca47bc40044a750f73b407fbef5cd085203f1318df3d5f0f3959ce99ac"
+  },
+  "v15p0_off_parity": {
+    "boot_s": 3.77,
+    "v15p0_sha": "f9eb04ca47bc40044a750f73b407fbef5cd085203f1318df3d5f0f3959ce99ac",
+    "v15p1_off_sha": "f9eb04ca47bc40044a750f73b407fbef5cd085203f1318df3d5f0f3959ce99ac",
+    "bit_exact_match": true,
+    "v15p0_tg_ts": 309.98,
+    "v15p1_off_tg_ts": 297.34
+  },
+  "wall_s": 20.2
+}
