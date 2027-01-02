@@ -1,0 +1,78 @@
+{
+  "task": "KRN-AMD-MOE-OFFLOAD-AND-FP16-CLAMP-1",
+  "branch": "experimental/v15p2-amd-moe-fp16",
+  "head": "eeda6c92978f39cb2a0c137d540b90eb7cdb7b5b",
+  "status": "offline_verified",
+  "clean_room_attestation": "Original implementation from the supplied w0_llmasm_amd_moe_codex.md architectural concepts. No upstream source, assembly, generators or fixtures accessed or copied. Existing local clamp, routing and SwiGLU helpers reused in place.",
+  "existing_hooks": "HEAD had GGML_HIP_FP16_CLAMP in convert.cu, GGML_HIP_MOE_HIT_THRESH in a host planner and a separate dense MFMA prototype. New environment names take precedence with legacy fallback.",
+  "controls": {
+    "GGML_HIP_FP16_ACT_CLAMP": "1 enables saturation before round-to-nearest-even FP16 conversion, default off",
+    "GGML_HIP_MOE_GPU_HIT_THRESH": "default 4 current hits, resident experts only"
+  },
+  "hardware": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "gpu_access": false,
+    "build_and_test_prefix": "nice -n 19 taskset -c 22-23"
+  },
+  "compile": {
+    "command": "/opt/rocm/bin/hipcc -O3 -std=gnu++17 --offload-arch=gfx90a -DGGML_USE_HIP -c ggml/src/ggml-cuda/amd-moe-fp16-offload.cu -o moe.o",
+    "errors": 0,
+    "warnings": 0,
+    "metadata": "llvm-readobj --notes on unbundled .hip_fatbin device ELF",
+    "mfma_instruction_count": 3
+  },
+  "gfx90a": {
+    "gate_up_mfma": {
+      "vgpr": 44,
+      "agpr": 0,
+      "sgpr": 35,
+      "scratch_bytes_per_thread": 0,
+      "lds_bytes_per_block": 0,
+      "wave_size": 64
+    },
+    "gate_up_epilogue": {
+      "vgpr": 10,
+      "agpr": 0,
+      "sgpr": 18,
+      "scratch_bytes_per_thread": 0,
+      "lds_bytes_per_block": 0,
+      "wave_size": 64
+    },
+    "down_mfma": {
+      "vgpr": 30,
+      "agpr": 0,
+      "sgpr": 32,
+      "scratch_bytes_per_thread": 0,
+      "lds_bytes_per_block": 0,
+      "wave_size": 64
+    },
+    "down_epilogue": {
+      "vgpr": 7,
+      "agpr": 0,
+      "sgpr": 14,
+      "scratch_bytes_per_thread": 0,
+      "lds_bytes_per_block": 0,
+      "wave_size": 64
+    }
+  },
+  "unit_tests": {
+    "compiler": "c++ -O2 -std=c++17",
+    "test-v15p2-amd-moe-fp16-clamp": "PASS",
+    "test-krn-amd-fp16-clamp-gpu": "PASS (CPU only)",
+    "coverage": [
+      "FP16 overflow, infinities, exact normal/subnormal, signed zero, tie rounding, NaN",
+      "24 split arrival permutations",
+      "1, 7, 16 row SwiGLU versus double reference, absolute error < 1e-6",
+      "residency, default and override hit thresholds, layer parity"
+    ]
+  },
+  "scope": "Standalone gfx90a enqueue API for grouped contiguous rows and separate signed Q8 and FP16 scale planes. Caller owns two streams, dependencies, scratch, CPU fallback and scatter. No production dispatch integration, GPU execution, device parity or performance claim.",
+  "files_touched": [
+    "ggml/src/ggml-cuda/amd-moe-group-offload.h",
+    "ggml/src/ggml-cuda/fp16-clamp.h",
+    "tests/CMakeLists.txt",
+    "ggml/src/ggml-cuda/amd-moe-fp16-offload.cu",
+    "ggml/src/ggml-cuda/amd-moe-fp16-offload.cuh",
+    "tests/test-v15p2-amd-moe-fp16-clamp.cpp"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "task": "KV-LOFAR-ROPE-BANDDROP-VS-YARN-1",
+  "branch": "experimental/v15p2-lofar-rope",
+  "head": "eeda6c92978f39cb2a0c137d540b90eb7cdb7b5b",
+  "scope": "Standalone staged primitives. Standard RoPE query supplied by caller. No inference dispatch, GPU execution or YaRN quality benchmark.",
+  "env": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "GGML_LOFAR_BANDDROP": {
+      "default": "0",
+      "enable": "1",
+      "read_at": "make_banddrop"
+    }
+  },
+  "build_prefix": "nice -n 19 taskset -c 23",
+  "gfx90a": {
+    "command": "/opt/rocm/bin/hipcc -O3 -std=gnu++17 --offload-arch=gfx90a -DGGML_USE_HIP -c ggml/src/ggml-cuda/lofar-rope.cu",
+    "errors": 0,
+    "warnings": 0,
+    "source": "llvm-readobj --notes on unbundled .hip_fatbin",
+    "kernels": {
+      "banddrop_query": {
+        "VGPR": 34,
+        "AGPR": 0,
+        "SGPR": 43,
+        "scratch_bytes_per_thread": 0,
+        "LDS_bytes_per_block": 0,
+        "vgpr_spills": 0,
+        "sgpr_spills": 0
+      },
+      "banddrop_logits": {
+        "VGPR": 4,
+        "AGPR": 0,
+        "SGPR": 16,
+        "scratch_bytes_per_thread": 0,
+        "LDS_bytes_per_block": 0,
+        "vgpr_spills": 0,
+        "sgpr_spills": 0
+      }
+    }
+  },
+  "cpu": {
+    "native": "c++ -O3 -march=native -std=c++17",
+    "scalar": "c++ -O3 -march=x86-64 -fno-tree-vectorize -std=c++17",
+    "native_pass": true,
+    "scalar_pass": true,
+    "ctest": "1/1 passed",
+    "near_bit_exact": true,
+    "sinks_exact": true,
+    "far_mask_and_fixed_distance": true,
+    "partial_rotary_tail": true,
+    "avx512_scalar_bit_exact": true,
+    "toggle_pass": true,
+    "calibration_fp64_max_abs_diff": 3.49815092449e-07,
+    "tolerance": 1e-06
+  },
+  "files_touched": [
+    "ggml/src/ggml-cpu/lofar-rope.h",
+    "ggml/src/ggml-cuda/lofar-rope.cu",
+    "ggml/src/ggml-cuda/lofar-rope.cuh",
+    "ggml/src/lofar-banddrop.h",
+    "tests/CMakeLists.txt",
+    "tests/test-v15p2-lofar-rope.cpp"
+  ]
+}

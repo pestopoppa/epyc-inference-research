@@ -1,0 +1,5 @@
+{"task":"KRN-HIP-FACT4-PACKK-AND-ADAPTIVE-TILE-1","pytest":{"passed":14,"failed":0},"ruff":"All checks passed",
+"cancellation":{"reference":3.814697265625e-06,"eager":3.814697265625e-06,"deferred_fp16":0.0,"deferred_bf16":0.0,"groups":[64,128],"note":"host fp32 simulation only; device untested"},
+"hipcc_gfx90a_offline":{"returncode":0,"VGPRs":22,"SGPRs":28,"AGPRs":0,"scratch_bytes":0,"kernels":["fact4_packk_deferred<64>","fact4_packk_deferred<128>"],"gpu_touched":false},
+"files":["scripts/kernel_rnd/autokernel/akx_fact4_packk_adaptive_tile.py","tests/test_krn_hip_fact4_packk_tile.py"],
+"env":"/mnt/raid0/llm/epyc-orchestrator/.venv python (system python lacks numpy); HIP_VISIBLE_DEVICES=-1; nice/taskset -c 20"}

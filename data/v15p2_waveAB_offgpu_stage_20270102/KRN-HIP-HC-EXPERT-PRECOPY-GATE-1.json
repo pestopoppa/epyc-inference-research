@@ -1,0 +1,29 @@
+{
+ "id": "KRN-HIP-HC-EXPERT-PRECOPY-GATE-1",
+ "branch": "experimental/v15p2-hc-precopy",
+ "base": "eeda6c9297",
+ "env_toggles": {
+  "GGML_HIP_HC_PRECOPY": "default off; nonzero enables",
+  "GGML_HIP_HC_PRECOPY_MAX_RESIDENCY": "default 0.25, valid [0,1], invalid->0.25"
+ },
+ "guards_tested": [
+  "gpu_backend_only",
+  "residency<=cutoff (0.24/0.25 fire, 0.26/0.50 skip)",
+  "rows==1 only (2/8/16/0 skip)",
+  "default-off",
+  "handoff consume-and-clear (no double consume, clears on step/layer mismatch and reset)",
+  "predictor math parity vs build_hc_mix formula"
+ ],
+ "compile": {
+  "qwen4exp.cpp.o": "build.ninja flags, -c, core 21, HIP_VISIBLE_DEVICES=-1: 0 errors, 0 warnings",
+  "unit_test": "-Wall -Wextra clean; passes incl. graph-hook fallback test"
+ },
+ "files": [
+  "src/llama-hc-precopy.h",
+  "src/models/qwen4exp.cpp",
+  "tests/test-v15p2-hc-precopy.cpp",
+  "tests/CMakeLists.txt"
+ ],
+ "wired": true,
+ "wiring": "qwen4exp.cpp graph loop: hc_precopy::graph_hook (metadata-only handoff, no graph mutation); OFF=single active() branch; produce at il for il+1 MoE, consume_or_fallback at il+1; miss/mismatch/rows>1/residency>cutoff/CPU -> own HC mix"
+}

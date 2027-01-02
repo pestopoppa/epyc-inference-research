@@ -1,0 +1,54 @@
+{
+ "task": "KRN-HIP-DFLASH-SPLITKV128-AND-STAGE2-1",
+ "branch": "experimental/v15p2-dflash-splitkv128",
+ "gpu_touched": false,
+ "new_kernel": {
+  "name": "gv7_merge_rows32_kernel",
+  "grid": "(R,hkv,n_vseq)x64 threads (1 wave64/row)",
+  "agpr": 0,
+  "lds": 0,
+  "scratch": 0,
+  "sgpr": 40,
+  "vgpr": 32
+ },
+ "max_scratch_all_kernels_in_TU": 0,
+ "max_vgpr_TU": 501,
+ "legacy_merge_for_ref": {
+  "gv7_merge_kernel": {
+   "vgpr": 44,
+   "lds": 6160,
+   "scratch": 0
+  }
+ },
+ "compile": {
+  "tu": "fattn-gqa-verify.cu",
+  "rc": 0,
+  "errors": 0,
+  "new_warnings": 0,
+  "preexisting_warnings": 1,
+  "note": "only TU including fattn-gqa-verify-swa.h; other fattn*.cu untouched"
+ },
+ "dispatch": {
+  "env": "GGML_HIP_DFLASH_SPLITKV128",
+  "default": 0,
+  "abba": "A=unset/0 (legacy), B=1",
+  "formula": "n=min(128,max(16,128//max(1,bs*hkv))); n=min(n,cdiv(sw,GV7_KC=16))",
+  "guards_off": "dkq!=dv || dkq>=512 || sw<=2048; forced SPLITS env wins; needs SWA trim active",
+  "stage2": "rows32 combine used when toggle active, n_splits>16, bs*hkv<=8, non-fwht output"
+ },
+ "tests": {
+  "file": "tests/test-v15p2-dflash-splitkv128.cpp",
+  "cmake": "llama_build_and_test added",
+  "result": "PASS",
+  "combine_max_abs_diff": 1.776e-15,
+  "threshold": 1e-06,
+  "cases": "bs*hkv 1..16 x sw{512,2048,4096,32768,65536} x bn{16,64}, MLA exclusion, 2000 random LSE trials"
+ },
+ "files_touched": [
+  "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+  "ggml/src/ggml-cuda/fattn-gqa-verify-swa.h",
+  "tests/test-v15p2-dflash-splitkv128.cpp",
+  "tests/CMakeLists.txt"
+ ],
+ "caveat": "Not run on GPU; split ceiling 128 tuned for 256 CUs, MI210 has 104 CUs - needs on-device ABBA; combine kernel GPU bit-parity vs legacy merge unverified"
+}

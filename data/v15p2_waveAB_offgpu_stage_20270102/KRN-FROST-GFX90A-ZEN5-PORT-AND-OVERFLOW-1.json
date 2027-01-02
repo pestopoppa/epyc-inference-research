@@ -1,0 +1,115 @@
+{
+  "task": "KRN-FROST-GFX90A-ZEN5-PORT-AND-OVERFLOW-1",
+  "branch": "experimental/v15p2-frost-overflow",
+  "gpu_touch": false,
+  "cpu_tests": {
+    "test-krn-frost-zen5-parity": "PASS",
+    "test-v15p2-frost-overflow": "PASS"
+  },
+  "gfx90a_offline_compile": {
+    "errors": 0,
+    "kernels": [
+      {
+        "agpr": 0,
+        "lds": 0,
+        "demangled": "frost90a::frost_expert_reserve(int const*, int, int const*, unsigned int*)",
+        "scratch": 0,
+        "sgpr": 11,
+        "vgpr": 5
+      },
+      {
+        "agpr": 0,
+        "lds": 0,
+        "demangled": "frost90a::frost_expert_resolve(int const*, unsigned int const*, int, unsigned char const*, unsigned char const*, unsigned long, unsigned long*)",
+        "scratch": 0,
+        "sgpr": 18,
+        "vgpr": 8
+      },
+      {
+        "agpr": 0,
+        "lds": 22336,
+        "demangled": "void frost90a::frost_mmq_gfx90a<3, 16>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 42,
+        "vgpr": 62
+      },
+      {
+        "agpr": 0,
+        "lds": 27008,
+        "demangled": "void frost90a::frost_mmq_gfx90a<3, 32>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 44,
+        "vgpr": 64
+      },
+      {
+        "agpr": 0,
+        "lds": 22336,
+        "demangled": "void frost90a::frost_mmq_gfx90a<4, 16>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 42,
+        "vgpr": 58
+      },
+      {
+        "agpr": 0,
+        "lds": 27008,
+        "demangled": "void frost90a::frost_mmq_gfx90a<4, 32>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 44,
+        "vgpr": 64
+      },
+      {
+        "agpr": 0,
+        "lds": 512,
+        "demangled": "void frost90a::frost_verify_gfx90a<3, 4>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 50,
+        "vgpr": 40
+      },
+      {
+        "agpr": 0,
+        "lds": 512,
+        "demangled": "void frost90a::frost_verify_gfx90a<3, 8>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 78,
+        "vgpr": 44
+      },
+      {
+        "agpr": 0,
+        "lds": 512,
+        "demangled": "void frost90a::frost_verify_gfx90a<4, 4>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 50,
+        "vgpr": 49
+      },
+      {
+        "agpr": 0,
+        "lds": 512,
+        "demangled": "void frost90a::frost_verify_gfx90a<4, 8>(unsigned char const*, signed char const*, signed char const*, float const*, float*, int, int, int, int)",
+        "scratch": 0,
+        "sgpr": 74,
+        "vgpr": 53
+      }
+    ]
+  },
+  "files_touched": [
+    "ggml/include/ggml.h",
+    "ggml/src/ggml-common.h",
+    "ggml/src/ggml-cpu/CMakeLists.txt",
+    "ggml/src/ggml-cpu/frost-zen5.h",
+    "ggml/src/ggml-cpu/ggml-cpu.c",
+    "ggml/src/ggml-cpu/ops.cpp",
+    "ggml/src/ggml-quants.c",
+    "ggml/src/ggml-quants.h",
+    "ggml/src/ggml.c",
+    "tests/CMakeLists.txt",
+    "tests/test-krn-frost-zen5-parity.cpp",
+    "ggml/src/ggml-cpu/frost-cpu.cpp",
+    "ggml/src/ggml-cpu/frost-cpu.h",
+    "ggml/src/ggml-cuda/frost-gfx90a.cu",
+    "ggml/src/ggml-cuda/frost-gfx90a.cuh",
+    "src/llama-frost-overflow.h",
+    "tests/test-v15p2-frost-overflow.cpp"
+  ],
+  "commit_sha": "0x18d3401287",
+  "ops_switch_fix_sha": "0x18d3401287"
+}

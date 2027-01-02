@@ -1,0 +1,6 @@
+{"task":"KV-STREAMHEAD-ROLLBACK-AND-ROWLIST-1",
+"items_landed":{"36485_grammar_failclosed":"common/llguidance.cpp + src/llama-grammar.cpp + server-context catch","36542_streamhead_rollback":"llama-kv-cache.cpp prepare() indexes v_heads_old by physical stream","31711_rowlist":"rowlist_* helpers + init_batch path, F16/Q8_0/Q4_0, env LLAMA_KV_ROWLIST=1","anthropic_thinking_effort":"added by Sonnet in tools/server/server-chat.cpp (disabled->enable_thinking=false,budget 0; bad type/effort -> invalid_argument/400)"},
+"files_touched":["common/llguidance.cpp","src/llama-grammar.cpp","src/llama-kv-cache.cpp","src/llama-kv-cache.h","tools/server/server-context.cpp","tools/server/server-chat.cpp","tests/test-v15p2-kv-streamhead.cpp","tests/CMakeLists.txt"],
+"build":{"dir":"/mnt/raid0/llm/builds/v15p2-kv-streamhead-cpu","llama-server":"OK","test-v15p2-kv-streamhead":"OK","test-grammar-llguidance":"NOT BUILT: LLAMA_LLGUIDANCE=ON needs cargo (absent); reference cache v15p2-d2t-philox-cpu also has LLGUIDANCE=OFF; common/llguidance.cpp edits uncompiled"},
+"tests":{"test-v15p2-kv-streamhead":"PASS (HIP_VISIBLE_DEVICES=-1)","test-grammar-llguidance":"not run"},
+"caveats":["rowlist decode path only unit-tested via helpers, not end-to-end","grammar test uses fake vocab pointer (empty-stack path)"]}

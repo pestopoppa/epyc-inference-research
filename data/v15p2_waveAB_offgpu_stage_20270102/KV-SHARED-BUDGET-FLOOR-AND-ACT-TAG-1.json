@@ -1,0 +1,118 @@
+{
+  "box_id": "KV-SHARED-BUDGET-FLOOR-AND-ACT-TAG-1",
+  "branch": "experimental/v15p2-kv-shared-budget",
+  "base_sha": "0x18d34012876832988db784f2a9120cb61dd718f3",
+  "files_touched": [
+    "ggml/src/ggml-cuda/frost-gfx90a.cu",
+    "ggml/src/ggml-cuda/frost-gfx90a.cuh",
+    "ggml/src/ggml-cuda/frost-gfx90a.h",
+    "src/llama-frost-overflow.h",
+    "src/llama-kv-shared-budget.h",
+    "tests/CMakeLists.txt",
+    "tests/test-v15p2-kv-shared-budget-act-tag.cpp",
+    "tests/test_kv_shared_budget_act_tag.py"
+  ],
+  "shared_budget_summary": {
+    "default": "LLAMA_KV_SHARED_BUDGET=0",
+    "accounting": "Pre-KV, pre-expert measured free bytes. Per-layer separately aligned K and V plus safety reserve. Checked arithmetic, whole slots only, fail closed before planning.",
+    "reclaim": "Reapply with updated context and same snapshot. Cache drops tail owners and tags. Caller releases physical slab tail after stream fence."
+  },
+  "act_tag_summary": {
+    "verify_bytes": 72,
+    "prompt_bytes": 80,
+    "host_validation": true,
+    "device_validation": true,
+    "zero_ptx_ftz": true,
+    "scope": "Packed tagged dispatch checks tag, alignment, stride and extent. Legacy split codes/scales remain available. Device guard tested via host model."
+  },
+  "deterministic_routing_runs": {
+    "runs": 8,
+    "passed": 8,
+    "bit_exact": true,
+    "scope": "CPU fixture with tied scores, canonical expert IDs, slot assignment, combined logits and greedy winner"
+  },
+  "routed_lora_guards": [
+    "expert bounds",
+    "rank in 1..max_rank",
+    "finite scales including post-hook",
+    "non-null buffers",
+    "matching layout before packed launch"
+  ],
+  "gfx90a_offline_compile": {
+    "errors": 0,
+    "warnings": 0,
+    "object": "/tmp/frost_act_tag_gfx90a.o",
+    "kernel_resources": {
+      "frost_expert_reserve": {
+        "vgpr": 5,
+        "sgpr": 11,
+        "lds_bytes": 0,
+        "scratch_bytes": 0
+      },
+      "frost_expert_resolve": {
+        "vgpr": 8,
+        "sgpr": 20,
+        "lds_bytes": 0,
+        "scratch_bytes": 0
+      },
+      "frost_mmq_gfx90a<3, 16>": {
+        "vgpr": 63,
+        "sgpr": 49,
+        "lds_bytes": 22336,
+        "scratch_bytes": 0
+      },
+      "frost_mmq_gfx90a<3, 32>": {
+        "vgpr": 64,
+        "sgpr": 47,
+        "lds_bytes": 27008,
+        "scratch_bytes": 0
+      },
+      "frost_mmq_gfx90a<4, 16>": {
+        "vgpr": 59,
+        "sgpr": 49,
+        "lds_bytes": 22336,
+        "scratch_bytes": 0
+      },
+      "frost_mmq_gfx90a<4, 32>": {
+        "vgpr": 64,
+        "sgpr": 47,
+        "lds_bytes": 27008,
+        "scratch_bytes": 0
+      },
+      "frost_verify_gfx90a<3, 4>": {
+        "vgpr": 40,
+        "sgpr": 49,
+        "lds_bytes": 512,
+        "scratch_bytes": 0
+      },
+      "frost_verify_gfx90a<3, 8>": {
+        "vgpr": 43,
+        "sgpr": 68,
+        "lds_bytes": 512,
+        "scratch_bytes": 0
+      },
+      "frost_verify_gfx90a<4, 4>": {
+        "vgpr": 49,
+        "sgpr": 46,
+        "lds_bytes": 512,
+        "scratch_bytes": 0
+      },
+      "frost_verify_gfx90a<4, 8>": {
+        "vgpr": 53,
+        "sgpr": 68,
+        "lds_bytes": 512,
+        "scratch_bytes": 0
+      }
+    }
+  },
+  "cpu_tests": {
+    "frost_overflow_regression": "115 pass, 0 fail, 0 skip",
+    "kv_shared_budget_act_tag": "4 suites passed",
+    "pytest_pass": true,
+    "pytest_passed": 3,
+    "build_diagnostics": "GCC warned twice about possibly uninitialized delta in the existing regression fixture."
+  },
+  "gpu_touched": false,
+  "status": "staged_off_gpu_ready_for_mi210_assay",
+  "commit_sha": "0x69def3923c"
+}

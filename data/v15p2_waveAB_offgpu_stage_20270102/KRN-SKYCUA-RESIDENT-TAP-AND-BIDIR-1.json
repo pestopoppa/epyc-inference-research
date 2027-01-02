@@ -1,0 +1,75 @@
+{
+  "task": "KRN-SKYCUA-RESIDENT-TAP-AND-BIDIR-1",
+  "status": "pass",
+  "workspace": "/mnt/raid0/llm/tmp/llama-v15p2-skycua-wt",
+  "branch": "experimental/v15p2-skycua-tap-bidir",
+  "head": "eeda6c92978f39cb2a0c137d540b90eb7cdb7b5b",
+  "verification_environment": {
+    "cpu_core": 22,
+    "nice": 19,
+    "HIP_VISIBLE_DEVICES": "-1",
+    "gpu_touched": false,
+    "hip_compiler_invoked": false
+  },
+  "unit_test": {
+    "status": "pass",
+    "command": "nice -n 19 taskset -c 22 c++ -O2 -std=c++17",
+    "test": "tests/test-v15p2-skycua-tap-bidir.cpp",
+    "output": "PASS DynamicTap max_abs_diff=0, prefix_bidir, causal FP32 GDN guard, visual LRU, non-FP8 KV",
+    "max_abs_diff": 0.0,
+    "allowed_max_abs_diff": 1e-06,
+    "checks": {
+      "sparse_fp32_raw_logits_vs_dense_gqa": "pass",
+      "eight_latents_plus_action_bidir_and_causal_writer_mask": "pass",
+      "causal_fp32_gdn_guard_rejections": "pass",
+      "visual_lru_hits_misses_telemetry_eviction_and_hash_collisions": "pass",
+      "f16_q8_0_q4_0_without_fp8_kv_requirement": "pass"
+    },
+    "cmake_target": "pass",
+    "ctest": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "cpu_ggml_smoke": {
+    "status": "pass",
+    "library": "v15p2-d2t-philox-cpu",
+    "output": "PASS CPU ggml M-RoPE callback parity and FP32 GDN causal outputs and state snapshots"
+  },
+  "compile_verification": {
+    "mode": "CPU compile-only (-c)",
+    "build_flags_from": "/mnt/raid0/llm/builds/v15p2-d2t-philox-cpu/build.ninja",
+    "src/models/qwen35.cpp": {
+      "status": "pass",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "artifact": "/tmp/v15p2-skycua-kok3w10q/qwen35.o"
+    },
+    "tools/mtmd/mtmd.cpp": {
+      "status": "pass",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "artifact": "/tmp/v15p2-skycua-kok3w10q/mtmd.o"
+    }
+  },
+  "runtime_scope": {
+    "opt_in": "LLAMA_SKYCUA=1",
+    "tap": "Single-sequence Qwen35 prefill with caller-provided row indices. Sparse host readback of rotated projections through the eval callback.",
+    "prefix": "Existing noncausal attention for one complete prefix microbatch, with the original causal GDN scan guarded for FP32 state. The caller restores causal attention for the writer.",
+    "vision_cache": "Projected Qwen3VL still-image embeddings. Per mtmd context with a 256 MiB budget and bytewise collision checks.",
+    "gfx90a_execution_verified": false,
+    "full_checkpoint_end_to_end_verified": false
+  },
+  "cmake_configure_note": "Optional OpenSSL was unavailable. The requested test target built and passed.",
+  "files_touched": [
+    "src/llama-skycua-ggml.h",
+    "src/llama-skycua-tap.h",
+    "src/models/qwen35.cpp",
+    "tests/CMakeLists.txt",
+    "tests/test-v15p2-skycua-tap-bidir.cpp",
+    "tools/mtmd/mtmd.cpp"
+  ],
+  "report_path": "/mnt/raid0/llm/tmp/v15p2_waveB_reports/KRN-SKYCUA-RESIDENT-TAP-AND-BIDIR-1.json"
+}
