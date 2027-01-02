@@ -1,0 +1,27 @@
+{
+  "task_id": "CPU-MOECACHE-AFFINITY-AND-AVGROWS-MMID-1",
+  "date_utc": "2027-01-02T13:16:00Z",
+  "stage": "pre-window-pure-cpu-staged",
+  "base_commit": "1c709ef77b",
+  "branch": "fork/experimental/v15.2-cpu-moecache-affinity-avgrows",
+  "staged_bin_dir": "/mnt/raid0/llm/builds/v15.2-cpu-moecache-affinity/bin",
+  "build_cores": "24-31",
+  "nodes_48_95_touched": false,
+  "gpu_libs_linked": 0,
+  "runpath": "$ORIGIN",
+  "verify_ggml_linkage": "4/4 PASS (llama-server, llama-cli, llama-bench, llama-completion)",
+  "ctest_gate": "13/13 PASS",
+  "pytest_gate": "16/16 PASS",
+  "ruff_gate": "0 errors",
+  "cpp_determinism_24_pairs": {
+    "q5_K": {"diffs": "0/24", "max_abs": 0.0, "repack_calls": 384},
+    "q4_K": {"diffs": "0/24", "max_abs": 0.0, "repack_calls": 384},
+    "q8_0": {"diffs": "0/24", "max_abs": 0.0, "repack_calls": 384}
+  },
+  "short_prompt_microbench_us_24_31": {
+    "q5_K": {"T16": [12, 12], "T32": [18, 18], "T64": [27, 26], "T128": [44, 44]},
+    "q4_K": {"T16": [12, 12], "T32": [17, 17], "T64": [25, 25], "T128": [42, 42]},
+    "q8_0": {"T16": [22, 17], "T32": [13, 17], "T64": [19, 19], "T128": [32, 32]}
+  },
+  "pending_for_cool48t_window": "NPS4 cold-expert thread-cap sweep on Nodes 2+3 (48-95) + live MoE-cache/MTP affinity timing receipt"
+}
