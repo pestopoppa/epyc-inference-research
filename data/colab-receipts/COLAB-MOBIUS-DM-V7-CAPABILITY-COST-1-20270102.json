@@ -1,0 +1,1249 @@
+{
+  "adapter_config": {
+    "alpha": 32,
+    "base_model_name_or_path": "vllm-sr/mobius-1-flash",
+    "core_fingerprint": "f936aef8e85ebad5cba08f4906e9fd26ee3ceeb3fb8b10bd7b53c31756aa1042",
+    "fork": 0,
+    "lora_alpha": 32,
+    "model_id": "vllm-sr/mobius-1-flash",
+    "name": "dm_lora_v7",
+    "peft_type": "LORA",
+    "projection_count": 248,
+    "r": 16,
+    "rank": 16,
+    "revision": "975affaee21d6f93d6e87b07006d71fb7def7691",
+    "sha256": "6bb8c39fc14f2d8dee44e6aba24ccb82fed7fd58d897a4f55d980c1764c05ca0",
+    "target_modules": [
+      "down_proj",
+      "gate_proj",
+      "in_proj_a",
+      "in_proj_b",
+      "in_proj_qkv",
+      "in_proj_z",
+      "k_proj",
+      "o_proj",
+      "out_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+    ],
+    "targets": [
+      "down_proj",
+      "gate_proj",
+      "in_proj_a",
+      "in_proj_b",
+      "in_proj_qkv",
+      "in_proj_z",
+      "k_proj",
+      "o_proj",
+      "out_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+    ],
+    "task_type": "FEATURE_EXTRACTION"
+  },
+  "backend": "vllm-sr/mobius-1-flash@975affae",
+  "calibration": {
+    "bounds": [
+      0.25,
+      4.0
+    ],
+    "cost_bucket_medians": {
+      "architect_general": {
+        "long": 966.0,
+        "med": 305.5,
+        "short": 50.5,
+        "xlong": 2377.0
+      },
+      "coder_escalation": {
+        "long": 975.5,
+        "med": 319.0,
+        "short": 100.0,
+        "xlong": 2146.5
+      },
+      "frontdoor": {
+        "long": 776.0,
+        "med": 278.0,
+        "short": 21.0,
+        "xlong": 3087.5
+      },
+      "worker_fast": {
+        "long": 823.0,
+        "med": 270.0,
+        "short": 25.0,
+        "xlong": 2867.0
+      }
+    },
+    "eval_split": "val",
+    "fit_split": "calib",
+    "head_options": {
+      "post_frontdoor.post_frontdoor": [
+        "accept",
+        "escalate"
+      ],
+      "post_frontdoor.rescue_architect_general": [
+        "yes",
+        "no"
+      ],
+      "post_frontdoor.rescue_coder_escalation": [
+        "yes",
+        "no"
+      ],
+      "post_frontdoor.verdict_correct": [
+        "yes",
+        "no"
+      ],
+      "post_specialist.post_specialist": [
+        "accept",
+        "reinvestigate"
+      ],
+      "post_specialist.rescue_architect_general": [
+        "yes",
+        "no"
+      ],
+      "post_specialist.verdict_correct": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.cap_architect_general": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.cap_coder_escalation": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.cap_frontdoor": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.cap_worker_fast": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.cost_architect_general": [
+        "short",
+        "med",
+        "long",
+        "xlong"
+      ],
+      "pre_routing_cap_cost.cost_coder_escalation": [
+        "short",
+        "med",
+        "long",
+        "xlong"
+      ],
+      "pre_routing_cap_cost.cost_frontdoor": [
+        "short",
+        "med",
+        "long",
+        "xlong"
+      ],
+      "pre_routing_cap_cost.cost_worker_fast": [
+        "short",
+        "med",
+        "long",
+        "xlong"
+      ],
+      "pre_routing_cap_cost.fast_worker_gate": [
+        "yes",
+        "no"
+      ],
+      "pre_routing_cap_cost.route_tier": [
+        "simple_worker",
+        "hard_code_math",
+        "architect_consult",
+        "uncertain"
+      ]
+    },
+    "legacy_aliases": {
+      "post_frontdoor.post_frontdoor": "post_frontdoor",
+      "post_specialist.post_specialist": "post_specialist",
+      "pre_routing_cap_cost.fast_worker_gate": "fast_worker_gate",
+      "pre_routing_cap_cost.route_tier": "route_tier"
+    },
+    "platt": {
+      "post_frontdoor.post_frontdoor": {
+        "a": 1.0733153246174287,
+        "b": 0.5766837223711025,
+        "n": 163
+      },
+      "post_frontdoor.rescue_architect_general": {
+        "a": 0.6490996119401108,
+        "b": 0.0695905648848831,
+        "n": 101
+      },
+      "post_frontdoor.rescue_coder_escalation": {
+        "a": 0.9065256060225068,
+        "b": 0.1857493498572228,
+        "n": 132
+      },
+      "post_frontdoor.verdict_correct": {
+        "a": 0.9153515939496999,
+        "b": -0.2468791962050037,
+        "n": 163
+      },
+      "post_specialist.post_specialist": {
+        "a": 0.7023707631185635,
+        "b": 0.11398299032538052,
+        "n": 112
+      },
+      "post_specialist.rescue_architect_general": {
+        "a": 0.6643378686919463,
+        "b": -0.025639814640417126,
+        "n": 42
+      },
+      "post_specialist.verdict_correct": {
+        "a": 0.6556737748495183,
+        "b": 0.057192568003147114,
+        "n": 112
+      },
+      "pre_routing_cap_cost.cap_architect_general": {
+        "a": 0.8132773845272985,
+        "b": -0.1351624527542572,
+        "n": 126
+      },
+      "pre_routing_cap_cost.cap_coder_escalation": {
+        "a": 1.098103235261581,
+        "b": -0.4054259358873912,
+        "n": 186
+      },
+      "pre_routing_cap_cost.cap_frontdoor": {
+        "a": 1.0285036057275434,
+        "b": -0.31441878804079587,
+        "n": 256
+      },
+      "pre_routing_cap_cost.cap_worker_fast": {
+        "a": 0.9717725958182086,
+        "b": 0.001767378496302596,
+        "n": 158
+      },
+      "pre_routing_cap_cost.fast_worker_gate": {
+        "a": 0.9296476605786508,
+        "b": -0.07709458803297689,
+        "n": 158
+      }
+    },
+    "platt_semantics": "P(first option) = sigmoid(a * (logit_first - logit_second) + b)",
+    "rows": {
+      "calib": 601,
+      "val": 667
+    },
+    "temperature_semantics": "softmax(logits / T); T > 0",
+    "temperatures": {
+      "fast_worker_gate": 1.0016185615742066,
+      "post_frontdoor": 0.9550640634223929,
+      "post_frontdoor.post_frontdoor": 0.9550640634223929,
+      "post_frontdoor.rescue_architect_general": 1.4346600310538007,
+      "post_frontdoor.rescue_coder_escalation": 1.0030438066092497,
+      "post_frontdoor.verdict_correct": 1.0726319779121654,
+      "post_specialist": 1.2686311749853494,
+      "post_specialist.post_specialist": 1.2686311749853494,
+      "post_specialist.rescue_architect_general": 1.3361382380264972,
+      "post_specialist.verdict_correct": 1.3987141202740967,
+      "pre_routing_cap_cost.cap_architect_general": 1.224147503561647,
+      "pre_routing_cap_cost.cap_coder_escalation": 0.9986164602351317,
+      "pre_routing_cap_cost.cap_frontdoor": 1.021941604986106,
+      "pre_routing_cap_cost.cap_worker_fast": 0.984209824391235,
+      "pre_routing_cap_cost.cost_architect_general": 1.3987746116564743,
+      "pre_routing_cap_cost.cost_coder_escalation": 0.9828099199512911,
+      "pre_routing_cap_cost.cost_frontdoor": 1.6770035562021959,
+      "pre_routing_cap_cost.cost_worker_fast": 0.8248084914498228,
+      "pre_routing_cap_cost.fast_worker_gate": 1.0016185615742066,
+      "pre_routing_cap_cost.route_tier": 1.3583048624447267,
+      "route_tier": 1.3583048624447267
+    }
+  },
+  "dataset_sha256": {
+    "calib.jsonl": "bea26f9f367d8f436cc85c5aaeadf31892d4796aeb627043d0fd7a41c7313bf4",
+    "calib_paired_4way.jsonl": "2569ead93dc2d8652ece7316a47c5e0d8a52ad2d4c524c3e38bf1c5b08547df9",
+    "hardneg_val.jsonl": "dafe4b3307f672f7d759cb024f16ce84d4a28c89a2791f6efaea9bfdced73b02",
+    "summary.json": "2fc3b6b2138f003ad8c865d3f451c91e104feb2bbb9a70a78172e1ef687d3268",
+    "train.jsonl": "4a7d7b28f62af78774e1f3fbf51f58b6196c8a730596f83a9e16eb9c3b59c34d",
+    "val.jsonl": "a0c5fba6f299b23eef599e57715bf97cbb9dbe8406473599359de307c4878c04",
+    "val_paired_4way.jsonl": "c568131ac9f2cdaf595306c5e32909b5a6243825a38b3eff2676fb47d5535fcc"
+  },
+  "hardneg_val": {
+    "post_specialist.post_specialist": {
+      "adapted_raw": {
+        "accuracy": 0.625,
+        "auroc": 0.9956250000000001,
+        "brier": 0.4000695326913612,
+        "count": 80,
+        "ece15": 0.2774311061946403,
+        "nll": 0.5442942005568556,
+        "unsafe_acceptances": 0
+      },
+      "adapted_temp": {
+        "accuracy": 0.625,
+        "auroc": 0.9956250000000001,
+        "brier": 0.3708136382245402,
+        "count": 80,
+        "ece15": 0.2902209897278739,
+        "nll": 0.5197361552957497,
+        "unsafe_acceptances": 0
+      },
+      "base": {
+        "accuracy": 1.0,
+        "auroc": 1.0,
+        "brier": 0.0430905391424848,
+        "count": 80,
+        "ece15": 0.12628716199872098,
+        "nll": 0.13896201718368809,
+        "unsafe_acceptances": 0
+      },
+      "no_regression": false
+    }
+  },
+  "heads": [
+    "pre_routing_cap_cost.cap_worker_fast",
+    "pre_routing_cap_cost.cap_frontdoor",
+    "pre_routing_cap_cost.cap_coder_escalation",
+    "pre_routing_cap_cost.cap_architect_general",
+    "pre_routing_cap_cost.cost_worker_fast",
+    "pre_routing_cap_cost.cost_frontdoor",
+    "pre_routing_cap_cost.cost_coder_escalation",
+    "pre_routing_cap_cost.cost_architect_general",
+    "pre_routing_cap_cost.fast_worker_gate",
+    "pre_routing_cap_cost.route_tier",
+    "post_frontdoor.verdict_correct",
+    "post_frontdoor.post_frontdoor",
+    "post_frontdoor.rescue_coder_escalation",
+    "post_frontdoor.rescue_architect_general",
+    "post_specialist.verdict_correct",
+    "post_specialist.post_specialist",
+    "post_specialist.rescue_architect_general"
+  ],
+  "masked_question_slots_train": 7754,
+  "metrics_val": {
+    "adapted": {
+      "macro_platt": {
+        "accuracy": 0.7518465969088398,
+        "auroc": 0.7974435319655425,
+        "brier": 0.3447926180123453,
+        "ece15": 0.08115473001286667,
+        "nll": 0.5201355864613172
+      },
+      "macro_raw": {
+        "accuracy": 0.7229801077117275,
+        "auroc": 0.8089982417907744,
+        "brier": 0.38677450099808075,
+        "ece15": 0.10062333554852237,
+        "nll": 0.6298037902575134
+      },
+      "macro_temperature": {
+        "accuracy": 0.7229801077117275,
+        "auroc": 0.8092294121405206,
+        "brier": 0.3830127561071149,
+        "ece15": 0.08811714190443322,
+        "nll": 0.6214093133850963
+      },
+      "per_head": {
+        "post_frontdoor.post_frontdoor": {
+          "platt": {
+            "accuracy": 0.7134831460674157,
+            "auroc": 0.8058377266298058,
+            "brier": 0.38558911557146924,
+            "count": 178,
+            "ece15": 0.11518153920374839,
+            "nll": 0.5759899261915588
+          },
+          "raw": {
+            "accuracy": 0.702247191011236,
+            "auroc": 0.8058377266298058,
+            "brier": 0.40683154264719257,
+            "count": 178,
+            "ece15": 0.14489545297099501,
+            "nll": 0.5929627573657225
+          },
+          "temperature": {
+            "accuracy": 0.702247191011236,
+            "auroc": 0.8058377266298058,
+            "brier": 0.4112811897942355,
+            "count": 178,
+            "ece15": 0.14889520598253492,
+            "nll": 0.6020373888738662
+          }
+        },
+        "post_frontdoor.rescue_architect_general": {
+          "platt": {
+            "accuracy": 0.704,
+            "auroc": 0.7776000000000001,
+            "brier": 0.373320072756146,
+            "count": 125,
+            "ece15": 0.05467798469258295,
+            "nll": 0.5477062086217386
+          },
+          "raw": {
+            "accuracy": 0.696,
+            "auroc": 0.7776000000000001,
+            "brier": 0.3906297306568078,
+            "count": 125,
+            "ece15": 0.10788069537224906,
+            "nll": 0.5713042038003474
+          },
+          "temperature": {
+            "accuracy": 0.696,
+            "auroc": 0.7776000000000001,
+            "brier": 0.375722243478715,
+            "count": 125,
+            "ece15": 0.05193568051926405,
+            "nll": 0.5498325293956166
+          }
+        },
+        "post_frontdoor.rescue_coder_escalation": {
+          "platt": {
+            "accuracy": 0.7465753424657534,
+            "auroc": 0.7910326638263339,
+            "brier": 0.34228131774045817,
+            "count": 146,
+            "ece15": 0.06480649997560894,
+            "nll": 0.5146250566173574
+          },
+          "raw": {
+            "accuracy": 0.7328767123287672,
+            "auroc": 0.7910326638263339,
+            "brier": 0.3529401706980344,
+            "count": 146,
+            "ece15": 0.05682408036932135,
+            "nll": 0.5250844589328774
+          },
+          "temperature": {
+            "accuracy": 0.7328767123287672,
+            "auroc": 0.7910326638263339,
+            "brier": 0.35282731482865304,
+            "count": 146,
+            "ece15": 0.056319477162127755,
+            "nll": 0.5248909343667595
+          }
+        },
+        "post_frontdoor.verdict_correct": {
+          "platt": {
+            "accuracy": 0.7359550561797753,
+            "auroc": 0.813038446701813,
+            "brier": 0.36185451098553933,
+            "count": 178,
+            "ece15": 0.0890857566669618,
+            "nll": 0.5371949608669091
+          },
+          "raw": {
+            "accuracy": 0.7303370786516854,
+            "auroc": 0.813038446701813,
+            "brier": 0.36571819601504363,
+            "count": 178,
+            "ece15": 0.10351578196206514,
+            "nll": 0.548004325855563
+          },
+          "temperature": {
+            "accuracy": 0.7303370786516854,
+            "auroc": 0.813038446701813,
+            "brier": 0.3613250113194248,
+            "count": 178,
+            "ece15": 0.08567946740977825,
+            "nll": 0.5382871298429891
+          }
+        },
+        "post_specialist.post_specialist": {
+          "platt": {
+            "accuracy": 0.7862068965517242,
+            "auroc": 0.8360754414125201,
+            "brier": 0.3039752892258125,
+            "count": 145,
+            "ece15": 0.06747538652492606,
+            "nll": 0.4718230729608302
+          },
+          "raw": {
+            "accuracy": 0.7862068965517242,
+            "auroc": 0.8360754414125201,
+            "brier": 0.31949686527890553,
+            "count": 145,
+            "ece15": 0.1291476296245924,
+            "nll": 0.5104978174252984
+          },
+          "temperature": {
+            "accuracy": 0.7862068965517242,
+            "auroc": 0.8360754414125201,
+            "brier": 0.3095067209485116,
+            "count": 145,
+            "ece15": 0.06423323411971747,
+            "nll": 0.48028018089587593
+          }
+        },
+        "post_specialist.rescue_architect_general": {
+          "platt": {
+            "accuracy": 0.7272727272727273,
+            "auroc": 0.7924107142857143,
+            "brier": 0.3607984580730799,
+            "count": 44,
+            "ece15": 0.14477816328443732,
+            "nll": 0.5343388016737403
+          },
+          "raw": {
+            "accuracy": 0.7272727272727273,
+            "auroc": 0.7924107142857143,
+            "brier": 0.3725788339117722,
+            "count": 44,
+            "ece15": 0.12971530028206693,
+            "nll": 0.5552653845297747
+          },
+          "temperature": {
+            "accuracy": 0.7272727272727273,
+            "auroc": 0.7924107142857143,
+            "brier": 0.3611070726247089,
+            "count": 44,
+            "ece15": 0.10092061843733817,
+            "nll": 0.534073814165388
+          }
+        },
+        "post_specialist.verdict_correct": {
+          "platt": {
+            "accuracy": 0.8068965517241379,
+            "auroc": 0.8338683788121991,
+            "brier": 0.3026117421249879,
+            "count": 145,
+            "ece15": 0.08584860685703359,
+            "nll": 0.46938494361312355
+          },
+          "raw": {
+            "accuracy": 0.7862068965517242,
+            "auroc": 0.8338683788121991,
+            "brier": 0.31441686676966624,
+            "count": 145,
+            "ece15": 0.1010160622114461,
+            "nll": 0.5026880891450657
+          },
+          "temperature": {
+            "accuracy": 0.7862068965517242,
+            "auroc": 0.8338683788121991,
+            "brier": 0.30427279563072757,
+            "count": 145,
+            "ece15": 0.08927318681288944,
+            "nll": 0.4713475773015538
+          }
+        },
+        "pre_routing_cap_cost.cap_architect_general": {
+          "platt": {
+            "accuracy": 0.7421383647798742,
+            "auroc": 0.7908212560386474,
+            "brier": 0.3579138253150263,
+            "count": 159,
+            "ece15": 0.05899815248700476,
+            "nll": 0.5383550737797176
+          },
+          "raw": {
+            "accuracy": 0.7484276729559748,
+            "auroc": 0.7908212560386474,
+            "brier": 0.35917071298408487,
+            "count": 159,
+            "ece15": 0.09765119216262134,
+            "nll": 0.5461268169054003
+          },
+          "temperature": {
+            "accuracy": 0.7484276729559748,
+            "auroc": 0.7908212560386474,
+            "brier": 0.35666255614354625,
+            "count": 159,
+            "ece15": 0.06060478149506278,
+            "nll": 0.5383633904002533
+          }
+        },
+        "pre_routing_cap_cost.cap_coder_escalation": {
+          "platt": {
+            "accuracy": 0.7794117647058824,
+            "auroc": 0.8048729478197219,
+            "brier": 0.33153212505277563,
+            "count": 204,
+            "ece15": 0.04213629558345318,
+            "nll": 0.5140972340703434
+          },
+          "raw": {
+            "accuracy": 0.7843137254901961,
+            "auroc": 0.8048729478197219,
+            "brier": 0.321061835628528,
+            "count": 204,
+            "ece15": 0.03552468858631876,
+            "nll": 0.5011722591906985
+          },
+          "temperature": {
+            "accuracy": 0.7843137254901961,
+            "auroc": 0.8048729478197219,
+            "brier": 0.3210678394546578,
+            "count": 204,
+            "ece15": 0.028970241490465995,
+            "nll": 0.5012122664255282
+          }
+        },
+        "pre_routing_cap_cost.cap_frontdoor": {
+          "platt": {
+            "accuracy": 0.7426470588235294,
+            "auroc": 0.7884314747264201,
+            "brier": 0.36267655795350334,
+            "count": 272,
+            "ece15": 0.06507501269509434,
+            "nll": 0.5421976053425195
+          },
+          "raw": {
+            "accuracy": 0.75,
+            "auroc": 0.7884314747264201,
+            "brier": 0.35794794708210487,
+            "count": 272,
+            "ece15": 0.06610753306687721,
+            "nll": 0.5355913837988794
+          },
+          "temperature": {
+            "accuracy": 0.75,
+            "auroc": 0.7884314747264201,
+            "brier": 0.35696040024200576,
+            "count": 272,
+            "ece15": 0.06229332783784445,
+            "nll": 0.5337471013061129
+          }
+        },
+        "pre_routing_cap_cost.cap_worker_fast": {
+          "platt": {
+            "accuracy": 0.7514450867052023,
+            "auroc": 0.7565833333333334,
+            "brier": 0.33280453241279123,
+            "count": 173,
+            "ece15": 0.09756991855687593,
+            "nll": 0.5053336565077968
+          },
+          "raw": {
+            "accuracy": 0.7514450867052023,
+            "auroc": 0.7565833333333334,
+            "brier": 0.3346284134916744,
+            "count": 173,
+            "ece15": 0.10290754272732329,
+            "nll": 0.5085262667866917
+          },
+          "temperature": {
+            "accuracy": 0.7514450867052023,
+            "auroc": 0.7565833333333334,
+            "brier": 0.3356701001461114,
+            "count": 173,
+            "ece15": 0.1119276148756419,
+            "nll": 0.5104125327360228
+          }
+        },
+        "pre_routing_cap_cost.cost_architect_general": {
+          "raw": {
+            "accuracy": 0.5974842767295597,
+            "auroc": 0.8234815024568757,
+            "brier": 0.5735671779114342,
+            "count": 159,
+            "ece15": 0.12482857105287254,
+            "nll": 1.029407054261178
+          },
+          "temperature": {
+            "accuracy": 0.5974842767295597,
+            "auroc": 0.8248473436489525,
+            "brier": 0.561553256923235,
+            "count": 159,
+            "ece15": 0.14934311224390903,
+            "nll": 1.0060092178338458
+          }
+        },
+        "pre_routing_cap_cost.cost_coder_escalation": {
+          "raw": {
+            "accuracy": 0.7058823529411765,
+            "auroc": 0.8946487895236963,
+            "brier": 0.41251398141039564,
+            "count": 204,
+            "ece15": 0.11469783692525164,
+            "nll": 0.7030684763994811
+          },
+          "temperature": {
+            "accuracy": 0.7058823529411765,
+            "auroc": 0.8947493843664044,
+            "brier": 0.41256138218472116,
+            "count": 204,
+            "ece15": 0.09623224763942412,
+            "nll": 0.7023412499065633
+          }
+        },
+        "pre_routing_cap_cost.cost_frontdoor": {
+          "raw": {
+            "accuracy": 0.5698529411764706,
+            "auroc": 0.8180417058301721,
+            "brier": 0.54420472019861,
+            "count": 272,
+            "ece15": 0.08848690055186693,
+            "nll": 0.9819949200331763
+          },
+          "temperature": {
+            "accuracy": 0.5698529411764706,
+            "auroc": 0.8179709213285753,
+            "brier": 0.534511099280206,
+            "count": 272,
+            "ece15": 0.08782035469615349,
+            "nll": 0.9707744099773817
+          }
+        },
+        "pre_routing_cap_cost.cost_worker_fast": {
+          "raw": {
+            "accuracy": 0.6994219653179191,
+            "auroc": 0.8506256979462833,
+            "brier": 0.42504050623767786,
+            "count": 173,
+            "ece15": 0.08306528934172257,
+            "nll": 0.8040804943039783
+          },
+          "temperature": {
+            "accuracy": 0.6994219653179191,
+            "auroc": 0.8520217634772779,
+            "brier": 0.4243215172246968,
+            "count": 173,
+            "ece15": 0.07909029717654932,
+            "nll": 0.821228783202377
+          }
+        },
+        "pre_routing_cap_cost.fast_worker_gate": {
+          "platt": {
+            "accuracy": 0.7861271676300579,
+            "auroc": 0.77875,
+            "brier": 0.32215386893655334,
+            "count": 173,
+            "ece15": 0.08822344362667309,
+            "nll": 0.49058049729017167
+          },
+          "raw": {
+            "accuracy": 0.7861271676300579,
+            "auroc": 0.77875,
+            "brier": 0.32377915185320844,
+            "count": 173,
+            "ece15": 0.10851790757869349,
+            "nll": 0.49327819493374303
+          },
+          "temperature": {
+            "accuracy": 0.7861271676300579,
+            "auroc": 0.77875,
+            "brier": 0.3236868260421163,
+            "count": 173,
+            "ece15": 0.10831127913158584,
+            "nll": 0.4931203938949376
+          }
+        },
+        "pre_routing_cap_cost.route_tier": {
+          "raw": {
+            "accuracy": 0.7365591397849462,
+            "auroc": 0.7968500310996298,
+            "brier": 0.40063986419223174,
+            "count": 186,
+            "ece15": 0.11581423953859654,
+            "nll": 0.7976115307098525
+          },
+          "temperature": {
+            "accuracy": 0.7365591397849462,
+            "auroc": 0.7979882099811327,
+            "brier": 0.4081795275546802,
+            "count": 186,
+            "ece15": 0.11614128534507781,
+            "nll": 0.7859994270215636
+          }
+        }
+      }
+    },
+    "base": {
+      "macro_raw": {
+        "accuracy": 0.5143572240054275,
+        "auroc": 0.6373789868233484,
+        "brier": 0.6694898721823683,
+        "ece15": 0.2484895740135944,
+        "nll": 1.1881816549918807
+      },
+      "macro_temperature": {
+        "accuracy": 0.5143572240054275,
+        "auroc": 0.64115552418223,
+        "brier": 0.5416018132412003,
+        "ece15": 0.12558162949049212,
+        "nll": 0.8587848641646568
+      },
+      "per_head": {
+        "post_frontdoor.post_frontdoor": {
+          "platt": {
+            "accuracy": 0.6404494382022472,
+            "auroc": 0.6667095280956666,
+            "brier": 0.46608553504117956,
+            "count": 178,
+            "ece15": 0.0804624031960731,
+            "nll": 0.6604387691641544
+          },
+          "raw": {
+            "accuracy": 0.6179775280898876,
+            "auroc": 0.6667095280956666,
+            "brier": 0.5103506242337454,
+            "count": 178,
+            "ece15": 0.1745170798186119,
+            "nll": 0.776621827898105
+          },
+          "temperature": {
+            "accuracy": 0.6179775280898876,
+            "auroc": 0.6667095280956666,
+            "brier": 0.45623760996598733,
+            "count": 178,
+            "ece15": 0.07458913819281122,
+            "nll": 0.6499902229284671
+          }
+        },
+        "post_frontdoor.rescue_architect_general": {
+          "platt": {
+            "accuracy": 0.592,
+            "auroc": 0.5469333333333334,
+            "brier": 0.4742392227208689,
+            "count": 125,
+            "ece15": 0.07932011677764525,
+            "nll": 0.6659885707077122
+          },
+          "raw": {
+            "accuracy": 0.408,
+            "auroc": 0.4530666666666667,
+            "brier": 0.7167506848913286,
+            "count": 125,
+            "ece15": 0.29160141947411095,
+            "nll": 1.003594975889448
+          },
+          "temperature": {
+            "accuracy": 0.408,
+            "auroc": 0.4530666666666667,
+            "brier": 0.5466113563367032,
+            "count": 125,
+            "ece15": 0.15154902117182292,
+            "nll": 0.7412890538318977
+          }
+        },
+        "post_frontdoor.rescue_coder_escalation": {
+          "platt": {
+            "accuracy": 0.636986301369863,
+            "auroc": 0.4830594441063096,
+            "brier": 0.4654847664259506,
+            "count": 146,
+            "ece15": 0.02498635694961521,
+            "nll": 0.6582432032261236
+          },
+          "raw": {
+            "accuracy": 0.3835616438356164,
+            "auroc": 0.5169405558936904,
+            "brier": 0.7659227525721706,
+            "count": 146,
+            "ece15": 0.3677583719946701,
+            "nll": 1.0334551873686255
+          },
+          "temperature": {
+            "accuracy": 0.3835616438356164,
+            "auroc": 0.5169405558936904,
+            "brier": 0.5498916208790491,
+            "count": 146,
+            "ece15": 0.18775327348856666,
+            "nll": 0.7439285988242665
+          }
+        },
+        "post_frontdoor.verdict_correct": {
+          "platt": {
+            "accuracy": 0.6235955056179775,
+            "auroc": 0.6537225151086538,
+            "brier": 0.47639325105185415,
+            "count": 178,
+            "ece15": 0.1081601646369582,
+            "nll": 0.6725269439771587
+          },
+          "raw": {
+            "accuracy": 0.6179775280898876,
+            "auroc": 0.6537225151086538,
+            "brier": 0.5250044834077789,
+            "count": 178,
+            "ece15": 0.18299252544135242,
+            "nll": 0.7849430860797817
+          },
+          "temperature": {
+            "accuracy": 0.6179775280898876,
+            "auroc": 0.6537225151086538,
+            "brier": 0.4650495374906704,
+            "count": 178,
+            "ece15": 0.07330454093224735,
+            "nll": 0.6578663637157469
+          }
+        },
+        "post_specialist.post_specialist": {
+          "platt": {
+            "accuracy": 0.7103448275862069,
+            "auroc": 0.7361556982343499,
+            "brier": 0.40278804570651305,
+            "count": 145,
+            "ece15": 0.10330615024168562,
+            "nll": 0.5931169217593544
+          },
+          "raw": {
+            "accuracy": 0.6896551724137931,
+            "auroc": 0.7361556982343499,
+            "brier": 0.41853172151545354,
+            "count": 145,
+            "ece15": 0.1296466291568407,
+            "nll": 0.676279683276846
+          },
+          "temperature": {
+            "accuracy": 0.6896551724137931,
+            "auroc": 0.7361556982343499,
+            "brier": 0.4055922158899254,
+            "count": 145,
+            "ece15": 0.11826803984130672,
+            "nll": 0.5958321734649861
+          }
+        },
+        "post_specialist.rescue_architect_general": {
+          "platt": {
+            "accuracy": 0.6363636363636364,
+            "auroc": 0.5982142857142857,
+            "brier": 0.45328370618567054,
+            "count": 44,
+            "ece15": 0.08672831740051444,
+            "nll": 0.6449396615583287
+          },
+          "raw": {
+            "accuracy": 0.36363636363636365,
+            "auroc": 0.4017857142857143,
+            "brier": 0.8772203238219084,
+            "count": 44,
+            "ece15": 0.4256595789678684,
+            "nll": 1.2605226235045934
+          },
+          "temperature": {
+            "accuracy": 0.36363636363636365,
+            "auroc": 0.4017857142857143,
+            "brier": 0.5878343604297814,
+            "count": 44,
+            "ece15": 0.22634471843509438,
+            "nll": 0.7842180198155543
+          }
+        },
+        "post_specialist.verdict_correct": {
+          "platt": {
+            "accuracy": 0.7103448275862069,
+            "auroc": 0.742776886035313,
+            "brier": 0.400271398331875,
+            "count": 145,
+            "ece15": 0.09937794841365488,
+            "nll": 0.5898021685661398
+          },
+          "raw": {
+            "accuracy": 0.7172413793103448,
+            "auroc": 0.742776886035313,
+            "brier": 0.41407229532211604,
+            "count": 145,
+            "ece15": 0.12522850681507305,
+            "nll": 0.677685659055412
+          },
+          "temperature": {
+            "accuracy": 0.7172413793103448,
+            "auroc": 0.742776886035313,
+            "brier": 0.4014150154641521,
+            "count": 145,
+            "ece15": 0.11148188016907815,
+            "nll": 0.5910184449478186
+          }
+        },
+        "pre_routing_cap_cost.cap_architect_general": {
+          "platt": {
+            "accuracy": 0.6666666666666666,
+            "auroc": 0.6681159420289855,
+            "brier": 0.45344696300192544,
+            "count": 159,
+            "ece15": 0.08294694264983585,
+            "nll": 0.6451580830648679
+          },
+          "raw": {
+            "accuracy": 0.610062893081761,
+            "auroc": 0.6681159420289855,
+            "brier": 0.474896565659657,
+            "count": 159,
+            "ece15": 0.11599307944289197,
+            "nll": 0.6732045008518138
+          },
+          "temperature": {
+            "accuracy": 0.610062893081761,
+            "auroc": 0.6681159420289855,
+            "brier": 0.4591432783330675,
+            "count": 159,
+            "ece15": 0.06930706642659151,
+            "nll": 0.6513477242788945
+          }
+        },
+        "pre_routing_cap_cost.cap_coder_escalation": {
+          "platt": {
+            "accuracy": 0.6470588235294118,
+            "auroc": 0.6624490222733452,
+            "brier": 0.4383373710644238,
+            "count": 204,
+            "ece15": 0.07451007014750433,
+            "nll": 0.629403493906122
+          },
+          "raw": {
+            "accuracy": 0.6519607843137255,
+            "auroc": 0.6624490222733452,
+            "brier": 0.4418353432267104,
+            "count": 204,
+            "ece15": 0.0735926658249914,
+            "nll": 0.6352323524807721
+          },
+          "temperature": {
+            "accuracy": 0.6519607843137255,
+            "auroc": 0.6624490222733452,
+            "brier": 0.44297178634797213,
+            "count": 204,
+            "ece15": 0.06398623488985099,
+            "nll": 0.6343490961081907
+          }
+        },
+        "pre_routing_cap_cost.cap_frontdoor": {
+          "platt": {
+            "accuracy": 0.625,
+            "auroc": 0.621446355161832,
+            "brier": 0.4615929431639673,
+            "count": 272,
+            "ece15": 0.03946028567117973,
+            "nll": 0.6550734874738255
+          },
+          "raw": {
+            "accuracy": 0.6544117647058824,
+            "auroc": 0.621446355161832,
+            "brier": 0.4728176237814939,
+            "count": 272,
+            "ece15": 0.12073574711138176,
+            "nll": 0.6823086570922472
+          },
+          "temperature": {
+            "accuracy": 0.6544117647058824,
+            "auroc": 0.621446355161832,
+            "brier": 0.4504482415290574,
+            "count": 272,
+            "ece15": 0.05502267548505523,
+            "nll": 0.6423097117197856
+          }
+        },
+        "pre_routing_cap_cost.cap_worker_fast": {
+          "platt": {
+            "accuracy": 0.7456647398843931,
+            "auroc": 0.7080833333333334,
+            "brier": 0.35034234784504537,
+            "count": 173,
+            "ece15": 0.03413246343335623,
+            "nll": 0.5295700535671058
+          },
+          "raw": {
+            "accuracy": 0.7341040462427746,
+            "auroc": 0.7080833333333334,
+            "brier": 0.359585620769597,
+            "count": 173,
+            "ece15": 0.04243848488961488,
+            "nll": 0.5377548628614617
+          },
+          "temperature": {
+            "accuracy": 0.7341040462427746,
+            "auroc": 0.7080833333333334,
+            "brier": 0.35950431637130015,
+            "count": 173,
+            "ece15": 0.041946869804985465,
+            "nll": 0.5376377456444623
+          }
+        },
+        "pre_routing_cap_cost.cost_architect_general": {
+          "raw": {
+            "accuracy": 0.2578616352201258,
+            "auroc": 0.6149006978226593,
+            "brier": 1.0575599879064015,
+            "count": 159,
+            "ece15": 0.4427398640234617,
+            "nll": 2.3042118202083888
+          },
+          "temperature": {
+            "accuracy": 0.2578616352201258,
+            "auroc": 0.6329495450884143,
+            "brier": 0.7743580314020508,
+            "count": 159,
+            "ece15": 0.13511027348220164,
+            "nll": 1.4244653131858602
+          }
+        },
+        "pre_routing_cap_cost.cost_coder_escalation": {
+          "raw": {
+            "accuracy": 0.07352941176470588,
+            "auroc": 0.5180232330187822,
+            "brier": 1.3919127334891117,
+            "count": 204,
+            "ece15": 0.6409742854033874,
+            "nll": 3.2873533285872862
+          },
+          "temperature": {
+            "accuracy": 0.07352941176470588,
+            "auroc": 0.5311551762098415,
+            "brier": 0.8933956430150459,
+            "count": 204,
+            "ece15": 0.3249883650769015,
+            "nll": 1.6622117357269584
+          }
+        },
+        "pre_routing_cap_cost.cost_frontdoor": {
+          "raw": {
+            "accuracy": 0.4338235294117647,
+            "auroc": 0.7219812336796263,
+            "brier": 0.8030313861997831,
+            "count": 272,
+            "ece15": 0.31540170828017006,
+            "nll": 1.6432345568451765
+          },
+          "temperature": {
+            "accuracy": 0.4338235294117647,
+            "auroc": 0.7296572237006033,
+            "brier": 0.6625758000400623,
+            "count": 272,
+            "ece15": 0.1347581617968399,
+            "nll": 1.2135575769572124
+          }
+        },
+        "pre_routing_cap_cost.cost_worker_fast": {
+          "raw": {
+            "accuracy": 0.6011560693641619,
+            "auroc": 0.8037074233091897,
+            "brier": 0.5478561468585607,
+            "count": 173,
+            "ece15": 0.13112412129024587,
+            "nll": 1.2136825712049115
+          },
+          "temperature": {
+            "accuracy": 0.6011560693641619,
+            "auroc": 0.8044707268360307,
+            "brier": 0.5396831239231661,
+            "count": 173,
+            "ece15": 0.16097236188615832,
+            "nll": 1.0634980009054853
+          }
+        },
+        "pre_routing_cap_cost.fast_worker_gate": {
+          "platt": {
+            "accuracy": 0.7687861271676301,
+            "auroc": 0.7195833333333334,
+            "brier": 0.3505416840925732,
+            "count": 173,
+            "ece15": 0.0804472592105861,
+            "nll": 0.5298185858270937
+          },
+          "raw": {
+            "accuracy": 0.6011560693641619,
+            "auroc": 0.7195833333333334,
+            "brier": 0.5142127506501736,
+            "count": 173,
+            "ece15": 0.1371560347739136,
+            "nll": 0.7222367662355067
+          },
+          "temperature": {
+            "accuracy": 0.6011560693641619,
+            "auroc": 0.7195833333333334,
+            "brier": 0.47643575334535593,
+            "count": 173,
+            "ece15": 0.04776363720708814,
+            "nll": 0.6692738789120194
+          }
+        },
+        "pre_routing_cap_cost.route_tier": {
+          "raw": {
+            "accuracy": 0.3279569892473118,
+            "auroc": 0.6259946377157817,
+            "brier": 1.0897667827942696,
+            "count": 186,
+            "ece15": 0.5067626555225181,
+            "nll": 2.2867656754215964
+          },
+          "temperature": {
+            "accuracy": 0.3279569892473118,
+            "auroc": 0.6505756888121363,
+            "brier": 0.7360831343370575,
+            "count": 186,
+            "ece15": 0.15774144305176616,
+            "nll": 1.3365490298315585
+          }
+        }
+      }
+    }
+  },
+  "mode": "real",
+  "model_id": "vllm-sr/mobius-1-flash",
+  "non_interference": {
+    "max_abs_logit_diff": 0.0,
+    "rows": 16
+  },
+  "pareto_summary": {
+    "exists_dominating_point_vs_solo_qwen4": {
+      "conservative_95tps": false,
+      "stopharm_145tps": false
+    }
+  },
+  "receipt": "COLAB-MOBIUS-FLASH-DMLORA-V7-1",
+  "resume_smoke": {
+    "exact_hash_match": true,
+    "grad_accum": 2,
+    "hash_resumed": "22ed26ed98187b0ae6a5f4ab80b87314e20bc451314b9e03b36d3fa1e2997c6e",
+    "hash_straight": "22ed26ed98187b0ae6a5f4ab80b87314e20bc451314b9e03b36d3fa1e2997c6e",
+    "max_abs_diff": 0.0,
+    "max_abs_diff_tensor": "text.layers.0.linear_attn.in_proj_qkv.lora_a",
+    "passed": true,
+    "resume_at": 10,
+    "sdpa_backend": "MATH",
+    "seconds": 47.09978979499999,
+    "steps": 20,
+    "tolerance": "exact or <=1e-5 (1 ULP op drift)"
+  },
+  "revision": "975affaee21d6f93d6e87b07006d71fb7def7691",
+  "rows": {
+    "calib": 601,
+    "hardneg_val": 80,
+    "train": 2116,
+    "val": 667,
+    "val_paired_4way": 106
+  },
+  "runtime": {
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "torch": "2.14.1+cu130"
+  },
+  "safety_weights": {
+    "post_frontdoor.post_frontdoor:escalate": 1.5,
+    "post_specialist.post_specialist:reinvestigate": 1.5,
+    "pre_routing_cap_cost.cap_worker_fast:no": 1.35
+  },
+  "seconds": 2949.087177889,
+  "task": "COLAB-MOBIUS-DM-V7-CAPABILITY-COST-1",
+  "training": {
+    "alpha": 32,
+    "base_dtype": "bf16",
+    "epochs": 2,
+    "grad_accum": 8,
+    "gradient_checkpointing": true,
+    "history": [
+      {
+        "epoch": 1,
+        "mean_loss": 0.7295703005521748,
+        "rows": 2116,
+        "steps": 265
+      },
+      {
+        "epoch": 2,
+        "mean_loss": 0.5425181741356182,
+        "rows": 2116,
+        "steps": 265
+      }
+    ],
+    "lr": 0.0002,
+    "max_length": 2048,
+    "rank": 16,
+    "seed": 42,
+    "train_rows": 2116,
+    "trainable_parameters": 43278336
+  },
+  "verdict": "DROP",
+  "verdict_checks": {
+    "all_val_heads_scored": true,
+    "frozen_core": true,
+    "hardneg_no_regression": false,
+    "resume_smoke": true,
+    "val_nll_improves": true
+  }
+}

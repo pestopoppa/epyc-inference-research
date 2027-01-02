@@ -1,0 +1,2966 @@
+{
+  "cost_bucket_medians": {
+    "architect_general": {
+      "long": 966.0,
+      "med": 305.5,
+      "short": 50.5,
+      "xlong": 2377.0
+    },
+    "coder_escalation": {
+      "long": 975.5,
+      "med": 319.0,
+      "short": 100.0,
+      "xlong": 2146.5
+    },
+    "frontdoor": {
+      "long": 776.0,
+      "med": 278.0,
+      "short": 21.0,
+      "xlong": 3087.5
+    },
+    "worker_fast": {
+      "long": 823.0,
+      "med": 270.0,
+      "short": 25.0,
+      "xlong": 2867.0
+    }
+  },
+  "exists_dominating_point_vs_solo_qwen4": {
+    "conservative_95tps": false,
+    "stopharm_145tps": false
+  },
+  "paired_rows": 106,
+  "regimes": {
+    "conservative_95tps": {
+      "exists_dominating_point_vs_solo_qwen4": false,
+      "hardware": {
+        "architect_general": {
+          "decode_tps": 33.0,
+          "overhead_s": 1.0,
+          "prefill_tps": 350.0
+        },
+        "coder_escalation": {
+          "decode_tps": 95.0,
+          "overhead_s": 0.5,
+          "prefill_tps": 1008.0
+        },
+        "frontdoor": {
+          "decode_tps": 190.0,
+          "overhead_s": 0.35,
+          "prefill_tps": 3200.0
+        },
+        "worker_fast": {
+          "decode_tps": 358.0,
+          "overhead_s": 0.15,
+          "prefill_tps": 4000.0
+        }
+      },
+      "lambdas": [
+        0.0,
+        0.0001,
+        0.0003,
+        0.001,
+        0.002,
+        0.005,
+        0.01,
+        0.02,
+        0.03,
+        0.05,
+        0.08,
+        0.12,
+        0.2,
+        0.35,
+        0.6,
+        1.0
+      ],
+      "overall": {
+        "exists_dominating_point_vs_solo_qwen4": false,
+        "exists_dominating_point_vs_solo_qwen4_wall": false,
+        "legacy_route_tier": {
+          "acc": 0.6037735849056604,
+          "latency_s": 20.65855659514217,
+          "n": 106,
+          "wall_latency_s": 69.429929245283
+        },
+        "oracle": {
+          "acc": 0.6886792452830188,
+          "latency_s": 6.475790887646171,
+          "n": 106,
+          "wall_latency_s": 21.670268867924523
+        },
+        "solo": {
+          "architect_general": {
+            "acc": 0.5754716981132075,
+            "latency_s": 34.15680613411745,
+            "n": 106,
+            "wall_latency_s": 161.91920754716992
+          },
+          "coder_escalation": {
+            "acc": 0.5849056603773585,
+            "latency_s": 17.571623265120348,
+            "n": 106,
+            "wall_latency_s": 64.60017452830186
+          },
+          "frontdoor": {
+            "acc": 0.5754716981132075,
+            "latency_s": 4.809167584719464,
+            "n": 106,
+            "wall_latency_s": 29.479415094339625
+          },
+          "worker_fast": {
+            "acc": 0.1792452830188679,
+            "latency_s": 2.3543681254611566,
+            "n": 106,
+            "wall_latency_s": 4.73118396226415
+          }
+        },
+        "v7_curve": [
+          {
+            "acc": 0.6320754716981132,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0,
+            "latency_s": 27.198244335892454,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.29245283018867924,
+              "coder_escalation": 0.5660377358490566,
+              "frontdoor": 0.14150943396226415,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 89.57314150943401
+          },
+          {
+            "acc": 0.6226415094339622,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0001,
+            "latency_s": 26.933311921001508,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.2830188679245283,
+              "coder_escalation": 0.5660377358490566,
+              "frontdoor": 0.1509433962264151,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 88.37912264150947
+          },
+          {
+            "acc": 0.6226415094339622,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0003,
+            "latency_s": 26.76220648148747,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.27358490566037735,
+              "coder_escalation": 0.5660377358490566,
+              "frontdoor": 0.16037735849056603,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 87.19335377358493
+          },
+          {
+            "acc": 0.6132075471698113,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.001,
+            "latency_s": 25.017250814128857,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.24528301886792453,
+              "coder_escalation": 0.5283018867924528,
+              "frontdoor": 0.22641509433962265,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 81.37702358490564
+          },
+          {
+            "acc": 0.5943396226415094,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.002,
+            "latency_s": 17.873794596929404,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.14150943396226415,
+              "coder_escalation": 0.5094339622641509,
+              "frontdoor": 0.33962264150943394,
+              "worker_fast": 0.009433962264150943
+            },
+            "wall_latency_s": 58.714490566037725
+          },
+          {
+            "acc": 0.5943396226415094,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.005,
+            "latency_s": 10.558945490009302,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.018867924528301886,
+              "coder_escalation": 0.3584905660377358,
+              "frontdoor": 0.6037735849056604,
+              "worker_fast": 0.018867924528301886
+            },
+            "wall_latency_s": 42.34208490566036
+          },
+          {
+            "acc": 0.5754716981132075,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.01,
+            "latency_s": 6.601158717953526,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.12264150943396226,
+              "frontdoor": 0.7641509433962265,
+              "worker_fast": 0.11320754716981132
+            },
+            "wall_latency_s": 29.94498113207547
+          },
+          {
+            "acc": 0.5660377358490566,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.02,
+            "latency_s": 5.390842696288563,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.03773584905660377,
+              "frontdoor": 0.7452830188679245,
+              "worker_fast": 0.2169811320754717
+            },
+            "wall_latency_s": 26.40909905660378
+          },
+          {
+            "acc": 0.5566037735849056,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.03,
+            "latency_s": 3.9373947301241174,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.7452830188679245,
+              "worker_fast": 0.25471698113207547
+            },
+            "wall_latency_s": 21.17759433962264
+          },
+          {
+            "acc": 0.5377358490566038,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.05,
+            "latency_s": 3.4481810343049077,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.6509433962264151,
+              "worker_fast": 0.3490566037735849
+            },
+            "wall_latency_s": 15.911905660377357
+          },
+          {
+            "acc": 0.49056603773584906,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.08,
+            "latency_s": 3.1248282319677063,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.5660377358490566,
+              "worker_fast": 0.4339622641509434
+            },
+            "wall_latency_s": 14.445028301886792
+          },
+          {
+            "acc": 0.39622641509433965,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.12,
+            "latency_s": 2.908064863604906,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.4339622641509434,
+              "worker_fast": 0.5660377358490566
+            },
+            "wall_latency_s": 13.50758962264151
+          },
+          {
+            "acc": 0.32075471698113206,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.2,
+            "latency_s": 2.5948685768232713,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.25471698113207547,
+              "worker_fast": 0.7452830188679245
+            },
+            "wall_latency_s": 9.867773584905663
+          },
+          {
+            "acc": 0.2358490566037736,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.35,
+            "latency_s": 2.3850469401861543,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.10377358490566038,
+              "worker_fast": 0.8962264150943396
+            },
+            "wall_latency_s": 5.0398537735849045
+          },
+          {
+            "acc": 0.2358490566037736,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.6,
+            "latency_s": 2.3655391384349356,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.0660377358490566,
+              "worker_fast": 0.9339622641509434
+            },
+            "wall_latency_s": 4.882226415094339
+          },
+          {
+            "acc": 0.22641509433962265,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 1.0,
+            "latency_s": 2.3639332873880736,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.04716981132075472,
+              "worker_fast": 0.9528301886792453
+            },
+            "wall_latency_s": 4.8487311320754705
+          }
+        ]
+      },
+      "per_tier": {
+        "T1": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 1.0,
+            "latency_s": 1.4440830592105263,
+            "n": 3,
+            "wall_latency_s": 7.288333333333334
+          },
+          "oracle": {
+            "acc": 1.0,
+            "latency_s": 0.9422064083480349,
+            "n": 3,
+            "wall_latency_s": 5.987333333333333
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.3333333333333333,
+              "latency_s": 8.719199134199135,
+              "n": 3,
+              "wall_latency_s": 250.06033333333335
+            },
+            "coder_escalation": {
+              "acc": 1.0,
+              "latency_s": 4.651307957393484,
+              "n": 3,
+              "wall_latency_s": 43.821333333333335
+            },
+            "frontdoor": {
+              "acc": 1.0,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "wall_latency_s": 7.288333333333334
+            },
+            "worker_fast": {
+              "acc": 0.3333333333333333,
+              "latency_s": 0.6228122672253259,
+              "n": 3,
+              "wall_latency_s": 1.6833333333333333
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 2.2474975851086048,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 0.9422064083480349,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.3333333333333333
+              },
+              "wall_latency_s": 5.987333333333333
+            },
+            {
+              "acc": 0.6666666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 0.6066701950406742,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.3333333333333333,
+                "worker_fast": 0.6666666666666666
+              },
+              "wall_latency_s": 2.374333333333333
+            },
+            {
+              "acc": 0.6666666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 0.6066701950406742,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.3333333333333333,
+                "worker_fast": 0.6666666666666666
+              },
+              "wall_latency_s": 2.374333333333333
+            },
+            {
+              "acc": 0.3333333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 0.6228122672253259,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.6833333333333333
+            }
+          ]
+        },
+        "T2": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": true,
+          "legacy_route_tier": {
+            "acc": 0.5866666666666667,
+            "latency_s": 24.947778495006443,
+            "n": 75,
+            "wall_latency_s": 75.84695999999998
+          },
+          "oracle": {
+            "acc": 0.6533333333333333,
+            "latency_s": 7.450826730245604,
+            "n": 75,
+            "wall_latency_s": 23.517099999999996
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.6,
+              "latency_s": 37.06326060606061,
+              "n": 75,
+              "wall_latency_s": 160.10502666666673
+            },
+            "coder_escalation": {
+              "acc": 0.56,
+              "latency_s": 17.91636793372319,
+              "n": 75,
+              "wall_latency_s": 63.604420000000005
+            },
+            "frontdoor": {
+              "acc": 0.5333333333333333,
+              "latency_s": 4.591975548245614,
+              "n": 75,
+              "wall_latency_s": 24.92734666666666
+            },
+            "worker_fast": {
+              "acc": 0.17333333333333334,
+              "latency_s": 2.7147740875232764,
+              "n": 75,
+              "wall_latency_s": 5.429179999999999
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.64,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 30.303558001300612,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.3333333333333333,
+                "coder_escalation": 0.49333333333333335,
+                "frontdoor": 0.17333333333333334,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.12835333333337
+            },
+            {
+              "acc": 0.6266666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 29.92912018825473,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.32,
+                "coder_escalation": 0.49333333333333335,
+                "frontdoor": 0.18666666666666668,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 95.44080666666669
+            },
+            {
+              "acc": 0.6266666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 29.687291167074886,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.30666666666666664,
+                "coder_escalation": 0.49333333333333335,
+                "frontdoor": 0.2,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 93.76492000000002
+            },
+            {
+              "acc": 0.6133333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 27.221087157208036,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.26666666666666666,
+                "coder_escalation": 0.44,
+                "frontdoor": 0.29333333333333333,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 85.54450666666665
+            },
+            {
+              "acc": 0.5866666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 17.655304582597722,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.13333333333333333,
+                "coder_escalation": 0.44,
+                "frontdoor": 0.41333333333333333,
+                "worker_fast": 0.013333333333333334
+              },
+              "wall_latency_s": 56.97983999999999
+            },
+            {
+              "acc": 0.5866666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 10.547424863706071,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.013333333333333334,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6266666666666667,
+                "worker_fast": 0.02666666666666667
+              },
+              "wall_latency_s": 35.49472666666666
+            },
+            {
+              "acc": 0.56,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": true,
+              "lambda": 0.01,
+              "latency_s": 6.7077643623646335,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.12,
+                "frontdoor": 0.76,
+                "worker_fast": 0.12
+              },
+              "wall_latency_s": 24.88235333333333
+            },
+            {
+              "acc": 0.5333333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 5.5619006576720755,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.04,
+                "frontdoor": 0.72,
+                "worker_fast": 0.24
+              },
+              "wall_latency_s": 21.669559999999993
+            },
+            {
+              "acc": 0.52,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 3.5551472141772034,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.7066666666666667,
+                "worker_fast": 0.29333333333333333
+              },
+              "wall_latency_s": 14.441226666666665
+            },
+            {
+              "acc": 0.5066666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 3.1081129612001357,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.6,
+                "worker_fast": 0.4
+              },
+              "wall_latency_s": 10.867293333333334
+            },
+            {
+              "acc": 0.49333333333333335,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 3.1434291797755542,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.56,
+                "worker_fast": 0.44
+              },
+              "wall_latency_s": 10.904160000000001
+            },
+            {
+              "acc": 0.41333333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 3.0146121683573446,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.4533333333333333,
+                "worker_fast": 0.5466666666666666
+              },
+              "wall_latency_s": 10.439640000000002
+            },
+            {
+              "acc": 0.30666666666666664,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 2.7649965048882676,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.22666666666666666,
+                "worker_fast": 0.7733333333333333
+              },
+              "wall_latency_s": 6.457686666666667
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 2.7558356086445155,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.12,
+                "worker_fast": 0.88
+              },
+              "wall_latency_s": 5.825166666666666
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 2.7312081354136026,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.08,
+                "worker_fast": 0.92
+              },
+              "wall_latency_s": 5.615013333333333
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 2.7282928497133185,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.06666666666666667,
+                "worker_fast": 0.9333333333333333
+              },
+              "wall_latency_s": 5.5953133333333325
+            }
+          ]
+        },
+        "T3": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 0.55,
+            "latency_s": 12.218441909105149,
+            "n": 20,
+            "wall_latency_s": 65.51147499999999
+          },
+          "oracle": {
+            "acc": 0.7,
+            "latency_s": 4.424135684796083,
+            "n": 20,
+            "wall_latency_s": 17.950200000000002
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.5,
+              "latency_s": 27.086613636363644,
+              "n": 20,
+              "wall_latency_s": 154.0623
+            },
+            "coder_escalation": {
+              "acc": 0.55,
+              "latency_s": 18.769231542397662,
+              "n": 20,
+              "wall_latency_s": 65.64715000000001
+            },
+            "frontdoor": {
+              "acc": 0.6,
+              "latency_s": 6.50358819901316,
+              "n": 20,
+              "wall_latency_s": 54.070475
+            },
+            "worker_fast": {
+              "acc": 0.2,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "wall_latency_s": 3.9207500000000004
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 22.26022892458419,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 22.26022892458419,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 22.26022892458419,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 22.26022892458419,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 20.2715956282159,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.2,
+                "coder_escalation": 0.65,
+                "frontdoor": 0.15,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 57.056375
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 11.03517867585631,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.45,
+                "frontdoor": 0.55,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 60.28782500000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 7.5237893792143025,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.15,
+                "frontdoor": 0.75,
+                "worker_fast": 0.1
+              },
+              "wall_latency_s": 52.364275000000006
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 6.067910560542855,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.05,
+                "frontdoor": 0.75,
+                "worker_fast": 0.2
+              },
+              "wall_latency_s": 50.262950000000004
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 5.889961752977066,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.8,
+                "worker_fast": 0.2
+              },
+              "wall_latency_s": 49.64222500000001
+            },
+            {
+              "acc": 0.5,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 4.973507613799251,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.7,
+                "worker_fast": 0.3
+              },
+              "wall_latency_s": 35.13632500000001
+            },
+            {
+              "acc": 0.45,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 3.815257795960747,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.55,
+                "worker_fast": 0.45
+              },
+              "wall_latency_s": 30.661725000000008
+            },
+            {
+              "acc": 0.35,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 3.464000208808071,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.4,
+                "worker_fast": 0.6
+              },
+              "wall_latency_s": 29.693450000000002
+            },
+            {
+              "acc": 0.35,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 2.8154001245038223,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.35,
+                "worker_fast": 0.65
+              },
+              "wall_latency_s": 25.529899999999998
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 1.9280888309504558,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.05,
+                "worker_fast": 0.95
+              },
+              "wall_latency_s": 3.9681000000000006
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 3.9207500000000004
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 3.9207500000000004
+            }
+          ]
+        },
+        "T4": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 0.75,
+            "latency_s": 8.752815574981486,
+            "n": 8,
+            "wall_latency_s": 42.3695
+          },
+          "oracle": {
+            "acc": 0.875,
+            "latency_s": 4.539062050138512,
+            "n": 8,
+            "wall_latency_s": 19.5375
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.625,
+              "latency_s": 34.12337932900433,
+              "n": 8,
+              "wall_latency_s": 165.51649999999998
+            },
+            "coder_escalation": {
+              "acc": 0.75,
+              "latency_s": 16.190739544172935,
+              "n": 8,
+              "wall_latency_s": 79.11000000000001
+            },
+            "frontdoor": {
+              "acc": 0.75,
+              "latency_s": 3.8711980879934207,
+              "n": 8,
+              "wall_latency_s": 18.9990625
+            },
+            "worker_fast": {
+              "acc": 0.125,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "wall_latency_s": 1.3565
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 19.787497282505505,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 19.787497282505505,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 19.787497282505505,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 19.787497282505505,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 19.787497282505505,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 12.593161361322341,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.375,
+                "frontdoor": 0.5,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 73.93925000000002
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 5.229057520476077,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.125,
+                "frontdoor": 0.75,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 29.855124999999997
+            },
+            {
+              "acc": 0.75,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 3.574539511586665,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.875,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 18.3779375
+            },
+            {
+              "acc": 0.75,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 3.574539511586665,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.875,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 18.3779375
+            },
+            {
+              "acc": 0.75,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 3.574539511586665,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.875,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 18.3779375
+            },
+            {
+              "acc": 0.375,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 1.854649876070457,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.5,
+                "worker_fast": 0.5
+              },
+              "wall_latency_s": 9.7826875
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 1.0683386951907525,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.125,
+                "worker_fast": 0.875
+              },
+              "wall_latency_s": 4.1371875000000005
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 1.0683386951907525,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.125,
+                "worker_fast": 0.875
+              },
+              "wall_latency_s": 4.1371875000000005
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            }
+          ]
+        }
+      }
+    },
+    "stopharm_145tps": {
+      "exists_dominating_point_vs_solo_qwen4": false,
+      "hardware": {
+        "architect_general": {
+          "decode_tps": 33.0,
+          "overhead_s": 1.0,
+          "prefill_tps": 350.0
+        },
+        "coder_escalation": {
+          "decode_tps": 145.0,
+          "overhead_s": 0.5,
+          "prefill_tps": 1008.0
+        },
+        "frontdoor": {
+          "decode_tps": 190.0,
+          "overhead_s": 0.35,
+          "prefill_tps": 3200.0
+        },
+        "worker_fast": {
+          "decode_tps": 358.0,
+          "overhead_s": 0.15,
+          "prefill_tps": 4000.0
+        }
+      },
+      "lambdas": [
+        0.0,
+        0.0001,
+        0.0003,
+        0.001,
+        0.002,
+        0.005,
+        0.01,
+        0.02,
+        0.03,
+        0.05,
+        0.08,
+        0.12,
+        0.2,
+        0.35,
+        0.6,
+        1.0
+      ],
+      "overall": {
+        "exists_dominating_point_vs_solo_qwen4": false,
+        "exists_dominating_point_vs_solo_qwen4_wall": false,
+        "legacy_route_tier": {
+          "acc": 0.6037735849056604,
+          "latency_s": 19.685608610346083,
+          "n": 106,
+          "wall_latency_s": 69.429929245283
+        },
+        "oracle": {
+          "acc": 0.6886792452830188,
+          "latency_s": 6.033083505360247,
+          "n": 106,
+          "wall_latency_s": 21.24641981132075
+        },
+        "solo": {
+          "architect_general": {
+            "acc": 0.5754716981132075,
+            "latency_s": 34.15680613411745,
+            "n": 106,
+            "wall_latency_s": 161.91920754716992
+          },
+          "coder_escalation": {
+            "acc": 0.5849056603773585,
+            "latency_s": 11.787457254778943,
+            "n": 106,
+            "wall_latency_s": 64.60017452830186
+          },
+          "frontdoor": {
+            "acc": 0.5754716981132075,
+            "latency_s": 4.809167584719464,
+            "n": 106,
+            "wall_latency_s": 29.479415094339625
+          },
+          "worker_fast": {
+            "acc": 0.1792452830188679,
+            "latency_s": 2.3543681254611566,
+            "n": 106,
+            "wall_latency_s": 4.73118396226415
+          }
+        },
+        "v7_curve": [
+          {
+            "acc": 0.6320754716981132,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0,
+            "latency_s": 24.184547113004392,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.29245283018867924,
+              "coder_escalation": 0.5660377358490566,
+              "frontdoor": 0.14150943396226415,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 89.57314150943401
+          },
+          {
+            "acc": 0.6226415094339622,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0001,
+            "latency_s": 23.65693755567161,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.27358490566037735,
+              "coder_escalation": 0.5754716981132075,
+              "frontdoor": 0.1509433962264151,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 87.3413773584906
+          },
+          {
+            "acc": 0.6226415094339622,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.0003,
+            "latency_s": 23.65693755567161,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.27358490566037735,
+              "coder_escalation": 0.5754716981132075,
+              "frontdoor": 0.1509433962264151,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 87.3413773584906
+          },
+          {
+            "acc": 0.6226415094339622,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.001,
+            "latency_s": 22.00400087620712,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.24528301886792453,
+              "coder_escalation": 0.5660377358490566,
+              "frontdoor": 0.18867924528301888,
+              "worker_fast": 0.0
+            },
+            "wall_latency_s": 83.09521226415094
+          },
+          {
+            "acc": 0.5943396226415094,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.002,
+            "latency_s": 15.202436782319783,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.14150943396226415,
+              "coder_escalation": 0.5566037735849056,
+              "frontdoor": 0.29245283018867924,
+              "worker_fast": 0.009433962264150943
+            },
+            "wall_latency_s": 63.107070754716986
+          },
+          {
+            "acc": 0.6037735849056604,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.005,
+            "latency_s": 8.705756612856563,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.009433962264150943,
+              "coder_escalation": 0.5,
+              "frontdoor": 0.4716981132075472,
+              "worker_fast": 0.018867924528301886
+            },
+            "wall_latency_s": 42.7251509433962
+          },
+          {
+            "acc": 0.5943396226415094,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.01,
+            "latency_s": 7.002667276178475,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.37735849056603776,
+              "frontdoor": 0.5094339622641509,
+              "worker_fast": 0.11320754716981132
+            },
+            "wall_latency_s": 36.2966037735849
+          },
+          {
+            "acc": 0.5660377358490566,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.02,
+            "latency_s": 5.538207471372827,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.14150943396226415,
+              "frontdoor": 0.6415094339622641,
+              "worker_fast": 0.2169811320754717
+            },
+            "wall_latency_s": 29.369490566037737
+          },
+          {
+            "acc": 0.5660377358490566,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.03,
+            "latency_s": 4.995797466164516,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0660377358490566,
+              "frontdoor": 0.6981132075471698,
+              "worker_fast": 0.2358490566037736
+            },
+            "wall_latency_s": 26.605679245283024
+          },
+          {
+            "acc": 0.5471698113207547,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.05,
+            "latency_s": 3.5217276161921514,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.009433962264150943,
+              "frontdoor": 0.6415094339622641,
+              "worker_fast": 0.3490566037735849
+            },
+            "wall_latency_s": 16.120603773584904
+          },
+          {
+            "acc": 0.49056603773584906,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.08,
+            "latency_s": 3.1248282319677063,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.5660377358490566,
+              "worker_fast": 0.4339622641509434
+            },
+            "wall_latency_s": 14.445028301886792
+          },
+          {
+            "acc": 0.39622641509433965,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.12,
+            "latency_s": 2.908064863604906,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.4339622641509434,
+              "worker_fast": 0.5660377358490566
+            },
+            "wall_latency_s": 13.50758962264151
+          },
+          {
+            "acc": 0.32075471698113206,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.2,
+            "latency_s": 2.5948685768232713,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.25471698113207547,
+              "worker_fast": 0.7452830188679245
+            },
+            "wall_latency_s": 9.867773584905663
+          },
+          {
+            "acc": 0.2358490566037736,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.35,
+            "latency_s": 2.3850469401861543,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.10377358490566038,
+              "worker_fast": 0.8962264150943396
+            },
+            "wall_latency_s": 5.0398537735849045
+          },
+          {
+            "acc": 0.2358490566037736,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 0.6,
+            "latency_s": 2.3655391384349356,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.0660377358490566,
+              "worker_fast": 0.9339622641509434
+            },
+            "wall_latency_s": 4.882226415094339
+          },
+          {
+            "acc": 0.22641509433962265,
+            "dominates_solo_qwen4": false,
+            "dominates_solo_qwen4_wall": false,
+            "lambda": 1.0,
+            "latency_s": 2.3639332873880736,
+            "n": 106,
+            "route_share": {
+              "architect_general": 0.0,
+              "coder_escalation": 0.0,
+              "frontdoor": 0.04716981132075472,
+              "worker_fast": 0.9528301886792453
+            },
+            "wall_latency_s": 4.8487311320754705
+          }
+        ]
+      },
+      "per_tier": {
+        "T1": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 1.0,
+            "latency_s": 1.4440830592105263,
+            "n": 3,
+            "wall_latency_s": 7.288333333333334
+          },
+          "oracle": {
+            "acc": 1.0,
+            "latency_s": 0.9422064083480349,
+            "n": 3,
+            "wall_latency_s": 5.987333333333333
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.3333333333333333,
+              "latency_s": 8.719199134199135,
+              "n": 3,
+              "wall_latency_s": 250.06033333333335
+            },
+            "coder_escalation": {
+              "acc": 1.0,
+              "latency_s": 3.44380644499179,
+              "n": 3,
+              "wall_latency_s": 43.821333333333335
+            },
+            "frontdoor": {
+              "acc": 1.0,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "wall_latency_s": 7.288333333333334
+            },
+            "worker_fast": {
+              "acc": 0.3333333333333333,
+              "latency_s": 0.6228122672253259,
+              "n": 3,
+              "wall_latency_s": 1.6833333333333333
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 2.1204558428218534,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.3333333333333333,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 9.628666666666668
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 1.4440830592105263,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 1.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 7.288333333333334
+            },
+            {
+              "acc": 1.0,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 0.9422064083480349,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.3333333333333333
+              },
+              "wall_latency_s": 5.987333333333333
+            },
+            {
+              "acc": 0.6666666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 0.6066701950406742,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.3333333333333333,
+                "worker_fast": 0.6666666666666666
+              },
+              "wall_latency_s": 2.374333333333333
+            },
+            {
+              "acc": 0.6666666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 0.6066701950406742,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.3333333333333333,
+                "worker_fast": 0.6666666666666666
+              },
+              "wall_latency_s": 2.374333333333333
+            },
+            {
+              "acc": 0.3333333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 0.6228122672253259,
+              "n": 3,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.6833333333333333
+            }
+          ]
+        },
+        "T2": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": true,
+          "legacy_route_tier": {
+            "acc": 0.5866666666666667,
+            "latency_s": 23.950900092102632,
+            "n": 75,
+            "wall_latency_s": 75.84695999999998
+          },
+          "oracle": {
+            "acc": 0.6533333333333333,
+            "latency_s": 6.985762789052822,
+            "n": 75,
+            "wall_latency_s": 22.918059999999997
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.6,
+              "latency_s": 37.06326060606061,
+              "n": 75,
+              "wall_latency_s": 160.10502666666673
+            },
+            "coder_escalation": {
+              "acc": 0.56,
+              "latency_s": 12.019743614303957,
+              "n": 75,
+              "wall_latency_s": 63.604420000000005
+            },
+            "frontdoor": {
+              "acc": 0.5333333333333333,
+              "latency_s": 4.591975548245614,
+              "n": 75,
+              "wall_latency_s": 24.92734666666666
+            },
+            "worker_fast": {
+              "acc": 0.17333333333333334,
+              "latency_s": 2.7147740875232764,
+              "n": 75,
+              "wall_latency_s": 5.429179999999999
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.64,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 27.67565721485172,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.3333333333333333,
+                "coder_escalation": 0.49333333333333335,
+                "frontdoor": 0.17333333333333334,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.12835333333337
+            },
+            {
+              "acc": 0.6266666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 26.929969040488057,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.30666666666666664,
+                "coder_escalation": 0.5066666666666667,
+                "frontdoor": 0.18666666666666668,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 93.97412666666668
+            },
+            {
+              "acc": 0.6266666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 26.929969040488057,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.30666666666666664,
+                "coder_escalation": 0.5066666666666667,
+                "frontdoor": 0.18666666666666668,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 93.97412666666668
+            },
+            {
+              "acc": 0.6266666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 24.593818533511588,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.26666666666666666,
+                "coder_escalation": 0.49333333333333335,
+                "frontdoor": 0.24,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 87.97287999999999
+            },
+            {
+              "acc": 0.5866666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 15.226440275937872,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.13333333333333333,
+                "coder_escalation": 0.48,
+                "frontdoor": 0.37333333333333335,
+                "worker_fast": 0.013333333333333334
+              },
+              "wall_latency_s": 61.072939999999996
+            },
+            {
+              "acc": 0.5866666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 8.510212327696506,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.013333333333333334,
+                "coder_escalation": 0.41333333333333333,
+                "frontdoor": 0.5466666666666666,
+                "worker_fast": 0.02666666666666667
+              },
+              "wall_latency_s": 39.329059999999984
+            },
+            {
+              "acc": 0.5866666666666667,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 6.630678608288352,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.30666666666666664,
+                "frontdoor": 0.5733333333333334,
+                "worker_fast": 0.12
+              },
+              "wall_latency_s": 28.41834
+            },
+            {
+              "acc": 0.5466666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": true,
+              "lambda": 0.02,
+              "latency_s": 5.531944000974057,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.13333333333333333,
+                "frontdoor": 0.6266666666666667,
+                "worker_fast": 0.24
+              },
+              "wall_latency_s": 24.02818666666666
+            },
+            {
+              "acc": 0.5466666666666666,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": true,
+              "lambda": 0.03,
+              "latency_s": 4.911661647537542,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.06666666666666667,
+                "frontdoor": 0.6666666666666666,
+                "worker_fast": 0.26666666666666666
+              },
+              "wall_latency_s": 20.723159999999993
+            },
+            {
+              "acc": 0.52,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 3.2120587969341066,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.013333333333333334,
+                "frontdoor": 0.5866666666666667,
+                "worker_fast": 0.4
+              },
+              "wall_latency_s": 11.162253333333332
+            },
+            {
+              "acc": 0.49333333333333335,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 3.1434291797755542,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.56,
+                "worker_fast": 0.44
+              },
+              "wall_latency_s": 10.904160000000001
+            },
+            {
+              "acc": 0.41333333333333333,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 3.0146121683573446,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.4533333333333333,
+                "worker_fast": 0.5466666666666666
+              },
+              "wall_latency_s": 10.439640000000002
+            },
+            {
+              "acc": 0.30666666666666664,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 2.7649965048882676,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.22666666666666666,
+                "worker_fast": 0.7733333333333333
+              },
+              "wall_latency_s": 6.457686666666667
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 2.7558356086445155,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.12,
+                "worker_fast": 0.88
+              },
+              "wall_latency_s": 5.825166666666666
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 2.7312081354136026,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.08,
+                "worker_fast": 0.92
+              },
+              "wall_latency_s": 5.615013333333333
+            },
+            {
+              "acc": 0.24,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 2.7282928497133185,
+              "n": 75,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.06666666666666667,
+                "worker_fast": 0.9333333333333333
+              },
+              "wall_latency_s": 5.5953133333333325
+            }
+          ]
+        },
+        "T3": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 0.55,
+            "latency_s": 10.800111600575203,
+            "n": 20,
+            "wall_latency_s": 65.51147499999999
+          },
+          "oracle": {
+            "acc": 0.7,
+            "latency_s": 4.034208280077388,
+            "n": 20,
+            "wall_latency_s": 17.950200000000002
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.5,
+              "latency_s": 27.086613636363644,
+              "n": 20,
+              "wall_latency_s": 154.0623
+            },
+            "coder_escalation": {
+              "acc": 0.55,
+              "latency_s": 12.523405771072797,
+              "n": 20,
+              "wall_latency_s": 65.64715000000001
+            },
+            "frontdoor": {
+              "acc": 0.6,
+              "latency_s": 6.50358819901316,
+              "n": 20,
+              "wall_latency_s": 54.070475
+            },
+            "worker_fast": {
+              "acc": 0.2,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "wall_latency_s": 3.9207500000000004
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 18.065673570682193,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 18.065673570682193,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 18.065673570682193,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 18.065673570682193,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.25,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 70.05030000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 17.145052338980783,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.2,
+                "coder_escalation": 0.75,
+                "frontdoor": 0.05,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 64.987925
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 9.54963728398763,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.65,
+                "frontdoor": 0.35,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 45.871024999999996
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 8.093146553017165,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.5,
+                "frontdoor": 0.4,
+                "worker_fast": 0.1
+              },
+              "wall_latency_s": 55.29487500000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 6.561361604865228,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.2,
+                "frontdoor": 0.6,
+                "worker_fast": 0.2
+              },
+              "wall_latency_s": 52.51730000000001
+            },
+            {
+              "acc": 0.55,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 6.012647402648119,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.05,
+                "frontdoor": 0.75,
+                "worker_fast": 0.2
+              },
+              "wall_latency_s": 50.262950000000004
+            },
+            {
+              "acc": 0.5,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 4.973507613799251,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.7,
+                "worker_fast": 0.3
+              },
+              "wall_latency_s": 35.13632500000001
+            },
+            {
+              "acc": 0.45,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 3.815257795960747,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.55,
+                "worker_fast": 0.45
+              },
+              "wall_latency_s": 30.661725000000008
+            },
+            {
+              "acc": 0.35,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 3.464000208808071,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.4,
+                "worker_fast": 0.6
+              },
+              "wall_latency_s": 29.693450000000002
+            },
+            {
+              "acc": 0.35,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 2.8154001245038223,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.35,
+                "worker_fast": 0.65
+              },
+              "wall_latency_s": 25.529899999999998
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 1.9280888309504558,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.05,
+                "worker_fast": 0.95
+              },
+              "wall_latency_s": 3.9681000000000006
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 3.9207500000000004
+            },
+            {
+              "acc": 0.2,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 1.9170505062849164,
+              "n": 20,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 3.9207500000000004
+            }
+          ]
+        },
+        "T4": {
+          "exists_dominating_point_vs_solo_qwen4": false,
+          "exists_dominating_point_vs_solo_qwen4_wall": false,
+          "legacy_route_tier": {
+            "acc": 0.75,
+            "latency_s": 8.752815574981486,
+            "n": 8,
+            "wall_latency_s": 42.3695
+          },
+          "oracle": {
+            "acc": 0.875,
+            "latency_s": 4.007982195329075,
+            "n": 8,
+            "wall_latency_s": 19.5375
+          },
+          "solo": {
+            "architect_general": {
+              "acc": 0.625,
+              "latency_s": 34.12337932900433,
+              "n": 8,
+              "wall_latency_s": 165.51649999999998
+            },
+            "coder_escalation": {
+              "acc": 0.75,
+              "latency_s": 10.898770397167485,
+              "n": 8,
+              "wall_latency_s": 79.11000000000001
+            },
+            "frontdoor": {
+              "acc": 0.75,
+              "latency_s": 3.8711980879934207,
+              "n": 8,
+              "wall_latency_s": 18.9990625
+            },
+            "worker_fast": {
+              "acc": 0.125,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "wall_latency_s": 1.3565
+            }
+          },
+          "v7_curve": [
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0,
+              "latency_s": 15.026607990309497,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0001,
+              "latency_s": 15.026607990309497,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.0003,
+              "latency_s": 15.026607990309497,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.001,
+              "latency_s": 15.026607990309497,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.002,
+              "latency_s": 15.026607990309497,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.125,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 97.5293125
+            },
+            {
+              "acc": 0.75,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.005,
+              "latency_s": 10.898770397167485,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 1.0,
+                "frontdoor": 0.0,
+                "worker_fast": 0.0
+              },
+              "wall_latency_s": 79.11000000000001
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.01,
+              "latency_s": 9.848331926914675,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.875,
+                "frontdoor": 0.0,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 73.53775000000002
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.02,
+              "latency_s": 4.5743388271911405,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.125,
+                "frontdoor": 0.75,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 29.855124999999997
+            },
+            {
+              "acc": 0.625,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.03,
+              "latency_s": 4.5743388271911405,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.125,
+                "frontdoor": 0.75,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 29.855124999999997
+            },
+            {
+              "acc": 0.75,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.05,
+              "latency_s": 3.574539511586665,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.875,
+                "worker_fast": 0.125
+              },
+              "wall_latency_s": 18.3779375
+            },
+            {
+              "acc": 0.375,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.08,
+              "latency_s": 1.854649876070457,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.5,
+                "worker_fast": 0.5
+              },
+              "wall_latency_s": 9.7826875
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.12,
+              "latency_s": 1.0683386951907525,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.125,
+                "worker_fast": 0.875
+              },
+              "wall_latency_s": 4.1371875000000005
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.2,
+              "latency_s": 1.0683386951907525,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.125,
+                "worker_fast": 0.875
+              },
+              "wall_latency_s": 4.1371875000000005
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.35,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 0.6,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            },
+            {
+              "acc": 0.125,
+              "dominates_solo_qwen4": false,
+              "dominates_solo_qwen4_wall": false,
+              "lambda": 1.0,
+              "latency_s": 0.7181897259078212,
+              "n": 8,
+              "route_share": {
+                "architect_general": 0.0,
+                "coder_escalation": 0.0,
+                "frontdoor": 0.0,
+                "worker_fast": 1.0
+              },
+              "wall_latency_s": 1.3565
+            }
+          ]
+        }
+      }
+    }
+  },
+  "routing_calibration": "platt"
+}

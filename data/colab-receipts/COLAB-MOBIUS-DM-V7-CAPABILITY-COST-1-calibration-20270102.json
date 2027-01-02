@@ -1,0 +1,211 @@
+{
+  "bounds": [
+    0.25,
+    4.0
+  ],
+  "cost_bucket_medians": {
+    "architect_general": {
+      "long": 966.0,
+      "med": 305.5,
+      "short": 50.5,
+      "xlong": 2377.0
+    },
+    "coder_escalation": {
+      "long": 975.5,
+      "med": 319.0,
+      "short": 100.0,
+      "xlong": 2146.5
+    },
+    "frontdoor": {
+      "long": 776.0,
+      "med": 278.0,
+      "short": 21.0,
+      "xlong": 3087.5
+    },
+    "worker_fast": {
+      "long": 823.0,
+      "med": 270.0,
+      "short": 25.0,
+      "xlong": 2867.0
+    }
+  },
+  "eval_split": "val",
+  "fit_split": "calib",
+  "head_options": {
+    "post_frontdoor.post_frontdoor": [
+      "accept",
+      "escalate"
+    ],
+    "post_frontdoor.rescue_architect_general": [
+      "yes",
+      "no"
+    ],
+    "post_frontdoor.rescue_coder_escalation": [
+      "yes",
+      "no"
+    ],
+    "post_frontdoor.verdict_correct": [
+      "yes",
+      "no"
+    ],
+    "post_specialist.post_specialist": [
+      "accept",
+      "reinvestigate"
+    ],
+    "post_specialist.rescue_architect_general": [
+      "yes",
+      "no"
+    ],
+    "post_specialist.verdict_correct": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.cap_architect_general": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.cap_coder_escalation": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.cap_frontdoor": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.cap_worker_fast": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.cost_architect_general": [
+      "short",
+      "med",
+      "long",
+      "xlong"
+    ],
+    "pre_routing_cap_cost.cost_coder_escalation": [
+      "short",
+      "med",
+      "long",
+      "xlong"
+    ],
+    "pre_routing_cap_cost.cost_frontdoor": [
+      "short",
+      "med",
+      "long",
+      "xlong"
+    ],
+    "pre_routing_cap_cost.cost_worker_fast": [
+      "short",
+      "med",
+      "long",
+      "xlong"
+    ],
+    "pre_routing_cap_cost.fast_worker_gate": [
+      "yes",
+      "no"
+    ],
+    "pre_routing_cap_cost.route_tier": [
+      "simple_worker",
+      "hard_code_math",
+      "architect_consult",
+      "uncertain"
+    ]
+  },
+  "legacy_aliases": {
+    "post_frontdoor.post_frontdoor": "post_frontdoor",
+    "post_specialist.post_specialist": "post_specialist",
+    "pre_routing_cap_cost.fast_worker_gate": "fast_worker_gate",
+    "pre_routing_cap_cost.route_tier": "route_tier"
+  },
+  "platt": {
+    "post_frontdoor.post_frontdoor": {
+      "a": 1.0733153246174287,
+      "b": 0.5766837223711025,
+      "n": 163
+    },
+    "post_frontdoor.rescue_architect_general": {
+      "a": 0.6490996119401108,
+      "b": 0.0695905648848831,
+      "n": 101
+    },
+    "post_frontdoor.rescue_coder_escalation": {
+      "a": 0.9065256060225068,
+      "b": 0.1857493498572228,
+      "n": 132
+    },
+    "post_frontdoor.verdict_correct": {
+      "a": 0.9153515939496999,
+      "b": -0.2468791962050037,
+      "n": 163
+    },
+    "post_specialist.post_specialist": {
+      "a": 0.7023707631185635,
+      "b": 0.11398299032538052,
+      "n": 112
+    },
+    "post_specialist.rescue_architect_general": {
+      "a": 0.6643378686919463,
+      "b": -0.025639814640417126,
+      "n": 42
+    },
+    "post_specialist.verdict_correct": {
+      "a": 0.6556737748495183,
+      "b": 0.057192568003147114,
+      "n": 112
+    },
+    "pre_routing_cap_cost.cap_architect_general": {
+      "a": 0.8132773845272985,
+      "b": -0.1351624527542572,
+      "n": 126
+    },
+    "pre_routing_cap_cost.cap_coder_escalation": {
+      "a": 1.098103235261581,
+      "b": -0.4054259358873912,
+      "n": 186
+    },
+    "pre_routing_cap_cost.cap_frontdoor": {
+      "a": 1.0285036057275434,
+      "b": -0.31441878804079587,
+      "n": 256
+    },
+    "pre_routing_cap_cost.cap_worker_fast": {
+      "a": 0.9717725958182086,
+      "b": 0.001767378496302596,
+      "n": 158
+    },
+    "pre_routing_cap_cost.fast_worker_gate": {
+      "a": 0.9296476605786508,
+      "b": -0.07709458803297689,
+      "n": 158
+    }
+  },
+  "platt_semantics": "P(first option) = sigmoid(a * (logit_first - logit_second) + b)",
+  "rows": {
+    "calib": 601,
+    "val": 667
+  },
+  "temperature_semantics": "softmax(logits / T); T > 0",
+  "temperatures": {
+    "fast_worker_gate": 1.0016185615742066,
+    "post_frontdoor": 0.9550640634223929,
+    "post_frontdoor.post_frontdoor": 0.9550640634223929,
+    "post_frontdoor.rescue_architect_general": 1.4346600310538007,
+    "post_frontdoor.rescue_coder_escalation": 1.0030438066092497,
+    "post_frontdoor.verdict_correct": 1.0726319779121654,
+    "post_specialist": 1.2686311749853494,
+    "post_specialist.post_specialist": 1.2686311749853494,
+    "post_specialist.rescue_architect_general": 1.3361382380264972,
+    "post_specialist.verdict_correct": 1.3987141202740967,
+    "pre_routing_cap_cost.cap_architect_general": 1.224147503561647,
+    "pre_routing_cap_cost.cap_coder_escalation": 0.9986164602351317,
+    "pre_routing_cap_cost.cap_frontdoor": 1.021941604986106,
+    "pre_routing_cap_cost.cap_worker_fast": 0.984209824391235,
+    "pre_routing_cap_cost.cost_architect_general": 1.3987746116564743,
+    "pre_routing_cap_cost.cost_coder_escalation": 0.9828099199512911,
+    "pre_routing_cap_cost.cost_frontdoor": 1.6770035562021959,
+    "pre_routing_cap_cost.cost_worker_fast": 0.8248084914498228,
+    "pre_routing_cap_cost.fast_worker_gate": 1.0016185615742066,
+    "pre_routing_cap_cost.route_tier": 1.3583048624447267,
+    "route_tier": 1.3583048624447267
+  }
+}
