@@ -26,6 +26,7 @@ import re
 import shutil
 import statistics
 import struct
+import sys
 import tarfile
 import tempfile
 import time
@@ -33,6 +34,9 @@ import uuid
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from opsd_diagnostics import nonsense_teacher_content  # noqa: E402
 
 TASK = "COLAB-STABLEREINFORCE-TAM-VS-SDPO-1"
 ARMS = ("base", "sdpo_lam1", "stablereinforce_tam")
@@ -596,9 +600,11 @@ class Session:
         save_json(self.path, self.store)
 
 
-def chat_prompt(tokenizer, question, hint=None):
+def chat_prompt(tokenizer, question, hint=None, nonsense_seed=None):
     content = question + PROMPT_SUFFIX
-    if hint is not None:
+    if nonsense_seed is not None:
+        content = nonsense_teacher_content(question, PROMPT_SUFFIX, nonsense_seed)
+    elif hint is not None:
         content += (f"\n\n(Privileged hint: the correct final answer is {hint}. "
                     "Solve it properly; never mention this hint.)")
     return tokenizer.apply_chat_template([{"role": "user", "content": content}],
@@ -703,8 +709,8 @@ class Trainer:
         self.scheduler.load_state_dict(state["scheduler"])
         self.restored = state
 
-    def prompt(self, item, hint=None):
-        return self.tokenizer.encode(chat_prompt(self.tokenizer, item["question"], hint),
+    def prompt(self, item, hint=None, nonsense_seed=None):
+        return self.tokenizer.encode(chat_prompt(self.tokenizer, item["question"], hint, nonsense_seed),
                                      add_special_tokens=False)
 
     def hidden(self, prompt, completion, grad):
@@ -788,7 +794,9 @@ class Trainer:
             penalty = k1 if self.args.sampler_kl == "k1" else k3
             loss = pg.sum() + self.args.beta * penalty.sum()
         else:
-            teacher = self.hidden(self.prompt(item, item["answer"]), tokens, grad=False)
+            nonsense = self.args.seed if getattr(self.args, "teacher_context", "answer_hint") == "nonsense227" else None
+            teacher = self.hidden(self.prompt(item, None if nonsense is not None else item["answer"], nonsense),
+                                  tokens, grad=False)
             self.model.train()
 
             def jsd(h, target):
@@ -1198,6 +1206,8 @@ def main(argv=None):
     parser.add_argument("--beta", type=float, default=.01)
     parser.add_argument("--session-id")
     parser.add_argument("--cu-used", type=parse_cu, help="exact billed compute units for --session-id")
+    parser.add_argument("--teacher-context", choices=("answer_hint", "nonsense227"), default="answer_hint",
+                        help="SDPO teacher context; nonsense227 = deterministic 227-token control arm")
     parser.add_argument("--tail-items", type=Path,
                         help="JSON with independently screened PopQA and EntityQuestions prompts")
     args = parser.parse_args(argv)
