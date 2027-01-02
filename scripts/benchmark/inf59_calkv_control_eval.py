@@ -7,6 +7,7 @@ independent requests (supply unit_ids for correlated tokens within a request).
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 
 RUNGS = ("C0", "C1", "C2", "C3")
 
@@ -170,23 +171,158 @@ def evaluate_logits_ladder(full_logits, short_window_logits, rung_logits, *, thr
             "selection": {"threshold": threshold, "top_p": top_p, "direction": "KL(full||short)"}}
 
 
+def evaluate_rii_prescreen(pairs, *, threshold=0.5):
+    """Apply the AryaFayyazi/RII role-gap screen (intake-5321/5356).
+
+    Each pair supplies user_logprobs and assistant_logprobs for the same study
+    tokens in order, excluding template and question tokens. Input logprobs are
+    natural logs. Weight texts equally and retain their observed first scores.
+    A flag identifies a high role gap for review before using RII.
+    """
+    import numpy as np
+
+    if not math.isfinite(threshold):
+        raise ValueError("threshold must be finite")
+    threshold = float(threshold)
+    result = {
+        "threshold": threshold,
+        "first_token": "as_scored",
+        "flagged": False,
+        "surprisal_gap": None,
+        "user_surprisal": None,
+        "assistant_surprisal": None,
+    }
+    try:
+        studies = iter(pairs)
+    except TypeError:
+        return {**result, "valid": False, "reason": "study pairs must be iterable"}
+
+    rows = []
+    release_gaps = []
+    for index, pair in enumerate(studies):
+        reason = f"pair {index} requires matched nonempty finite study logprobs <= 0"
+        try:
+            if not isinstance(pair, Mapping):
+                raise TypeError
+            user = np.asarray(pair["user_logprobs"], dtype=np.float64)
+            assistant = np.asarray(pair["assistant_logprobs"], dtype=np.float64)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return {**result, "valid": False, "reason": reason}
+        if (user.ndim != 1 or user.shape != assistant.shape or user.size == 0
+                or not np.isfinite(user).all() or not np.isfinite(assistant).all()
+                or (user > 0).any() or (assistant > 0).any()):
+            return {**result, "valid": False, "reason": reason}
+
+        gap = assistant - user
+        with np.errstate(over="ignore", invalid="ignore"):
+            rows.append((-user.mean(), -assistant.mean(), gap.mean()))
+            # mark_stats.py copies the user first-token score to the other role.
+            gap[0] = 0.0
+            release_gaps.append(gap.mean())
+
+    if not rows:
+        return {**result, "valid": False, "reason": "at least one study pair required"}
+    with np.errstate(over="ignore", invalid="ignore"):
+        user_mean, assistant_mean, gap_mean = np.mean(rows, axis=0)
+        release_gap = np.mean(release_gaps)
+    if not np.isfinite([user_mean, assistant_mean, gap_mean, release_gap]).all():
+        return {**result, "valid": False, "reason": "non-finite aggregate surprisal"}
+
+    flagged = bool(gap_mean > threshold)
+    result.update(valid=True, flagged=flagged, text_count=len(rows),
+                  user_surprisal=float(user_mean), assistant_surprisal=float(assistant_mean),
+                  surprisal_gap=float(gap_mean))
+    release_flagged = bool(release_gap > threshold)
+    if release_flagged != flagged:
+        result["release_first_token"] = {
+            "surprisal_gap": float(release_gap),
+            "flagged": release_flagged,
+        }
+    return result
+
+
+def evaluate_kv_attention_oracle(scores, keep_mask, retrieval_mask):
+    """Compare dense and pruned softmax over recorded or synthetic attention logits.
+
+    Scores have shape [..., keys], with -inf marking unavailable keys (e.g.
+    causal masking). Boolean masks broadcast to that shape. keep_mask selects
+    surviving keys and retrieval_mask marks target positions. Row metrics retain
+    the leading shape of scores. Top-1 ties use the first key in trace order.
+    """
+    import numpy as np
+
+    scores = np.asarray(scores, dtype=np.float64)
+    if not scores.ndim or not scores.size or not (np.isfinite(scores) | np.isneginf(scores)).all():
+        raise ValueError("nonempty attention logits with only finite or -inf entries required")
+    keep_mask = np.asarray(keep_mask)
+    retrieval_mask = np.asarray(retrieval_mask)
+    if keep_mask.dtype.kind != "b" or retrieval_mask.dtype.kind != "b":
+        raise ValueError("keep_mask and retrieval_mask must be boolean")
+    keep = np.broadcast_to(keep_mask, scores.shape) & np.isfinite(scores)
+    targets = np.broadcast_to(retrieval_mask, scores.shape)
+    if not keep.any(axis=-1).all():
+        raise ValueError("each attention row must retain at least one available key")
+
+    def softmax(logits):
+        # A finite row maximum is guaranteed by the retained-key check.
+        with np.errstate(over="ignore"):
+            weights = np.exp(logits - logits.max(axis=-1, keepdims=True))
+        return weights / weights.sum(axis=-1, keepdims=True)
+
+    sparse_scores = np.where(keep, scores, -np.inf)
+    dense = softmax(scores)
+    sparse = softmax(sparse_scores)
+    dense_target_mass = np.sum(dense, axis=-1, where=targets)
+    sparse_target_mass = np.sum(sparse, axis=-1, where=targets)
+    dense_top = scores.argmax(axis=-1)
+    sparse_top = sparse_scores.argmax(axis=-1)
+    dense_hit = np.take_along_axis(targets, dense_top[..., None], axis=-1)[..., 0]
+    sparse_hit = np.take_along_axis(targets, sparse_top[..., None], axis=-1)[..., 0]
+    return {
+        "dense_retained_mass": np.sum(dense, axis=-1, where=keep).tolist(),
+        "total_variation": (0.5 * np.abs(dense - sparse).sum(axis=-1)).tolist(),
+        "dense_retrieval_mass": dense_target_mass.tolist(),
+        "sparse_retrieval_mass": sparse_target_mass.tolist(),
+        "retrieval_mass_delta": (sparse_target_mass - dense_target_mass).tolist(),
+        "dense_top1_key": dense_top.tolist(),
+        "sparse_top1_key": sparse_top.tolist(),
+        "dense_top1_hit": dense_hit.tolist(),
+        "sparse_top1_hit": sparse_hit.tolist(),
+        "dense_top1_hit_rate": float(dense_hit.mean()),
+        "sparse_top1_hit_rate": float(sparse_hit.mean()),
+    }
+
+
 def main(argv=None):
-    """Evaluate frozen-logit JSON offline; no model, accelerator or training launch."""
+    """Evaluate offline JSON traces. A valid role-gap flag is a reported finding."""
     import argparse
     import json
     from pathlib import Path
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("input", type=Path, help="JSON full_logits, short_window_logits, rung_logits")
+    ap.add_argument("input", type=Path, help=(
+        "JSON ladder inputs (full_logits, short_window_logits, rung_logits), "
+        "rii_prescreen and/or kv_attention_oracle"
+    ))
     ap.add_argument("--output", type=Path)
     args = ap.parse_args(argv)
     payload = json.loads(args.input.read_text())
-    result = evaluate_logits_ladder(**payload)
+    result = {}
+    if "rii_prescreen" in payload:
+        result["rii_prescreen"] = evaluate_rii_prescreen(**payload.pop("rii_prescreen"))
+    if "kv_attention_oracle" in payload:
+        result["kv_attention_oracle"] = evaluate_kv_attention_oracle(
+            **payload.pop("kv_attention_oracle")
+        )
+    if payload or not result:
+        result.update(evaluate_logits_ladder(**payload))
     rendered = json.dumps(result, indent=2, allow_nan=False) + "\n"
     if args.output:
         args.output.write_text(rendered)
     else:
         print(rendered, end="")
-    return 0 if result["gate"]["decision"] == "GO" else 1
+    ladder_ok = "gate" not in result or result["gate"]["decision"] == "GO"
+    prescreen_valid = "rii_prescreen" not in result or result["rii_prescreen"]["valid"]
+    return 0 if ladder_ok and prescreen_valid else 1
 
 
 if __name__ == "__main__":
