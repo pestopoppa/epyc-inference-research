@@ -1,0 +1,40 @@
+{
+  "task_id": "V15P2-STOPHARM-DS41F-HC-TAP-1",
+  "date_utc": "2027-01-02T19:54:00Z",
+  "stage": "pre-window-pure-cpu-staged",
+  "base_commit": "1c709ef77b",
+  "branch": "fork/experimental/v15.2-cpu-stopharm-ds41f",
+  "commit": "2b9405a97b",
+  "full_commit": "2b9405a97b55392a53d2f6522958dff9a200c745",
+  "merge_tree_vs_a06c901f57": "CLEAN",
+  "staged_bin_dir": "/mnt/raid0/llm/builds/v15.2-cpu-stopharm-ds41f/bin",
+  "build_cores": "24-31",
+  "nodes_48_95_touched": false,
+  "gpu_libs_linked": 0,
+  "verify_ggml_linkage": "PASS",
+  "ctest_gate": "9/9 PASS (incl. test-ds41f-stopharm-hc-tap, test-v15-stopharm-probe-hook, test-kv-cache-dsv4-interleave)",
+  "pytest_gate": "7/7 PASS (exact GELU matching C++ common_stopharm_gelu, live mock-HTTP capture-and-train end-to-end)",
+  "ruff_gate": "0 errors",
+  "ds41f_1214_gguf_metadata": {
+    "general_architecture": "deepseek41",
+    "n_layer": 40,
+    "n_embd": 5120,
+    "hc": 4,
+    "tap_dim": 20480,
+    "input_dim": 20486,
+    "default_tap_layer_1based": 26,
+    "close_suffix": "\n</think>\n"
+  },
+  "synthetic_hc_tap_parity": {
+    "deepseek4_nextn0": {"tap_dim": 128, "logits_identical": true, "hidden_max_abs": 0.0, "off_extra_nodes": 0},
+    "deepseek4_nextn1": {"tap_dim": 128, "logits_identical": true, "hidden_max_abs": 0.0, "off_extra_nodes": 0},
+    "deepseek41_nextn0": {"tap_dim": 128, "logits_identical": true, "hidden_max_abs": 0.0, "off_extra_nodes": 0},
+    "deepseek41_nextn1": {"tap_dim": 128, "logits_identical": true, "hidden_max_abs": 0.0, "off_extra_nodes": 0}
+  },
+  "live_dump_only_smoke": {
+    "probe_loaded": false,
+    "non_streaming_json": "PASS (2048B f16_b64 + 6 exact scalars)",
+    "streaming_sse": "PASS (2048B f16_b64 + 6 exact scalars)",
+    "off_mode": "PASS (stopharm_checkpoints omitted, tap reset to -1)"
+  }
+}
