@@ -626,3 +626,74 @@ def identity_replica_gate(candidate: Mapping[Hashable, Sequence[int]],
         v = "PASS"
     return {"verdict": v, "n_references": len(references), "needed": need, "floor": floor,
             "candidate_divergent": cand, "per_reference": [len(d) for d in per_ref], "classes": classes}
+
+
+# ------------------------------------------------------------------ strict-argmax certificate (LDD)
+def certify_row(logits: Mapping[int, float], err_bound: Optional[float] = None,
+                err_bounds: Optional[Mapping[int, float]] = None) -> dict:
+    """Strict argmax certificate for one row: certified iff lead(top1 - rival) > err[top1] + err[rival] for
+    every rival (uniform ``err_bound`` => top1 - top2 > 2*err_bound). Equality, non-finite logits, missing or
+    negative/non-finite bounds, and rows with < 2 candidates are uncertified."""
+    out = {"certified": False, "top1": None, "lead": None, "reason": None}
+    if len(logits) < 2:
+        out["reason"] = "lt2_candidates"
+        return out
+    if any(not math.isfinite(v) for v in logits.values()):
+        out["reason"] = "non_finite_logits"
+        return out
+    order = sorted(logits, key=lambda t: (-logits[t], t))
+    top = order[0]
+    out["top1"], out["lead"] = top, logits[top] - logits[order[1]]
+
+    def bound(t: int) -> Optional[float]:
+        b = err_bounds.get(t) if err_bounds is not None else err_bound
+        return b if b is not None and math.isfinite(b) and b >= 0 else None
+
+    bt = bound(top)
+    if bt is None:
+        out["reason"] = "missing_bound"
+        return out
+    for t in order[1:]:
+        bb = bound(t)
+        if bb is None:
+            out["reason"] = "missing_bound"
+            return out
+        if not logits[top] - logits[t] > bt + bb:
+            out["reason"] = "margin_not_strict"
+            return out
+    out["certified"] = True
+    return out
+
+
+def strict_argmax_certificate(rows: Sequence[Mapping[int, float]], err_bound: Optional[float] = None,
+                              err_bounds: Optional[Sequence[Optional[Mapping[int, float]]]] = None) -> dict:
+    """Certify a whole answer: unchanged top token ONLY when every row is strictly inside its bound."""
+    if not rows:
+        return {"certified": False, "n_rows": 0, "n_certified": 0, "first_uncertified": None, "reason": "no_rows"}
+    res = [certify_row(r, err_bound, None if err_bounds is None else err_bounds[i]) for i, r in enumerate(rows)]
+    bad = next((i for i, r in enumerate(res) if not r["certified"]), None)
+    return {"certified": bad is None, "n_rows": len(rows), "n_certified": sum(r["certified"] for r in res),
+            "first_uncertified": bad, "reason": None if bad is None else res[bad]["reason"],
+            "min_lead": min(r["lead"] for r in res if r["lead"] is not None) if any(r["lead"] is not None for r in res) else None}
+
+
+def whole_answer_top_token_stability(ref_tops: Sequence[Sequence[int]], arm_tops: Sequence[Sequence[int]]) -> dict:
+    """Fraction of eligible answers whose aligned top-1 IDs all match. Length mismatch (missing/trailing rows)
+    counts as NOT preserved; empty answers are ineligible. Also reports row flip rate and first flip index."""
+    n = min(len(ref_tops), len(arm_tops))
+    eligible = stable = rows = flips = 0
+    first: List[Optional[int]] = []
+    for r, a in zip(ref_tops[:n], arm_tops[:n]):
+        if not r:
+            continue
+        eligible += 1
+        rows += len(r)
+        f = next((i for i in range(min(len(r), len(a))) if r[i] != a[i]), None)
+        flips += sum(1 for i in range(min(len(r), len(a))) if r[i] != a[i]) + max(0, len(r) - len(a))
+        if f is None and len(a) != len(r):
+            f = min(len(r), len(a))
+        first.append(f)
+        stable += f is None
+    return {"eligible": eligible, "stable": stable, "stability": stable / eligible if eligible else None,
+            "top_flip_rate": flips / rows if rows else None, "first_divergence": first,
+            "unpaired": abs(len(ref_tops) - len(arm_tops))}

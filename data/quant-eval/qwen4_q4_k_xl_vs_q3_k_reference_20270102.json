@@ -1,0 +1,16 @@
+{
+  "schema": "epyc.quant_eval.reference.v1",
+  "date": "2027-01-02",
+  "provenance": {"intake_ids": ["intake-5351", "intake-5352", "intake-5353", "intake-5354", "intake-5355"],
+                 "note": "External published telemetry (xpid-dev/x-space runs, harness 99efe4d). Reference numbers only; no code or prompts copied. Generic toolErrors counts are not mapped to schema-valid opportunities, XML leakage or reasoning-channel attempts."},
+  "arms": {
+    "ud_q4_k_xl": {"model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "score": 91, "score_max": 100,
+                   "assistant_turns": 2273, "tool_calls": 2723, "tool_errors": 92, "compactions": 13,
+                   "e2e_runs": 148, "intake": ["intake-5351", "intake-5352", "intake-5353"]},
+    "gsq_rco_q3_k_ngram_bf16": {"model": "ISTA-DASLab Qwen4-35B-A3B GSQ-RCO Q3_K + BF16 n-gram", "score": 90, "score_max": 100,
+                   "assistant_turns": 2467, "tool_calls": 3037, "tool_errors": 132,
+                   "e2e_runs": 160, "intake": ["intake-5354", "intake-5355"]}
+  },
+  "derived": {"ud_q4_k_xl_error_rate": 0.03378, "q3_k_error_rate": 0.04346, "tool_error_relative_increase": 0.4348},
+  "use": "Gate local stock Q4_K_M vs dynamic UD-Q4_K_XL / FROST / OARS-KV; silent stops and XML leaks are not visible in these counts."
+}
