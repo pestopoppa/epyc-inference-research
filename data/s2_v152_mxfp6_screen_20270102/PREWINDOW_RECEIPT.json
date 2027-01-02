@@ -1,0 +1,159 @@
+{
+  "base_commit": "1c709ef77b",
+  "branch": "fork/experimental/v15.2-cpu-mxfp6-repack",
+  "build_cores": "24-31",
+  "cool48t_plan": {
+    "commands": [
+      {
+        "bench": "nice -n 19 taskset -c 48-95 llama-bench -m Qwen4-35B-A3B-MXFP6_E2M3.gguf -t 48 -p 512 -n 128 -r 3 -o json",
+        "kld": "nice -n 19 taskset -c 48-95 llama-perplexity -m Qwen4-35B-A3B-MXFP6_E2M3.gguf -t 48 --kl-divergence-base Qwen4-35B-A3B-f16.kld --kl-divergence -f heldout.txt",
+        "quant": "MXFP6_E2M3",
+        "repacked": false,
+        "variant": "MXFP6_E2M3"
+      },
+      {
+        "bench": "GGML_CPU_MXFP6_REPACK=1 nice -n 19 taskset -c 48-95 llama-bench -m Qwen4-35B-A3B-MXFP6_E2M3.gguf -t 48 -p 512 -n 128 -r 3 -o json",
+        "kld": "GGML_CPU_MXFP6_REPACK=1 nice -n 19 taskset -c 48-95 llama-perplexity -m Qwen4-35B-A3B-MXFP6_E2M3.gguf -t 48 --kl-divergence-base Qwen4-35B-A3B-f16.kld --kl-divergence -f heldout.txt",
+        "quant": "MXFP6_E2M3",
+        "repacked": true,
+        "variant": "MXFP6_E2M3-repack"
+      },
+      {
+        "bench": "nice -n 19 taskset -c 48-95 llama-bench -m Qwen4-35B-A3B-Q4_K_M.gguf -t 48 -p 512 -n 128 -r 3 -o json",
+        "kld": "nice -n 19 taskset -c 48-95 llama-perplexity -m Qwen4-35B-A3B-Q4_K_M.gguf -t 48 --kl-divergence-base Qwen4-35B-A3B-f16.kld --kl-divergence -f heldout.txt",
+        "quant": "Q4_K_M",
+        "repacked": false,
+        "variant": "Q4_K_M"
+      },
+      {
+        "bench": "nice -n 19 taskset -c 48-95 llama-bench -m Qwen4-35B-A3B-Q6_K.gguf -t 48 -p 512 -n 128 -r 3 -o json",
+        "kld": "nice -n 19 taskset -c 48-95 llama-perplexity -m Qwen4-35B-A3B-Q6_K.gguf -t 48 --kl-divergence-base Qwen4-35B-A3B-f16.kld --kl-divergence -f heldout.txt",
+        "quant": "Q6_K",
+        "repacked": false,
+        "variant": "Q6_K"
+      },
+      {
+        "bench": "nice -n 19 taskset -c 48-95 llama-bench -m Qwen4-35B-A3B-Q8_0.gguf -t 48 -p 512 -n 128 -r 3 -o json",
+        "kld": "nice -n 19 taskset -c 48-95 llama-perplexity -m Qwen4-35B-A3B-Q8_0.gguf -t 48 --kl-divergence-base Qwen4-35B-A3B-f16.kld --kl-divergence -f heldout.txt",
+        "quant": "Q8_0",
+        "repacked": false,
+        "variant": "Q8_0"
+      }
+    ],
+    "cores": "48-95",
+    "metrics": [
+      "pp512",
+      "tg128",
+      "kld"
+    ],
+    "model_prefix": "Qwen4-35B-A3B",
+    "nodes": [
+      2,
+      3
+    ]
+  },
+  "ctest_gate": "11/11 PASS (AVX-512 + AVX2)",
+  "date_utc": "2027-01-02T15:06:00Z",
+  "dry_run": true,
+  "gpu_libs_linked": 0,
+  "mi210_screen": {
+    "aligned_dwordx4_loads_per_block": 2,
+    "block_bytes": 25,
+    "bpw": {
+      "MXFP6_E2M3": 6.25,
+      "Q4_K_M": 4.85,
+      "Q6_K": 6.56,
+      "Q8_0": 8.5
+    },
+    "device": {
+      "cus": 104,
+      "hbm_gbps": 1638.0,
+      "isa": "gfx90a",
+      "wave": 64
+    },
+    "dword_loads_per_block": 7,
+    "prefill_dequant_penalty": {
+      "bytes_per_weight_dequant_path": 4.7812,
+      "bytes_per_weight_native_q6k": 0.82,
+      "ratio": 5.831
+    },
+    "shapes": [
+      {
+        "ceiling_tok_s": {
+          "MXFP6_E2M3": 698.88,
+          "Q4_K_M": 900.62,
+          "Q6_K": 665.85,
+          "Q8_0": 513.88
+        },
+        "gain_vs_q6k": 0.8397,
+        "mxfp6_unaligned_adjusted_tok_s": 559.1,
+        "ratio_vs_q4km": 0.6208,
+        "ratio_vs_q8_0": 1.088,
+        "shape": "Qwen4-35B-A3B-active"
+      }
+    ],
+    "thresholds": {
+      "max_load_penalty": 1.5,
+      "min_gain_vs_q6k": 1.1,
+      "min_ratio_vs_q4km": 0.85
+    },
+    "unaligned_bw_efficiency": 0.8,
+    "unaligned_load_penalty": 3.5,
+    "valu_unpack_instr_per_block": 90,
+    "verdict": "HOLD_ANALYTICAL_ONLY"
+  },
+  "node1_8t_microbench_us_K1024_N512_MoE_top2of4": {
+    "mxfp6_e2m3_8x8_repack": {
+      "cosine": 0.999696,
+      "dense_m1": 7.65,
+      "dense_m64": 125.8,
+      "max_abs": 0.25,
+      "moe_m1": 11.8,
+      "moe_m64": 416.6,
+      "rmse": 0.04659
+    },
+    "mxfp6_e2m3_raw": {
+      "cosine": 0.999696,
+      "dense_m1": 13.53,
+      "dense_m64": 300.2,
+      "max_abs": 0.25,
+      "moe_m1": 21.8,
+      "moe_m64": 567.0,
+      "rmse": 0.04659
+    },
+    "q4_K": {
+      "cosine": 0.998506,
+      "dense_m1": 8.72,
+      "dense_m64": 77.4,
+      "max_abs": 0.69807,
+      "moe_m1": 12.62,
+      "moe_m64": 152.6,
+      "rmse": 0.10329
+    },
+    "q6_K": {
+      "cosine": 0.999911,
+      "dense_m1": 7.0,
+      "dense_m64": 46.8,
+      "max_abs": 0.16393,
+      "moe_m1": 12.55,
+      "moe_m64": 225.6,
+      "rmse": 0.02525
+    },
+    "q8_0": {
+      "cosine": 0.999993,
+      "dense_m1": 10.97,
+      "dense_m64": 53.2,
+      "max_abs": 0.03467,
+      "moe_m1": 11.9,
+      "moe_m64": 92.8,
+      "rmse": 0.00711
+    }
+  },
+  "nodes_48_95_touched": false,
+  "pytest_gate": "10/10 PASS",
+  "receipt_dir": "data/s2_v152_mxfp6_screen_20270102/",
+  "ruff_gate": "0 errors",
+  "stage": "pre-window-pure-cpu-staged",
+  "staged_bin_dir": "/mnt/raid0/llm/builds/v15.2-cpu-mxfp6-repack/bin",
+  "task": "CPU-MXFP6-REPACK-AND-MMVQ-SCREEN-1"
+}
