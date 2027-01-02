@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "role": "coder_escalation",
+    "allow_delegation": false,
+    "url": "http://localhost:8000",
+    "dry_run": false,
+    "t1_trial_id": 2054,
+    "t1_rotation": 92,
+    "t4_split": "dev",
+    "code_sha": "3766115439c72b262d9840794fb1eff74ae7672c",
+    "source_dirty": true,
+    "ts_start": "2027-01-02T13:01:17.982802+00:00",
+    "sampling_mode": "stratified_subset",
+    "subset_manifest": "/mnt/raid0/llm/tmp/orcarouter_stratified_1of3_manifest_20270101.json",
+    "subset_fraction_label": "1/3",
+    "ts_end": "2027-01-02T14:44:55.154895+00:00",
+    "model_label": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0 + DFlash2-Q8_0 + StopHarm(0.05)",
+    "model": "orcarouter_Qwen3.8-27B-Uncensored-Q8_0",
+    "draft_model": "DFlash2-Q8_0",
+    "v15_1_sha": "1c709ef77b",
+    "stopharm_alpha": "0.05",
+    "cache_ram": 0,
+    "forensic_note": "StopHarm-27B alpha=0.05 triggered Final Answer: injection on 58/255 T1-T3 questions (22.7%), including tool-call/BFCL & non-math prompts (bfcl_030 -> empty Final Answer:), yielding 1.52x wall speedup and +13%..+56% goodput but -5.98pp T2 / -11.02pp T3 quality drop."
+  },
+  "tiers": {
+    "1": {
+      "quality": 2.0975945017182127,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.6782222222222222,
+      "task_rate_qph": 164.35840673629843,
+      "goodput_qph": 111.47152385759617,
+      "reliability": 0.9705882352941176,
+      "auroc": 0.9,
+      "eval_wall_s": 732.7242412567139,
+      "n_questions": 34,
+      "route_counts": {
+        "coder_escalation": 34
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot92",
+        "dataset_content_sha256": "7a9c77414d16bea7f4cb3f27e69e0c3c1aad6193748c0889efa29bc59503c171",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 1,
+          "core_id": "tier_stratified_equal_thirds_v1_seed_42_n100_rot92",
+          "core_selection": "tier_stratified",
+          "seed": 42,
+          "requested_n": 100,
+          "n_questions": 100,
+          "full_batch_n_questions": 100,
+          "decision_excluded_partitions": [],
+          "base_core_questions": 100,
+          "base_audit_questions": 0,
+          "audit_policy": {
+            "enabled": false,
+            "requested_n": 10,
+            "every_n_trials": 1,
+            "shadow_only": true,
+            "active": false,
+            "actual_n": 0
+          },
+          "tier_mix_provenance": {
+            "tier_mix_policy": "equal_thirds_v1",
+            "tier_mix_targets": {
+              "1": 34,
+              "2": 33,
+              "3": 33
+            },
+            "tier_mix_shortfalls": {},
+            "requested_n": 100,
+            "drawn_n": 100,
+            "core_rotation_index": 92,
+            "core_rotation_trials": 20,
+            "base_seed": 42,
+            "effective_seed": 1239009164
+          }
+        },
+        "tier_mix_provenance": {
+          "tier_mix_policy": "equal_thirds_v1",
+          "tier_mix_targets": {
+            "1": 34,
+            "2": 33,
+            "3": 33
+          },
+          "tier_mix_shortfalls": {},
+          "requested_n": 100,
+          "drawn_n": 100,
+          "core_rotation_index": 92,
+          "core_rotation_trials": 20,
+          "base_seed": 42,
+          "effective_seed": 1239009164
+        },
+        "full_batch_dataset_content_sha256": "9d20f0b6ff14f61876b3ad6cb3b058327e441c4a31f78851a50851b1142e6cef"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/orcarouter_27b_v151_stopharm005_20270102/run-j5u9k0mp/t1/question_results.T1.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 34,
+        "completed_n": 34,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 34,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 34,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 2.090909090909091,
+      "raw_subset_pass_rate": 0.6764705882352942,
+      "raw_subset_task_rate_qph": 167.04783751943114,
+      "raw_subset_goodput_qph": 113.00294891020341,
+      "ci95": {
+        "quality": [
+          1.63661205203731,
+          2.539175257731959
+        ],
+        "pass_rate": [
+          0.5278277777777778,
+          0.8254999999999999
+        ],
+        "task_rate_qph": [
+          111.50005834104877,
+          270.42994879550287
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 34,
+        "full_n": 100,
+        "fraction": 0.34,
+        "manifest_path": "/mnt/raid0/llm/tmp/orcarouter_stratified_1of3_manifest_20270101.json",
+        "manifest_sha256": "f9d1bc36ba2000ddf37b5ee9b6c36a0ab3e9fb938e7be679e0806793b55c2785",
+        "n_strata": 5,
+        "bootstrap_resamples": 10000
+      },
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2027-01-02T13:01:17.982832+00:00",
+      "ts_end": "2027-01-02T13:13:45.776879+00:00"
+    },
+    "2": {
+      "quality": 1.794918040832352,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.5805277777777778,
+      "task_rate_qph": 199.3239479298084,
+      "goodput_qph": 115.71308854958517,
+      "reliability": 0.9700598802395209,
+      "auroc": 0.856304520222046,
+      "eval_wall_s": 3027.8894181251526,
+      "n_questions": 167,
+      "route_counts": {
+        "coder_escalation": 167
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "legacy_pool_t2_seed_42_n500",
+        "dataset_content_sha256": "b770cc944ddf1022ab66c773a4a5237d68c489e547431a89fa9dbca6a6745926",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 2,
+          "core_id": "legacy_pool_t2_seed_42_n500",
+          "seed": 42,
+          "requested_n": 500,
+          "n_questions": 500,
+          "full_batch_n_questions": 500,
+          "decision_excluded_partitions": [],
+          "promotion_eval": false,
+          "promotion_policy": null,
+          "t1_core_exclusion_policy": {
+            "enabled": true,
+            "version": "t2-nonpromotion-excludes-t1-core-v1",
+            "source": "legacy_pool_seed",
+            "core_id": "legacy_pool_seed_42_n100",
+            "seed": 42,
+            "requested_n": 100,
+            "actual_n": 100,
+            "excluded_t1_core_qids": 200,
+            "caller_excluded_qids": 0,
+            "total_exclude_qids": 200,
+            "actual_t2_core_n": 500
+          }
+        },
+        "full_batch_dataset_content_sha256": "d0d59d894b8e4d43cf210dcabafab368e2667982dbe82a2fc0073ee19ece0298"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/orcarouter_27b_v151_stopharm005_20270102/run-j5u9k0mp/t2/question_results.T2.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 167,
+        "completed_n": 167,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 167,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 167,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 1.7962962962962963,
+      "raw_subset_pass_rate": 0.5808383233532934,
+      "raw_subset_task_rate_qph": 198.5541467932005,
+      "raw_subset_goodput_qph": 115.32785771820627,
+      "ci95": {
+        "quality": [
+          1.5809714109928805,
+          2.011088766756209
+        ],
+        "pass_rate": [
+          0.5085506349206349,
+          0.6524839417989418
+        ],
+        "task_rate_qph": [
+          162.53203036830038,
+          248.07882685088043
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 167,
+        "full_n": 500,
+        "fraction": 0.334,
+        "manifest_path": "/mnt/raid0/llm/tmp/orcarouter_stratified_1of3_manifest_20270101.json",
+        "manifest_sha256": "f9d1bc36ba2000ddf37b5ee9b6c36a0ab3e9fb938e7be679e0806793b55c2785",
+        "n_strata": 5,
+        "bootstrap_resamples": 10000
+      },
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2027-01-02T13:13:45.776888+00:00",
+      "ts_end": "2027-01-02T14:04:15.673206+00:00"
+    },
+    "3": {
+      "quality": 1.5883757961783438,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.51953125,
+      "task_rate_qph": 160.07570067412743,
+      "goodput_qph": 83.16432886585527,
+      "reliability": 0.9814814814814815,
+      "auroc": 0.9228571428571428,
+      "eval_wall_s": 1213.1488554477692,
+      "n_questions": 54,
+      "route_counts": {
+        "coder_escalation": 54
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "t3_hard_only_v1_seed_42_n160",
+        "dataset_content_sha256": "905b8ed759e017cf75be1fa463b68f4f6c1ffc68def6e89e19e6751226d594b3",
+        "test_profile": {
+          "version": "eval-tower-tier-profile-v1",
+          "tier": 3,
+          "core_id": "t3_hard_only_v1_seed_42_n160",
+          "seed": 42,
+          "requested_n": 160,
+          "n_questions": 160,
+          "pool_tier": 3
+        },
+        "t3_policy": {
+          "version": "t3-hard-only-v1",
+          "requested_n": 160,
+          "actual_n": 160,
+          "seed": 42,
+          "pool_tier": 3
+        },
+        "full_batch_dataset_content_sha256": "e35dc6af032d7af3e937847421d231ab2ffab215a63f6d7df07b6d2aae5d4bb0"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/orcarouter_27b_v151_stopharm005_20270102/run-j5u9k0mp/t3/question_results.T3.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 54,
+        "completed_n": 54,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 54,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 54,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 1.5849056603773586,
+      "raw_subset_pass_rate": 0.5185185185185185,
+      "raw_subset_task_rate_qph": 160.244144094129,
+      "raw_subset_goodput_qph": 83.08955619695578,
+      "ci95": {
+        "quality": [
+          1.1990445859872612,
+          1.9777070063694264
+        ],
+        "pass_rate": [
+          0.390625,
+          0.6484375
+        ],
+        "task_rate_qph": [
+          122.50484275302168,
+          210.0102788191222
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 54,
+        "full_n": 160,
+        "fraction": 0.3375,
+        "manifest_path": "/mnt/raid0/llm/tmp/orcarouter_stratified_1of3_manifest_20270101.json",
+        "manifest_sha256": "f9d1bc36ba2000ddf37b5ee9b6c36a0ab3e9fb938e7be679e0806793b55c2785",
+        "n_strata": 5,
+        "bootstrap_resamples": 10000
+      },
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2027-01-02T14:04:15.673218+00:00",
+      "ts_end": "2027-01-02T14:24:29.883238+00:00"
+    },
+    "4": {
+      "quality": 1.692076830732293,
+      "quality_unmeasured_reason": "",
+      "pass_rate": 0.5640256102440977,
+      "task_rate_qph": 117.25862695415533,
+      "goodput_qph": 66.13686862420246,
+      "reliability": 1.0,
+      "auroc": 0.40153452685422,
+      "eval_wall_s": 1225.215369462967,
+      "n_questions": 40,
+      "route_counts": {
+        "coder_escalation": 40
+      },
+      "leak_count": 0,
+      "leaked_qids": [],
+      "dataset": {
+        "core_id": "",
+        "t4_policy": {
+          "version": "t4-live-work-v1",
+          "split": "dev",
+          "requested_n": 180,
+          "seed": 42,
+          "dataset_sha256": "9166aa3abf7d10d2fc6049cf9b2958d3b0035b148bff8f3af65706a9024fd3f6",
+          "dataset_path": "/mnt/raid0/llm/data/eval/t4_live_work_v1/t4_v1.2.jsonl",
+          "actual_n": 119,
+          "per_archetype": {
+            "codebase_audit": {
+              "n": 7,
+              "passed": 3,
+              "pass_rate": 0.42857142857142855,
+              "mean_score": 0.42857142857142855
+            },
+            "diff_review": {
+              "n": 7,
+              "passed": 4,
+              "pass_rate": 0.5714285714285714,
+              "mean_score": 0.5714285714285714
+            },
+            "dispatch_scoping": {
+              "n": 7,
+              "passed": 5,
+              "pass_rate": 0.7142857142857143,
+              "mean_score": 0.7142857142857143
+            },
+            "log_forensics": {
+              "n": 7,
+              "passed": 7,
+              "pass_rate": 1.0,
+              "mean_score": 1.0
+            },
+            "pinned_bugfix": {
+              "n": 6,
+              "passed": 3,
+              "pass_rate": 0.5,
+              "mean_score": 0.5
+            },
+            "tool_compaction": {
+              "n": 6,
+              "passed": 1,
+              "pass_rate": 0.16666666666666666,
+              "mean_score": 0.16666666666666666
+            }
+          },
+          "split_breakdown": {
+            "dev": {
+              "n": 40,
+              "passed": 23,
+              "pass_rate": 0.575,
+              "mean_score": 0.575
+            },
+            "holdout": {
+              "n": 0,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "mean_score": 0.0
+            }
+          }
+        },
+        "dataset_content_sha256": "40d533c575ac36c28bd1234f055e0eaadbf3608739ba45983bc3bb8f4a5f885e",
+        "full_batch_dataset_content_sha256": "5cff0dc8d064d0a22ea6fa13daa6c2f427526162c96c2967668ddfd54c8f4010"
+      },
+      "sidecars": [
+        "/mnt/raid0/llm/tmp/solo_battery_sidecars/orcarouter_27b_v151_stopharm005_20270102/run-j5u9k0mp/t4/question_results.T4-dev.jsonl"
+      ],
+      "sidecar_persistence": {
+        "requested_n": 40,
+        "completed_n": 40,
+        "writer_initialized": true,
+        "batch_start_fsync_returned": true,
+        "result_rows_attempted_n": 40,
+        "result_rows_not_attempted_n": 0,
+        "result_rows_fsync_returned_n": 40,
+        "result_rows_failed_n": 0,
+        "completion_marker_attempted": true,
+        "completion_marker_fsync_returned": true,
+        "archive_complete": true,
+        "archive_status": "complete_by_writer_returns",
+        "completeness_basis": "all_append_and_fsync_calls_returned",
+        "failure_reasons": []
+      },
+      "raw_subset_quality": 1.7249999999999999,
+      "raw_subset_pass_rate": 0.575,
+      "raw_subset_task_rate_qph": 117.53035718374778,
+      "raw_subset_goodput_qph": 67.57995538065498,
+      "ci95": {
+        "quality": [
+          1.3085234093637457,
+          2.076230492196879
+        ],
+        "pass_rate": [
+          0.4361744697879152,
+          0.692076830732293
+        ],
+        "task_rate_qph": [
+          93.6984056004459,
+          150.4437628060435
+        ]
+      },
+      "sampling": {
+        "mode": "stratified_subset",
+        "subset_n": 40,
+        "full_n": 119,
+        "fraction": 0.33613445378151263,
+        "manifest_path": "/mnt/raid0/llm/tmp/orcarouter_stratified_1of3_manifest_20270101.json",
+        "manifest_sha256": "f9d1bc36ba2000ddf37b5ee9b6c36a0ab3e9fb938e7be679e0806793b55c2785",
+        "n_strata": 6,
+        "bootstrap_resamples": 10000
+      },
+      "circuit_open_count": 0,
+      "circuit_recoveries": 0,
+      "ts_start": "2027-01-02T14:24:29.883247+00:00",
+      "ts_end": "2027-01-02T14:44:55.154886+00:00"
+    }
+  }
+}
