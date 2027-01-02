@@ -13,6 +13,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import w5s_retention as wr  # noqa: E402
+import w5s_retain_packet as rp  # noqa: E402
 
 
 def _make_w5s_run(
@@ -303,3 +304,100 @@ def test_tamper_symlink_and_non_observed_refusals(tmp_path: Path) -> None:
             wr.retain_split_storage(native_tamper, packet_tamper)
     assert native_tamper.exists()
     assert hashlib.sha256((native_tamper / "WORK-RESULT.json").read_bytes()).hexdigest()
+
+
+def _r3_packet() -> dict[str, bytes]:
+    return {"producer/blob.bin": os.urandom(30_100_445 // 10) * 10, "model-free-proof.json": b"{}" * 1000}
+
+
+def test_retain_packet_r3_shape_end_to_end(tmp_path: Path) -> None:
+    native, packet, _ = _make_w5s_run(tmp_path, packet_files=_r3_packet())
+    audit = rp.audit_packet_headroom(packet)
+    assert audit["unpruned_producer_bytes"] >= 30_000_000
+    assert "producer/" in audit["oversized_subtrees"]
+    rec = rp.retain_w5s_packet(packet, native)
+    assert rec["verified"] and rec["caps_unchanged"] is True
+    assert rec["raid_headroom_after_bytes"] > 0
+    assert rec["raid_headroom_after_bytes"] <= rec["raid_headroom_before_bytes"]
+    assert (packet / rp.RECEIPT_NAME).is_file()
+    assert wr.tree_bytes(packet) <= wr.METADATA_CAP_BYTES
+    assert rp.verify_w5s_packet_retention(packet, native)["micron_files_reverified"] > 5
+
+
+def test_retain_packet_refuses_cap_inflation(tmp_path: Path) -> None:
+    native, packet, _ = _make_w5s_run(tmp_path, server_log_bytes=1024, native_trace_bytes=0)
+    with pytest.raises(ValueError, match="inflation"):
+        rp.retain_w5s_packet(packet, native, metadata_cap_bytes=wr.METADATA_CAP_BYTES + 1)
+    with pytest.raises(ValueError, match="inflation"):
+        rp.retain_w5s_packet(packet, native, native_cap_bytes=wr.NATIVE_OUTPUT_CAP_BYTES + 1)
+    assert not (packet / "retained-native").exists()
+
+
+def _tree_snapshot(root: Path) -> dict[str, str]:
+    return {
+        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_retain_packet_dry_run_does_not_mutate(tmp_path: Path) -> None:
+    native, packet, _ = _make_w5s_run(
+        tmp_path, packet_files={"producer/x": b"a" * 5000}, server_log_bytes=2048, native_trace_bytes=0
+    )
+    before = _tree_snapshot(packet)
+    rec = rp.retain_w5s_packet(packet, native, dry_run=True)
+    assert rec["dry_run"] is True and rec["plan"]["admissible"] is True
+    assert _tree_snapshot(packet) == before
+    assert not (packet / "retained-native").exists()
+
+
+def test_verify_detects_post_write_tamper(tmp_path: Path) -> None:
+    native, packet, _ = _make_w5s_run(tmp_path, server_log_bytes=4096, native_trace_bytes=0)
+    rp.retain_w5s_packet(packet, native)
+    retained = packet / "retained-native" / native.name / "WORK-RESULT.json"
+    orig = retained.read_bytes()
+    retained.write_bytes(b"X" * len(orig))
+    with pytest.raises(ValueError, match="hash mismatch"):
+        rp.verify_w5s_packet_retention(packet, native)
+    retained.write_bytes(orig)
+    rp.verify_w5s_packet_retention(packet, native)
+    bulk = next(native.rglob("*.native-trace.log"), None) or next(native.rglob("*.log"))
+    with bulk.open("r+b") as fh:
+        fh.write(b"tamper")
+    with pytest.raises(ValueError, match="micron file hash"):
+        rp.verify_w5s_packet_retention(packet, native)
+    # RAID-only verification still passes; symlink injection fails closed.
+    rp.verify_w5s_packet_retention(packet)
+    (packet / "evil").symlink_to(retained)
+    with pytest.raises(ValueError, match="non-regular"):
+        rp.verify_w5s_packet_retention(packet)
+
+
+def test_retain_packet_unpruned_overflow_fails_closed(tmp_path: Path) -> None:
+    native, packet, _ = _make_w5s_run(
+        tmp_path, packet_files={"producer/big": b"p" * 3800}, server_log_bytes=1024, native_trace_bytes=0
+    )
+    with pytest.raises(ValueError, match="un-pruned producer/"):
+        rp.audit_packet_headroom(packet, metadata_cap_bytes=4096, manifest_reserve_bytes=512)
+    with pytest.raises(ValueError, match="existing RAID packet"):
+        rp.retain_w5s_packet(packet, native, metadata_cap_bytes=4096, manifest_reserve_bytes=512)
+    assert not (packet / "retained-native").exists()
+
+
+def test_retain_packet_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    native, packet, _ = _make_w5s_run(tmp_path, server_log_bytes=2048, native_trace_bytes=0)
+    assert rp.main(["--packet", str(packet), "--micron-run", str(native), "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["dry_run"] is True
+    assert not (packet / "retained-native").exists()
+
+    out = tmp_path / "out.json"
+    assert rp.main(["--packet", str(packet), "--micron-run", str(native), "--json-out", str(out)]) == 0
+    assert json.loads(out.read_text())["verified"] is True
+
+    assert rp.main(["--packet", str(packet), "--micron-run", str(native), "--verify-only"]) == 0
+    assert json.loads(capsys.readouterr().out)["verified"] is True
+
+    (packet / "retained-native" / native.name / "WORK-RESULT.json").write_bytes(b"bad")
+    assert rp.main(["--packet", str(packet), "--micron-run", str(native), "--verify-only"]) == 2
+    assert "FAIL-CLOSED" in capsys.readouterr().err
