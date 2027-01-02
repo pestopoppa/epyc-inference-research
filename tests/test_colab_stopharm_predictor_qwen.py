@@ -109,3 +109,176 @@ def test_dry_run_cli(tmp_path):
     assert (out / "stopharm_threshold_manifest.json").exists()
     assert m.verify_sums(out) and tar.exists()
     assert (ck / "train_state.pt").exists()
+
+
+# ------------------------------------------------------------------ multi-model support
+def test_cli_new_flags_defaults_and_overrides():
+    a = m.build_parser().parse_args(["--out-dir", "x"])
+    assert (a.model_id, a.task_id, a.gen_backend) == (
+        "Qwen/Qwen3-4B-Thinking-2507", "COLAB-STOPHARM-PREDICTOR-QWEN-1", "auto")
+    a = m.build_parser().parse_args(["--out-dir", "x", "--model-id", "Qwen/Qwen3.8-27B",
+                                     "--task-id", "T", "--gen-backend", "pytorch", "--skip-vision"])
+    assert (a.model_id, a.task_id, a.gen_backend, a.skip_vision) == ("Qwen/Qwen3.8-27B", "T", "pytorch", True)
+    with pytest.raises(SystemExit):
+        m.build_parser().parse_args(["--out-dir", "x", "--gen-backend", "bogus"])
+
+
+def test_model_id_task_id_in_receipt_and_schema(tmp_path):
+    out = tmp_path / "o"
+    rc = m.main(["--dry-run", "--out-dir", str(out), "--steps", "40", "--n-problems", "300",
+                 "--model-id", "Qwen/Qwen3.8-27B", "--task-id", "TASK-X"])
+    assert rc == 0
+    rec = json.loads((out / "receipt.json").read_text())
+    man = json.loads((out / "stopharm_threshold_manifest.json").read_text())
+    assert rec["task"] == "TASK-X" and rec["model_id"] == "Qwen/Qwen3.8-27B"
+    assert man["model_id"] == "Qwen/Qwen3.8-27B"
+    assert set(man["tensor_schema"]) == {"feat_mean", "feat_std", *(f"net.{i}.{k}" for i in (0, 2, 4)
+                                                                    for k in ("weight", "bias"))}
+
+
+def test_tensor_schema_and_safetensors_keys(tmp_path):
+    st = pytest.importorskip("safetensors.torch")
+    model = m.StopHarmProbe(22)
+    m.export_artifacts(tmp_path, model, np.zeros(22, np.float32), np.ones(22, np.float32), {}, {}, None)
+    man = json.loads((tmp_path / "stopharm_threshold_manifest.json").read_text())
+    sd = st.load_file(str(tmp_path / "stopharm_predictor.safetensors"))
+    assert all(v.dtype == torch.float32 for v in sd.values())
+    assert man["tensor_schema"]["net.0.weight"] == {"shape": [128, 22], "dtype": "float32"}
+    assert man["tensor_schema"]["net.4.bias"]["shape"] == [1]
+    assert {k: list(v.shape) for k, v in sd.items()} == {k: v["shape"] for k, v in man["tensor_schema"].items()}
+
+
+def test_text_config_multimodal():
+    class Text:
+        num_hidden_layers, hidden_size = 64, 5120
+
+    class VLM:  # no top-level num_hidden_layers
+        def get_text_config(self):
+            return Text()
+
+    assert m.text_config(VLM()).num_hidden_layers == 64
+    assert m.default_layer(VLM()) == 42
+    plain = Text()
+    assert m.text_config(plain) is plain
+
+
+class _Blk(torch.nn.Module):
+    def __init__(self, d, tup):
+        super().__init__()
+        self.l, self.tup = torch.nn.Linear(d, d), tup
+
+    def forward(self, x):
+        y = torch.tanh(self.l(x)) + x
+        return (y, None) if self.tup else y
+
+
+class _Toy(torch.nn.Module):
+    def __init__(self, n=6, d=8, tup=False):
+        super().__init__()
+        self.emb = torch.nn.Embedding(20, d)
+        self.model = torch.nn.Module()
+        self.model.layers = torch.nn.ModuleList([_Blk(d, tup) for _ in range(n)])
+        self.visual = torch.nn.Module()
+        self.visual.layers = torch.nn.ModuleList([torch.nn.Identity() for _ in range(n)])
+        self.head = torch.nn.Linear(d, 20)
+
+    def forward(self, ids, output_hidden_states=False):
+        x = self.emb(ids)
+        hs = [x]
+        for b in self.model.layers:
+            x = b(x)
+            x = x[0] if isinstance(x, tuple) else x
+            hs.append(x)
+        out = type("O", (), {})()
+        out.logits = self.head(x)
+        out.hidden_states = tuple(hs) if output_hidden_states else None
+        return out
+
+
+@pytest.mark.parametrize("tup", [False, True])
+def test_single_layer_hook_matches_hidden_states(tup):
+    torch.manual_seed(0)
+    model = _Toy(tup=tup).eval()
+    layers = m.find_decoder_layers(model, 6)
+    assert layers is model.model.layers  # vision tower with same length is skipped
+    ids = torch.randint(0, 20, (1, 11))
+    full = model(ids, output_hidden_states=True)
+    for layer in (1, 3, 5):
+        h, out = m.forward_layer_hidden(model, layers, layer, ids)
+        assert torch.equal(h, full.hidden_states[layer][0])
+        assert torch.equal(out.logits, full.logits)
+    with pytest.raises(ValueError):
+        m.forward_layer_hidden(model, layers, 0, ids)
+
+
+def test_move_except_keeps_ple_on_cpu(monkeypatch):
+    calls = []
+
+    class Rec(torch.nn.Module):
+        def to(self, dev, *a, **k):
+            calls.append(("module", dev))
+            return self
+
+    root = torch.nn.Module()
+    root.body = Rec()
+    root.embed = torch.nn.Module()
+    root.embed.ngram_embedding = Rec()
+    root.embed.norm = Rec()
+    moved = []
+
+    class P:  # parameter stand-in
+        def __init__(self):
+            self.data = self
+
+        def to(self, dev):
+            moved.append(dev)
+            return self
+
+    monkeypatch.setattr(torch.nn.Module, "parameters", lambda self, recurse=True: [])
+    m.move_except(root, {"embed.ngram_embedding"})
+    kinds = [c for c in calls]
+    assert len(kinds) == 2 and all(d == "cuda:0" for _, d in kinds)  # body + norm; PLE untouched
+    assert m.ple_skip_set(root) == set()  # tiny module is below the 8 GB threshold
+
+
+def test_ple_skip_set_threshold():
+    root = torch.nn.Module()
+    root.a = torch.nn.Module()
+    root.a.ngram_embedding = torch.nn.Embedding(10, 4)
+    assert m.ple_skip_set(root) == set()
+    assert m.ple_skip_set(root, min_bytes=10) == {"a.ngram_embedding"}
+
+
+class _Tok:
+    unk_token_id = 0
+
+    def __init__(self, rejects_thinking=False, tid=-1):
+        self.rej, self.tid = rejects_thinking, tid
+
+    def apply_chat_template(self, msg, **kw):
+        if self.rej and "enable_thinking" in kw:
+            raise TypeError("unexpected kw")
+        return {"input_ids": [1, 2, 3]}
+
+    def convert_tokens_to_ids(self, t):
+        return self.tid
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [7, 8]}
+
+
+def test_chat_ids_and_think_end_fallbacks():
+    assert m.chat_ids(_Tok(), "q") == [1, 2, 3]
+    assert m.chat_ids(_Tok(rejects_thinking=True), "q") == [1, 2, 3]
+    assert m.think_end_seq(_Tok(tid=-1)) == [7, 8]
+    assert m.think_end_seq(_Tok(tid=151668)) == [151668]
+    assert m.find_subseq([5, 7, 8, 9], [7, 8]) == 1 and m.find_subseq([5], [7, 8]) == -1
+
+
+def test_choose_backend_explicit_and_qwen4():
+    a = m.build_parser().parse_args(["--out-dir", "x", "--gen-backend", "vllm"])
+    assert m.choose_backend(a, "Qwen/Qwen4-35B-A3B") == "vllm"
+    a = m.build_parser().parse_args(["--out-dir", "x", "--gen-backend", "pytorch"])
+    assert m.choose_backend(a, "Qwen/Qwen3-4B-Thinking-2507") == "pytorch"
+    a = m.build_parser().parse_args(["--out-dir", "x"])
+    assert m.choose_backend(a, "Qwen/Qwen4-35B-A3B") == "pytorch"

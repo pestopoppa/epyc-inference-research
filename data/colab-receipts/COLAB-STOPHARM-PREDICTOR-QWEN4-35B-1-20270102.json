@@ -1,0 +1,105 @@
+{
+  "gen_backend": "pytorch",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "harm_rate_train": 0.2904498816101026,
+  "metrics": {
+    "cu": null,
+    "cu_per_hour": null,
+    "gpu_hours": 0.7475608191887537,
+    "wall_s": 2691.2189490795135
+  },
+  "mode": "real",
+  "model_commit": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "per_alpha": {
+    "0.01": {
+      "calib": {
+        "alpha": 0.01,
+        "calib_lost": 0,
+        "calib_savings": 0.0,
+        "calib_ucb": 0.00914726964307029,
+        "certified": true,
+        "delta": 0.05,
+        "n_calib": 326,
+        "tau": 2.5409809367715752e-08
+      },
+      "test": {
+        "early_acc": 0.9770642201834863,
+        "full_acc": 0.9770642201834863,
+        "gain_rate": 0.0,
+        "lost_rate": 0.0,
+        "n": 218,
+        "savings": 0.0,
+        "stop_rate": 0.0045871559633027525,
+        "unchanged_rate": 1.0
+      }
+    },
+    "0.02": {
+      "calib": {
+        "alpha": 0.02,
+        "calib_lost": 2,
+        "calib_savings": 0.004005054725556937,
+        "calib_ucb": 0.01918540189817284,
+        "certified": true,
+        "delta": 0.05,
+        "n_calib": 326,
+        "tau": 2.243891512121287e-06
+      },
+      "test": {
+        "early_acc": 0.9678899082568807,
+        "full_acc": 0.9770642201834863,
+        "gain_rate": 0.0,
+        "lost_rate": 0.009174311926605505,
+        "n": 218,
+        "savings": 0.0028669724770642203,
+        "stop_rate": 0.12844036697247707,
+        "unchanged_rate": 0.9908256880733946
+      }
+    },
+    "0.05": {
+      "calib": {
+        "alpha": 0.05,
+        "calib_lost": 9,
+        "calib_savings": 0.061537786676727,
+        "calib_ucb": 0.04768036688028579,
+        "certified": true,
+        "delta": 0.05,
+        "n_calib": 326,
+        "tau": 8.06568376485951e-05
+      },
+      "test": {
+        "early_acc": 0.9541284403669725,
+        "full_acc": 0.9770642201834863,
+        "gain_rate": 0.0,
+        "lost_rate": 0.022935779816513763,
+        "n": 218,
+        "savings": 0.039672548729982215,
+        "stop_rate": 0.3853211009174312,
+        "unchanged_rate": 0.9770642201834863
+      }
+    }
+  },
+  "predictor_latency_ms_per_step": 0.2144815150308558,
+  "probe_params": 1053633,
+  "resume_smoke_20_10": {
+    "final_step": 30,
+    "max_abs_diff": 0.0,
+    "pass": true,
+    "reload_exact": true
+  },
+  "schema": "epyc.colab_stopharm_predictor_qwen.v1",
+  "split_checkpoint_counts": {
+    "calib": 750,
+    "test": 499,
+    "train": 1267
+  },
+  "split_counts": {
+    "calib": 326,
+    "test": 218,
+    "train": 544
+  },
+  "task": "COLAB-STOPHARM-PREDICTOR-QWEN4-35B-1",
+  "train_steps": 800,
+  "verdict": "GO",
+  "weights_sha256": "e6839493aa1161f3eabf652768e21666b79d9182ad0331443d5ce1bed55a62b8"
+}

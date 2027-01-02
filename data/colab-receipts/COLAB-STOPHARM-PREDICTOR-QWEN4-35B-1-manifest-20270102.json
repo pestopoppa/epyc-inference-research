@@ -1,0 +1,115 @@
+{
+  "causal_invariant": {
+    "attested": true,
+    "leak_test": null,
+    "statement": "features at t depend only on tokens <= t"
+  },
+  "certifier": "P11 exact-binomial Clopper-Pearson, cumulative envelope over ascending tau",
+  "close_suffix": "\n</think>\n\nFinal Answer:",
+  "feature_spec": {
+    "checkpoint": "paragraph boundary (\\n\\n) inside thinking",
+    "hidden": "last-token intermediate-layer hidden at checkpoint",
+    "normalize": "feat_mean/feat_std in weights file",
+    "scalars": [
+      "pos",
+      "log1p_pos",
+      "dist_prev_ckpt",
+      "mean_top20_entropy_last8",
+      "norm_delta_hidden",
+      "cos_hidden_delta"
+    ]
+  },
+  "hidden_size": 2048,
+  "layer_index": 26,
+  "model_commit": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "probe": {
+    "output": "sigmoid P(stop_harm)",
+    "params": 1053633,
+    "widths": [
+      128,
+      32
+    ]
+  },
+  "schema": "epyc.colab_stopharm_predictor_qwen.v1",
+  "sse_early_stop_hook": {
+    "compatible": "llama-server ChunkObserver StopIteration",
+    "needs": "layer hidden + top-20 entropy history per slot"
+  },
+  "stop_rule": "stop at first checkpoint t with score(h_<=t) <= tau",
+  "tensor_schema": {
+    "feat_mean": {
+      "dtype": "float32",
+      "shape": [
+        8198
+      ]
+    },
+    "feat_std": {
+      "dtype": "float32",
+      "shape": [
+        8198
+      ]
+    },
+    "net.0.bias": {
+      "dtype": "float32",
+      "shape": [
+        128
+      ]
+    },
+    "net.0.weight": {
+      "dtype": "float32",
+      "shape": [
+        128,
+        8198
+      ]
+    },
+    "net.2.bias": {
+      "dtype": "float32",
+      "shape": [
+        32
+      ]
+    },
+    "net.2.weight": {
+      "dtype": "float32",
+      "shape": [
+        32,
+        128
+      ]
+    },
+    "net.4.bias": {
+      "dtype": "float32",
+      "shape": [
+        1
+      ]
+    },
+    "net.4.weight": {
+      "dtype": "float32",
+      "shape": [
+        1,
+        32
+      ]
+    }
+  },
+  "thresholds": {
+    "0.01": {
+      "calib_ucb": 0.00914726964307029,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 2.5409809367715752e-08
+    },
+    "0.02": {
+      "calib_ucb": 0.01918540189817284,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 2.243891512121287e-06
+    },
+    "0.05": {
+      "calib_ucb": 0.04768036688028579,
+      "certified": true,
+      "delta": 0.05,
+      "tau": 8.06568376485951e-05
+    }
+  },
+  "weights_file": "stopharm_predictor.safetensors",
+  "weights_sha256": "e6839493aa1161f3eabf652768e21666b79d9182ad0331443d5ce1bed55a62b8"
+}

@@ -6,8 +6,8 @@ request-balanced BCE + soft-min trajectory loss) -> exact-binomial (Clopper-Pear
 cumulative-envelope risk certification on a disjoint calibration split -> held-out test
 evaluation -> SHA-256 verified export.
 
-Modes: --dry-run (deterministic synthetic CPU) and --mode real (pure PyTorch/Transformers,
-BF16, no vLLM; runs on A100/H100/Blackwell G4). Real mode has no simulated evaluation.
+Modes: --dry-run (deterministic synthetic CPU) and --mode real (BF16; optional 2-phase vLLM
+generation + PyTorch prefill; runs on A100/H100/Blackwell G4). Real mode has no simulated evaluation.
 """
 from __future__ import annotations
 
@@ -396,134 +396,348 @@ def model_commit_sha(model, model_id: str) -> str | None:
         return None
 
 
-def real_generate_records(args, ckpt_dir: Path | None):  # pragma: no cover - needs GPU
-    from datasets import load_dataset
-    from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+# ----------------------------------------------------------------------------- multimodal-safe config
+def text_config(cfg):
+    """VLM wrappers (Qwen3_5/Qwen4Moe ForConditionalGeneration) keep layers/hidden in text_config."""
+    return cfg.get_text_config() if hasattr(cfg, "get_text_config") else cfg
 
-    tok = AutoTokenizer.from_pretrained(MODEL_ID, padding_side="left")
+
+def default_layer(cfg) -> int:
+    return max(1, (2 * int(text_config(cfg).num_hidden_layers)) // 3)
+
+
+def move_except(module, skip, prefix=""):
+    """Explicit CPU PLE placement without offload hooks (same as colab_oarskv_static_mask_qwen4)."""
+    if prefix in skip:
+        return
+    if not any(name.startswith(prefix + "." if prefix else "") for name in skip):
+        module.to("cuda:0")
+        return
+    for param in module.parameters(recurse=False):
+        param.data = param.data.to("cuda:0")
+    for name, buf in module.named_buffers(recurse=False):
+        setattr(module, name, buf.to("cuda:0"))
+    for name, child in module.named_children():
+        move_except(child, skip, f"{prefix}.{name}" if prefix else name)
+
+
+def ple_skip_set(model, min_bytes: int = 8_000_000_000) -> set:
+    return {n for n, mod in model.named_modules()
+            if n.endswith(".ngram_embedding") and sum(p.numel() * 2 for p in mod.parameters()) > min_bytes}
+
+
+def vision_module_names(model) -> set:
+    return {n for n, _ in model.named_children()
+            if any(k in n for k in ("visual", "vision_tower", "vision_model"))} | \
+           {n for n, _ in model.named_modules()
+            if n.count(".") == 1 and n.split(".")[-1] in ("visual", "vision_tower", "vision_model")}
+
+
+def load_frozen_bf16_backbone(model_id: str, skip_vision: bool = False):  # pragma: no cover - needs GPU
+    from accelerate import init_empty_weights
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText
+    cfg = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
+    kw = dict(config=cfg, trust_remote_code=True)
+    cls = AutoModelForCausalLM
+    with init_empty_weights():
+        try:
+            empty = cls.from_config(cfg, trust_remote_code=True, torch_dtype=torch.bfloat16)
+        except ValueError:
+            cls = AutoModelForImageTextToText
+            empty = cls.from_config(cfg, trust_remote_code=True, torch_dtype=torch.bfloat16)
+    skip = ple_skip_set(empty)
+    if skip_vision:
+        skip |= vision_module_names(empty)
+    del empty
+    opts = dict(torch_dtype=torch.bfloat16, attn_implementation="sdpa", **kw)
+    if skip:
+        model = cls.from_pretrained(model_id, low_cpu_mem_usage=True, device_map="cpu", **opts)
+        move_except(model, skip)
+    else:
+        model = cls.from_pretrained(model_id, device_map={"": 0}, **opts)
+    model = model.eval().requires_grad_(False)
+    model._stopharm_skip = sorted(skip)
+    return model
+
+
+def find_decoder_layers(model, n_layers: int):
+    """The text decoder block list (skips vision towers); len must equal text num_hidden_layers."""
+    for name, mod in model.named_modules():
+        if isinstance(mod, nn.ModuleList) and len(mod) == n_layers and name.endswith("layers") \
+                and not any(k in name for k in ("vision", "visual")):
+            return mod
+    raise RuntimeError(f"no decoder ModuleList with {n_layers} layers found")
+
+
+def forward_layer_hidden(model, layers, layer: int, full_ids):
+    """hidden_states[layer] (1-indexed block output) via ONE forward hook; returns ((T,D), model_out).
+
+    hidden_states[k] == output of block k-1 (0-indexed) == layers[k-1]; hidden_states[0] is embeddings.
+    """
+    if layer < 1 or layer > len(layers):
+        raise ValueError(f"layer {layer} outside 1..{len(layers)}")
+    box = {}
+
+    def hook(_m, _i, out):
+        box["h"] = (out[0] if isinstance(out, tuple) else out).detach()
+
+    hd = layers[layer - 1].register_forward_hook(hook)
+    try:
+        with torch.no_grad():
+            out = model(full_ids)
+    finally:
+        hd.remove()
+    return box["h"][0], out
+
+
+def chat_ids(tok, q: str) -> list[int]:
+    msg = [{"role": "user", "content": q + "\nPut the final numeric answer after 'Final Answer:'."}]
+    try:
+        out = tok.apply_chat_template(msg, add_generation_prompt=True, enable_thinking=True, tokenize=True)
+    except TypeError:
+        out = tok.apply_chat_template(msg, add_generation_prompt=True, tokenize=True)
+    if isinstance(out, dict) or hasattr(out, "input_ids"):
+        out = out["input_ids"]
+    return list(out)
+
+
+def think_end_seq(tok) -> list[int]:
+    tid = tok.convert_tokens_to_ids("</think>")
+    unk = getattr(tok, "unk_token_id", None)
+    if tid is None or tid < 0 or (unk is not None and tid == unk):
+        return list(tok("</think>", add_special_tokens=False)["input_ids"])
+    return [int(tid)]
+
+
+def find_subseq(g: list[int], seq: list[int]) -> int:
+    n = len(seq)
+    if n == 0:
+        return -1
+    for i in range(len(g) - n + 1):
+        if g[i:i + n] == seq:
+            return i
+    return -1
+
+
+def plan_problem(tok, rid, gold, pid, g, args, tseq, stop_ids, think_open=None):
+    """Parse one thinking trace -> (plan | None, drop_reason). Shared by vLLM and PyTorch paths."""
+    g = list(g)
+    if think_open is not None and g and g[0] == think_open:  # template left <think> open: move to prompt
+        pid, g = list(pid) + [g[0]], g[1:]
+    for st in stop_ids:
+        if st is not None and st in g:
+            g = g[:g.index(st)]
+    te = find_subseq(g, tseq)
+    if te < 0:
+        return None, "unfinished"
+    if te < 8:
+        return None, "short"
+    full_txt = tok.decode(g[te + len(tseq):], skip_special_tokens=True)
+    full_ok = numbers_equal(extract_number(full_txt.split("Final Answer:")[-1]), gold)
+    cand = [j for j in range(te) if "\n\n" in tok.decode([g[j]])]
+    if len(cand) < 2 and te >= 16:
+        stride_n = min(args.max_ckpts, max(2, te // 48))
+        cand = sorted(set(np.linspace(max(4, te // (stride_n + 1)), te - 1, stride_n).round().astype(int).tolist()))
+    if len(cand) > args.max_ckpts:
+        sel = np.linspace(0, len(cand) - 1, args.max_ckpts).round().astype(int)
+        cand = [cand[k] for k in sorted(set(sel.tolist()))]
+    if len(cand) < 2:
+        return None, "short"
+    return {"rid": rid, "gold": gold, "pid": list(pid), "g": g[:te], "te": te,
+            "full_ok": bool(full_ok), "cand": [int(c) for c in cand]}, None
+
+
+def make_record(plan, feats, tc_list):
+    tc = np.array(tc_list, dtype=np.int64)
+    fo = plan["full_ok"]
+    return {"rid": plan["rid"], "feats": feats, "harm": (fo & (tc == 0)).astype(np.int64),
+            "trunc_correct": tc, "stop_gain": ((not fo) & (tc == 1)).astype(np.int64),
+            "ckpts": np.array(plan["cand"]), "t_full": plan["te"], "full_correct": bool(fo)}
+
+
+def choose_backend(args, model_id: str) -> str:
+    if args.gen_backend != "auto":
+        return args.gen_backend
+    try:
+        import vllm  # noqa: F401
+    except Exception:
+        return "pytorch"
+    if not torch.cuda.is_available() or torch.cuda.get_device_capability(0)[0] >= 10:
+        return "pytorch"
+    if "qwen4" in model_id.lower():  # CPU-PLE model: pure PyTorch unless vLLM explicitly requested
+        return "pytorch"
+    return "vllm"
+
+
+def _hidden_entropy(model, layers, layer, prompt_ids, gen_ids):  # pragma: no cover - needs GPU
+    full = torch.tensor([prompt_ids + gen_ids], dtype=torch.long).to("cuda:0")
+    hl, out = forward_layer_hidden(model, layers, layer, full)
+    P = len(prompt_ids)
+    h = hl[P:].float().cpu().numpy()  # causal: position j sees <=j
+    lg = out.logits[0, P - 1:-1]
+    ents = []
+    for c in range(0, lg.shape[0], 256):
+        p = torch.softmax(lg[c:c + 256].float(), -1)
+        tv, _ = p.topk(20, -1)
+        tv = tv / tv.sum(-1, keepdim=True)
+        ents.append(-(tv * tv.clamp_min(1e-12).log()).sum(-1).cpu())
+    ent_arr = torch.cat(ents).numpy()
+    del out, lg, full, hl
+    return h, ent_arr
+
+
+def _trunc_correct(tok, outs, gold):
+    return [int(numbers_equal(extract_number(tok.decode(o, skip_special_tokens=True)), gold)) for o in outs]
+
+
+def _vllm_phase1(args, tok, prob, close_ids, tseq, think_open, ckpt_dir):  # pragma: no cover - needs GPU
+    import gc
+
+    from vllm import LLM, SamplingParams
+    p1 = ckpt_dir / "phase1_traces.pt" if ckpt_dir else None
+    if p1 and p1.exists():
+        return torch.load(p1, weights_only=False)
+    major = torch.cuda.get_device_capability(0)[0]
+    llm = LLM(model=args.model_id, dtype="bfloat16", max_model_len=max(3072, args.max_think_tokens + 1024),
+              max_num_seqs=128, gpu_memory_utilization=0.88, trust_remote_code=True, enforce_eager=(major >= 10))
+    stop_ids = [tok.pad_token_id, tok.eos_token_id]
+    pids = [chat_ids(tok, q) for _, q, _ in prob]
+    sp = SamplingParams(temperature=0.6, top_p=0.95, top_k=20, max_tokens=args.max_think_tokens)
+    outs = llm.generate([{"prompt_token_ids": p} for p in pids], sp)
+    plans, dropped = [], {"unfinished": 0, "short": 0}
+    for (rid, _q, gold), pid, o in zip(prob, pids, outs, strict=True):
+        plan, why = plan_problem(tok, rid, gold, pid, list(o.outputs[0].token_ids), args, tseq, stop_ids, think_open)
+        if plan is None:
+            dropped[why] += 1
+        else:
+            plans.append(plan)
+    seqs = [plan["pid"] + plan["g"][:t + 1] + close_ids for plan in plans for t in plan["cand"]]
+    touts = llm.generate([{"prompt_token_ids": s} for s in seqs],
+                         SamplingParams(temperature=0.0, max_tokens=args.trunc_tokens)) if seqs else []
+    flat = [list(o.outputs[0].token_ids) for o in touts]
+    cur = 0
+    for plan in plans:
+        k = len(plan["cand"])
+        plan["tc"] = _trunc_correct(tok, flat[cur:cur + k], plan["gold"])
+        cur += k
+    res = {"plans": plans, "dropped": dropped}
+    if p1:
+        atomic_save(res, p1)
+    del llm
+    gc.collect()
+    torch.cuda.empty_cache()
+    return res
+
+
+def real_generate_records(args, ckpt_dir: Path | None):  # pragma: no cover - needs GPU
+    import gc
+
+    from datasets import load_dataset
+    from transformers import AutoConfig, AutoTokenizer, GenerationConfig
+
+    mid = args.model_id
+    tok = AutoTokenizer.from_pretrained(mid, padding_side="left", trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token_id = tok.eos_token_id
     torch.backends.cuda.matmul.allow_tf32 = True
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, torch_dtype=torch.bfloat16, attn_implementation="sdpa"
-    ).cuda().eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-    sha = model_commit_sha(model, MODEL_ID)
+    cfg = AutoConfig.from_pretrained(mid, trust_remote_code=True)
+    layer = args.layer if args.layer >= 0 else default_layer(cfg)
     ds = load_dataset(DATASET[0], DATASET[1], split="train")
     n = min(args.n_problems, len(ds))
     prob = [(i, ds[i]["question"], gold_answer(ds[i]["answer"])) for i in range(n)]
     prompts = {i: q for i, q, _ in prob}
-    layer = args.layer if args.layer >= 0 else (2 * model.config.num_hidden_layers) // 3
     close_ids = tok(CLOSE_SUFFIX, add_special_tokens=False)["input_ids"]
-    think_end = tok.convert_tokens_to_ids("</think>")
-    gcfg = GenerationConfig(max_new_tokens=args.max_think_tokens, do_sample=True, temperature=0.6,
-                            top_p=0.95, top_k=20, pad_token_id=tok.pad_token_id,
-                            eos_token_id=tok.eos_token_id)
-    tcfg = GenerationConfig(max_new_tokens=args.trunc_tokens, do_sample=False,
-                            pad_token_id=tok.pad_token_id, eos_token_id=tok.eos_token_id)
-
-    def chat_ids(q):
-        msg = [{"role": "user", "content": q + "\nPut the final numeric answer after 'Final Answer:'."}]
-        out = tok.apply_chat_template(msg, add_generation_prompt=True, tokenize=True)
-        if isinstance(out, dict) or hasattr(out, "input_ids"):
-            out = out["input_ids"]
-        return list(out)
-
-    def batched_generate(seqs, cfg):
-        L = max(len(s) for s in seqs)
-        ids = torch.full((len(seqs), L), tok.pad_token_id, dtype=torch.long)
-        att = torch.zeros((len(seqs), L), dtype=torch.long)
-        for k, s in enumerate(seqs):
-            ids[k, L - len(s):] = torch.tensor(s, dtype=torch.long)
-            att[k, L - len(s):] = 1
-        with torch.no_grad():
-            out = model.generate(input_ids=ids.cuda(), attention_mask=att.cuda(), generation_config=cfg)
-        res = [o[L:].tolist() for o in out]
-        del out, ids, att
-        return res
-
-    def entropies_and_hidden(prompt_ids, gen_ids):
-        full = torch.tensor([prompt_ids + gen_ids], dtype=torch.long).cuda()
-        with torch.no_grad():
-            out = model(full, output_hidden_states=True)
-        P = len(prompt_ids)
-        h = out.hidden_states[layer][0, P:].float().cpu().numpy()  # causal: position j sees <=j
-        lg = out.logits[0, P - 1:-1]
-        ents = []
-        for c in range(0, lg.shape[0], 256):
-            p = torch.softmax(lg[c:c + 256].float(), -1)
-            tv, _ = p.topk(20, -1)
-            tv = tv / tv.sum(-1, keepdim=True)
-            ents.append(-(tv * tv.clamp_min(1e-12).log()).sum(-1).cpu())
-        ent_arr = torch.cat(ents).numpy()
-        del out, lg, full
-        return h, ent_arr
-
+    tseq = think_end_seq(tok)
+    to = tok.convert_tokens_to_ids("<think>")
+    think_open = to if isinstance(to, int) and to >= 0 and to != getattr(tok, "unk_token_id", None) else None
+    stop_ids = [tok.pad_token_id, tok.eos_token_id]
     prog = ckpt_dir / "data_progress.pt" if ckpt_dir else None
-    recs = []
-    if prog and prog.exists():
-        recs = torch.load(prog, weights_only=False)["recs"]
+    recs = torch.load(prog, weights_only=False)["recs"] if prog and prog.exists() else []
     done = {r["rid"] for r in recs}
     todo = [p for p in prob if p[0] not in done]
-    dropped_unfinished = 0
-    dropped_short = 0
-    t_gen0 = time.time()
-    for bi in range(0, len(todo), args.gen_batch):
-        batch = todo[bi:bi + args.gen_batch]
-        pids = [chat_ids(q) for _, q, _ in batch]
-        gens = batched_generate(pids, gcfg)
-        trunc_jobs = []
-        for (rid, _q, gold), pid, g in zip(batch, pids, gens, strict=True):
-            for stop_tok in (tok.pad_token_id, tok.eos_token_id):
-                if stop_tok is not None and stop_tok in g:
-                    g = g[:g.index(stop_tok)]
-            if think_end not in g:
-                dropped_unfinished += 1
-                continue  # unfinished thinking: excluded
-            te = g.index(think_end)
-            if te < 8:
-                dropped_short += 1
-                continue
-            full_txt = tok.decode(g[te + 1:], skip_special_tokens=True)
-            full_ok = numbers_equal(extract_number(full_txt.split("Final Answer:")[-1]), gold)
-            # paragraph-boundary causal checkpoints inside thinking (stride fallback if <2 boundaries)
-            cand = [j for j in range(te) if "\n\n" in tok.decode([g[j]])]
-            if len(cand) < 2 and te >= 16:
-                stride_n = min(args.max_ckpts, max(2, te // 48))
-                cand = sorted(set(np.linspace(max(4, te // (stride_n + 1)), te - 1, stride_n).round().astype(int).tolist()))
-            if len(cand) > args.max_ckpts:
-                sel = np.linspace(0, len(cand) - 1, args.max_ckpts).round().astype(int)
-                cand = [cand[k] for k in sorted(set(sel.tolist()))]
-            if len(cand) < 2:
-                dropped_short += 1
-                continue
-            h, ent = entropies_and_hidden(pid, g[:te])
-            feats = causal_features(h, ent, cand)
-            trunc_jobs.append((rid, gold, te, full_ok, cand, feats, [pid + g[:t + 1] + close_ids for t in cand]))
-        # Batch ALL truncated continuations across the entire problem batch at once for max GPU throughput!
-        flat_seqs = [s for job in trunc_jobs for s in job[6]]
-        flat_outs = []
-        trunc_bs = max(args.gen_batch, args.trunc_batch)
-        for s0 in range(0, len(flat_seqs), trunc_bs):
-            flat_outs.extend(batched_generate(flat_seqs[s0:s0 + trunc_bs], tcfg))
-        cursor = 0
-        for rid, gold, te, full_ok, cand, feats, seqs in trunc_jobs:
-            outs = flat_outs[cursor:cursor + len(seqs)]
-            cursor += len(seqs)
-            tcs = [int(numbers_equal(extract_number(tok.decode(o, skip_special_tokens=True)), gold)) for o in outs]
-            tc = np.array(tcs, dtype=np.int64)
-            recs.append({"rid": rid, "feats": feats, "harm": (full_ok & (tc == 0)).astype(np.int64),
-                         "trunc_correct": tc, "stop_gain": ((not full_ok) & (tc == 1)).astype(np.int64),
-                         "ckpts": np.array(cand), "t_full": te, "full_correct": bool(full_ok)})
+    drops = {"unfinished": 0, "short": 0}
+    backend = choose_backend(args, mid)
+    t0 = time.time()
+    phase1 = None
+    if backend == "vllm":
+        try:
+            phase1 = _vllm_phase1(args, tok, todo, close_ids, tseq, think_open, ckpt_dir)
+        except Exception as e:
+            if args.gen_backend == "vllm":
+                raise
+            print(f"[stopharm] vLLM unavailable for {mid} ({type(e).__name__}: {e}); "
+                  "falling back to PyTorch BF16 generation", flush=True)
+            backend = "pytorch"
+            gc.collect()
+            torch.cuda.empty_cache()
+    model = load_frozen_bf16_backbone(mid, args.skip_vision)
+    layers = find_decoder_layers(model, int(text_config(model.config).num_hidden_layers))
+    sha = model_commit_sha(model, mid)
+
+    def save_prog():
         if prog:
             atomic_save({"recs": recs}, prog)
-        print(f"[stopharm] batch {bi // args.gen_batch + 1}/{(len(todo) + args.gen_batch - 1) // args.gen_batch} "
-              f"recs={len(recs)} drop_unfin={dropped_unfinished} drop_short={dropped_short} "
-              f"elapsed={time.time() - t_gen0:.1f}s", flush=True)
-    meta = {"model_commit": sha, "layer": layer, "hidden_size": int(model.config.hidden_size),
-            "gpu": torch.cuda.get_device_name(0), "dropped_unfinished": dropped_unfinished,
-            "dropped_short": dropped_short}
+
+    if phase1 is not None:  # Phase 2: prefill-only features with the single-layer hook
+        drops = dict(phase1["dropped"])
+        for i, plan in enumerate(phase1["plans"]):
+            h, ent = _hidden_entropy(model, layers, layer, plan["pid"], plan["g"])
+            recs.append(make_record(plan, causal_features(h, ent, plan["cand"]), plan["tc"]))
+            if (i + 1) % 16 == 0:
+                save_prog()
+                print(f"[stopharm] phase2 {i + 1}/{len(phase1['plans'])} elapsed={time.time() - t0:.1f}s", flush=True)
+        save_prog()
+    else:
+        gcfg = GenerationConfig(max_new_tokens=args.max_think_tokens, do_sample=True, temperature=0.6,
+                                top_p=0.95, top_k=20, pad_token_id=tok.pad_token_id,
+                                eos_token_id=tok.eos_token_id)
+        tcfg = GenerationConfig(max_new_tokens=args.trunc_tokens, do_sample=False,
+                                pad_token_id=tok.pad_token_id, eos_token_id=tok.eos_token_id)
+
+        def batched_generate(seqs, cfg_):
+            L = max(len(s) for s in seqs)
+            ids = torch.full((len(seqs), L), tok.pad_token_id, dtype=torch.long)
+            att = torch.zeros((len(seqs), L), dtype=torch.long)
+            for k, s in enumerate(seqs):
+                ids[k, L - len(s):] = torch.tensor(s, dtype=torch.long)
+                att[k, L - len(s):] = 1
+            with torch.no_grad():
+                out = model.generate(input_ids=ids.to("cuda:0"), attention_mask=att.to("cuda:0"),
+                                     generation_config=cfg_)
+            res = [o[L:].tolist() for o in out]
+            del out, ids, att
+            return res
+
+        for bi in range(0, len(todo), args.gen_batch):
+            batch = todo[bi:bi + args.gen_batch]
+            pids = [chat_ids(tok, q) for _, q, _ in batch]
+            gens = batched_generate(pids, gcfg)
+            jobs = []
+            for (rid, _q, gold), pid, g in zip(batch, pids, gens, strict=True):
+                plan, why = plan_problem(tok, rid, gold, pid, g, args, tseq, stop_ids, think_open)
+                if plan is None:
+                    drops[why] += 1
+                    continue
+                h, ent = _hidden_entropy(model, layers, layer, plan["pid"], plan["g"])
+                jobs.append((plan, causal_features(h, ent, plan["cand"])))
+            flat_seqs = [plan["pid"] + plan["g"][:t + 1] + close_ids for plan, _ in jobs for t in plan["cand"]]
+            flat_outs = []
+            trunc_bs = max(args.gen_batch, args.trunc_batch)
+            for s0 in range(0, len(flat_seqs), trunc_bs):
+                flat_outs.extend(batched_generate(flat_seqs[s0:s0 + trunc_bs], tcfg))
+            cur = 0
+            for plan, feats in jobs:
+                k = len(plan["cand"])
+                recs.append(make_record(plan, feats, _trunc_correct(tok, flat_outs[cur:cur + k], plan["gold"])))
+                cur += k
+            save_prog()
+            print(f"[stopharm] batch {bi // args.gen_batch + 1}/{(len(todo) + args.gen_batch - 1) // args.gen_batch} "
+                  f"recs={len(recs)} drop_unfin={drops['unfinished']} drop_short={drops['short']} "
+                  f"elapsed={time.time() - t0:.1f}s", flush=True)
+    meta = {"model_commit": sha, "layer": layer, "hidden_size": int(text_config(model.config).hidden_size),
+            "gpu": torch.cuda.get_device_name(0), "dropped_unfinished": drops["unfinished"],
+            "dropped_short": drops["short"], "gen_backend": backend,
+            "cpu_resident_modules": getattr(model, "_stopharm_skip", [])}
     return recs, prompts, meta
 
 
@@ -534,6 +748,9 @@ def export_artifacts(out_dir: Path, model, mean, std, manifest: dict, receipt: d
     sd = {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}
     sd["feat_mean"] = torch.tensor(mean)
     sd["feat_std"] = torch.tensor(std)
+    sd = {k: v.float().contiguous() for k, v in sd.items()}
+    manifest = dict(manifest, tensor_schema={k: {"shape": list(v.shape), "dtype": "float32"}
+                                             for k, v in sorted(sd.items())})
     try:
         from safetensors.torch import save_file
         weights = out_dir / "stopharm_predictor.safetensors"
@@ -649,7 +866,7 @@ def run(args) -> dict:
     else:
         verdict = "HOLD"
     manifest = {
-        "schema": SCHEMA, "model_id": MODEL_ID, "model_commit": meta["model_commit"],
+        "schema": SCHEMA, "model_id": args.model_id, "model_commit": meta["model_commit"],
         "layer_index": meta["layer"], "hidden_size": meta["hidden_size"],
         "feature_spec": {"hidden": "last-token intermediate-layer hidden at checkpoint",
                          "scalars": ["pos", "log1p_pos", "dist_prev_ckpt", "mean_top20_entropy_last8",
@@ -669,7 +886,8 @@ def run(args) -> dict:
                                 "needs": "layer hidden + top-20 entropy history per slot"},
     }
     receipt = {
-        "schema": SCHEMA, "task": "COLAB-STOPHARM-PREDICTOR-QWEN-1", "mode": mode,
+        "schema": SCHEMA, "task": args.task_id, "model_id": args.model_id, "mode": mode,
+        "gen_backend": meta.get("gen_backend"),
         "model_commit": meta["model_commit"], "gpu": meta["gpu"],
         "split_counts": {k: len(v) for k, v in sp.items()},
         "split_checkpoint_counts": {k: int(sum(len(r["harm"]) for r in v)) for k, v in sp.items()},
@@ -686,6 +904,11 @@ def run(args) -> dict:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--model-id", default=MODEL_ID)
+    p.add_argument("--task-id", default="COLAB-STOPHARM-PREDICTOR-QWEN-1")
+    p.add_argument("--gen-backend", choices=("auto", "vllm", "pytorch"), default="auto")
+    p.add_argument("--skip-vision", action="store_true",
+                   help="keep VLM vision tower on CPU (text-only probe)")
     p.add_argument("--mode", choices=["dry", "real"], default="dry")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--out-dir", required=True)
