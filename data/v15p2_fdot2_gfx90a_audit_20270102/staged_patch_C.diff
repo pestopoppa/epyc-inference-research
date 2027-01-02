@@ -1,0 +1,101 @@
+diff --git a/ggml/src/ggml-cuda/common.cuh b/ggml/src/ggml-cuda/common.cuh
+index 0c3af448c4..86046ed38e 100644
+--- a/ggml/src/ggml-cuda/common.cuh
++++ b/ggml/src/ggml-cuda/common.cuh
+@@ -808,9 +808,23 @@ static __device__ __forceinline__ void ggml_cuda_mad(float & acc, const float2 v
+ #define V_DOT2_F32_F16_AVAILABLE
+ #endif // defined(GGML_USE_HIP) && (defined(RDNA2) || defined(RDNA3) || defined(RDNA4) || defined(__gfx906__) || defined(CDNA))
+ 
++// CDNA2/3/4 (gfx90a/gfx942/gfx950): a DOT result needs 3 wait states (s_nop 2) before any VALU/DPP/VMEM/DS read of it,
++// except a chained dot reading it as the accumulator (src2). Inline asm hides the DOT producer from the AMDGPU hazard
++// recognizer (upstream #36509; KRN-HIP-FDOT2-GFX90A-SAFETY-AND-SPILL-1: 109 exposed reads with 0-2 wait states in the
++// gfx90a fattn-tile objects of v15.1), so on these targets ggml_cuda_mad uses __builtin_amdgcn_fdot2, which the
++// compiler models (v_dot2c_f32_f16 + exact s_nop 2). Same instruction semantics and operand order as the asm.
++#if defined(V_DOT2_F32_F16_AVAILABLE) && (defined(CDNA2) || defined(CDNA3) || defined(CDNA4))
++#define GGML_HIP_DOT2_ASM_NEEDS_FENCE
++typedef _Float16 ggml_hip_fdot2_h2_t __attribute__((ext_vector_type(2)));
++#endif // defined(V_DOT2_F32_F16_AVAILABLE) && (defined(CDNA2) || defined(CDNA3) || defined(CDNA4))
++
+ static __device__ __forceinline__ void ggml_cuda_mad(float & acc, const half2 v, const half2 u) {
+ #ifdef V_DOT2_F32_F16_AVAILABLE
++#ifdef GGML_HIP_DOT2_ASM_NEEDS_FENCE
++    acc = __builtin_amdgcn_fdot2(__builtin_bit_cast(ggml_hip_fdot2_h2_t, v), __builtin_bit_cast(ggml_hip_fdot2_h2_t, u), acc, false);
++#else
+     asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(acc) : "v"(v), "v"(u));
++#endif // GGML_HIP_DOT2_ASM_NEEDS_FENCE
+ #else
+ #ifdef FAST_FP16_AVAILABLE
+     const float2 tmp = __half22float2(v*u);
+@@ -824,6 +838,34 @@ static __device__ __forceinline__ void ggml_cuda_mad(float & acc, const half2 v,
+ #endif // V_DOT2_F32_F16_AVAILABLE
+ }
+ 
++// Opaque-asm v_dot2_f32_f16 for register-pressure-sensitive callers (fattn-tile KQ: the builtin spills up to 3 KiB of
++// scratch/lane there on gfx90a). On CDNA2/3/4 every accumulator written by it MUST pass through
++// ggml_cuda_dot2_asm_fence before its first read by anything other than another ggml_cuda_mad_dot2_asm.
++static __device__ __forceinline__ void ggml_cuda_mad_dot2_asm(float & acc, const half2 v, const half2 u) {
++#ifdef V_DOT2_F32_F16_AVAILABLE
++    asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(acc) : "v"(v), "v"(u));
++#else
++    ggml_cuda_mad(acc, v, u);
++#endif // V_DOT2_F32_F16_AVAILABLE
++}
++
++// Provides the 3 DOT->consumer wait states for N accumulators written by ggml_cuda_mad_dot2_asm (one s_nop 2 per 4).
++template <int N>
++static __device__ __forceinline__ void ggml_cuda_dot2_asm_fence(float * x) {
++#ifdef GGML_HIP_DOT2_ASM_NEEDS_FENCE
++#pragma unroll
++    for (int i = 0; i + 4 <= N; i += 4) {
++        asm volatile("s_nop 2" : "+v"(x[i + 0]), "+v"(x[i + 1]), "+v"(x[i + 2]), "+v"(x[i + 3]));
++    }
++#pragma unroll
++    for (int i = N - N % 4; i < N; ++i) {
++        asm volatile("s_nop 2" : "+v"(x[i]));
++    }
++#else
++    GGML_UNUSED(x);
++#endif // GGML_HIP_DOT2_ASM_NEEDS_FENCE
++}
++
+ static __device__ __forceinline__ void ggml_cuda_mad(half2 & acc, const half2 v, const half2 u) {
+ #ifdef FAST_FP16_AVAILABLE
+     acc += v*u;
+diff --git a/ggml/src/ggml-cuda/fattn-tile.cuh b/ggml/src/ggml-cuda/fattn-tile.cuh
+index 7aa634b654..e9439e1244 100644
+--- a/ggml/src/ggml-cuda/fattn-tile.cuh
++++ b/ggml/src/ggml-cuda/fattn-tile.cuh
+@@ -594,7 +594,7 @@ static __device__ __forceinline__ void flash_attn_tile_iter_KQ(
+             for (int jc0 = 0; jc0 < cpw; ++jc0) {
+ #pragma unroll
+                 for (int k = 0; k < cpy_ne; ++k) {
+-                    ggml_cuda_mad(KQ_acc[i_KQ_0/(np*warp_size)*cpw + jc0], K_k[i_KQ_0/(np*warp_size)][k], Q_k[jc0][k]);
++                    ggml_cuda_mad_dot2_asm(KQ_acc[i_KQ_0/(np*warp_size)*cpw + jc0], K_k[i_KQ_0/(np*warp_size)][k], Q_k[jc0][k]);
+                 }
+             }
+         }
+@@ -666,6 +666,8 @@ static __device__ __forceinline__ void flash_attn_tile_iter(
+         flash_attn_tile_iter_KQ<warp_size, nwarps, ncols1, ncols2, DKQ, nbatch_fa, nbatch_K_last, use_logit_softcap, oob_check>(
+             Q_tmp, K_h2, KV_tmp, stride_K2, k_VKQ_0, k_VKQ_sup, k_KQ_0, KQ_acc);
+     }
++    // KQ_acc was written by opaque-asm v_dot2_f32_f16: CDNA2/3/4 DOT->read wait states (no-op elsewhere).
++    ggml_cuda_dot2_asm_fence<nbatch_fa/(np*warp_size) * cpw>(KQ_acc);
+ 
+     // Apply logit softcap + mask, update KQ_max:
+ #pragma unroll
+diff --git a/ggml/src/ggml-cuda/fattn-vec.cuh b/ggml/src/ggml-cuda/fattn-vec.cuh
+index f6b48df8e4..51b8bb691d 100644
+--- a/ggml/src/ggml-cuda/fattn-vec.cuh
++++ b/ggml/src/ggml-cuda/fattn-vec.cuh
+@@ -20,8 +20,10 @@ static constexpr __device__ int ggml_cuda_fattn_vec_get_nthreads_device() {
+ // `asm volatile`, which LLVM treats as an unmodeled side effect, so no global load can be scheduled above an earlier
+ // dot: in flash_attn_ext_vec<256> every one of the 32 K and 32 V dwordx4 loads of an iteration was followed by
+ // s_waitcnt vmcnt(0) (one full L2/HBM round trip each). Same instruction, same operand order -> bit-identical sums.
++// CDNA2/3/4: ggml_cuda_mad is already the side-effect-free, hazard-modelled __builtin_amdgcn_fdot2 (same VGPRs/occupancy
++// as the asm for every FA256 Wave-10C / GQA-D256 instance on gfx90a, KRN-HIP-FDOT2-GFX90A-SAFETY-AND-SPILL-1).
+ static __device__ __forceinline__ void ggml_cuda_fattn_dot2_nv(float & acc, const half2 v, const half2 u) {
+-#if defined(GGML_USE_HIP) && defined(V_DOT2_F32_F16_AVAILABLE)
++#if defined(GGML_USE_HIP) && defined(V_DOT2_F32_F16_AVAILABLE) && !defined(GGML_HIP_DOT2_ASM_NEEDS_FENCE)
+     asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(acc) : "v"(v), "v"(u));
+ #else
+     ggml_cuda_mad(acc, v, u);
