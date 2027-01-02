@@ -1,0 +1,195 @@
+{
+  "dataset": {
+    "acoustic_source": "AMI PCM and meeting timestamps",
+    "config": "ihm",
+    "eou_source": "TinyASR-inspired contiguous trailing-silence proxy; no TinyASR model",
+    "failed_sources": {},
+    "fallback_order": [
+      "ihm",
+      "sdm"
+    ],
+    "id": "edinburghcstr/ami",
+    "identity_priority": [
+      "test",
+      "calib",
+      "train"
+    ],
+    "label_rules": [
+      "same-speaker filler onset",
+      "acknowledgment with incumbent continuation",
+      "substantive low-overlap turn",
+      "overlap with incoming speaker continuation"
+    ],
+    "labels": "AMI weak labels from fillers, acknowledgments and observed floor continuation",
+    "license": "CC-BY-4.0",
+    "observation_boundary": "Current annotated utterance end and prior completed transcript",
+    "revision": "46f28f2503e2ec48f8867a84eef356c70476beab",
+    "splits": {
+      "calib": {
+        "candidate_count": 6260,
+        "class_counts": {
+          "added_input": 4301,
+          "backchannel": 104,
+          "hesitation": 451,
+          "interruption": 1144
+        },
+        "clip_ids_sha256": "e2e4a68ecba01e459e7da54b7ccbdd98f176de7c836bf5eacac393be4b93a520",
+        "eligible_meetings": 18,
+        "excluded_meetings": 0,
+        "excluded_shared_utterance_types": 407,
+        "official_split": "validation",
+        "speaker_count": 21
+      },
+      "test": {
+        "candidate_count": 5827,
+        "class_counts": {
+          "added_input": 3864,
+          "backchannel": 173,
+          "hesitation": 465,
+          "interruption": 1325
+        },
+        "clip_ids_sha256": "907f6548eccc250589b8197affe801b7095648bbe43ac3e43ba6524b6df28654",
+        "eligible_meetings": 16,
+        "excluded_meetings": 0,
+        "excluded_shared_utterance_types": 410,
+        "official_split": "test",
+        "speaker_count": 16
+      },
+      "train": {
+        "candidate_count": 52199,
+        "class_counts": {
+          "added_input": 4029,
+          "backchannel": 312,
+          "hesitation": 449,
+          "interruption": 1210
+        },
+        "clip_ids_sha256": "dc9f7b5da45dd0c33d429b2c34e6fdcd21c7471c6b64d3832bc7ffd0b726468c",
+        "eligible_meetings": 136,
+        "excluded_meetings": 1,
+        "excluded_shared_utterance_types": 637,
+        "official_split": "train",
+        "speaker_count": 152
+      }
+    },
+    "utterance_ownership": "normalized text hash with balanced exclusive acknowledgment types"
+  },
+  "feat_dim": 2568,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "metrics": {
+    "confusion_matrix": [
+      [
+        174,
+        6,
+        266,
+        19
+      ],
+      [
+        0,
+        22,
+        20,
+        131
+      ],
+      [
+        113,
+        1,
+        3529,
+        221
+      ],
+      [
+        30,
+        1,
+        642,
+        652
+      ]
+    ],
+    "heldout_policies": {
+      "0.01": {
+        "false_interruption_rate": 0.006219458018658374,
+        "false_interruptions": 28,
+        "interruption_recall": 0.22490566037735849,
+        "non_interruptions": 4502
+      },
+      "0.02": {
+        "false_interruption_rate": 0.019324744557974234,
+        "false_interruptions": 87,
+        "interruption_recall": 0.29735849056603775,
+        "non_interruptions": 4502
+      },
+      "0.05": {
+        "false_interruption_rate": 0.054864504664593514,
+        "false_interruptions": 247,
+        "interruption_recall": 0.4188679245283019,
+        "non_interruptions": 4502
+      }
+    },
+    "interruption_auroc": 0.8241190917244328,
+    "macro_f1": 0.5163357960232151,
+    "per_class_accuracy": {
+      "added_input": 0.9133022774327122,
+      "backchannel": 0.12716763005780346,
+      "hesitation": 0.3741935483870968,
+      "interruption": 0.4920754716981132
+    },
+    "wall_s": 869.00622957
+  },
+  "mode": "real",
+  "model_commit": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "per_alpha": {
+    "0.01": {
+      "alpha": 0.01,
+      "calib_false_interruptions": 36,
+      "cp_upper": 0.009778456902062804,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 36,
+      "status": "calibrated",
+      "threshold": 0.9563784003257751
+    },
+    "0.02": {
+      "alpha": 0.02,
+      "calib_false_interruptions": 80,
+      "cp_upper": 0.019807941956030084,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 80,
+      "status": "calibrated",
+      "threshold": 0.8906303644180298
+    },
+    "0.05": {
+      "alpha": 0.05,
+      "calib_false_interruptions": 217,
+      "cp_upper": 0.04987415590985289,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 217,
+      "status": "calibrated",
+      "threshold": 0.6723605990409851
+    }
+  },
+  "predictor_latency_ms_per_step": {
+    "device": "cpu",
+    "includes": "normalization, head and softmax on precomputed input",
+    "median": 0.02296,
+    "p95": 0.02612,
+    "threads": 1
+  },
+  "probe_params": 164676,
+  "resume_smoke_20_10": {
+    "final_step": 30,
+    "max_abs_diff": 0.0,
+    "pass": true,
+    "reload_exact": true
+  },
+  "schema": "voice_semantic_turn_head/v1",
+  "seed": 42,
+  "split_counts": {
+    "calib": 6000,
+    "test": 5827,
+    "train": 6000
+  },
+  "task": "COLAB-VOICE-SEMANTIC-TURN-HEAD-1",
+  "train_steps": 600,
+  "verdict": "pilot_artifacts_ready",
+  "weights_sha256": "7985c1e662eb3e7a8caac68732ab04c210f53fd473dcc5888cfbba9e8e709b55"
+}

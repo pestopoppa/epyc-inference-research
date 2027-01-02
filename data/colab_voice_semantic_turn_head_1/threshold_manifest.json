@@ -1,0 +1,112 @@
+{
+  "acoustic_feature_order": [
+    "pause_ms",
+    "eou_prob",
+    "speech_rate_wps",
+    "pitch_slope_norm",
+    "rms_energy_db",
+    "vad_trailing_silence_ms",
+    "overlap_ms",
+    "token_entropy"
+  ],
+  "calibration_scope": "Exact one-sided rank bounds under IID negatives per alpha. Meeting events can be correlated; bounds are pilot estimates.",
+  "class_order": [
+    "hesitation",
+    "backchannel",
+    "added_input",
+    "interruption"
+  ],
+  "entropy": "Qwen full-vocabulary next-token entropy in nats at the final prompt token",
+  "head": "Linear(64), GELU, Linear(4), softmax",
+  "input_layout": "final token hidden state followed by acoustic_feature_order",
+  "mode": "real",
+  "model_commit": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "normalization": "(input - feat_mean) / feat_std",
+  "per_alpha": {
+    "0.01": {
+      "alpha": 0.01,
+      "calib_false_interruptions": 36,
+      "cp_upper": 0.009778456902062804,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 36,
+      "status": "calibrated",
+      "threshold": 0.9563784003257751
+    },
+    "0.02": {
+      "alpha": 0.02,
+      "calib_false_interruptions": 80,
+      "cp_upper": 0.019807941956030084,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 80,
+      "status": "calibrated",
+      "threshold": 0.8906303644180298
+    },
+    "0.05": {
+      "alpha": 0.05,
+      "calib_false_interruptions": 217,
+      "cp_upper": 0.04987415590985289,
+      "delta": 0.05,
+      "negative_count": 4856,
+      "rank_exceedance_budget": 217,
+      "status": "calibrated",
+      "threshold": 0.6723605990409851
+    }
+  },
+  "policy": "interrupt if P(interruption) > threshold; null disables interruption",
+  "prompt_format": "[optional completed Other: or Speaker: line]Speaker: <normalized text>",
+  "schema": "voice_semantic_turn_head/v1",
+  "tensor_schema": {
+    "0.bias": {
+      "dtype": "float32",
+      "shape": [
+        64
+      ]
+    },
+    "0.weight": {
+      "dtype": "float32",
+      "shape": [
+        64,
+        2568
+      ]
+    },
+    "2.bias": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "2.weight": {
+      "dtype": "float32",
+      "shape": [
+        4,
+        64
+      ]
+    },
+    "feat_mean": {
+      "dtype": "float32",
+      "shape": [
+        2568
+      ]
+    },
+    "feat_std": {
+      "dtype": "float32",
+      "shape": [
+        2568
+      ]
+    }
+  },
+  "timing": {
+    "eou_proxy": "min(1, contiguous trailing silence ms / eou_window_ms)",
+    "eou_window_ms": 300,
+    "vad_frame_ms": 20
+  },
+  "tokenizer": {
+    "max_tokens": 256,
+    "truncation_side": "left"
+  },
+  "weights_file": "voice_semantic_turn_head.safetensors",
+  "weights_sha256": "7985c1e662eb3e7a8caac68732ab04c210f53fd473dcc5888cfbba9e8e709b55"
+}
