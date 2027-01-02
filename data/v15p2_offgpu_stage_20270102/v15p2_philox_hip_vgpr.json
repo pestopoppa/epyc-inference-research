@@ -1,0 +1,16 @@
+{
+  "arch": "gfx90a",
+  "kernel": "philox_gumbel_f32",
+  "source": "ggml/src/ggml-cuda/philox-gumbel.cu",
+  "tool": "llvm-readobj --notes",
+  "vgpr": 45,
+  "agpr": 0,
+  "sgpr": 89,
+  "scratch_bytes_per_thread": 0,
+  "lds_bytes_per_block": 16384,
+  "wavefront_size": 64,
+  "vgpr_spills": 0,
+  "sgpr_spills": 0,
+  "warnings": 0,
+  "errors": 0
+}

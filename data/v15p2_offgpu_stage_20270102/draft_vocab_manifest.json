@@ -1,0 +1,14 @@
+{
+  "task": "SPEC-D2T-DRAFTVOCAB-AND-PHILOX-TREE-1",
+  "branch": "fork/experimental/v15p2-d2t-philox",
+  "commit": "b3df6d0a94",
+  "cross_family_audit": "PASS (0 P0, 0 P1; gpt-6.2-sol + gpt-6.3-astra authored, claude sonnet audited)",
+  "cpu_ctests": "3/3 PASS (test-v15p2-d2t-philox, test-qwen4-dflash-tap-source, test-v15-stopharm-probe-hook)",
+  "tokenizer": "/mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta/tokenizer-compat/tokenizer.json",
+  "corpus": "/mnt/raid0/llm/tmp/cvocab_corpus.txt",
+  "special_ids_kept": 33,
+  "tables": [
+    {"name": "draft-vocab-32k.json", "n_ids": 32768, "lm_head_cut": "7.58x", "corpus_coverage_pct": 100.0, "sha256": "4e8ef551def303e9d5327f6e6992f8a11a3dfa6605fbc88d8ae2b1cc3cc83cd7"},
+    {"name": "draft-vocab-59k.json", "n_ids": 60416, "lm_head_cut": "4.11x", "corpus_coverage_pct": 100.0, "sha256": "f154f4ee0a52a0729a987279ea637b3ab60d30f6ca00cb544a2affb460289733"}
+  ]
+}

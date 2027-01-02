@@ -1,0 +1,114 @@
+{
+  "task": "KRN-HIP-Q4K-MMQ-REGDIRECT-SKIPCOLS-1",
+  "date": "2027-01-02",
+  "gpu_touch": false,
+  "part_a_skip_cols": {
+    "runtime_toggle": "GGML_CUDA_MMQ_SKIP_COLS (default 1; 0 disables)",
+    "compile_kill_switch": "GGML_CUDA_MMQ_NO_SKIP_COLS",
+    "design": "Single shared tile body (load_tiles + sum[] + write_back) with SGPR readfirstlane block-uniform j_dot dispatch strictly around vec_dot; preserves 2 blocks/CU (4 waves/SIMD) on gfx90a J=64 (27.9 KiB LDS).",
+    "q4_k_j64": [
+      {
+        "kernel": "void mul_mat_q<(ggml_type)12, 64, true, false>",
+        "vgpr": 128,
+        "agpr": 0,
+        "sgpr": 90,
+        "scratch": 0
+      },
+      {
+        "kernel": "void mul_mat_q<(ggml_type)12, 64, false, true>",
+        "vgpr": 124,
+        "agpr": 0,
+        "sgpr": 86,
+        "scratch": 0
+      },
+      {
+        "kernel": "void mul_mat_q<(ggml_type)12, 64, false, false>",
+        "vgpr": 104,
+        "agpr": 0,
+        "sgpr": 88,
+        "scratch": 0
+      }
+    ],
+    "q5_k_j64": [
+      {
+        "kernel": "void mul_mat_q<(ggml_type)13, 64, true, false>",
+        "vgpr": 118,
+        "agpr": 0,
+        "sgpr": 92,
+        "scratch": 0
+      },
+      {
+        "kernel": "void mul_mat_q<(ggml_type)13, 64, false, true>",
+        "vgpr": 128,
+        "agpr": 0,
+        "sgpr": 87,
+        "scratch": 0
+      },
+      {
+        "kernel": "void mul_mat_q<(ggml_type)13, 64, false, false>",
+        "vgpr": 108,
+        "agpr": 0,
+        "sgpr": 90,
+        "scratch": 0
+      }
+    ],
+    "stream_k_fixup_early_exit": true
+  },
+  "part_b_regdirect_audit": {
+    "finding": "Local fork ALREADY implements Wave-33J native gfx90a wave64 register-direct persistent-CU Q4_K MoE prefill kernel (w33j_mul_mat_q4_k_moe, 126 VGPR, 0 scratch, double-buffered activations-only LDS, compile-time ngroups 1..4 [16/32/48/64] column skipping, empty-expert skipping, GGML_HIP_W33J_Q4K_MIN_T default 64).",
+    "existing_w33j_kernels": [
+      {
+        "kernel": "w33j_mul_mat_q8_0_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 127,
+        "agpr": 0,
+        "sgpr": 69,
+        "scratch": 0
+      },
+      {
+        "kernel": "w33j_mul_mat_q4_k_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 126,
+        "agpr": 0,
+        "sgpr": 73,
+        "scratch": 0
+      },
+      {
+        "kernel": "w33j_mul_mat_iq4_xs_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 110,
+        "agpr": 0,
+        "sgpr": 73,
+        "scratch": 0
+      },
+      {
+        "kernel": "w33j_mul_mat_iq4_nl_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 108,
+        "agpr": 0,
+        "sgpr": 72,
+        "scratch": 0
+      },
+      {
+        "kernel": "w33j_mul_mat_mxfp4_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 110,
+        "agpr": 0,
+        "sgpr": 74,
+        "scratch": 0
+      },
+      {
+        "kernel": "w33j_mul_mat_iq3_s_moe(char const*, int const*, int const*, int const*, float*, int, int, int, int, int, long, int, int, int)",
+        "vgpr": 118,
+        "agpr": 0,
+        "sgpr": 74,
+        "scratch": 0
+      }
+    ],
+    "post_dmv7_gpu_sweep_plan": [
+      "test-backend-ops -o MUL_MAT_ID parity on Q4_K & Q5_K (SKIP_COLS=0 vs 1, W33J=0 vs 1)",
+      "Paired Qwen4-35B-A3B-Q4_K_M pp512/pp2048 ABBA sweeping GGML_CUDA_MMQ_SKIP_COLS={0,1} and GGML_HIP_W33J_Q4K_MIN_T={16,32,64}"
+    ]
+  },
+  "build_dir": "/mnt/raid0/llm/builds/v15p2-mmq-q4k-hip",
+  "targets_built": [
+    "llama-server",
+    "llama-bench",
+    "test-backend-ops"
+  ]
+}
